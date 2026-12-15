@@ -238,10 +238,10 @@ export function resolveEffectiveAnalysisMode(
     ledger.ccApplicabilityOverride ??
     (isNonOperatingControl
       ? "excluded"
-      : isPurchaseStock
-        ? "not_applicable"
-        : (groupChain.find((g) => g.ccApplicability)?.ccApplicability ??
-          (costCentreMode === "mandatory"
+      : (groupChain.find((g) => g.ccApplicability)?.ccApplicability ??
+        (isPurchaseStock
+          ? "not_applicable"
+          : costCentreMode === "mandatory"
             ? "required"
             : costCentreMode === "none"
               ? "not_applicable"

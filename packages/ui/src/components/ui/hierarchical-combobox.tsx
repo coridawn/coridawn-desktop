@@ -26,6 +26,7 @@ import {
   type SelectDotProp,
   type SelectIconMode,
 } from "@coridawn/ui/components/ui/select";
+import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
 import { cn } from "@coridawn/ui/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -80,6 +81,8 @@ export interface HierarchicalAllOption {
 export interface HierarchicalComboboxProps<T = unknown> extends VariantProps<
   typeof selectTriggerVariants
 > {
+  size?: ControlSize;
+  variant?: ControlVariant;
   options: HierarchicalOption<T>[];
 
   /** Controlled selected id. `null` = nothing selected. */
@@ -141,6 +144,8 @@ export interface HierarchicalComboboxProps<T = unknown> extends VariantProps<
 
   /** Optional AI / smart recommendation pinned at the top of the list. */
   suggestion?: HierarchicalSuggestion | null;
+  /** Up to 2 AI / smart recommendations pinned at the top of browse mode. */
+  suggestions?: readonly HierarchicalSuggestion[] | null;
   /** Recently used option ids pinned below suggestions in browse mode. */
   recentIds?: readonly string[];
   /** Optional "All …" option at the top (useful for filters). */
@@ -358,6 +363,26 @@ const isDisabledRow = <T,>(row: Row<T>) =>
 /*  Component                                                                  */
 /* -------------------------------------------------------------------------- */
 
+const UUID_ONLY_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function sanitizeDisplayText(value: string | undefined | null): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || UUID_ONLY_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
+function suggestionBadgeVariant(
+  badgeLabel: string | undefined,
+): BadgeProps["variant"] {
+  if (!badgeLabel) return "ai-light";
+  const lower = badgeLabel.trim().toLowerCase();
+  if (lower === "rule") return "info-light";
+  if (lower === "history") return "neutral";
+  return "ai-light";
+}
+
 export function HierarchicalCombobox<T = unknown>({
   options,
   value: valueProp,
@@ -376,6 +401,7 @@ export function HierarchicalCombobox<T = unknown>({
   rootLabel = "all",
   backLabel,
   suggestion,
+  suggestions,
   recentIds,
   allOption,
   footerAction,
@@ -457,8 +483,19 @@ export function HierarchicalCombobox<T = unknown>({
         });
       }
 
+      const candidateSuggestions: HierarchicalSuggestion[] = [];
+      if (suggestions && suggestions.length > 0) {
+        candidateSuggestions.push(...suggestions);
+      }
       if (suggestion?.id) {
-        const sugEntry = index.get(suggestion.id);
+        candidateSuggestions.push(suggestion);
+      }
+
+      const pinnedSuggestedIds = new Set<string>();
+      for (const cand of candidateSuggestions) {
+        if (pinnedSuggestedIds.size >= 2) break;
+        if (!cand?.id || pinnedSuggestedIds.has(cand.id)) continue;
+        const sugEntry = index.get(cand.id);
         if (
           sugEntry &&
           !sugEntry.option.disabled &&
@@ -467,6 +504,7 @@ export function HierarchicalCombobox<T = unknown>({
             : true) &&
           (!leavesOnly ? true : !hasChildren(sugEntry.option))
         ) {
+          pinnedSuggestedIds.add(cand.id);
           const ancestors = sugEntry.path.slice(0, -1).map((o) => o.label);
           out.push({
             kind: "suggested",
@@ -474,8 +512,8 @@ export function HierarchicalCombobox<T = unknown>({
             pathLabel: ancestors.length
               ? ancestors.join(pathSeparator)
               : undefined,
-            badgeLabel: suggestion.badgeLabel,
-            reason: suggestion.reason,
+            badgeLabel: sanitizeDisplayText(cand.badgeLabel),
+            reason: sanitizeDisplayText(cand.reason),
           });
         }
       }
@@ -485,7 +523,7 @@ export function HierarchicalCombobox<T = unknown>({
         let added = 0;
         for (const rid of recentIds) {
           if (added >= 4 || seen.has(rid)) continue;
-          if (suggestion?.id === rid) continue;
+          if (pinnedSuggestedIds.has(rid)) continue;
           const rEntry = index.get(rid);
           if (!rEntry || rEntry.option.disabled) continue;
           if (
@@ -646,6 +684,7 @@ export function HierarchicalCombobox<T = unknown>({
     onCreate,
     allOption,
     suggestion,
+    suggestions,
     recentIds,
   ]);
 
@@ -865,7 +904,12 @@ export function HierarchicalCombobox<T = unknown>({
           {leadingTriggerAddon && (
             <span
               aria-hidden="true"
-              className="inline-flex shrink-0 items-center [&_svg:not([class*='size-'])]:size-4"
+              className={cn(
+                "inline-flex shrink-0 items-center",
+                size === "xs" || size === "sm"
+                  ? "[&_svg:not([class*='size-'])]:size-3.5"
+                  : "[&_svg:not([class*='size-'])]:size-4",
+              )}
             >
               {leadingTriggerAddon}
             </span>
@@ -1028,18 +1072,21 @@ export function HierarchicalCombobox<T = unknown>({
 
               if (row.kind === "suggested") {
                 const isSelected = row.option.id === value;
+                const prevRow = rows[i - 1];
+                const isFirstSuggested = prevRow?.kind !== "suggested";
+                const nextRow = rows[i + 1];
+                const isLastSuggested = nextRow?.kind !== "suggested";
                 return (
-                  <div
-                    key={`suggested-${row.option.id}`}
-                    className="mb-1 border-b border-border pb-1"
-                  >
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                      <SparklesIcon
-                        aria-hidden="true"
-                        className="size-3 text-ai"
-                      />
-                      <span>AI Recommended</span>
-                    </div>
+                  <React.Fragment key={`suggested-${row.option.id}`}>
+                    {isFirstSuggested && (
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                        <SparklesIcon
+                          aria-hidden="true"
+                          className="size-3 text-ai"
+                        />
+                        <span>Recommended for this line</span>
+                      </div>
+                    )}
                     <div
                       {...rowProps}
                       aria-selected={isSelected}
@@ -1064,7 +1111,9 @@ export function HierarchicalCombobox<T = unknown>({
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1.5">
                         {row.badgeLabel && (
-                          <Badge variant="ai-light">{row.badgeLabel}</Badge>
+                          <Badge variant={suggestionBadgeVariant(row.badgeLabel)}>
+                            {row.badgeLabel}
+                          </Badge>
                         )}
                         {isSelected && (
                           <CheckIcon
@@ -1074,7 +1123,10 @@ export function HierarchicalCombobox<T = unknown>({
                         )}
                       </span>
                     </div>
-                  </div>
+                    {isLastSuggested && (
+                      <div className="my-1 border-b border-border" />
+                    )}
+                  </React.Fragment>
                 );
               }
 

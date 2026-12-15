@@ -50,6 +50,7 @@ import {
 } from "@coridawn/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import { validateDraftCpcBeforePostInTx } from "@coridawn/services";
+import { getCpcSchemaCapsInTx } from "@coridawn/services/cpc";
 import {
   createDraftVoucher,
   updateDraftVoucher,
@@ -154,6 +155,8 @@ export type VoucherLineCostAllocationRow = {
   sharePercent: string;
   shareBasis: string | null;
   source: string | null;
+  postingType?: "REAL" | "STATISTICAL" | null;
+  profitCentreId?: string | null;
 };
 
 export type VoucherDetail = {
@@ -465,6 +468,7 @@ export async function getVoucherByIdAction(
         .from(schema.billAllocation)
         .where(eq(schema.billAllocation.voucherId, voucherId));
 
+      const caps = await getCpcSchemaCapsInTx(tx);
       const ccAllocRes = await tx.execute<{
         id: string;
         voucher_line_id: string;
@@ -477,6 +481,8 @@ export async function getVoucherByIdAction(
         share_percent: string;
         share_basis: string | null;
         source: string | null;
+        posting_type: string | null;
+        profit_centre_id: string | null;
       }>(sql`
         SELECT
           cca.id::text,
@@ -489,7 +495,9 @@ export async function getVoucherByIdAction(
           COALESCE(cca.amount, '0.00')::text AS amount,
           COALESCE(cca.share_percent, '0.00')::text AS share_percent,
           cca.share_basis,
-          cca.source
+          cca.source,
+          ${caps.allocPostingType ? sql`COALESCE(cca.posting_type, 'REAL')` : sql`'REAL'`} AS posting_type,
+          ${caps.allocPostingType ? sql`cca.profit_centre_id::text` : sql`NULL::text`} AS profit_centre_id
         FROM cost_centre_allocation cca
         LEFT JOIN cost_centre cc ON cc.id = cca.cost_centre_id
         LEFT JOIN cost_category cat ON cat.id = cca.cost_category_id
@@ -506,6 +514,8 @@ export async function getVoucherByIdAction(
           [
             v.defaultProfitCentreId,
             ...lines.map((l) => l.profitCentreId),
+            ...stockLines.map((s) => s.profitCentreId),
+            ...ccAllocRes.map((r) => r.profit_centre_id),
           ].filter((id): id is string => Boolean(id)),
         ),
       );
@@ -544,6 +554,9 @@ export async function getVoucherByIdAction(
           sharePercent: r.share_percent,
           shareBasis: r.share_basis,
           source: r.source,
+          postingType:
+            r.posting_type === "STATISTICAL" ? "STATISTICAL" : "REAL",
+          profitCentreId: r.profit_centre_id ?? null,
         }));
 
       return {

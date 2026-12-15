@@ -1119,6 +1119,16 @@ export async function createPurchaseOrder(
             lineGodownId,
           );
         }
+        const scaledLineAllocs =
+          Array.isArray(item.raw.allocationsJson) &&
+          item.raw.allocationsJson.length > 0
+            ? rescaleCostCentreAllocations({
+                allocations: item.raw.allocationsJson as PickupAllocationDraft[],
+                targetAmountPaise: moneyToPaise(moneyStr(item.calc.taxable)),
+                fallbackCostCentreId:
+                  item.raw.costCentreId ?? input.costCentreId ?? null,
+              })
+            : null;
         await tx.insert(schema.purchaseOrderLine).values({
           companyId: scope.companyId,
           purchaseOrderId: createdPo!.id,
@@ -1134,10 +1144,14 @@ export async function createPurchaseOrder(
           taxAmount: item.calc.taxAmount,
           lineTotal: item.calc.lineTotal,
           godownId: lineGodownId,
-          costCentreId: item.raw.costCentreId || input.costCentreId || null,
+          costCentreId:
+            item.raw.costCentreId ||
+            scaledLineAllocs?.[0]?.costCentreId ||
+            input.costCentreId ||
+            null,
           profitCentreId:
             item.raw.profitCentreId || input.profitCentreId || null,
-          allocationsJson: item.raw.allocationsJson ?? null,
+          allocationsJson: scaledLineAllocs ?? item.raw.allocationsJson ?? null,
           internalOrderId:
             item.raw.internalOrderId || input.internalOrderId || null,
           notes: item.raw.notes?.trim() || null,
@@ -1364,6 +1378,19 @@ export async function updatePurchaseOrder(
       .where(eq(schema.purchaseOrderLine.purchaseOrderId, poId));
 
     for (const item of computedLines) {
+      const scaledLineAllocs =
+        Array.isArray(item.raw.allocationsJson) &&
+        item.raw.allocationsJson.length > 0
+          ? rescaleCostCentreAllocations({
+              allocations: item.raw.allocationsJson as PickupAllocationDraft[],
+              targetAmountPaise: moneyToPaise(moneyStr(item.calc.taxable)),
+              fallbackCostCentreId:
+                item.raw.costCentreId ??
+                input.costCentreId ??
+                existing.costCentreId ??
+                null,
+            })
+          : null;
       await tx.insert(schema.purchaseOrderLine).values({
         companyId: scope.companyId,
         purchaseOrderId: poId,
@@ -1381,6 +1408,7 @@ export async function updatePurchaseOrder(
         godownId: item.raw.godownId || resolvedHeaderGodownId || null,
         costCentreId:
           item.raw.costCentreId ??
+          scaledLineAllocs?.[0]?.costCentreId ??
           input.costCentreId ??
           existing.costCentreId ??
           null,
@@ -1389,7 +1417,7 @@ export async function updatePurchaseOrder(
           input.profitCentreId ??
           existing.profitCentreId ??
           null,
-        allocationsJson: item.raw.allocationsJson ?? null,
+        allocationsJson: scaledLineAllocs ?? item.raw.allocationsJson ?? null,
         internalOrderId:
           item.raw.internalOrderId ??
           input.internalOrderId ??
@@ -2275,6 +2303,8 @@ export async function createGrn(
                 fallbackCostCentreId: targetCostCentreId,
               })
             : null;
+        const resolvedLineCostCentreId =
+          targetCostCentreId ?? rescaledAllocs?.[0]?.costCentreId ?? null;
         const targetAllocationsJson =
           rescaledAllocs && rescaledAllocs.length > 0
             ? rescaledAllocs
@@ -2285,7 +2315,7 @@ export async function createGrn(
           raw: line,
           resolvedLinePoId,
           targetGodownId,
-          targetCostCentreId,
+          targetCostCentreId: resolvedLineCostCentreId,
           targetProfitCentreId,
           targetInternalOrderId,
           targetAllocationsJson,
@@ -2728,24 +2758,25 @@ export async function listBillableProcurementSources(
     }>(sql`
       SELECT g.id::text AS grn_id, g.grn_number, g.grn_date::text, g.updated_at::text AS grn_updated_at, g.status AS grn_status,
              g.supplier_account_id::text, g.supplier_name,
-             g.purchase_order_id::text, po.po_number,
+             COALESCE(gl.purchase_order_id, g.purchase_order_id, pol.purchase_order_id)::text AS purchase_order_id,
+             COALESCE(lpo.po_number, po.po_number) AS po_number,
              gl.id::text AS grn_line_id, gl.purchase_order_line_id::text,
              gl.stock_item_id::text, gl.item_name,
              si.item_type AS item_type,
              si.expense_account_id::text AS expense_account_id,
              ${
                caps.accountGroupApplicability
-                 ? sql`COALESCE(ea.cc_applicability_override, eag.cc_applicability)`
-                 : sql`NULL::text`
+                 ? sql`COALESCE(ea.cc_applicability_override, eag.cc_applicability, CASE WHEN eag.reserved_key = 'purchase_accounts' THEN 'not_applicable' ELSE NULL END)`
+                 : sql`CASE WHEN eag.reserved_key = 'purchase_accounts' THEN 'not_applicable' ELSE NULL END`
              } AS cc_applicability,
              COALESCE(pol.hsn_sac, si.hsn_sac) AS hsn_sac,
-             gl.unit_symbol, COALESCE(gl.godown_id, g.godown_id)::text AS godown_id, gd.name AS godown_name,
+             gl.unit_symbol, COALESCE(gl.godown_id, g.godown_id, pol.godown_id, lpo.delivery_godown_id, po.delivery_godown_id)::text AS godown_id, gd.name AS godown_name,
              gl.batch_name, gl.manufacturing_date::text, gl.expiry_date::text,
-             COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
-             COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
+             COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, lpo.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
+             COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, lpo.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
              ${
                caps.hasPickupHydrationCols
-                 ? sql`COALESCE(gl.internal_order_id, g.internal_order_id, pol.internal_order_id, po.internal_order_id)::text`
+                 ? sql`COALESCE(gl.internal_order_id, g.internal_order_id, pol.internal_order_id, lpo.internal_order_id, po.internal_order_id)::text`
                  : sql`NULL::text`
              } AS internal_order_id,
              COALESCE(gl.allocations_json, pol.allocations_json) AS allocations_json,
@@ -2757,9 +2788,10 @@ export async function listBillableProcurementSources(
              COALESCE(pol.discount, 0)::text AS discount
       FROM goods_receipt_note g
       JOIN grn_line gl ON gl.grn_id = g.id
-      LEFT JOIN godown gd ON gd.id = COALESCE(gl.godown_id, g.godown_id)
       LEFT JOIN purchase_order po ON po.id = g.purchase_order_id
       LEFT JOIN purchase_order_line pol ON pol.id = gl.purchase_order_line_id
+      LEFT JOIN purchase_order lpo ON lpo.id = COALESCE(gl.purchase_order_id, pol.purchase_order_id)
+      LEFT JOIN godown gd ON gd.id = COALESCE(gl.godown_id, g.godown_id, pol.godown_id, lpo.delivery_godown_id, po.delivery_godown_id)
       LEFT JOIN stock_item si ON si.id = gl.stock_item_id
       LEFT JOIN account ea ON ea.id = si.expense_account_id
       LEFT JOIN account_group eag ON eag.id = ea.account_group_id
@@ -2799,8 +2831,11 @@ export async function listBillableProcurementSources(
       const received = dec(r.received_qty);
       const billed = dec(r.billed_qty);
       const remaining = Decimal.max(ZERO, received.minus(billed));
+      const propDiscount = ordered.gt(ZERO)
+        ? dec(r.discount).times(remaining).div(ordered)
+        : dec(r.discount);
       const remAmtStr = moneyStr(
-        Decimal.max(ZERO, remaining.times(dec(r.rate)).minus(dec(r.discount))),
+        Decimal.max(ZERO, remaining.times(dec(r.rate)).minus(propDiscount)),
       );
       const scaledAllocs =
         Array.isArray(r.allocations_json) && r.allocations_json.length > 0
@@ -2830,7 +2865,8 @@ export async function listBillableProcurementSources(
         batchName: r.batch_name,
         manufacturingDate: (r.manufacturing_date as IsoDate | null) ?? null,
         expiryDate: (r.expiry_date as IsoDate | null) ?? null,
-        costCentreId: r.cost_centre_id,
+        costCentreId:
+          r.cost_centre_id ?? scaledAllocs?.[0]?.costCentreId ?? null,
         profitCentreId: r.profit_centre_id,
         allocationsJson: scaledAllocs,
         internalOrderId: r.internal_order_id,
@@ -2912,8 +2948,8 @@ async function appendPurchaseOrderSourcesInTx(
            si.expense_account_id::text AS expense_account_id,
            ${
              caps.accountGroupApplicability
-               ? sql`COALESCE(ea.cc_applicability_override, eag.cc_applicability)`
-               : sql`NULL::text`
+               ? sql`COALESCE(ea.cc_applicability_override, eag.cc_applicability, CASE WHEN eag.reserved_key = 'purchase_accounts' THEN 'not_applicable' ELSE NULL END)`
+               : sql`CASE WHEN eag.reserved_key = 'purchase_accounts' THEN 'not_applicable' ELSE NULL END`
            } AS cc_applicability,
            pol.hsn_sac,
            pol.unit_symbol, COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
@@ -2975,8 +3011,11 @@ async function appendPurchaseOrderSourcesInTx(
       mode === "receive"
         ? Decimal.max(ZERO, ordered.minus(received))
         : Decimal.max(ZERO, ordered.minus(billed));
+    const propDiscount = ordered.gt(ZERO)
+      ? dec(r.discount).times(remaining).div(ordered)
+      : dec(r.discount);
     const remAmtStr = moneyStr(
-      Decimal.max(ZERO, remaining.times(dec(r.rate)).minus(dec(r.discount))),
+      Decimal.max(ZERO, remaining.times(dec(r.rate)).minus(propDiscount)),
     );
     const scaledPoAllocs =
       Array.isArray(r.allocations_json) && r.allocations_json.length > 0
@@ -3006,7 +3045,8 @@ async function appendPurchaseOrderSourcesInTx(
       batchName: null,
       manufacturingDate: null,
       expiryDate: null,
-      costCentreId: r.cost_centre_id,
+      costCentreId:
+        r.cost_centre_id ?? scaledPoAllocs?.[0]?.costCentreId ?? null,
       profitCentreId: r.profit_centre_id,
       allocationsJson: scaledPoAllocs,
       internalOrderId: r.internal_order_id,

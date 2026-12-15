@@ -585,12 +585,26 @@ export async function updateAccountGroupAnalysisModes(
     for (const pcId of pcIdsToCheck) {
       await assertProfitCentreValidInTx(tx, scope.companyId, pcId);
     }
+    const caps = await getCpcSchemaCapsInTx(tx);
     for (const u of updates) {
+      const nextCcApp =
+        u.costCentreMode === "mandatory"
+          ? "required"
+          : u.costCentreMode === "none"
+            ? "not_applicable"
+            : "optional";
+      const nextPcApp =
+        u.profitCentreMode === "mandatory"
+          ? "required"
+          : u.profitCentreMode === "none"
+            ? "not_applicable"
+            : "optional";
       await tx.execute(sql`
         UPDATE account_group
         SET
           cost_centre_mode = ${u.costCentreMode},
           profit_centre_mode = ${u.profitCentreMode},
+          ${caps.accountGroupApplicability ? sql`cc_applicability = ${nextCcApp}, pc_applicability = ${nextPcApp},` : sql``}
           default_cost_centre_id = ${u.defaultCostCentreId ? sql`${u.defaultCostCentreId}::uuid` : sql`NULL`},
           default_profit_centre_id = ${u.defaultProfitCentreId ? sql`${u.defaultProfitCentreId}::uuid` : sql`NULL`},
           updated_at = NOW()

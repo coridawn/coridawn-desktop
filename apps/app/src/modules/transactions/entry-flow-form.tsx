@@ -58,7 +58,10 @@ import {
   suggestLedgerForLineContext,
 } from "@/lib/ai/smart-autofill";
 import type { ChargeMasterRow } from "@coridawn/services/charges";
-import type { CpcMistakeWarning } from "@coridawn/services/cpc";
+import type {
+  CpcMistakeWarning,
+  SettlementAnalysisRatios,
+} from "@coridawn/services/cpc";
 import {
   computeSettlementRatiosAction,
   getCpcTierSettingsAction,
@@ -164,7 +167,13 @@ import { AccountingImpactSheet } from "./components/entry-flow/v3/sheets/Account
 import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
 import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable";
 import { LineDimensionFooter } from "./components/entry-flow/v3/paper/LineTable/LineDimensionFooter";
-import { isLineCostCentreNotApplicable } from "./components/entry-flow/v3/paper/LineTable/line-dimensions";
+import {
+  decimalToPaise,
+  isLineCostCentreNotApplicable,
+  paiseToRupees,
+  safeDecimal,
+  type ExtendedSmartLineBundleResult,
+} from "./components/entry-flow/v3/paper/LineTable/line-dimensions";
 import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
 import { FooterBlocks } from "./components/entry-flow/v3/paper/FooterBlocks";
 import { paginateLines } from "./components/entry-flow/v3/paper/paginate";
@@ -245,6 +254,15 @@ export interface EntryFlowFormProps {
   initialNarration?: string | null;
   initialScannedBarcode?: string | null;
   initialSuggestedName?: string | null;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toUuidOrNull(val: string | null | undefined): string | null {
+  if (!val) return null;
+  const trimmed = val.trim();
+  return UUID_RE.test(trimmed) ? trimmed : null;
 }
 
 const inFlightChargesCache = new Map<
@@ -466,6 +484,13 @@ export function EntryFlowForm({
     costCentreName?: string | null;
     profitCentreId?: string | null;
     profitCentreName?: string | null;
+    lineOverrides?: Array<{
+      lineKey: string;
+      profitCentreId?: string | null;
+      costCentreAllocations?: FlowLine["costCentreAllocations"];
+      godownId?: string | null;
+      accountId?: string | null;
+    }>;
   } | null>(null);
   const lineTouchedRef = useRef<
     Record<string, { pc?: boolean; cc?: boolean; godown?: boolean; ledger?: boolean }>
@@ -984,6 +1009,18 @@ export function EntryFlowForm({
   const [savedLearnedRuleKey, setSavedLearnedRuleKey] = useState<string | null>(
     null,
   );
+  const [smartLineBundlesByKey, setSmartLineBundlesByKey] = useState<
+    Record<string, ExtendedSmartLineBundleResult>
+  >({});
+  const [dismissedLineSuggestionKeys, setDismissedLineSuggestionKeys] =
+    useState<Record<string, boolean>>({});
+  const [smartFillLoading, setSmartFillLoading] = useState(false);
+  const smartFillInFlightRef = useRef(false);
+  const [settlementRatios, setSettlementRatios] =
+    useState<SettlementAnalysisRatios | null>(null);
+  const [billRatiosByVoucherId, setBillRatiosByVoucherId] = useState<
+    Record<string, SettlementAnalysisRatios>
+  >({});
 
   // AI Diff / Undo / Smart Defaults State (Phase H & I)
   const [isAiSuggested, setIsAiSuggested] = useState(false);
@@ -1230,10 +1267,6 @@ export function EntryFlowForm({
     () => items.find((l) => Boolean(l.accountId))?.accountId ?? defaultLedger,
     [defaultLedger, items],
   );
-  const firstLineDescription = useMemo(
-    () => items.find((l) => Boolean(l.description?.trim()))?.description?.trim() ?? "",
-    [items],
-  );
 
   const primaryLineItemContext = useMemo(() => {
     if (!firstStockItemId) return { item: null, group: null };
@@ -1272,21 +1305,119 @@ export function EntryFlowForm({
     primaryLineItemContext,
   ]);
 
+  const batchedIntelBody = useMemo(() => {
+    if (!cpcContext?.enabled) return null;
+    if (flow.hasItems) {
+      const targetLines = items.slice(0, 50);
+      if (targetLines.length === 0) return null;
+      const hasSignal = Boolean(
+        partyAccountId ||
+          defaultCostCentreId ||
+          defaultProfitCentreId ||
+          targetLines.some(
+            (l) =>
+              Boolean(l.stockItemId) ||
+              l.description.trim().length >= 3 ||
+              (l.accountId && l.accountId !== defaultLedger) ||
+              Boolean(l.profitCentreId) ||
+              Boolean(l.costCentreAllocations?.length),
+          ),
+      );
+      if (!hasSignal) return null;
+      return {
+        postingDate: date,
+        flowId: flow.id,
+        partyAccountId: toUuidOrNull(partyAccountId),
+        godownId: toUuidOrNull(selectedGodownId),
+        documentDefaultCostCentreId: toUuidOrNull(defaultCostCentreId),
+        documentDefaultProfitCentreId: toUuidOrNull(defaultProfitCentreId),
+        allowAiFallback: false,
+        lines: targetLines.map((line) => ({
+          lineKey: line.key,
+          accountId: toUuidOrNull(line.accountId),
+          stockItemId: toUuidOrNull(line.stockItemId),
+          godownId: toUuidOrNull(line.godownId ?? selectedGodownId),
+          description: line.description.trim().slice(0, 300) || null,
+          amountPaise: decimalToPaise(lineAmount(line).toFixed(2)),
+          selectedCostCentreId: toUuidOrNull(
+            line.costCentreAllocations?.[0]?.costCentreId,
+          ),
+          selectedProfitCentreId: toUuidOrNull(line.profitCentreId),
+        })),
+      };
+    }
+
+    if (flow.id === "adjustment" && journal.length > 0) {
+      const targetRows = journal.slice(0, 50);
+      const hasSignal = Boolean(
+        defaultCostCentreId ||
+          defaultProfitCentreId ||
+          narration.trim().length >= 3 ||
+          targetRows.some(
+            (r) =>
+              Boolean(r.accountId) ||
+              Boolean(r.narration?.trim()) ||
+              Boolean(r.profitCentreId) ||
+              Boolean(r.costCentreAllocations?.length),
+          ),
+      );
+      if (!hasSignal) return null;
+      return {
+        postingDate: date,
+        flowId: flow.id,
+        partyAccountId: null,
+        godownId: toUuidOrNull(selectedGodownId),
+        documentDefaultCostCentreId: toUuidOrNull(defaultCostCentreId),
+        documentDefaultProfitCentreId: toUuidOrNull(defaultProfitCentreId),
+        allowAiFallback: false,
+        lines: targetRows.map((row, idx) => ({
+          lineKey: `journal-${idx}`,
+          accountId: toUuidOrNull(row.accountId),
+          stockItemId: null,
+          godownId: toUuidOrNull(row.godownId ?? selectedGodownId),
+          description:
+            (row.narration?.trim() || narration.trim() || "").slice(0, 300) ||
+            null,
+          amountPaise: decimalToPaise(
+            safeDecimal(row.debit).gt(0) ? row.debit : row.credit,
+          ),
+          selectedCostCentreId: toUuidOrNull(
+            row.costCentreAllocations?.[0]?.costCentreId,
+          ),
+          selectedProfitCentreId: toUuidOrNull(row.profitCentreId),
+        })),
+      };
+    }
+
+    return null;
+  }, [
+    cpcContext?.enabled,
+    date,
+    defaultCostCentreId,
+    defaultLedger,
+    defaultProfitCentreId,
+    flow.hasItems,
+    flow.id,
+    items,
+    journal,
+    narration,
+    partyAccountId,
+    selectedGodownId,
+  ]);
+
+  const batchedIntelBodyJson = useMemo(
+    () => (batchedIntelBody ? JSON.stringify(batchedIntelBody) : null),
+    [batchedIntelBody],
+  );
+
   useEffect(() => {
     if (!cpcContext?.enabled) {
       setCpcWarnings([]);
       setAiIntelSuggestion({ costCentre: null, profitCentre: null });
+      setSmartLineBundlesByKey({});
       return;
     }
-    const trimmedDesc = (firstLineDescription ?? "").trim();
-    const hasSignal = Boolean(
-      partyAccountId ||
-        firstStockItemId ||
-        trimmedDesc.length >= 3 ||
-        defaultCostCentreId ||
-        defaultProfitCentreId,
-    );
-    if (!hasSignal) return;
+    if (!batchedIntelBodyJson) return;
 
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -1296,104 +1427,94 @@ export function EntryFlowForm({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             signal: controller.signal,
-            body: JSON.stringify({
-              postingDate: date,
-              flowId: flow.id,
-              partyAccountId: partyAccountId || null,
-              accountId: firstLineAccountId || null,
-              stockItemId: firstStockItemId,
-              description: trimmedDesc.length >= 3 ? trimmedDesc : null,
-              selectedCostCentreId: defaultCostCentreId,
-              selectedProfitCentreId: defaultProfitCentreId,
-              allowAiFallback: true,
-            }),
+            body: batchedIntelBodyJson,
           });
           if (!res.ok) return;
           const json = (await res.json()) as {
             ok?: boolean;
             data?: {
               enabled: boolean;
-              suggestion: {
-                costCentre: {
-                  id: string;
-                  reason: string;
-                  confidenceLabel: string;
-                } | null;
-                profitCentre: {
-                  id: string;
-                  reason: string;
-                  confidenceLabel: string;
-                } | null;
-              };
-              warnings: CpcMistakeWarning[];
-              recommendedCostCentreNa?: boolean;
-              naReason?: string | null;
-              canSaveAsRule?: boolean;
+              lines: ExtendedSmartLineBundleResult[];
+              aiUsed: boolean;
             };
           };
           if (!json.ok || !json.data?.enabled) return;
-          const intel = json.data;
-          setAiIntelSuggestion({
-            costCentre: intel.suggestion.costCentre
-              ? {
-                  id: intel.suggestion.costCentre.id,
-                  reason: intel.suggestion.costCentre.reason,
-                  confidenceLabel: intel.suggestion.costCentre.confidenceLabel,
-                }
-              : null,
-            profitCentre: intel.suggestion.profitCentre
-              ? {
-                  id: intel.suggestion.profitCentre.id,
-                  reason: intel.suggestion.profitCentre.reason,
-                  confidenceLabel:
-                    intel.suggestion.profitCentre.confidenceLabel,
-                }
-              : null,
-            recommendedCostCentreNa: intel.recommendedCostCentreNa,
-            naReason: intel.naReason ?? null,
-            canSaveAsRule: intel.canSaveAsRule,
-          });
-          setCpcWarnings(intel.warnings ?? []);
 
-          if (
-            mode === "create" &&
-            !userTouchedHeaderCcRef.current &&
-            !defaultCostCentreId &&
-            !intel.recommendedCostCentreNa &&
-            intel.suggestion.costCentre
-          ) {
-            setDefaultCostCentreId(intel.suggestion.costCentre.id);
-            setAiHeaderCc(true);
+          const nextMap: Record<string, ExtendedSmartLineBundleResult> = {};
+          const warningMap = new Map<string, CpcMistakeWarning>();
+          for (const lineResult of json.data.lines ?? []) {
+            nextMap[lineResult.lineKey] = lineResult;
+            for (const w of lineResult.warnings ?? []) {
+              const key = `${w.dimension}:${w.code}:${w.suggestedId}`;
+              if (!warningMap.has(key)) {
+                warningMap.set(key, w);
+              }
+            }
           }
-          if (
-            mode === "create" &&
-            !userTouchedHeaderPcRef.current &&
-            !defaultProfitCentreId &&
-            intel.suggestion.profitCentre
-          ) {
-            setDefaultProfitCentreId(intel.suggestion.profitCentre.id);
-            setAiHeaderPc(true);
+          setSmartLineBundlesByKey(nextMap);
+          setCpcWarnings(Array.from(warningMap.values()));
+
+          const firstBundle =
+            json.data.lines.find(
+              (l) => l.costCentre || l.profitCentre || l.recommendedCostCentreNa,
+            ) ?? json.data.lines[0];
+
+          if (firstBundle) {
+            setAiIntelSuggestion({
+              costCentre: firstBundle.costCentre
+                ? {
+                    id: firstBundle.costCentre.id,
+                    reason: firstBundle.costCentre.reason,
+                    confidenceLabel: firstBundle.costCentre.confidenceLabel,
+                  }
+                : null,
+              profitCentre: firstBundle.profitCentre
+                ? {
+                    id: firstBundle.profitCentre.id,
+                    reason: firstBundle.profitCentre.reason,
+                    confidenceLabel: firstBundle.profitCentre.confidenceLabel,
+                  }
+                : null,
+              recommendedCostCentreNa: firstBundle.recommendedCostCentreNa,
+              naReason: firstBundle.naReason ?? null,
+              canSaveAsRule: firstBundle.canSaveAsRule,
+            });
+
+            if (
+              mode === "create" &&
+              !userTouchedHeaderCcRef.current &&
+              !defaultCostCentreId &&
+              !firstBundle.recommendedCostCentreNa &&
+              firstBundle.costCentre
+            ) {
+              setDefaultCostCentreId(firstBundle.costCentre.id);
+              setAiHeaderCc(true);
+            }
+            if (
+              mode === "create" &&
+              !userTouchedHeaderPcRef.current &&
+              !defaultProfitCentreId &&
+              firstBundle.profitCentre
+            ) {
+              setDefaultProfitCentreId(firstBundle.profitCentre.id);
+              setAiHeaderPc(true);
+            }
           }
         } catch {
           // Aborted or network unavailable — keep deterministic rules only
         }
       })();
-    }, 500);
+    }, 600);
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
   }, [
+    batchedIntelBodyJson,
     cpcContext?.enabled,
-    date,
     defaultCostCentreId,
     defaultProfitCentreId,
-    firstLineAccountId,
-    firstLineDescription,
-    firstStockItemId,
-    flow.id,
     mode,
-    partyAccountId,
   ]);
 
   const headerCcSuggestedProp = useMemo(() => {
@@ -1450,7 +1571,11 @@ export function EntryFlowForm({
     aiHeaderPc,
   ]);
 
-  const cpcContextWithSuggestions = useMemo<CpcEntryContext | null>(() => {
+  const cpcContextWithSuggestions = useMemo<
+    (CpcEntryContext & {
+      smartLineBundlesByKey?: Record<string, ExtendedSmartLineBundleResult>;
+    }) | null
+  >(() => {
     if (!cpcContext) return null;
     const lineSuggestions: Record<string, CpcLineSuggestion> = {};
 
@@ -1486,19 +1611,22 @@ export function EntryFlowForm({
         companyDefaultProfitCentreId:
           cpcContext.settings?.defaultProfitCentreId ?? null,
       });
-      if (sug.costCentre || sug.profitCentre) {
+      const batch = smartLineBundlesByKey[line.key];
+      const bestCc = batch?.costCentre ?? sug.costCentre;
+      const bestPc = batch?.profitCentre ?? sug.profitCentre;
+      if (bestCc || bestPc) {
         lineSuggestions[line.key] = {
-          suggestedCostCentreId: sug.costCentre?.id ?? null,
-          suggestedCostCentreName: sug.costCentre?.name ?? null,
-          suggestedProfitCentreId: sug.profitCentre?.id ?? null,
-          suggestedProfitCentreName: sug.profitCentre?.name ?? null,
-          suggestionLabel:
-            sug.costCentre?.reason ?? sug.profitCentre?.reason ?? null,
+          suggestedCostCentreId: bestCc?.id ?? null,
+          suggestedCostCentreName: bestCc?.name ?? null,
+          suggestedProfitCentreId: bestPc?.id ?? null,
+          suggestedProfitCentreName: bestPc?.name ?? null,
+          suggestionLabel: bestCc?.reason ?? bestPc?.reason ?? null,
         };
       }
     }
 
     journal.forEach((jLine, idx) => {
+      const jKey = `journal-${idx}`;
       const ledger = jLine.accountId
         ? (accounts.find((a) => a.id === jLine.accountId) ?? null)
         : null;
@@ -1517,14 +1645,16 @@ export function EntryFlowForm({
         companyDefaultProfitCentreId:
           cpcContext.settings?.defaultProfitCentreId ?? null,
       });
-      if (sug.costCentre || sug.profitCentre) {
-        lineSuggestions[`journal-${idx}`] = {
-          suggestedCostCentreId: sug.costCentre?.id ?? null,
-          suggestedCostCentreName: sug.costCentre?.name ?? null,
-          suggestedProfitCentreId: sug.profitCentre?.id ?? null,
-          suggestedProfitCentreName: sug.profitCentre?.name ?? null,
-          suggestionLabel:
-            sug.costCentre?.reason ?? sug.profitCentre?.reason ?? null,
+      const batch = smartLineBundlesByKey[jKey];
+      const bestCc = batch?.costCentre ?? sug.costCentre;
+      const bestPc = batch?.profitCentre ?? sug.profitCentre;
+      if (bestCc || bestPc) {
+        lineSuggestions[jKey] = {
+          suggestedCostCentreId: bestCc?.id ?? null,
+          suggestedCostCentreName: bestCc?.name ?? null,
+          suggestedProfitCentreId: bestPc?.id ?? null,
+          suggestedProfitCentreName: bestPc?.name ?? null,
+          suggestionLabel: bestCc?.reason ?? bestPc?.reason ?? null,
         };
       }
     });
@@ -1532,6 +1662,7 @@ export function EntryFlowForm({
     return {
       ...cpcContext,
       lineSuggestions,
+      smartLineBundlesByKey,
     };
   }, [
     cpcContext,
@@ -1547,6 +1678,7 @@ export function EntryFlowForm({
     defaultCostCentreId,
     defaultProfitCentreId,
     party,
+    smartLineBundlesByKey,
   ]);
 
   const handleSmartItemsChange = useCallback(
@@ -1868,7 +2000,18 @@ export function EntryFlowForm({
   const handleSmartJournalChange = useCallback(
     (nextJournal: FlowSubmission["journal"]) => {
       const enriched = nextJournal.map((row, idx) => {
+        const jKey = `journal-${idx}`;
         const prevRow = journal[idx];
+        const touched = lineTouchedRef.current[jKey] ?? {};
+        if (prevRow) {
+          if (row.profitCentreId !== prevRow.profitCentreId) touched.pc = true;
+          if (row.costCentreAllocations !== prevRow.costCentreAllocations) {
+            touched.cc = true;
+          }
+          if (row.godownId !== prevRow.godownId) touched.godown = true;
+          if (row.accountId !== prevRow.accountId) touched.ledger = true;
+          lineTouchedRef.current[jKey] = touched;
+        }
         const accChanged =
           row.accountId && row.accountId !== prevRow?.accountId;
         if (!accChanged || !cpcContext?.enabled) return row;
@@ -1894,6 +2037,7 @@ export function EntryFlowForm({
         ) {
           nextAllocs = undefined;
         } else if (
+          !touched.cc &&
           (!nextAllocs || nextAllocs.length === 0) &&
           sug.costCentre &&
           sug.costCentre.confidence >= 0.88 &&
@@ -1904,6 +2048,7 @@ export function EntryFlowForm({
           ];
         }
         if (
+          !touched.pc &&
           !nextPcId &&
           sug.profitCentre &&
           sug.profitCentre.confidence >= 0.88
@@ -1933,6 +2078,544 @@ export function EntryFlowForm({
       defaultProfitCentreId,
     ],
   );
+
+  const applyBundlePatchToItemLine = useCallback(
+    (
+      line: FlowLine,
+      bundle: ExtendedSmartLineBundleResult,
+      respectTouched: boolean,
+    ): { nextLine: FlowLine; changed: boolean } => {
+      const touched = respectTouched
+        ? (lineTouchedRef.current[line.key] ?? {})
+        : {};
+      let nextAccountId = line.accountId;
+      let changed = false;
+
+      if (
+        (!nextAccountId || nextAccountId === defaultLedger) &&
+        !touched.ledger &&
+        bundle.suggestedLedger &&
+        accountsById.has(bundle.suggestedLedger.id)
+      ) {
+        nextAccountId = bundle.suggestedLedger.id;
+        changed = true;
+      }
+
+      const item = line.stockItemId
+        ? (stockItemsById.get(line.stockItemId) ?? null)
+        : null;
+      const acct = accountsById.get(nextAccountId);
+      const isNa =
+        isLineCostCentreNotApplicable({
+          flowId: flow.id,
+          account: acct,
+          stockItem: item,
+        }) || Boolean(bundle.recommendedCostCentreNa);
+
+      let nextGodownId = line.godownId;
+      if (
+        godowns.length > 0 &&
+        item?.itemType !== "service" &&
+        !nextGodownId &&
+        !touched.godown &&
+        bundle.suggestedGodown &&
+        godowns.some((g) => g.id === bundle.suggestedGodown!.id)
+      ) {
+        nextGodownId = bundle.suggestedGodown.id;
+        changed = true;
+      }
+
+      let nextPcId = line.profitCentreId;
+      let nextPcSource = line.profitCentreSource;
+      if (
+        cpcContext?.settings?.trackProfitCentres !== false &&
+        !nextPcId &&
+        !touched.pc &&
+        bundle.profitCentre
+      ) {
+        nextPcId = bundle.profitCentre.id;
+        nextPcSource =
+          bundle.profitCentre.source === "rule" ? "rule" : "suggestion";
+        changed = true;
+      }
+
+      let nextAllocs = line.costCentreAllocations;
+      const linePaise = decimalToPaise(lineAmount(line).toFixed(2));
+      if (
+        cpcContext?.settings?.trackCostCentres !== false &&
+        !isNa &&
+        (!nextAllocs || nextAllocs.length === 0) &&
+        !touched.cc
+      ) {
+        if (
+          bundle.suggestedSplitTemplate &&
+          bundle.suggestedSplitTemplate.rows.length > 0 &&
+          cpcContext?.settings?.allowMultiCentreSplits !== false
+        ) {
+          const tplAllocs = bundle.suggestedSplitTemplate.rows.map((r) => ({
+            costCategoryId: bundle.suggestedSplitTemplate!.costCategoryId,
+            costCentreId: r.costCentreId,
+            costCentreName: r.costCentreName ?? null,
+            percent: r.percent,
+            shareBasis: "percent" as const,
+            source: "suggestion" as const,
+          }));
+          nextAllocs =
+            linePaise > 0
+              ? rescaleFlowLineAllocations(tplAllocs, linePaise)
+              : tplAllocs;
+          changed = true;
+        } else if (bundle.costCentre) {
+          nextAllocs = [
+            {
+              costCentreId: bundle.costCentre.id,
+              costCentreName: bundle.costCentre.name,
+              amountPaise: linePaise,
+              amount: paiseToRupees(linePaise),
+              percent: "100.00",
+              shareBasis: "derived",
+              source:
+                bundle.costCentre.source === "rule" ? "rule" : "suggestion",
+            },
+          ];
+          changed = true;
+        }
+      }
+
+      if (!changed) return { nextLine: line, changed: false };
+      return {
+        changed: true,
+        nextLine: {
+          ...line,
+          accountId: nextAccountId,
+          ...(nextGodownId !== undefined ? { godownId: nextGodownId } : {}),
+          ...(nextPcId !== undefined ? { profitCentreId: nextPcId } : {}),
+          ...(nextPcSource !== undefined
+            ? { profitCentreSource: nextPcSource }
+            : {}),
+          costCentreAllocations: nextAllocs,
+        },
+      };
+    },
+    [
+      accountsById,
+      cpcContext?.settings?.allowMultiCentreSplits,
+      cpcContext?.settings?.trackCostCentres,
+      cpcContext?.settings?.trackProfitCentres,
+      defaultLedger,
+      flow.id,
+      godowns,
+      stockItemsById,
+    ],
+  );
+
+  const handleAcceptLineSuggestion = useCallback(
+    (lineKey: string, bundle: ExtendedSmartLineBundleResult) => {
+      if (lineKey.startsWith("journal-")) {
+        const idx = Number.parseInt(lineKey.slice("journal-".length), 10);
+        if (!Number.isFinite(idx)) return;
+        setJournal((prev) =>
+          prev.map((row, rIdx) => {
+            if (rIdx !== idx) return row;
+            const linePaise = decimalToPaise(
+              safeDecimal(row.debit).gt(0) ? row.debit : row.credit,
+            );
+            const nextPcId =
+              row.profitCentreId ?? bundle.profitCentre?.id ?? null;
+            const nextPcSource = row.profitCentreId
+              ? row.profitCentreSource
+              : bundle.profitCentre
+                ? bundle.profitCentre.source === "rule"
+                  ? "rule"
+                  : "suggestion"
+                : row.profitCentreSource;
+            const nextAllocs =
+              row.costCentreAllocations && row.costCentreAllocations.length > 0
+                ? row.costCentreAllocations
+                : !bundle.recommendedCostCentreNa && bundle.costCentre
+                  ? [
+                      {
+                        costCentreId: bundle.costCentre.id,
+                        costCentreName: bundle.costCentre.name,
+                        amountPaise: linePaise,
+                        amount: paiseToRupees(linePaise),
+                        percent: "100.00",
+                        shareBasis: "derived" as const,
+                        source:
+                          bundle.costCentre.source === "rule"
+                            ? ("rule" as const)
+                            : ("suggestion" as const),
+                      },
+                    ]
+                  : row.costCentreAllocations;
+            return {
+              ...row,
+              profitCentreId: nextPcId,
+              profitCentreSource: nextPcSource,
+              costCentreAllocations: nextAllocs,
+            };
+          }),
+        );
+      } else {
+        setItems((prev) =>
+          prev.map((line) => {
+            if (line.key !== lineKey) return line;
+            return applyBundlePatchToItemLine(line, bundle, false).nextLine;
+          }),
+        );
+      }
+      setDismissedLineSuggestionKeys((prev) => ({ ...prev, [lineKey]: true }));
+      setSaveStatus("dirty");
+    },
+    [applyBundlePatchToItemLine],
+  );
+
+  const handleAcceptAndRememberLineRule = useCallback(
+    async (lineKey: string, bundle: ExtendedSmartLineBundleResult) => {
+      handleAcceptLineSuggestion(lineKey, bundle);
+
+      let accountId: string | null = bundle.suggestedLedger?.id ?? null;
+      let stockItemId: string | null = null;
+      let stockGroupId: string | null = null;
+      let costCentreId: string | null = bundle.recommendedCostCentreNa
+        ? null
+        : (bundle.costCentre?.id ?? null);
+      let profitCentreId: string | null = bundle.profitCentre?.id ?? null;
+      let descLabel = "";
+
+      if (lineKey.startsWith("journal-")) {
+        const idx = Number.parseInt(lineKey.slice("journal-".length), 10);
+        const row = Number.isFinite(idx) ? journal[idx] : undefined;
+        if (row) {
+          accountId = accountId ?? (row.accountId || null);
+          costCentreId =
+            costCentreId ?? row.costCentreAllocations?.[0]?.costCentreId ?? null;
+          profitCentreId = profitCentreId ?? row.profitCentreId ?? null;
+          descLabel =
+            row.narration?.trim() ||
+            accountsById.get(row.accountId)?.name ||
+            "";
+        }
+      } else {
+        const line = items.find((l) => l.key === lineKey);
+        if (line) {
+          accountId = accountId ?? (line.accountId || null);
+          stockItemId = line.stockItemId ?? null;
+          const sItem = stockItemId
+            ? (stockItemsById.get(stockItemId) ?? null)
+            : null;
+          stockGroupId = sItem?.stockGroupId ?? null;
+          costCentreId =
+            costCentreId ??
+            line.costCentreAllocations?.[0]?.costCentreId ??
+            null;
+          profitCentreId = profitCentreId ?? line.profitCentreId ?? null;
+          descLabel = line.description?.trim() || sItem?.name || "";
+        }
+      }
+
+      if (!costCentreId && !profitCentreId) return;
+
+      const ruleNameParts = [
+        flow.label,
+        party?.name,
+        descLabel ? descLabel.slice(0, 32) : null,
+      ].filter(Boolean);
+      const res = await saveLearnedCpcRuleAction({
+        ruleName: ruleNameParts.join(" · ") || `${flow.label} rule`,
+        voucherType: flow.id,
+        accountId: toUuidOrNull(accountId),
+        partyAccountId: toUuidOrNull(partyAccountId),
+        stockItemId: toUuidOrNull(stockItemId),
+        stockGroupId: toUuidOrNull(stockGroupId),
+        costCentreId: toUuidOrNull(costCentreId),
+        profitCentreId: toUuidOrNull(profitCentreId),
+      });
+      if (res.ok) {
+        toastManager.add({
+          title: "Saved rule for future vouchers (Tier 0)",
+          type: "success",
+        });
+      } else {
+        toastManager.add({
+          title: res.error,
+          type: "error",
+        });
+      }
+    },
+    [
+      accountsById,
+      flow.id,
+      flow.label,
+      handleAcceptLineSuggestion,
+      items,
+      journal,
+      party?.name,
+      partyAccountId,
+      stockItemsById,
+    ],
+  );
+
+  const handleDismissLineSuggestion = useCallback((lineKey: string) => {
+    setDismissedLineSuggestionKeys((prev) => ({ ...prev, [lineKey]: true }));
+  }, []);
+
+  const handleSmartFillUnassigned = useCallback(async () => {
+    if (!cpcContext?.enabled || smartFillInFlightRef.current) return;
+
+    const trackPc = cpcContext.settings?.trackProfitCentres !== false;
+    const trackCc = cpcContext.settings?.trackCostCentres !== false;
+
+    const targetPayloadLines = flow.hasItems
+      ? items
+          .slice(0, 50)
+          .filter((line) => {
+            const hasContent =
+              Boolean(line.stockItemId) ||
+              line.description.trim().length > 0 ||
+              safeDecimal(line.rate).gt(0) ||
+              (line.accountId && line.accountId !== defaultLedger);
+            if (!hasContent) return false;
+            const item = line.stockItemId
+              ? (stockItemsById.get(line.stockItemId) ?? null)
+              : null;
+            const acct = accountsById.get(line.accountId);
+            const isNa = isLineCostCentreNotApplicable({
+              flowId: flow.id,
+              account: acct,
+              stockItem: item,
+            });
+            const missingPc = trackPc && !line.profitCentreId;
+            const missingCc =
+              trackCc &&
+              !isNa &&
+              (!line.costCentreAllocations ||
+                line.costCentreAllocations.length === 0);
+            const missingLedger =
+              !line.accountId || line.accountId === defaultLedger;
+            const missingGodown =
+              godowns.length > 0 &&
+              item?.itemType !== "service" &&
+              !line.godownId &&
+              !selectedGodownId;
+            return missingPc || missingCc || missingLedger || missingGodown;
+          })
+          .map((line) => ({
+            lineKey: line.key,
+            accountId: toUuidOrNull(line.accountId),
+            stockItemId: toUuidOrNull(line.stockItemId),
+            godownId: toUuidOrNull(line.godownId ?? selectedGodownId),
+            description: line.description.trim().slice(0, 300) || null,
+            amountPaise: decimalToPaise(lineAmount(line).toFixed(2)),
+            selectedCostCentreId: toUuidOrNull(
+              line.costCentreAllocations?.[0]?.costCentreId,
+            ),
+            selectedProfitCentreId: toUuidOrNull(line.profitCentreId),
+          }))
+      : flow.id === "adjustment"
+        ? journal
+            .slice(0, 50)
+            .map((row, idx) => ({ row, lineKey: `journal-${idx}` }))
+            .filter(({ row }) => {
+              const hasContent =
+                Boolean(row.accountId) ||
+                Boolean(row.narration?.trim()) ||
+                safeDecimal(row.debit).gt(0) ||
+                safeDecimal(row.credit).gt(0);
+              if (!hasContent) return false;
+              const acct = accountsById.get(row.accountId);
+              const isNa =
+                acct?.ccApplicability === "not_applicable" ||
+                acct?.ccApplicability === "excluded";
+              const missingPc = trackPc && !row.profitCentreId;
+              const missingCc =
+                trackCc &&
+                !isNa &&
+                (!row.costCentreAllocations ||
+                  row.costCentreAllocations.length === 0);
+              return missingPc || missingCc;
+            })
+            .map(({ row, lineKey }) => ({
+              lineKey,
+              accountId: toUuidOrNull(row.accountId),
+              stockItemId: null,
+              godownId: toUuidOrNull(row.godownId ?? selectedGodownId),
+              description:
+                (row.narration?.trim() || narration.trim() || "").slice(
+                  0,
+                  300,
+                ) || null,
+              amountPaise: decimalToPaise(
+                safeDecimal(row.debit).gt(0) ? row.debit : row.credit,
+              ),
+              selectedCostCentreId: toUuidOrNull(
+                row.costCentreAllocations?.[0]?.costCentreId,
+              ),
+              selectedProfitCentreId: toUuidOrNull(row.profitCentreId),
+            }))
+        : [];
+
+    if (targetPayloadLines.length === 0) {
+      toastManager.add({
+        title: "All lines already have Cost, Profit & Ledger assigned.",
+        type: "info",
+      });
+      return;
+    }
+
+    smartFillInFlightRef.current = true;
+    setSmartFillLoading(true);
+    try {
+      const res = await fetch("/api/cpc/intelligence", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          postingDate: date,
+          flowId: flow.id,
+          partyAccountId: toUuidOrNull(partyAccountId),
+          godownId: toUuidOrNull(selectedGodownId),
+          documentDefaultCostCentreId: toUuidOrNull(defaultCostCentreId),
+          documentDefaultProfitCentreId: toUuidOrNull(defaultProfitCentreId),
+          allowAiFallback: true,
+          lines: targetPayloadLines,
+        }),
+      });
+      if (!res.ok) {
+        toastManager.add({
+          title: "Could not fetch suggestions right now.",
+          type: "error",
+        });
+        return;
+      }
+      const json = (await res.json()) as {
+        ok?: boolean;
+        data?: {
+          enabled: boolean;
+          lines: ExtendedSmartLineBundleResult[];
+          aiUsed: boolean;
+        };
+      };
+      if (!json.ok || !json.data?.enabled) return;
+
+      const byKey = new Map<string, ExtendedSmartLineBundleResult>();
+      for (const b of json.data.lines ?? []) {
+        byKey.set(b.lineKey, b);
+      }
+      setSmartLineBundlesByKey((prev) => {
+        const merged = { ...prev };
+        for (const [k, v] of byKey.entries()) {
+          merged[k] = v;
+        }
+        return merged;
+      });
+
+      let filledCount = 0;
+      if (flow.hasItems) {
+        setItems((prev) =>
+          prev.map((line) => {
+            const bundle = byKey.get(line.key);
+            if (!bundle) return line;
+            const resLine = applyBundlePatchToItemLine(line, bundle, true);
+            if (resLine.changed) filledCount++;
+            return resLine.nextLine;
+          }),
+        );
+      } else if (flow.id === "adjustment") {
+        setJournal((prev) =>
+          prev.map((row, idx) => {
+            const jKey = `journal-${idx}`;
+            const bundle = byKey.get(jKey);
+            if (!bundle) return row;
+            const touched = lineTouchedRef.current[jKey] ?? {};
+            const linePaise = decimalToPaise(
+              safeDecimal(row.debit).gt(0) ? row.debit : row.credit,
+            );
+            let changed = false;
+            let nextPcId = row.profitCentreId;
+            let nextPcSource = row.profitCentreSource;
+            if (
+              trackPc &&
+              !nextPcId &&
+              !touched.pc &&
+              bundle.profitCentre
+            ) {
+              nextPcId = bundle.profitCentre.id;
+              nextPcSource =
+                bundle.profitCentre.source === "rule" ? "rule" : "suggestion";
+              changed = true;
+            }
+            let nextAllocs = row.costCentreAllocations;
+            if (
+              trackCc &&
+              !bundle.recommendedCostCentreNa &&
+              (!nextAllocs || nextAllocs.length === 0) &&
+              !touched.cc &&
+              bundle.costCentre
+            ) {
+              nextAllocs = [
+                {
+                  costCentreId: bundle.costCentre.id,
+                  costCentreName: bundle.costCentre.name,
+                  amountPaise: linePaise,
+                  amount: paiseToRupees(linePaise),
+                  percent: "100.00",
+                  shareBasis: "derived",
+                  source:
+                    bundle.costCentre.source === "rule" ? "rule" : "suggestion",
+                },
+              ];
+              changed = true;
+            }
+            if (!changed) return row;
+            filledCount++;
+            return {
+              ...row,
+              profitCentreId: nextPcId,
+              profitCentreSource: nextPcSource,
+              costCentreAllocations: nextAllocs,
+            };
+          }),
+        );
+      }
+
+      if (filledCount > 0) {
+        setSaveStatus("dirty");
+        toastManager.add({
+          title: json.data.aiUsed
+            ? `Smart-filled ${filledCount} line${filledCount === 1 ? "" : "s"} using rules + AI`
+            : `Smart-filled ${filledCount} line${filledCount === 1 ? "" : "s"} from Tier 0–2 rules (₹0 AI)`,
+          type: "success",
+        });
+      } else {
+        toastManager.add({
+          title: "No additional unassigned matches found.",
+          type: "info",
+        });
+      }
+    } finally {
+      smartFillInFlightRef.current = false;
+      setSmartFillLoading(false);
+    }
+  }, [
+    accountsById,
+    applyBundlePatchToItemLine,
+    cpcContext?.enabled,
+    cpcContext?.settings?.trackCostCentres,
+    cpcContext?.settings?.trackProfitCentres,
+    date,
+    defaultCostCentreId,
+    defaultLedger,
+    defaultProfitCentreId,
+    flow.hasItems,
+    flow.id,
+    godowns.length,
+    items,
+    journal,
+    narration,
+    partyAccountId,
+    selectedGodownId,
+    stockItemsById,
+  ]);
   const computedDueDate =
     dueDateOverride ?? dueDateFrom(date, paymentTermsDays) ?? date;
   const supportsImmediateSettlement =
@@ -2108,8 +2791,26 @@ export function EntryFlowForm({
 
       const acctById = new Map(accounts.map((a) => [a.id, a]));
       const nextMeta: Record<string, LineExtraMeta> = {};
+      const lineOverrides: NonNullable<typeof cpcConflictPrompt>["lineOverrides"] =
+        [];
       const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
         const lineKey = `imp-${idx + 1}`;
+        const extLine = l as typeof l & {
+          itcEligibility?: FlowLine["itcEligibility"];
+          tdsSection?: string | null;
+          tdsRate?: string | null;
+        };
+        const prevMatch =
+          (l.stockItemId
+            ? items.find((it) => it.stockItemId === l.stockItemId)
+            : undefined) ?? items[idx];
+        const prevTouched = prevMatch
+          ? lineTouchedRef.current[prevMatch.key]
+          : undefined;
+        if (prevTouched) {
+          lineTouchedRef.current[lineKey] = { ...prevTouched };
+        }
+
         const parsedRate = D(l.gstRate || "0");
         const matchedTax = taxRates.find((r) =>
           D(r.rate || "0").minus(parsedRate).abs().lt("0.01"),
@@ -2117,8 +2818,12 @@ export function EntryFlowForm({
         const masterItem = l.stockItemId
           ? stockItems.find((s) => s.id === l.stockItemId)
           : undefined;
-        const resolvedLineLedgerId =
+        const importedLedgerId =
           masterItem?.expenseAccountId || l.expenseAccountId || defaultLedger;
+        const resolvedLineLedgerId =
+          prevTouched?.ledger && prevMatch?.accountId
+            ? prevMatch.accountId
+            : importedLedgerId;
         const lineAcct = acctById.get(resolvedLineLedgerId);
         const isResaleStockLine =
           (l.itemType ?? masterItem?.itemType) !== "service" &&
@@ -2181,6 +2886,50 @@ export function EntryFlowForm({
           : baseAllocs && lineNetPaise > 0
             ? rescaleFlowLineAllocations(baseAllocs, lineNetPaise)
             : baseAllocs;
+        const importedPcId = l.profitCentreId ?? payload.profitCentreId ?? null;
+        const importedGodownId = l.godownId ?? null;
+
+        const keepManualPc = Boolean(prevTouched?.pc && prevMatch?.profitCentreId);
+        const keepManualCc = Boolean(
+          prevTouched?.cc && prevMatch?.costCentreAllocations?.length,
+        );
+        const keepManualGodown = Boolean(
+          prevTouched?.godown && prevMatch?.godownId,
+        );
+        const keepManualLedger = Boolean(
+          prevTouched?.ledger && prevMatch?.accountId,
+        );
+
+        if (
+          (keepManualPc && importedPcId && importedPcId !== prevMatch?.profitCentreId) ||
+          (keepManualCc && guardedAllocs && guardedAllocs.length > 0) ||
+          (keepManualGodown && importedGodownId && importedGodownId !== prevMatch?.godownId) ||
+          (keepManualLedger && importedLedgerId !== prevMatch?.accountId)
+        ) {
+          lineOverrides.push({
+            lineKey,
+            profitCentreId: importedPcId,
+            costCentreAllocations: guardedAllocs,
+            godownId: importedGodownId,
+            accountId: importedLedgerId,
+          });
+        }
+
+        const finalPcId = keepManualPc
+          ? prevMatch!.profitCentreId!
+          : importedPcId;
+        const finalAllocs = keepManualCc
+          ? lineNetPaise > 0
+            ? rescaleFlowLineAllocations(
+                prevMatch!.costCentreAllocations,
+                lineNetPaise,
+              )
+            : prevMatch!.costCentreAllocations
+          : guardedAllocs;
+        const finalGodownId = keepManualGodown
+          ? prevMatch!.godownId!
+          : importedGodownId;
+
         return {
           ...emptyLine(resolvedLineLedgerId, lineKey),
           description: l.itemName,
@@ -2195,13 +2944,21 @@ export function EntryFlowForm({
             (l as { manufacturingDate?: string | null }).manufacturingDate ??
             null,
           expiryDate: l.expiryDate ?? null,
-          godownId: l.godownId ?? null,
+          godownId: finalGodownId,
           godownOverridden: Boolean(
-            l.godownId && l.godownId !== selectedGodownId,
+            finalGodownId && finalGodownId !== selectedGodownId,
           ),
-          profitCentreId: l.profitCentreId ?? payload.profitCentreId ?? null,
-          costCentreAllocations: guardedAllocs,
+          profitCentreId: finalPcId,
+          profitCentreSource: finalPcId
+            ? keepManualPc
+              ? prevMatch?.profitCentreSource ?? "user"
+              : "default"
+            : null,
+          costCentreAllocations: finalAllocs,
           internalOrderId: l.internalOrderId ?? payload.internalOrderId ?? null,
+          itcEligibility: extLine.itcEligibility ?? null,
+          tdsSection: extLine.tdsSection ?? null,
+          tdsRate: extLine.tdsRate ?? null,
           sourceOrderLineId: l.purchaseOrderLineId ?? null,
           sourceGrnLineId: l.grnLineId ?? null,
         };
@@ -2229,7 +2986,7 @@ export function EntryFlowForm({
           ? payload.profitCentreId
           : null;
 
-      if (conflictCc || conflictPc) {
+      if (conflictCc || conflictPc || lineOverrides.length > 0) {
         const ccName = conflictCc
           ? cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ?? null
           : null;
@@ -2242,6 +2999,7 @@ export function EntryFlowForm({
           costCentreName: ccName,
           profitCentreId: conflictPc,
           profitCentreName: pcName,
+          ...(lineOverrides.length > 0 ? { lineOverrides } : {}),
         });
       } else {
         setCpcConflictPrompt(null);
@@ -2291,6 +3049,7 @@ export function EntryFlowForm({
       defaultLedger,
       defaultProfitCentreId,
       flow.party,
+      items,
       stockItems,
       taxRates,
       selectedGodownId,
@@ -2373,9 +3132,28 @@ export function EntryFlowForm({
         );
       }
 
+      const salesLineOverrides: NonNullable<
+        typeof cpcConflictPrompt
+      >["lineOverrides"] = [];
       const nextMeta: Record<string, LineExtraMeta> = {};
       const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
         const lineKey = `imp-so-${idx + 1}`;
+        const extLine = l as typeof l & {
+          itcEligibility?: FlowLine["itcEligibility"];
+          tdsSection?: string | null;
+          tdsRate?: string | null;
+        };
+        const prevMatch =
+          (l.stockItemId
+            ? items.find((it) => it.stockItemId === l.stockItemId)
+            : undefined) ?? items[idx];
+        const prevTouched = prevMatch
+          ? lineTouchedRef.current[prevMatch.key]
+          : undefined;
+        if (prevTouched) {
+          lineTouchedRef.current[lineKey] = { ...prevTouched };
+        }
+
         const parsedRate = D(l.gstRate || "0");
         const matchedTax = taxRates.find((r) =>
           D(r.rate || "0").minus(parsedRate).abs().lt("0.01"),
@@ -2383,7 +3161,11 @@ export function EntryFlowForm({
         const masterItem = l.stockItemId
           ? stockItems.find((s) => s.id === l.stockItemId)
           : undefined;
-        const resolvedLedgerId = masterItem?.incomeAccountId || defaultLedger;
+        const importedLedgerId = masterItem?.incomeAccountId || defaultLedger;
+        const resolvedLedgerId =
+          prevTouched?.ledger && prevMatch?.accountId
+            ? prevMatch.accountId
+            : importedLedgerId;
         nextMeta[lineKey] = {
           hsnSac: (l.hsnSac ?? masterItem?.hsnSac ?? "").trim(),
           unit: (l.unitSymbol ?? masterItem?.baseUnit ?? "Nos").trim() || "Nos",
@@ -2432,10 +3214,59 @@ export function EntryFlowForm({
             : l.costCentreId
               ? [{ costCentreId: l.costCentreId, shareBasis: "derived" as const }]
               : undefined;
-        const scaledAllocs =
-          baseAllocs && netPaise > 0
+        const ccBlocked = isLineCostCentreNotApplicable({
+          flowId: flow.id,
+          account: accountsById.get(resolvedLedgerId),
+          stockItem: masterItem ?? null,
+        });
+        const scaledAllocs = ccBlocked
+          ? undefined
+          : baseAllocs && netPaise > 0
             ? rescaleFlowLineAllocations(baseAllocs, netPaise)
             : baseAllocs;
+
+        const importedPcId = l.profitCentreId ?? payload.profitCentreId ?? null;
+        const importedGodownId = l.godownId ?? null;
+        const keepManualPc = Boolean(prevTouched?.pc && prevMatch?.profitCentreId);
+        const keepManualCc = Boolean(
+          prevTouched?.cc && prevMatch?.costCentreAllocations?.length,
+        );
+        const keepManualGodown = Boolean(
+          prevTouched?.godown && prevMatch?.godownId,
+        );
+        const keepManualLedger = Boolean(
+          prevTouched?.ledger && prevMatch?.accountId,
+        );
+
+        if (
+          (keepManualPc && importedPcId && importedPcId !== prevMatch?.profitCentreId) ||
+          (keepManualCc && scaledAllocs && scaledAllocs.length > 0) ||
+          (keepManualGodown && importedGodownId && importedGodownId !== prevMatch?.godownId) ||
+          (keepManualLedger && importedLedgerId !== prevMatch?.accountId)
+        ) {
+          salesLineOverrides.push({
+            lineKey,
+            profitCentreId: importedPcId,
+            costCentreAllocations: scaledAllocs,
+            godownId: importedGodownId,
+            accountId: importedLedgerId,
+          });
+        }
+
+        const finalPcId = keepManualPc
+          ? prevMatch!.profitCentreId!
+          : importedPcId;
+        const finalAllocs = keepManualCc
+          ? netPaise > 0
+            ? rescaleFlowLineAllocations(
+                prevMatch!.costCentreAllocations,
+                netPaise,
+              )
+            : prevMatch!.costCentreAllocations
+          : scaledAllocs;
+        const finalGodownId = keepManualGodown
+          ? prevMatch!.godownId!
+          : importedGodownId;
 
         return {
           ...emptyLine(resolvedLedgerId, lineKey),
@@ -2446,17 +3277,35 @@ export function EntryFlowForm({
           rate: formatMoney(rateDec),
           discount: formatMoney(discAmt),
           accountId: resolvedLedgerId,
-          godownId: l.godownId ?? null,
+          godownId: finalGodownId,
           godownOverridden: Boolean(
-            l.godownId && l.godownId !== selectedGodownId,
+            finalGodownId && finalGodownId !== selectedGodownId,
           ),
-          profitCentreId: l.profitCentreId ?? payload.profitCentreId ?? null,
-          costCentreAllocations: scaledAllocs,
+          profitCentreId: finalPcId,
+          profitCentreSource: finalPcId
+            ? keepManualPc
+              ? prevMatch?.profitCentreSource ?? "user"
+              : "default"
+            : null,
+          costCentreAllocations: finalAllocs,
           internalOrderId: l.internalOrderId ?? payload.internalOrderId ?? null,
+          itcEligibility: extLine.itcEligibility ?? null,
+          tdsSection: extLine.tdsSection ?? null,
+          tdsRate: extLine.tdsRate ?? null,
           sourceOrderLineId: l.salesOrderLineId ?? null,
           sourceChallanLineId: l.deliveryNoteLineId ?? null,
         };
       });
+      if (salesLineOverrides.length > 0 && !conflictCc && !conflictPc) {
+        setCpcConflictPrompt({
+          sourceLabel: payload.sourceLabel,
+          lineOverrides: salesLineOverrides,
+        });
+      } else if (salesLineOverrides.length > 0) {
+        setCpcConflictPrompt((prev) =>
+          prev ? { ...prev, lineOverrides: salesLineOverrides } : prev,
+        );
+      }
       if (
         nextItems.some(
           (it) =>
@@ -2471,12 +3320,15 @@ export function EntryFlowForm({
       setSaveStatus("dirty");
     },
     [
+      accountsById,
       allParties,
       cpcContext?.costCentres,
       cpcContext?.profitCentres,
       defaultCostCentreId,
       defaultLedger,
       defaultProfitCentreId,
+      flow.id,
+      items,
       selectedGodownId,
       stockItems,
       taxRates,
@@ -2682,6 +3534,7 @@ export function EntryFlowForm({
 
   useEffect(() => {
     if (!flow.settlesBills || settleMode !== "invoices" || openBills.length === 0) {
+      setSettlementRatios(null);
       return;
     }
     const settledBills = openBills
@@ -2690,14 +3543,18 @@ export function EntryFlowForm({
         voucherNumber: b.voucherNumber ?? b.billName,
         allocatedAmount: allocated[b.billName] ?? "0",
       }))
-      .filter((b) => b.voucherId && D(b.allocatedAmount || "0").gt(0));
-    if (settledBills.length === 0) return;
+      .filter((b) => b.voucherId && safeDecimal(b.allocatedAmount).gt(0));
+    if (settledBills.length === 0) {
+      setSettlementRatios(null);
+      return;
+    }
 
     let cancelled = false;
     const timerId = setTimeout(() => {
       void (async () => {
         const res = await computeSettlementRatiosAction(settledBills);
         if (cancelled || !res.ok) return;
+        setSettlementRatios(res.data);
         if (!userTouchedHeaderPcRef.current && res.data.defaultProfitCentreId) {
           setDefaultProfitCentreId(res.data.defaultProfitCentreId);
         }
@@ -2714,6 +3571,56 @@ export function EntryFlowForm({
       clearTimeout(timerId);
     };
   }, [allocated, flow.settlesBills, openBills, settleMode]);
+
+  useEffect(() => {
+    if (!flow.settlesBills || !cpcContext?.enabled || openBills.length === 0) {
+      return;
+    }
+    const billsToFetch = openBills
+      .filter(
+        (b): b is OpenBill & { voucherId: string } =>
+          Boolean(b.voucherId) && !billRatiosByVoucherId[b.voucherId!],
+      )
+      .slice(0, 10);
+    if (billsToFetch.length === 0) return;
+
+    let cancelled = false;
+    void (async () => {
+      const results = await Promise.all(
+        billsToFetch.map(async (b) => {
+          try {
+            const res = await computeSettlementRatiosAction([
+              {
+                voucherId: b.voucherId,
+                voucherNumber: b.voucherNumber ?? b.billName,
+                allocatedAmount: safeDecimal(b.outstanding).gt(0)
+                  ? b.outstanding
+                  : "1.00",
+              },
+            ]);
+            return res.ok ? ([b.voucherId, res.data] as const) : null;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (cancelled) return;
+      setBillRatiosByVoucherId((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const entry of results) {
+          if (entry) {
+            next[entry[0]] = entry[1];
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [billRatiosByVoucherId, cpcContext?.enabled, flow.settlesBills, openBills]);
 
   useEffect(() => {
     if (mode !== "clone" || cloneValidatedRef.current || !cpcContext?.enabled) {
@@ -3351,7 +4258,25 @@ export function EntryFlowForm({
         isServiceVoucher && serviceBillingMode === "milestone"
           ? serviceMilestoneLabel.trim() || null
           : null,
-      journal,
+      journal: journal.map((row) => ({
+        accountId: row.accountId,
+        debit: row.debit,
+        credit: row.credit,
+        profitCentreId: row.profitCentreId ?? null,
+        profitCentreSource: row.profitCentreSource ?? null,
+        costCentreAllocations: row.costCentreAllocations,
+        templateId: row.templateId ?? null,
+        internalOrderId: row.internalOrderId ?? null,
+        costCategoryValues: row.costCategoryValues ?? null,
+        godownId: row.godownId ?? null,
+        itcEligibility: row.itcEligibility ?? null,
+        tdsSection: row.tdsSection ?? null,
+        tdsRate: row.tdsRate ?? null,
+        discountAmount: row.discountAmount ?? null,
+        discountPercent: row.discountPercent ?? null,
+        narration: row.narration ?? null,
+        postingType: row.postingType ?? null,
+      })),
       amount: new Decimal(amount || "0").toFixed(2),
       allocations:
         settleMode === "invoices"
@@ -5017,6 +5942,44 @@ export function EntryFlowForm({
                             cpcConflictPrompt.profitCentreId,
                           );
                         }
+                        if (cpcConflictPrompt.lineOverrides?.length) {
+                          const byKey = new Map(
+                            cpcConflictPrompt.lineOverrides.map((o) => [
+                              o.lineKey,
+                              o,
+                            ]),
+                          );
+                          setItems((prev) =>
+                            prev.map((line) => {
+                              const ov = byKey.get(line.key);
+                              if (!ov) return line;
+                              lineTouchedRef.current[line.key] = {};
+                              return {
+                                ...line,
+                                ...(ov.accountId
+                                  ? { accountId: ov.accountId }
+                                  : {}),
+                                ...(ov.godownId !== undefined
+                                  ? { godownId: ov.godownId }
+                                  : {}),
+                                ...(ov.profitCentreId !== undefined
+                                  ? {
+                                      profitCentreId: ov.profitCentreId,
+                                      profitCentreSource: ov.profitCentreId
+                                        ? ("default" as const)
+                                        : null,
+                                    }
+                                  : {}),
+                                ...(ov.costCentreAllocations !== undefined
+                                  ? {
+                                      costCentreAllocations:
+                                        ov.costCentreAllocations,
+                                    }
+                                  : {}),
+                              };
+                            }),
+                          );
+                        }
                         setCpcProvenanceLabel(`Applied from ${cpcConflictPrompt.sourceLabel}`);
                         setCpcConflictPrompt(null);
                         setSaveStatus("dirty");
@@ -5558,6 +6521,15 @@ export function EntryFlowForm({
                       selectedGodownId={selectedGodownId}
                       multiGodownEnabled={isMultiGodown}
                       onCopyDimensionsToAll={handleCopyDimensionsToAll}
+                      smartLineBundlesByKey={smartLineBundlesByKey}
+                      dismissedLineSuggestionKeys={dismissedLineSuggestionKeys}
+                      onSmartFillUnassigned={handleSmartFillUnassigned}
+                      smartFillLoading={smartFillLoading}
+                      onAcceptLineSuggestion={handleAcceptLineSuggestion}
+                      onAcceptAndRememberLineRule={
+                        handleAcceptAndRememberLineRule
+                      }
+                      onDismissLineSuggestion={handleDismissLineSuggestion}
                     />
                   </div>
                 ) : (
@@ -5697,6 +6669,17 @@ export function EntryFlowForm({
                         selectedGodownId={selectedGodownId}
                         multiGodownEnabled={isMultiGodown}
                         onCopyDimensionsToAll={handleCopyDimensionsToAll}
+                        smartLineBundlesByKey={smartLineBundlesByKey}
+                        dismissedLineSuggestionKeys={
+                          dismissedLineSuggestionKeys
+                        }
+                        onSmartFillUnassigned={handleSmartFillUnassigned}
+                        smartFillLoading={smartFillLoading}
+                        onAcceptLineSuggestion={handleAcceptLineSuggestion}
+                        onAcceptAndRememberLineRule={
+                          handleAcceptAndRememberLineRule
+                        }
+                        onDismissLineSuggestion={handleDismissLineSuggestion}
                       />
                     </div>
                   </div>
@@ -5771,6 +6754,9 @@ export function EntryFlowForm({
               }}
               selectedCopyLabel={copyLabel}
               onCopyLabelChange={setCopyLabel}
+              cpcEnabled={Boolean(cpcContext?.enabled)}
+              settlementRatios={settlementRatios}
+              billRatiosByVoucherId={billRatiosByVoucherId}
             />
           </Paper>
         ) : flow.id === "transfer" ? (
@@ -5854,6 +6840,14 @@ export function EntryFlowForm({
               selectedCopyLabel={copyLabel}
               onCopyLabelChange={setCopyLabel}
               cpcContext={cpcContextWithSuggestions}
+              godowns={godowns}
+              smartLineBundlesByKey={smartLineBundlesByKey}
+              dismissedLineSuggestionKeys={dismissedLineSuggestionKeys}
+              onSmartFillUnassigned={handleSmartFillUnassigned}
+              smartFillLoading={smartFillLoading}
+              onAcceptLineSuggestion={handleAcceptLineSuggestion}
+              onAcceptAndRememberLineRule={handleAcceptAndRememberLineRule}
+              onDismissLineSuggestion={handleDismissLineSuggestion}
             />
           </Paper>
         )}

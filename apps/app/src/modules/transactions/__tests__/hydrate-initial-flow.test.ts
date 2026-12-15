@@ -12,9 +12,12 @@ import {
   rescaleFlowLineAllocations,
 } from "../hydrate-initial-flow";
 import {
+  buildCentrePickerSuggestions,
+  buildInlineBundleSummary,
   computeDiscountFromPercent,
   computeDiscountPercentFromAmount,
   decimalToPaise,
+  formatAllocationBreakdownLines,
   formatLineDimensionPill,
   isLineCostCentreNotApplicable,
 } from "../components/entry-flow/v3/paper/LineTable/line-dimensions";
@@ -958,5 +961,274 @@ describe("hydrateFlowStateFromVoucher", () => {
     assert.equal(pill.summary.includes(pcUuid), false);
     assert.equal(pill.summary.includes(ccUuid), false);
     assert.equal(pill.summary.includes(whUuid), false);
+  });
+
+  it("preserves postingType and profitCentreId across allocation hydration and resolves human inline suggestion/tooltip labels without raw UUIDs", () => {
+    const pcUuid = "44444444-4444-4444-8444-444444444444";
+    const ccStatUuid = "55555555-5555-4555-8555-555555555555";
+    const ccRealUuid = "66666666-6666-4666-8666-666666666666";
+    const whUuid = "77777777-7777-4777-8777-777777777777";
+    const purFlow = resolveEntryFlow("purchase");
+    assert.ok(purFlow);
+
+    const voucher = baseVoucherDetail({
+      id: "v-pur-roundtrip",
+      voucherType: "purchase",
+      voucherNumber: "PUR/26-27/0099",
+      totalAmount: "15000.00",
+    });
+    voucher.lines = [
+      {
+        ...voucher.lines[1]!,
+        id: "vl-pur-resale",
+        companyId: "comp-1",
+        voucherId: "v-pur-roundtrip",
+        accountId: "acc-purchase",
+        debit: "10000.00",
+        credit: "0.00",
+        narration: null,
+        ledgerName: "Purchase Account",
+        isParty: false,
+        isDeemedPositive: true,
+        gstRate: null,
+        taxAmount: null,
+        costCentreName: null,
+        profitCentreId: pcUuid,
+        profitCentreSource: "rule",
+        internalOrderId: null,
+        itcEligibility: "eligible",
+        tdsSection: null,
+        tdsRate: null,
+        godownId: whUuid,
+      },
+      {
+        ...voucher.lines[1]!,
+        id: "vl-pur-freight",
+        companyId: "comp-1",
+        voucherId: "v-pur-roundtrip",
+        accountId: "acc-freight",
+        debit: "5000.00",
+        credit: "0.00",
+        narration: "Inbound freight",
+        ledgerName: "Freight Inward",
+        isParty: false,
+        isDeemedPositive: true,
+        gstRate: null,
+        taxAmount: null,
+        costCentreName: "Admin Team",
+        profitCentreId: pcUuid,
+        profitCentreSource: "user",
+        internalOrderId: null,
+        itcEligibility: "input_services",
+        tdsSection: "194C",
+        tdsRate: "1.00",
+        godownId: whUuid,
+      },
+    ];
+    voucher.costCentreAllocations = [
+      {
+        id: "cca-resale-stat",
+        voucherLineId: "vl-pur-resale",
+        costCategoryId: "cat-1",
+        costCategoryName: "Primary Cost Category",
+        costCentreId: ccStatUuid,
+        costCentreName: "Procurement Desk",
+        amountPaise: 1000000,
+        amount: "10000.00",
+        sharePercent: "100",
+        shareBasis: "percent",
+        source: "rule",
+        postingType: "STATISTICAL",
+        profitCentreId: pcUuid,
+      },
+      {
+        id: "cca-freight-real",
+        voucherLineId: "vl-pur-freight",
+        costCategoryId: "cat-1",
+        costCategoryName: "Primary Cost Category",
+        costCentreId: ccRealUuid,
+        costCentreName: "Admin Team",
+        amountPaise: 500000,
+        amount: "5000.00",
+        sharePercent: "100",
+        shareBasis: "percent",
+        source: "user",
+        postingType: "REAL",
+        profitCentreId: pcUuid,
+      },
+    ];
+    voucher.stockLines = [
+      {
+        ...voucher.stockLines[0]!,
+        stockItemId: "item-bearing",
+        stockItemName: "Industrial Bearing",
+        godownId: whUuid,
+        godownName: "Main Hub",
+        quantity: "10.0000",
+        unitSymbol: "Nos",
+        rate: "1000.00",
+        amount: "10000.00",
+        accountId: "acc-purchase",
+        profitCentreId: pcUuid,
+      },
+    ];
+
+    const extendedAccounts: FlowAccount[] = [
+      ...accounts,
+      {
+        id: "acc-purchase",
+        name: "Purchase Account",
+        isParty: false,
+        partyType: null,
+        reservedKey: "purchase_accounts",
+        nature: "expenses",
+        balance: "0.00",
+        balanceType: "Dr",
+        creditPeriodDays: null,
+        stateCode: null,
+        gstin: null,
+      },
+      {
+        id: "acc-freight",
+        name: "Freight Inward",
+        isParty: false,
+        partyType: null,
+        reservedKey: "direct_expenses",
+        nature: "expenses",
+        balance: "0.00",
+        balanceType: "Dr",
+        creditPeriodDays: null,
+        stateCode: null,
+        gstin: null,
+      },
+    ];
+
+    const hydrated = hydrateFlowStateFromVoucher({
+      detail: voucher,
+      flow: purFlow,
+      mode: "edit-draft",
+      accounts: extendedAccounts,
+      stockItems,
+      taxRates,
+      defaultLedger: "acc-purchase",
+      companyStateCode: "07",
+    });
+    assert.equal(hydrated.items.length, 2);
+    const itemAlloc = hydrated.items[0]?.costCentreAllocations?.[0] as
+      | { postingType?: string; profitCentreId?: string }
+      | undefined;
+    const freightAlloc = hydrated.items[1]?.costCentreAllocations?.[0] as
+      | { postingType?: string; profitCentreId?: string }
+      | undefined;
+    assert.equal(itemAlloc?.postingType, "STATISTICAL");
+    assert.equal(itemAlloc?.profitCentreId, pcUuid);
+    assert.equal(freightAlloc?.postingType, "REAL");
+    assert.equal(freightAlloc?.profitCentreId, pcUuid);
+    assert.equal(hydrated.items[1]?.tdsSection, "194C");
+
+    const breakdown = formatAllocationBreakdownLines(
+      [
+        { costCentreId: ccRealUuid, costCentreName: "Admin Team", percent: "60", amount: "3000.00" },
+        { costCentreId: ccStatUuid, costCentreName: "Procurement Desk", percent: "40", amount: "2000.00" },
+      ],
+      new Map([[ccRealUuid, { name: "Admin Team" }]]),
+    );
+    assert.deepEqual(breakdown, [
+      "Admin Team: 60% · ₹3000.00",
+      "Procurement Desk: 40% · ₹2000.00",
+    ]);
+    assert.equal(breakdown.join("\n").includes(ccRealUuid), false);
+    assert.equal(breakdown.join("\n").includes(ccStatUuid), false);
+
+    const makeBundle = (
+      overrides: Partial<
+        import("../components/entry-flow/v3/paper/LineTable/line-dimensions").ExtendedSmartLineBundleResult
+      >,
+    ): import("../components/entry-flow/v3/paper/LineTable/line-dimensions").ExtendedSmartLineBundleResult => ({
+      lineKey: "l-1",
+      enabled: true,
+      tier: 0,
+      costCentre: null,
+      profitCentre: null,
+      recommendedCostCentreNa: false,
+      naReason: null,
+      sharedOverheadNote: null,
+      suggestedSplitTemplate: null,
+      suggestedLedger: null,
+      suggestedGodown: null,
+      suggestedPaymentTerms: null,
+      warnings: [],
+      canSaveAsRule: true,
+      aiUsed: false,
+      ...overrides,
+    });
+
+    const pickerSuggestions = buildCentrePickerSuggestions(
+      makeBundle({
+        costCentre: {
+          id: ccRealUuid,
+          name: "Admin Team",
+          code: "ADM",
+          confidence: 0.96,
+          confidenceLabel: "Exact · Rule",
+          tier: 0,
+          source: "rule",
+          reason: "Matched Freight Inward ledger default",
+        },
+        costCentreCandidates: [
+          {
+            id: ccRealUuid,
+            name: "Admin Team",
+            code: "ADM",
+            confidence: 0.96,
+            confidenceLabel: "Exact · Rule",
+            tier: 0,
+            source: "rule",
+            reason: "Matched Freight Inward ledger default",
+          },
+        ],
+      }),
+      "cost_centre",
+    );
+    assert.equal(pickerSuggestions.length, 1);
+    assert.equal(pickerSuggestions[0]?.id, ccRealUuid);
+    assert.equal(pickerSuggestions[0]?.confidenceLabel, "Exact · Rule");
+
+    const summary = buildInlineBundleSummary({
+      bundle: makeBundle({
+        costCentre: {
+          id: ccRealUuid,
+          name: "Admin Team",
+          code: "ADM",
+          confidence: 0.96,
+          confidenceLabel: "Exact · Rule",
+          tier: 0,
+          source: "rule",
+          reason: "Matched ledger",
+        },
+        profitCentre: {
+          id: pcUuid,
+          name: "Office Supplies",
+          code: "OFF",
+          confidence: 0.95,
+          confidenceLabel: "Exact · Item Group",
+          tier: 0,
+          source: "rule",
+          reason: "Derived from item",
+        },
+      }),
+      needsPc: true,
+      needsCc: true,
+      needsLedger: false,
+      needsGodown: false,
+      profitCentresById: new Map([[pcUuid, { name: "Office Supplies" }]]),
+      costCentresById: new Map([[ccRealUuid, { name: "Admin Team" }]]),
+      accountsById: new Map(),
+      godownsById: new Map(),
+    });
+    assert.deepEqual(summary.parts, ["PC: Office Supplies", "CC: Admin Team"]);
+    assert.equal(summary.canRemember, true);
+    assert.equal(summary.parts.join(" ").includes(pcUuid), false);
+    assert.equal(summary.parts.join(" ").includes(ccRealUuid), false);
   });
 });

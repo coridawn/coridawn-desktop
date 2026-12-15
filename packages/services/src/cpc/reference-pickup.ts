@@ -7,6 +7,7 @@ import {
   formatMoney,
   formatQty,
   parseSafeDecimal,
+  round2,
 } from "@coridawn/contracts/money";
 import type { IsoDate, Money, Quantity, ReportScope } from "@coridawn/contracts";
 import { createSql, withTenantTx } from "@coridawn/db";
@@ -117,7 +118,7 @@ export function rescaleCostCentreAllocations(params: {
 
   const weightItems = working.map((item, idx) => ({
     costCentreId: item.costCentreId,
-    costCentreName: item.costCentreName?.trim() || item.costCentreId,
+    costCentreName: item.costCentreName?.trim() || "Cost Centre",
     weight: useEqual ? "1" : formatFixed(rawWeights[idx]!, 6),
     sortOrder: idx,
   }));
@@ -133,7 +134,7 @@ export function rescaleCostCentreAllocations(params: {
       return {
         costCategoryId: item.costCategoryId ?? params.fallbackCostCategoryId ?? null,
         costCentreId: item.costCentreId,
-        costCentreName: item.costCentreName?.trim() || item.costCentreId,
+        costCentreName: item.costCentreName?.trim() || "Cost Centre",
         amountPaise: 0,
         amount: "0.00" as Money,
         percent: pct,
@@ -778,6 +779,19 @@ export async function listBillableSalesSources(
       const qtyDec = D(r.quantity);
       const invDec = D(r.invoiced_qty);
       const remDec = Decimal.max(0, qtyDec.minus(invDec));
+      const remNetDec = round2(
+        remDec
+          .times(D(r.rate))
+          .times(D(1).minus(D(r.discount_pct).div(100))),
+      );
+      const scaledAllocs =
+        Array.isArray(r.allocations_json) && r.allocations_json.length > 0
+          ? rescaleCostCentreAllocations({
+              allocations: r.allocations_json as PickupAllocationDraft[],
+              targetAmountPaise: moneyToPaise(formatMoney(remNetDec)),
+              fallbackCostCentreId: r.cost_centre_id,
+            })
+          : null;
       src.lines.push({
         sourceType: "delivery_note",
         sourceId: r.dn_id,
@@ -795,10 +809,11 @@ export async function listBillableSalesSources(
         unitSymbol: r.unit_symbol,
         godownId: r.godown_id,
         godownName: r.godown_name,
-        costCentreId: r.cost_centre_id,
+        costCentreId:
+          r.cost_centre_id ?? scaledAllocs?.[0]?.costCentreId ?? null,
         profitCentreId: r.profit_centre_id,
         internalOrderId: r.internal_order_id,
-        allocationsJson: r.allocations_json,
+        allocationsJson: scaledAllocs ?? r.allocations_json,
         orderedQty: formatQty(qtyDec),
         remainingBillableQty: formatQty(remDec),
         rate: formatMoney(D(r.rate)),
@@ -905,6 +920,19 @@ export async function listBillableSalesSources(
       const ordDec = D(r.ordered_qty);
       const invDec = D(r.invoiced_qty);
       const remDec = Decimal.max(0, ordDec.minus(invDec));
+      const remNetDec = round2(
+        remDec
+          .times(D(r.rate))
+          .times(D(1).minus(D(r.discount_pct).div(100))),
+      );
+      const scaledSoAllocs =
+        Array.isArray(r.allocations_json) && r.allocations_json.length > 0
+          ? rescaleCostCentreAllocations({
+              allocations: r.allocations_json as PickupAllocationDraft[],
+              targetAmountPaise: moneyToPaise(formatMoney(remNetDec)),
+              fallbackCostCentreId: r.cost_centre_id,
+            })
+          : null;
       src.lines.push({
         sourceType: "sales_order",
         sourceId: r.so_id,
@@ -922,10 +950,11 @@ export async function listBillableSalesSources(
         unitSymbol: r.unit_symbol,
         godownId: r.godown_id,
         godownName: r.godown_name,
-        costCentreId: r.cost_centre_id,
+        costCentreId:
+          r.cost_centre_id ?? scaledSoAllocs?.[0]?.costCentreId ?? null,
         profitCentreId: r.profit_centre_id,
         internalOrderId: r.internal_order_id,
-        allocationsJson: r.allocations_json,
+        allocationsJson: scaledSoAllocs ?? r.allocations_json,
         orderedQty: formatQty(ordDec),
         remainingBillableQty: formatQty(remDec),
         rate: formatMoney(D(r.rate)),

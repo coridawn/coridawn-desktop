@@ -3,6 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Decimal from "decimal.js";
+import type {
+  CostCentreRow,
+  CpcSettings,
+  ProfitCentreRow,
+} from "@coridawn/services/cpc";
+import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
+import { Alert, AlertAction, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
@@ -12,6 +20,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import {
@@ -28,7 +37,11 @@ import {
   FramePanel,
   FrameTitle,
 } from "@coridawn/ui/components/ui/frame";
-import { PlusIcon, ShoppingCartIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  PlusIcon,
+  ShoppingCartIcon,
+  TrashIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -39,6 +52,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -49,11 +63,19 @@ import {
 } from "@coridawn/ui/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
 import {
   convertQuotationToOrderAction,
   createSalesOrderAction,
   createSalesQuotationAction,
 } from "@/app/(shell)/sales/orders/actions";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+  type CentrePickerSuggestion,
+} from "@/components/patterns/centre-picker";
+import { useOptionalShell } from "@/components/shell/shell-context";
+import { suggestCpcForContext } from "@/lib/ai/smart-autofill";
 import { useCompanyHref } from "@/lib/company-urls";
 
 export interface SalesDocRow {
@@ -74,6 +96,36 @@ export interface SalesOrdersViewProps {
   items: Array<{ id: string; name: string; rate: string }>;
   godowns: Array<{ id: string; name: string }>;
   canEdit: boolean;
+  costCentres?: CostCentreRow[];
+  profitCentres?: ProfitCentreRow[];
+  cpcEnabled?: boolean;
+}
+
+interface SalesDraftLine {
+  key: string;
+  stockItemId: string;
+  godownId: string;
+  quantity: string;
+  rate: string;
+  profitCentreId: string | null;
+  costCentreId: string | null;
+  costCentreName: string | null;
+}
+
+function makeEmptySalesLine(
+  items: Array<{ id: string; name: string; rate: string }>,
+  godowns: Array<{ id: string; name: string }>,
+): SalesDraftLine {
+  return {
+    key: `sales-line-${crypto.randomUUID()}`,
+    stockItemId: items[0]?.id ?? "",
+    godownId: godowns[0]?.id ?? "",
+    quantity: "10",
+    rate: items[0]?.rate ?? "1000.00",
+    profitCentreId: null,
+    costCentreId: null,
+    costCentreName: null,
+  };
 }
 
 export function SalesOrdersView({
@@ -83,17 +135,127 @@ export function SalesOrdersView({
   items,
   godowns,
   canEdit,
+  costCentres: costCentresProp,
+  profitCentres: profitCentresProp,
+  cpcEnabled: cpcEnabledProp,
 }: SalesOrdersViewProps) {
   const router = useRouter();
   const hrefFor = useCompanyHref();
+  const shell = useOptionalShell();
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [createOpen, setCreateOpen] = React.useState(false);
   const [customerId, setCustomerId] = React.useState(customers[0]?.id ?? "");
-  const [itemId, setItemId] = React.useState(items[0]?.id ?? "");
-  const [godownId, setGodownId] = React.useState(godowns[0]?.id ?? "");
-  const [qty, setQty] = React.useState("10");
-  const [rate, setRate] = React.useState(items[0]?.rate ?? "1000.00");
+  const [lines, setLines] = React.useState<SalesDraftLine[]>(() => [
+    makeEmptySalesLine(items, godowns),
+  ]);
   const [submitting, setSubmitting] = React.useState(false);
+
+  const [cpcLoaded, setCpcLoaded] = React.useState(
+    Boolean(costCentresProp || profitCentresProp),
+  );
+  const [cpcLoading, setCpcLoading] = React.useState(false);
+  const [cpcError, setCpcError] = React.useState<string | null>(null);
+  const [costCentres, setCostCentres] = React.useState<CostCentreRow[]>(
+    () => costCentresProp ?? [],
+  );
+  const [profitCentres, setProfitCentres] = React.useState<ProfitCentreRow[]>(
+    () => (profitCentresProp ?? []).filter((p) => !p.isSystem),
+  );
+  const [cpcSettings, setCpcSettings] = React.useState<CpcSettings | null>(
+    null,
+  );
+  const [cpcReloadTick, setCpcReloadTick] = React.useState(0);
+
+  const todayIso = React.useMemo(() => toIsoDateLocal(new Date()), []);
+
+  const effectiveCpcEnabled =
+    cpcEnabledProp ??
+    cpcSettings?.effectiveEnabled ??
+    shell?.cpcEnabled ??
+    ((costCentresProp?.length ?? 0) > 0 ||
+      (profitCentresProp?.length ?? 0) > 0);
+
+  React.useEffect(() => {
+    if (!createOpen) return;
+    if (cpcEnabledProp === false) return;
+    if (shell && shell.cpcEnabled === false) return;
+    if (cpcLoaded && cpcReloadTick === 0) return;
+    if (costCentresProp && profitCentresProp && cpcReloadTick === 0) return;
+
+    let cancelled = false;
+    setCpcLoading(true);
+    setCpcError(null);
+    void getCpcBootstrapAction()
+      .then((res) => {
+        if (cancelled) return;
+        if (!res.ok) {
+          setCpcError(res.error);
+          return;
+        }
+        setCostCentres(res.data.costCentres);
+        setProfitCentres(
+          res.data.profitCentres.filter((p) => !p.isSystem),
+        );
+        setCpcSettings(res.data.settings);
+        setCpcLoaded(true);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setCpcError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load cost and profit centres.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCpcLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    createOpen,
+    cpcEnabledProp,
+    shell,
+    cpcLoaded,
+    cpcReloadTick,
+    costCentresProp,
+    profitCentresProp,
+  ]);
+
+  const openCreateDialog = () => {
+    setCustomerId((prev) => prev || customers[0]?.id || "");
+    setLines([makeEmptySalesLine(items, godowns)]);
+    setCreateOpen(true);
+  };
+
+  const validLines = React.useMemo(
+    () =>
+      lines.filter((l) => {
+        if (!l.stockItemId) return false;
+        try {
+          return new Decimal(l.quantity || "0").gt(0);
+        } catch {
+          return false;
+        }
+      }),
+    [lines],
+  );
+
+  const draftGrandTotal = React.useMemo(() => {
+    return lines.reduce((sum, l) => {
+      try {
+        const q = new Decimal(l.quantity || "0");
+        const r = new Decimal(l.rate || "0");
+        if (q.lte(0) || r.lt(0)) return sum;
+        return sum.plus(q.times(r));
+      } catch {
+        return sum;
+      }
+    }, new Decimal(0));
+  }, [lines]);
 
   const filtered = React.useMemo(
     () =>
@@ -104,26 +266,45 @@ export function SalesOrdersView({
   );
 
   const handleCreate = async () => {
-    if (!customerId || !itemId) return;
+    if (!customerId || validLines.length === 0) return;
     setSubmitting(true);
     try {
-      const today = new Date().toISOString().slice(0, 10);
-      const valid = new Date(Date.now() + 14 * 86_400_000)
-        .toISOString()
-        .slice(0, 10);
+      const base = new Date();
+      const today = toIsoDateLocal(base);
+      const validDate = new Date(
+        base.getFullYear(),
+        base.getMonth(),
+        base.getDate() + 14,
+        12,
+        0,
+        0,
+      );
+      const valid = toIsoDateLocal(validDate);
+      const payloadLines = validLines.map((l) => ({
+        stockItemId: l.stockItemId,
+        quantity: l.quantity,
+        rate: l.rate,
+        godownId: l.godownId || null,
+        profitCentreId: l.profitCentreId ?? null,
+        costCentreId: l.costCentreId ?? null,
+        allocationsJson: l.costCentreId
+          ? [
+              {
+                costCentreId: l.costCentreId,
+                costCentreName: l.costCentreName ?? undefined,
+                percent: "100.00",
+                shareBasis: "derived" as const,
+              },
+            ]
+          : null,
+      }));
+
       if (mode === "quotations") {
         const res = await createSalesQuotationAction({
           customerAccountId: customerId,
           quoteDate: today,
           validUntil: valid,
-          lines: [
-            {
-              stockItemId: itemId,
-              quantity: qty,
-              rate,
-              godownId: godownId || null,
-            },
-          ],
+          lines: payloadLines,
         });
         if (!res.ok) {
           toastManager.add({
@@ -143,15 +324,8 @@ export function SalesOrdersView({
           customerAccountId: customerId,
           orderDate: today,
           expectedDeliveryDate: valid,
-          deliveryGodownId: godownId || null,
-          lines: [
-            {
-              stockItemId: itemId,
-              quantity: qty,
-              rate,
-              godownId: godownId || null,
-            },
-          ],
+          deliveryGodownId: validLines[0]?.godownId || null,
+          lines: payloadLines,
         });
         if (!res.ok) {
           toastManager.add({
@@ -220,7 +394,7 @@ export function SalesOrdersView({
             size="sm"
             variant="primary"
             data-testid={`create-sales-${mode}-btn`}
-            onClick={() => setCreateOpen(true)}
+            onClick={openCreateDialog}
           >
             <PlusIcon className="size-3.5" aria-hidden="true" />
             {mode === "quotations" ? "New quotation" : "New sales order"}
@@ -256,7 +430,7 @@ export function SalesOrdersView({
                     type="button"
                     size="sm"
                     variant="secondary"
-                    onClick={() => setCreateOpen(true)}
+                    onClick={openCreateDialog}
                   >
                     Create {mode === "quotations" ? "quotation" : "sales order"}
                   </Button>
@@ -361,7 +535,7 @@ export function SalesOrdersView({
       </Frame>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
               {mode === "quotations"
@@ -369,18 +543,19 @@ export function SalesOrdersView({
                 : "New sales order"}
             </DialogTitle>
             <DialogDescription>
-              Select customer, item, godown, quantity, and rate.
+              Select customer and configure line items with godown, quantity,
+              rate, and controlling centres.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-3 py-2">
-            <div className="flex flex-col gap-1">
+          <DialogPanel className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
               <Label>Customer</Label>
               <Select
                 value={customerId}
                 onValueChange={(v) => v && setCustomerId(v)}
               >
-                <SelectTrigger>
+                <SelectTrigger size="sm">
                   <SelectValue placeholder="Choose customer" />
                 </SelectTrigger>
                 <SelectContent>
@@ -393,64 +568,353 @@ export function SalesOrdersView({
               </Select>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <Label>Item</Label>
-              <Select
-                value={itemId}
-                onValueChange={(v) => {
-                  if (!v) return;
-                  setItemId(v);
-                  const found = items.find((i) => i.id === v);
-                  if (found) setRate(found.rate);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose item" />
-                </SelectTrigger>
-                <SelectContent>
-                  {items.map((i) => (
-                    <SelectItem key={i.id} value={i.id}>
-                      {i.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {godowns.length > 0 && (
-              <div className="flex flex-col gap-1">
-                <Label>Godown</Label>
-                <Select
-                  value={godownId}
-                  onValueChange={(v) => v && setGodownId(v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose godown" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {godowns.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>
-                        {g.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            {cpcError && (
+              <Alert variant="warning">
+                <AlertDescription>{cpcError}</AlertDescription>
+                <AlertAction>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCpcReloadTick((n) => n + 1)}
+                  >
+                    Retry
+                  </Button>
+                </AlertAction>
+              </Alert>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col gap-1">
-                <Label>Quantity</Label>
-                <Input value={qty} onChange={(e) => setQty(e.target.value)} />
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label>Line items ({lines.length})</Label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    setLines((prev) => [
+                      ...prev,
+                      makeEmptySalesLine(items, godowns),
+                    ])
+                  }
+                >
+                  <PlusIcon className="size-3.5" aria-hidden="true" />
+                  Add line
+                </Button>
               </div>
-              <div className="flex flex-col gap-1">
-                <Label>Rate (₹)</Label>
-                <Input value={rate} onChange={(e) => setRate(e.target.value)} />
+
+              <div className="flex flex-col divide-y divide-border">
+                {lines.map((line, idx) => {
+                  const selectedCustomer =
+                    customers.find((c) => c.id === customerId) ?? null;
+                  const selectedItem =
+                    items.find((i) => i.id === line.stockItemId) ?? null;
+                  const selectedGodown =
+                    godowns.find((g) => g.id === line.godownId) ?? null;
+
+                  let lineAmount: Decimal;
+                  try {
+                    lineAmount = new Decimal(line.quantity || "0").times(
+                      new Decimal(line.rate || "0"),
+                    );
+                  } catch {
+                    lineAmount = new Decimal(0);
+                  }
+
+                  const cpcSug = effectiveCpcEnabled
+                    ? suggestCpcForContext({
+                        flowType: "sales_order",
+                        postingDate: todayIso,
+                        costCentres,
+                        profitCentres,
+                        selectedCostCentreId: line.costCentreId,
+                        party: selectedCustomer
+                          ? {
+                              id: selectedCustomer.id,
+                              name: selectedCustomer.name,
+                            }
+                          : null,
+                        godown: selectedGodown
+                          ? { id: selectedGodown.id, name: selectedGodown.name }
+                          : null,
+                        stockItem: selectedItem
+                          ? { id: selectedItem.id, name: selectedItem.name }
+                          : null,
+                        companyDefaultProfitCentreId:
+                          cpcSettings?.defaultProfitCentreId ?? null,
+                      })
+                    : null;
+
+                  const pcSuggestions: CentrePickerSuggestion[] = cpcSug?.profitCentre
+                    ? [
+                        {
+                          id: cpcSug.profitCentre.id,
+                          confidenceLabel: cpcSug.profitCentre.confidenceLabel,
+                          reason: cpcSug.profitCentre.reason,
+                        },
+                      ]
+                    : [];
+                  const ccSuggestions: CentrePickerSuggestion[] = cpcSug?.costCentre
+                    ? [
+                        {
+                          id: cpcSug.costCentre.id,
+                          confidenceLabel: cpcSug.costCentre.confidenceLabel,
+                          reason: cpcSug.costCentre.reason,
+                        },
+                      ]
+                    : [];
+
+                  const showPc =
+                    effectiveCpcEnabled &&
+                    cpcSettings?.trackProfitCentres !== false;
+                  const showCc =
+                    effectiveCpcEnabled &&
+                    cpcSettings?.trackCostCentres !== false;
+
+                  return (
+                    <div
+                      key={line.key}
+                      className="flex flex-col gap-2 py-3 first:pt-1 last:pb-1"
+                    >
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-end">
+                        <div
+                          className={
+                            godowns.length > 0
+                              ? "flex flex-col gap-1 sm:col-span-4"
+                              : "flex flex-col gap-1 sm:col-span-6"
+                          }
+                        >
+                          <Label className="text-xs text-muted-foreground">
+                            Item
+                          </Label>
+                          <Select
+                            value={line.stockItemId}
+                            onValueChange={(v) => {
+                              if (!v) return;
+                              const found = items.find((i) => i.id === v);
+                              setLines((prev) =>
+                                prev.map((row, rowIdx) =>
+                                  rowIdx === idx
+                                    ? {
+                                        ...row,
+                                        stockItemId: v,
+                                        rate: found ? found.rate : row.rate,
+                                      }
+                                    : row,
+                                ),
+                              );
+                            }}
+                          >
+                            <SelectTrigger size="sm">
+                              <SelectValue placeholder="Choose item" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {items.map((i) => (
+                                <SelectItem key={i.id} value={i.id}>
+                                  {i.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        {godowns.length > 0 && (
+                          <div className="flex flex-col gap-1 sm:col-span-3">
+                            <Label className="text-xs text-muted-foreground">
+                              Godown
+                            </Label>
+                            <Select
+                              value={line.godownId}
+                              onValueChange={(v) => {
+                                if (!v) return;
+                                setLines((prev) =>
+                                  prev.map((row, rowIdx) =>
+                                    rowIdx === idx
+                                      ? { ...row, godownId: v }
+                                      : row,
+                                  ),
+                                );
+                              }}
+                            >
+                              <SelectTrigger size="sm">
+                                <SelectValue placeholder="Choose godown" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {godowns.map((g) => (
+                                  <SelectItem key={g.id} value={g.id}>
+                                    {g.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+
+                        <div className="flex flex-col gap-1 sm:col-span-2">
+                          <Label className="text-xs text-muted-foreground">
+                            Qty
+                          </Label>
+                          <Input
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            aria-label={`Line ${idx + 1} quantity`}
+                            value={line.quantity}
+                            onChange={(e) => {
+                              const nextQty = e.target.value;
+                              setLines((prev) =>
+                                prev.map((row, rowIdx) =>
+                                  rowIdx === idx
+                                    ? { ...row, quantity: nextQty }
+                                    : row,
+                                ),
+                              );
+                            }}
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1 sm:col-span-2">
+                          <Label className="text-xs text-muted-foreground">
+                            Rate (₹)
+                          </Label>
+                          <Input
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            aria-label={`Line ${idx + 1} rate`}
+                            value={line.rate}
+                            onChange={(e) => {
+                              const nextRate = e.target.value;
+                              setLines((prev) =>
+                                prev.map((row, rowIdx) =>
+                                  rowIdx === idx
+                                    ? { ...row, rate: nextRate }
+                                    : row,
+                                ),
+                              );
+                            }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:justify-end">
+                          <span className="text-xs font-medium tabular-nums sm:hidden">
+                            <Money value={lineAmount.toFixed(2)} tabular />
+                          </span>
+                          {lines.length > 1 && (
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="tertiary"
+                              aria-label={`Remove line ${idx + 1}`}
+                              onClick={() =>
+                                setLines((prev) =>
+                                  prev.filter((_, rowIdx) => rowIdx !== idx),
+                                )
+                              }
+                            >
+                              <TrashIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      {cpcLoading ? (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <Skeleton className="h-control-xs w-full" />
+                          <Skeleton className="h-control-xs w-full" />
+                        </div>
+                      ) : (
+                        (showPc || showCc) && (
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {showPc && (
+                              <div className="flex flex-col gap-1">
+                                <span className="text-xs text-muted-foreground">
+                                  Profit centre
+                                </span>
+                                <ProfitCentrePicker
+                                  size="xs"
+                                  profitCentres={profitCentres}
+                                  value={line.profitCentreId}
+                                  suggested={pcSuggestions[0] ?? null}
+                                  suggestions={pcSuggestions}
+                                  onChange={(nextPcId) =>
+                                    setLines((prev) =>
+                                      prev.map((row, rowIdx) =>
+                                        rowIdx === idx
+                                          ? { ...row, profitCentreId: nextPcId }
+                                          : row,
+                                      ),
+                                    )
+                                  }
+                                  postingDate={todayIso}
+                                  allowClear
+                                  placeholder="Profit centre…"
+                                  ariaLabel={`Line ${idx + 1} profit centre`}
+                                  onCreated={() =>
+                                    setCpcReloadTick((n) => n + 1)
+                                  }
+                                />
+                              </div>
+                            )}
+                            {showCc && (
+                              <div className="flex flex-col gap-1">
+                                <span className="text-xs text-muted-foreground">
+                                  Cost centre
+                                </span>
+                                <CostCentrePicker
+                                  size="xs"
+                                  costCentres={costCentres}
+                                  value={line.costCentreId}
+                                  suggested={ccSuggestions[0] ?? null}
+                                  suggestions={ccSuggestions}
+                                  onChange={(nextCcId, ccItem) =>
+                                    setLines((prev) =>
+                                      prev.map((row, rowIdx) =>
+                                        rowIdx === idx
+                                          ? {
+                                              ...row,
+                                              costCentreId: nextCcId,
+                                              costCentreName:
+                                                ccItem?.name ?? null,
+                                            }
+                                          : row,
+                                      ),
+                                    )
+                                  }
+                                  postingDate={todayIso}
+                                  allowClear
+                                  placeholder="Cost centre…"
+                                  ariaLabel={`Line ${idx + 1} cost centre`}
+                                  onCreated={() =>
+                                    setCpcReloadTick((n) => n + 1)
+                                  }
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          </div>
+          </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter
+            summary={
+              <span className="tabular-nums">
+                Estimated total ({validLines.length}{" "}
+                {validLines.length === 1 ? "line" : "lines"}):{" "}
+                <strong className="text-foreground">
+                  <Money value={draftGrandTotal.toFixed(2)} tabular />
+                </strong>
+              </span>
+            }
+          >
             <Button
               type="button"
               variant="secondary"
@@ -461,7 +925,7 @@ export function SalesOrdersView({
             <Button
               type="button"
               variant="primary"
-              disabled={submitting}
+              disabled={submitting || !customerId || validLines.length === 0}
               onClick={() => void handleCreate()}
               loading={submitting}
             >

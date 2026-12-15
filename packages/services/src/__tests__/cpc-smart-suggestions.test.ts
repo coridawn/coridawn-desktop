@@ -484,4 +484,59 @@ describe("4-Tier Smart Suggestions & Cost Efficiency Engine", () => {
     expect(itemSug.hsnSac).toBe("48025610");
     expect(itemSug.taxSource).toBe("stock_group_configured");
   });
+
+  it("returns deduped Tier 0-2 picker candidates without raw UUIDs, clears CC candidates on resale stock, and uses 0 AI calls once learned", async () => {
+    const batchRes = await suggestBundleForLines(
+      scope,
+      {
+        postingDate: "2026-12-14",
+        flowId: "purchase",
+        allowAiFallback: false,
+        lines: [
+          {
+            lineKey: "l-resale-1",
+            accountId: purchaseLedgerId,
+            stockItemId: stockItemPaperId,
+            description: "A4 Copier Paper 75 GSM purchase",
+            amountPaise: 2500000,
+          },
+          {
+            lineKey: "l-rent-2",
+            accountId: rentLedgerId,
+            description: "Monthly Paharganj depot lease",
+            amountPaise: 3000000,
+          },
+          {
+            lineKey: "l-learned-3",
+            accountId: rentLedgerId,
+            description: "Warehouse Rent December",
+            amountPaise: 1500000,
+          },
+        ],
+      },
+      client,
+    );
+
+    expect(batchRes.aiUsed).toBe(false);
+    expect(batchRes.lines).toHaveLength(3);
+
+    const resaleLine = batchRes.lines[0]!;
+    expect(resaleLine.recommendedCostCentreNa).toBe(true);
+    expect(resaleLine.costCentreCandidates ?? []).toEqual([]);
+    expect(resaleLine.profitCentre?.id).toBe(pcOfficeId);
+    expect((resaleLine.profitCentreCandidates ?? []).length).toBeGreaterThanOrEqual(1);
+    expect(resaleLine.naReason ?? "").not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+
+    const rentLine = batchRes.lines[1]!;
+    expect(rentLine.costCentre?.id).toBe(ccWarehouseId);
+    expect((rentLine.costCentreCandidates ?? []).length).toBeGreaterThanOrEqual(1);
+    expect(rentLine.costCentreCandidates![0]!.reason ?? "").not.toMatch(
+      /[0-9a-f]{8}-[0-9a-f]{4}-/i,
+    );
+
+    const learnedLine = batchRes.lines[2]!;
+    expect(learnedLine.tier).toBe(0);
+    expect(learnedLine.costCentre?.id).toBe(ccWarehouseId);
+    expect(learnedLine.costCentre?.source).toBe("rule");
+  });
 });

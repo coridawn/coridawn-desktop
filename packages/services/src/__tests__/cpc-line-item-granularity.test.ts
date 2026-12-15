@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { IsoDate, Period, ReportScope } from "@coridawn/contracts";
 import { D } from "@coridawn/contracts/money";
 import { createSql, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import { reverseVoucher } from "@coridawn/kernel";
 import { createLedger, listAccountMasters } from "../accounts";
 import {
   computeWeightedSettlementAnalysisRatios,
@@ -63,12 +64,12 @@ let taxRate18Id: string | null = null;
 beforeAll(async () => {
   const [c] = (await client`
     INSERT INTO company (
-      legal_name, owner_user_id, books_begin_date, state_code, is_demo,
-      multi_godown_enabled, gst_enabled, created_at, updated_at
+      legal_name, owner_user_id, books_begin_date, state_code, gstin, is_demo,
+      multi_godown_enabled, created_at, updated_at
     )
     VALUES (
-      ${`CPC Line Granularity Co ${stamp}`}, ${userId}, '2026-04-01', '07', true,
-      true, true, NOW(), NOW()
+      ${`CPC Line Granularity Co ${stamp}`}, ${userId}, '2026-04-01', '07', '07SYNTH0000A1Z5', true,
+      true, NOW(), NOW()
     )
     RETURNING id
   `) as { id: string }[];
@@ -302,8 +303,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await client`DELETE FROM period_lock WHERE company_id = ${companyId}::uuid`;
-  await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  if (companyId) {
+    await client`DELETE FROM period_lock WHERE company_id = ${companyId}::uuid`;
+    await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  }
   await client.end();
 });
 
@@ -760,5 +763,212 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     expect(expLine?.godown_id).toBe(whPaharganjId);
     expect(expLine?.internal_order_id).toBe(ioExpoId);
     expect(expLine?.itc_eligibility).toBe("input_services");
+  });
+
+  it("round-trips mixed 3-line Purchase Bill across saveFlowDraft -> reload -> postFlow -> reverseVoucher without losing line dimensions", async () => {
+    const draftPayload = {
+      flow: flowPurchase,
+      partyAccountId: vendorId,
+      cashAccountId: "",
+      toAccountId: "",
+      date: "2026-12-13",
+      reference: "PUR-ROUNDTRIP-01",
+      narration: "Draft round-trip check across resale + service + split freight",
+      dueDate: null,
+      creditPeriodDays: 30,
+      defaultProfitCentreId: null,
+      defaultCostCentreId: ccAdminId,
+      items: [
+        {
+          accountId: purchaseLedgerId,
+          description: "Resale A4 Paper",
+          quantity: "10",
+          rate: "200.00",
+          discount: "0.00",
+          stockItemId: paperItemId,
+          godownId: whPaharganjId,
+          profitCentreId: pcOfficeId,
+          itcEligibility: "eligible" as const,
+        },
+        {
+          accountId: repairExpenseLedgerId,
+          description: "Preventive maintenance service",
+          quantity: "1",
+          rate: "10000.00",
+          discount: "0.00",
+          godownId: whOkhlaId,
+          profitCentreId: pcIndustrialId,
+          internalOrderId: ioExpoId,
+          itcEligibility: "ineligible_17_5" as const,
+          tdsSection: "194C",
+          costCentreAllocations: [
+            {
+              costCategoryId: primaryCatId,
+              costCentreId: ccAdminId,
+              costCentreName: "Admin & Facility Maintenance",
+              amount: "6000.00",
+              percent: "60",
+              shareBasis: "percent" as const,
+              source: "user" as const,
+              postingType: "REAL" as const,
+            },
+            {
+              costCategoryId: primaryCatId,
+              costCentreId: ccSalesAId,
+              costCentreName: "Paharganj Sales Team",
+              amount: "4000.00",
+              percent: "40",
+              shareBasis: "percent" as const,
+              source: "user" as const,
+              postingType: "REAL" as const,
+            },
+          ],
+        },
+      ],
+      journal: [
+        {
+          accountId: repairExpenseLedgerId,
+          narration: "Manual inbound handling charge",
+          debit: "3000.00",
+          credit: "0.00",
+          godownId: whPaharganjId,
+          profitCentreId: pcOfficeId,
+          internalOrderId: ioExpoId,
+          itcEligibility: "input_services" as const,
+          costCentreAllocations: [
+            {
+              costCategoryId: primaryCatId,
+              costCentreId: ccSalesBId,
+              costCentreName: "Okhla Enterprise Desk",
+              amount: "3000.00",
+              percent: "100",
+              shareBasis: "percent" as const,
+              source: "user" as const,
+              postingType: "REAL" as const,
+            },
+          ],
+        },
+      ],
+      amount: "15000.00",
+      allocations: [],
+      stock: [
+        {
+          stockItemId: paperItemId,
+          stockItemName: "A4 Copier Paper 75 GSM",
+          godownId: whPaharganjId,
+          godownName: "Main Warehouse",
+          quantity: "10.0000",
+          unitSymbol: "Nos",
+          rate: "200.00",
+          amount: "2000.00",
+          direction: "in" as const,
+          accountId: purchaseLedgerId,
+          profitCentreId: pcOfficeId,
+          itcEligibility: "eligible" as const,
+        },
+      ],
+    };
+
+    const draft = await txService.saveFlowDraft(scope, draftPayload);
+
+    // Reload saved draft lines & allocations from DB (proving zero dropped fields before posting)
+    const draftLines = (await client`
+      SELECT vl.id::text, vl.account_id::text, vl.debit::text, vl.profit_centre_id::text,
+             vl.godown_id::text, vl.internal_order_id::text, vl.itc_eligibility, vl.tds_section,
+             COALESCE(SUM(cca.amount_paise) FILTER (WHERE cca.superseded_by IS NULL AND COALESCE(cca.posting_type, 'REAL') = 'REAL'), 0)::bigint::text AS cc_real_paise
+      FROM voucher_line vl
+      LEFT JOIN cost_centre_allocation cca ON cca.voucher_line_id = vl.id
+      WHERE vl.voucher_id = ${draft.voucherId}::uuid
+        AND vl.account_id IN (${purchaseLedgerId}::uuid, ${repairExpenseLedgerId}::uuid)
+      GROUP BY vl.id, vl.account_id, vl.debit, vl.profit_centre_id, vl.godown_id, vl.internal_order_id, vl.itc_eligibility, vl.tds_section
+      ORDER BY vl.debit::numeric ASC
+    `) as Array<{
+      id: string;
+      account_id: string;
+      debit: string;
+      profit_centre_id: string | null;
+      godown_id: string | null;
+      internal_order_id: string | null;
+      itc_eligibility: string | null;
+      tds_section: string | null;
+      cc_real_paise: string;
+    }>;
+
+    expect(draftLines.length).toBe(3);
+    const dResale = draftLines.find((r) => r.account_id === purchaseLedgerId)!;
+    expect(dResale.profit_centre_id).toBe(pcOfficeId);
+    expect(dResale.godown_id).toBe(whPaharganjId);
+    expect(dResale.itc_eligibility).toBe("eligible");
+    expect(dResale.cc_real_paise).toBe("0");
+
+    const dService = draftLines.find(
+      (r) => r.account_id === repairExpenseLedgerId && D(r.debit).equals(D("10000.00")),
+    )!;
+    expect(dService.profit_centre_id).toBe(pcIndustrialId);
+    expect(dService.godown_id).toBe(whOkhlaId);
+    expect(dService.internal_order_id).toBe(ioExpoId);
+    expect(dService.itc_eligibility).toBe("ineligible_17_5");
+    expect(dService.tds_section).toBe("194C");
+    expect(dService.cc_real_paise).toBe("1000000");
+
+    const dManual = draftLines.find(
+      (r) => r.account_id === repairExpenseLedgerId && D(r.debit).equals(D("3000.00")),
+    )!;
+    expect(dManual.profit_centre_id).toBe(pcOfficeId);
+    expect(dManual.godown_id).toBe(whPaharganjId);
+    expect(dManual.internal_order_id).toBe(ioExpoId);
+    expect(dManual.itc_eligibility).toBe("input_services");
+    expect(dManual.cc_real_paise).toBe("300000");
+
+    // Edit draft (update manual line amount from 3,000 -> 4,000) & post
+    const updatedPayload = {
+      ...draftPayload,
+      draftVoucherId: draft.voucherId,
+      journal: [
+        {
+          ...draftPayload.journal[0]!,
+          debit: "4000.00",
+          costCentreAllocations: [
+            {
+              ...draftPayload.journal[0]!.costCentreAllocations![0]!,
+              amount: "4000.00",
+            },
+          ],
+        },
+      ],
+      amount: "16000.00",
+    };
+    const posted = await txService.postFlow(scope, updatedPayload);
+    expect(posted.voucherId).toBe(draft.voucherId);
+
+    // Reverse posted voucher and verify mirror allocations net exactly to 0 paise across every centre
+    await withTenantTx(client, companyId, userId, (tx) =>
+      reverseVoucher(
+        tx,
+        companyId,
+        userId,
+        posted.voucherId,
+        "Mixed purchase round-trip reversal test",
+        { date: "2026-12-13" },
+      ),
+    );
+
+    const netAfterReversal = (await client`
+      SELECT cca.cost_centre_id::text,
+             SUM(CASE WHEN vl.debit > 0 THEN cca.amount_paise ELSE -cca.amount_paise END)::bigint::text AS net_paise
+      FROM cost_centre_allocation cca
+      JOIN voucher_line vl ON vl.id = cca.voucher_line_id
+      JOIN voucher v ON v.id = vl.voucher_id
+      WHERE v.company_id = ${companyId}::uuid
+        AND (v.id = ${posted.voucherId}::uuid OR v.reversal_of_id = ${posted.voucherId}::uuid)
+        AND cca.superseded_by IS NULL
+        AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
+      GROUP BY cca.cost_centre_id
+    `) as Array<{ cost_centre_id: string; net_paise: string }>;
+
+    expect(netAfterReversal.length).toBeGreaterThanOrEqual(3);
+    for (const row of netAfterReversal) {
+      expect(row.net_paise).toBe("0");
+    }
   });
 });

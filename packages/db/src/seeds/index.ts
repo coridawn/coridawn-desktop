@@ -1116,6 +1116,23 @@ export async function runEnsureMasters(
             g.nature === "income" || g.nature === "expense"
               ? "optional"
               : "none",
+          ccApplicability:
+            g.reservedKey === "purchase_accounts"
+              ? "not_applicable"
+              : g.nature === "asset" ||
+                  g.nature === "liability" ||
+                  g.nature === "equity"
+                ? "excluded"
+                : "optional",
+          pcApplicability:
+            g.reservedKey === "sales_accounts" ||
+            g.reservedKey === "purchase_accounts"
+              ? "required"
+              : g.nature === "asset" ||
+                  g.nature === "liability" ||
+                  g.nature === "equity"
+                ? "excluded"
+                : "optional",
           sortOrder: g.sortOrder,
         })
         .onConflictDoNothing()
@@ -1166,6 +1183,18 @@ export async function runEnsureMasters(
             g.nature === "income" || g.nature === "expense"
               ? "optional"
               : "none",
+          ccApplicability:
+            g.nature === "asset" ||
+            g.nature === "liability" ||
+            g.nature === "equity"
+              ? "excluded"
+              : "optional",
+          pcApplicability:
+            g.nature === "asset" ||
+            g.nature === "liability" ||
+            g.nature === "equity"
+              ? "excluded"
+              : "optional",
           sortOrder: g.sortOrder,
         })
         .onConflictDoNothing()

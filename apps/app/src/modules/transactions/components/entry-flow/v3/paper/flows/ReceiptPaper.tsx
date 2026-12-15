@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
+import { roundTo } from "@coridawn/contracts/money";
+import type { SettlementAnalysisRatios } from "@coridawn/services/cpc";
 import type { FlowAccount, OpenBill } from "@coridawn/services/transactions";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Combobox,
@@ -35,6 +38,7 @@ import type { CompanyInvoiceProfile } from "../../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../../blueprints/types";
 import { PageHeader } from "../PageHeader";
 import { allocateOldestFirst } from "../../../sections/payment-section";
+import { safeDecimal } from "../LineTable/line-dimensions";
 
 export interface ReceiptPaperProps {
   blueprint: VoucherBlueprint;
@@ -60,6 +64,9 @@ export interface ReceiptPaperProps {
   onNarrationChange: (n: string) => void;
   selectedCopyLabel: PrintCopyLabel;
   onCopyLabelChange: (label: PrintCopyLabel) => void;
+  cpcEnabled?: boolean;
+  settlementRatios?: SettlementAnalysisRatios | null;
+  billRatiosByVoucherId?: Record<string, SettlementAnalysisRatios>;
   className?: string;
 }
 
@@ -87,6 +94,9 @@ export function ReceiptPaper({
   onNarrationChange,
   selectedCopyLabel,
   onCopyLabelChange,
+  cpcEnabled = false,
+  settlementRatios = null,
+  billRatiosByVoucherId = {},
   className,
 }: ReceiptPaperProps) {
   const isReceipt = blueprint.flowId === "money-in";
@@ -95,9 +105,9 @@ export function ReceiptPaper({
     (c) => c.id === selectedCashAccountId,
   );
 
-  // Auto FIFO allocation helper
+  // Auto FIFO allocation helper (Decimal.js)
   const handleAutoAllocate = () => {
-    if (!amount || Number(amount) <= 0 || openBills.length === 0) return;
+    if (!amount || safeDecimal(amount).lte(0) || openBills.length === 0) return;
     const result = allocateOldestFirst(openBills, amount);
     onAllocatedChange(result);
   };
@@ -111,7 +121,7 @@ export function ReceiptPaper({
   };
 
   const totalAllocated = Object.values(allocated).reduce(
-    (acc, val) => acc.plus(val || "0"),
+    (acc, val) => acc.plus(safeDecimal(val)),
     new Decimal(0),
   );
 
@@ -362,13 +372,62 @@ export function ReceiptPaper({
             <TableBody className="divide-y divide-paper-border">
               {openBills.map((bill) => {
                 const allocVal = allocated[bill.billName] || "0.00";
+                const isSettling = safeDecimal(allocVal).gt(0);
+                const billRatios = bill.voucherId
+                  ? billRatiosByVoucherId[bill.voucherId]
+                  : undefined;
+                const pcChips = billRatios?.profitCentreRatios ?? [];
+                const ccChips = billRatios?.costCentreRatios ?? [];
+
                 return (
                   <TableRow
                     key={bill.billName}
                     className="hover:bg-paper-accent/50"
                   >
                     <TableCell className="p-0 py-2 font-medium text-paper-foreground">
-                      {bill.billName}
+                      <div className="flex flex-col gap-1">
+                        <span>{bill.billName}</span>
+                        {cpcEnabled &&
+                          (pcChips.length > 0 || ccChips.length > 0) && (
+                            <div
+                              className={cn(
+                                "flex flex-wrap items-center gap-1 voucher-no-print",
+                                !isSettling && "opacity-70",
+                              )}
+                            >
+                              {pcChips.length > 0 && (
+                                <Badge variant="outline">
+                                  PC:{" "}
+                                  {pcChips
+                                    .slice(0, 2)
+                                    .map(
+                                      (r) =>
+                                        `${r.profitCentreName} ${roundTo(safeDecimal(r.sharePercent), 0).toString()}%`,
+                                    )
+                                    .join(" · ")}
+                                  {pcChips.length > 2
+                                    ? ` +${pcChips.length - 2}`
+                                    : ""}
+                                </Badge>
+                              )}
+                              {ccChips.length > 0 && (
+                                <Badge variant="outline">
+                                  CC:{" "}
+                                  {ccChips
+                                    .slice(0, 2)
+                                    .map(
+                                      (r) =>
+                                        `${r.costCentreName} ${roundTo(safeDecimal(r.sharePercent), 0).toString()}%`,
+                                    )
+                                    .join(" · ")}
+                                  {ccChips.length > 2
+                                    ? ` +${ccChips.length - 2}`
+                                    : ""}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                      </div>
                     </TableCell>
                     <TableCell className="p-0 py-2 text-paper-muted">
                       {formatDisplayDate(bill.voucherDate)}
@@ -405,6 +464,34 @@ export function ReceiptPaper({
               </TableRow>
             </TableFooter>
           </Table>
+
+          {cpcEnabled &&
+            settlementRatios &&
+            (settlementRatios.profitCentreRatios.length > 0 ||
+              settlementRatios.costCentreRatios.length > 0) && (
+              <div
+                data-testid="settlement-passive-ratios"
+                className="flex flex-wrap items-center gap-1.5 border-t border-paper-border/70 pt-2 text-caption text-paper-muted voucher-no-print"
+              >
+                <span className="font-medium text-paper-foreground">
+                  {settlementRatios.provenanceLabel ??
+                    "Passive analysis split preview"}
+                  :
+                </span>
+                {settlementRatios.profitCentreRatios.map((r) => (
+                  <Badge key={r.profitCentreId} variant="secondary">
+                    PC: {r.profitCentreName}{" "}
+                    {roundTo(safeDecimal(r.sharePercent), 0).toString()}%
+                  </Badge>
+                ))}
+                {settlementRatios.costCentreRatios.map((r) => (
+                  <Badge key={r.costCentreId} variant="outline">
+                    CC: {r.costCentreName}{" "}
+                    {roundTo(safeDecimal(r.sharePercent), 0).toString()}%
+                  </Badge>
+                ))}
+              </div>
+            )}
         </div>
       )}
 

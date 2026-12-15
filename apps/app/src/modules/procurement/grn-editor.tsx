@@ -39,6 +39,8 @@ import { useCpcEntryContext } from "@/components/patterns/allocation-editor-popo
 import {
   CostCentrePicker,
   ProfitCentrePicker,
+  type CentrePickerNaState,
+  type CentrePickerSuggestion,
 } from "@/components/patterns/centre-picker";
 import {
   autofillItemLine,
@@ -120,6 +122,9 @@ type GrnLineState = {
   costCentreId: string | null;
   profitCentreId: string | null;
   allocationsJson: ProcurementAllocationEntry[] | null;
+  costCentreOverride?: boolean;
+  profitCentreAiFilled?: boolean;
+  costCentreAiFilled?: boolean;
   showTrackingOverride?: boolean;
 };
 
@@ -137,7 +142,10 @@ function safeDecimal(v: string | undefined): Decimal {
   }
 }
 
-function emptyGrnLine(godownId: string): GrnLineState {
+function emptyGrnLine(
+  godownId: string,
+  profitCentreId: string | null = null,
+): GrnLineState {
   return {
     key: `grn-line-${crypto.randomUUID()}`,
     purchaseOrderId: "",
@@ -161,8 +169,11 @@ function emptyGrnLine(godownId: string): GrnLineState {
     poGodownId: "",
     poGodownName: "",
     costCentreId: null,
-    profitCentreId: null,
+    profitCentreId,
     allocationsJson: null,
+    costCentreOverride: false,
+    profitCentreAiFilled: false,
+    costCentreAiFilled: false,
     isBatchWise: false,
     isSerialWise: false,
     trackExpiry: false,
@@ -297,9 +308,12 @@ export function GrnEditor({
           godownId: l.godownId ?? initialGrn.godownId ?? "",
           poGodownId: "",
           poGodownName: "",
-          costCentreId: l.costCentreId ?? initialGrn.costCentreId ?? null,
-          profitCentreId: l.profitCentreId ?? initialGrn.profitCentreId ?? null,
+          costCentreId: l.costCentreId ?? null,
+          profitCentreId: l.profitCentreId ?? null,
           allocationsJson: l.allocationsJson ?? null,
+          costCentreOverride: Boolean(l.costCentreId),
+          profitCentreAiFilled: false,
+          costCentreAiFilled: false,
           isBatchWise: Boolean(
             master?.isBatchWise ||
             master?.trackExpiry ||
@@ -485,7 +499,15 @@ export function GrnEditor({
       if (parsed.transporterName) setTransporterName(parsed.transporterName);
       if (parsed.notes) setNotes(parsed.notes);
       if (Array.isArray(parsed.lines) && parsed.lines.length > 0) {
-        setLines(parsed.lines);
+        setLines(
+          parsed.lines.map((l) => ({
+            ...l,
+            costCentreId: l.costCentreId ?? null,
+            profitCentreId: l.profitCentreId ?? null,
+            allocationsJson: l.allocationsJson ?? null,
+            costCentreOverride: Boolean(l.costCentreOverride),
+          })),
+        );
       }
     } catch {
       // Ignore malformed draft
@@ -551,8 +573,11 @@ export function GrnEditor({
 
   const addLine = useCallback(() => {
     setIsDirty(true);
-    setLines((prev) => [...prev, emptyGrnLine(godownId)]);
-  }, [godownId]);
+    setLines((prev) => [
+      ...prev,
+      emptyGrnLine(godownId, profitCentreId || null),
+    ]);
+  }, [godownId, profitCentreId]);
 
   const loadPoSources = useCallback(async () => {
     setPoFetching(true);
@@ -721,23 +746,87 @@ export function GrnEditor({
   ) => {
     if (!item) return;
     setIsDirty(true);
-    const filled = autofillItemLine(item, "grn", lines[idx]?.rate ?? "0.00");
+    const currentLine = lines[idx];
+    const filled = autofillItemLine(
+      item,
+      "grn",
+      currentLine?.rate ?? "0.00",
+    );
+    const fullItem =
+      masters.stockItems.find((i) => i.id === item.id) ?? item;
+    const lineGodown =
+      masters.godowns.find((g) => g.id === (currentLine?.godownId || godownId)) ??
+      selectedGodownObj;
+    const lineSug = cpcContext?.enabled
+      ? suggestCpcForContext({
+          flowType: "grn",
+          postingDate: grnDate,
+          costCentres: cpcContext.costCentres,
+          profitCentres: cpcContext.profitCentres,
+          selectedCostCentreId: currentLine?.costCentreId ?? null,
+          party: selectedSupplier,
+          godown: lineGodown,
+          stockItem: fullItem,
+          lineDescription: filled.itemName,
+          documentDefaultCostCentreId: costCentreId,
+          documentDefaultProfitCentreId: profitCentreId,
+          companyDefaultProfitCentreId:
+            cpcContext.settings?.defaultProfitCentreId ?? null,
+        })
+      : null;
+
     setLines((prev) =>
-      prev.map((l, i) =>
-        i === idx
-          ? {
-              ...l,
-              stockItemId: filled.stockItemId,
-              itemName: filled.itemName,
-              unitSymbol: filled.unitSymbol,
-              rate: filled.rate,
-              isBatchWise: filled.isBatchWise,
-              isSerialWise: filled.isSerialWise,
-              trackExpiry: filled.trackExpiry,
-              shelfLifeDays: filled.shelfLifeDays,
-            }
-          : l,
-      ),
+      prev.map((l, i) => {
+        if (i !== idx) return l;
+        const nextProfitCentreId =
+          l.profitCentreId ?? lineSug?.profitCentre?.id ?? null;
+        const nextPcAiFilled = Boolean(
+          !l.profitCentreId && lineSug?.profitCentre?.id,
+        );
+        const isService = fullItem.itemType === "service";
+        let nextCostCentreId = l.costCentreId;
+        let nextAllocs = l.allocationsJson;
+        let nextCcAiFilled = l.costCentreAiFilled;
+        let nextOverride = l.costCentreOverride;
+
+        if (isService && !l.costCentreId && lineSug?.costCentre) {
+          nextCostCentreId = lineSug.costCentre.id;
+          nextCcAiFilled = true;
+          nextAllocs = [
+            {
+              costCentreId: lineSug.costCentre.id,
+              costCentreName: lineSug.costCentre.name,
+              percent: "100.00",
+              shareBasis: "derived",
+            },
+          ];
+        } else if (!isService && l.costCentreAiFilled) {
+          nextCostCentreId = null;
+          nextAllocs = null;
+          nextCcAiFilled = false;
+          nextOverride = false;
+        } else if (!isService && !l.costCentreId) {
+          nextOverride = false;
+        }
+
+        return {
+          ...l,
+          stockItemId: filled.stockItemId,
+          itemName: filled.itemName,
+          unitSymbol: filled.unitSymbol,
+          rate: filled.rate,
+          isBatchWise: filled.isBatchWise,
+          isSerialWise: filled.isSerialWise,
+          trackExpiry: filled.trackExpiry,
+          shelfLifeDays: filled.shelfLifeDays,
+          profitCentreId: nextProfitCentreId,
+          profitCentreAiFilled: nextPcAiFilled,
+          costCentreId: nextCostCentreId,
+          allocationsJson: nextAllocs,
+          costCentreAiFilled: nextCcAiFilled,
+          costCentreOverride: nextOverride,
+        };
+      }),
     );
   };
 
@@ -904,8 +993,8 @@ export function GrnEditor({
               ? (l.manufacturingDate as IsoDate)
               : null,
             expiryDate: l.expiryDate ? (l.expiryDate as IsoDate) : null,
-            costCentreId: l.costCentreId || costCentreId || null,
-            profitCentreId: l.profitCentreId || profitCentreId || null,
+            costCentreId: l.costCentreId ?? null,
+            profitCentreId: l.profitCentreId ?? null,
             allocationsJson: l.allocationsJson ?? null,
           })),
         });
@@ -1289,7 +1378,19 @@ export function GrnEditor({
                       userTouchedPcRef.current = true;
                       setAiPcFilled(false);
                       setIsDirty(true);
+                      const prev = profitCentreId;
                       setProfitCentreId(id);
+                      setLines((curr) =>
+                        curr.map((l) =>
+                          !l.profitCentreId || l.profitCentreId === prev
+                            ? {
+                                ...l,
+                                profitCentreId: id,
+                                profitCentreAiFilled: false,
+                              }
+                            : l,
+                        ),
+                      );
                     }}
                     postingDate={grnDate}
                     allowClear
@@ -1444,7 +1545,7 @@ export function GrnEditor({
             <Table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-2 py-2.5 text-left font-medium min-w-60">
+                  <th className="px-2 py-2.5 text-left font-medium min-w-64">
                     Item
                   </th>
                   {isMultiGodown && (
@@ -1493,9 +1594,113 @@ export function GrnEditor({
                       line.expiryDate,
                     );
 
+                  const lineStockItem = line.stockItemId
+                    ? (masters.stockItems.find(
+                        (i) => i.id === line.stockItemId,
+                      ) ??
+                      itemsList.find((i) => i.id === line.stockItemId) ??
+                      null)
+                    : null;
+                  const lineGodown =
+                    masters.godowns.find(
+                      (g) => g.id === (line.godownId || godownId),
+                    ) ?? selectedGodownObj;
+                  const lineCpcSug = cpcContext?.enabled
+                    ? suggestCpcForContext({
+                        flowType: "grn",
+                        postingDate: grnDate,
+                        costCentres: cpcContext.costCentres,
+                        profitCentres: cpcContext.profitCentres,
+                        selectedCostCentreId: line.costCentreId,
+                        party: selectedSupplier,
+                        godown: lineGodown,
+                        stockItem: lineStockItem,
+                        lineDescription: line.itemName || null,
+                        documentDefaultCostCentreId: costCentreId,
+                        documentDefaultProfitCentreId: profitCentreId,
+                        companyDefaultProfitCentreId:
+                          cpcContext.settings?.defaultProfitCentreId ?? null,
+                      })
+                    : null;
+
+                  const pcSuggestions: CentrePickerSuggestion[] = [];
+                  if (lineCpcSug?.profitCentre) {
+                    pcSuggestions.push({
+                      id: lineCpcSug.profitCentre.id,
+                      confidenceLabel: lineCpcSug.profitCentre.confidenceLabel,
+                      reason: lineCpcSug.profitCentre.reason,
+                    });
+                  }
+                  if (
+                    profitCentreId &&
+                    !pcSuggestions.some((s) => s.id === profitCentreId)
+                  ) {
+                    pcSuggestions.push({
+                      id: profitCentreId,
+                      confidenceLabel: "Rule",
+                      reason: "Document header profit centre",
+                    });
+                  }
+
+                  const ccSuggestions: CentrePickerSuggestion[] = [];
+                  if (lineCpcSug?.costCentre) {
+                    ccSuggestions.push({
+                      id: lineCpcSug.costCentre.id,
+                      confidenceLabel: lineCpcSug.costCentre.confidenceLabel,
+                      reason: lineCpcSug.costCentre.reason,
+                    });
+                  }
+                  if (
+                    costCentreId &&
+                    lineStockItem?.itemType === "service" &&
+                    !ccSuggestions.some((s) => s.id === costCentreId)
+                  ) {
+                    ccSuggestions.push({
+                      id: costCentreId,
+                      confidenceLabel: "Rule",
+                      reason: "Document header cost centre",
+                    });
+                  }
+
+                  const isInventoryLine = Boolean(
+                    lineStockItem && lineStockItem.itemType !== "service",
+                  );
+                  const ccNaState: CentrePickerNaState | null =
+                    !line.costCentreId &&
+                    !line.costCentreOverride &&
+                    isInventoryLine &&
+                    lineCpcSug?.recommendedCostCentreNa
+                      ? {
+                          isNa: true,
+                          label: "N/A (Resale Stock)",
+                          reason:
+                            lineCpcSug.naReason ??
+                            "Inventory purchases for resale are excluded from Cost Centres by default",
+                          onAllowOverride: !isReadOnly
+                            ? () => {
+                                setIsDirty(true);
+                                setLines((p) =>
+                                  p.map((x, i) =>
+                                    i === idx
+                                      ? { ...x, costCentreOverride: true }
+                                      : x,
+                                  ),
+                                );
+                              }
+                            : undefined,
+                        }
+                      : null;
+
+                  const showPcPicker =
+                    Boolean(cpcContext?.enabled) &&
+                    cpcContext?.settings?.trackProfitCentres !== false;
+                  const showCcPicker =
+                    Boolean(cpcContext?.enabled) &&
+                    cpcContext?.settings?.trackCostCentres !== false;
+
                   return (
                     <tr key={line.key} className="align-top">
-                      <td className="px-2 py-2 min-w-60">
+                      <td className="px-2 py-2 min-w-64">
                         <div className="flex flex-col gap-1">
                           <ItemPicker
                             id={`grn-item-${idx}`}
@@ -1536,6 +1741,107 @@ export function GrnEditor({
                                 >
                                   PO pending: {line.pendingQty}
                                 </Badge>
+                              )}
+                            </div>
+                          )}
+                          {(showPcPicker || showCcPicker) && cpcContext && (
+                            <div className="flex flex-col gap-1 pt-1">
+                              {showPcPicker && (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="w-20 shrink-0 truncate text-xs text-muted-foreground">
+                                    Profit centre
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <ProfitCentrePicker
+                                      size="xs"
+                                      profitCentres={cpcContext.profitCentres}
+                                      value={line.profitCentreId}
+                                      aiSuggested={Boolean(
+                                        line.profitCentreAiFilled,
+                                      )}
+                                      suggested={pcSuggestions[0] ?? null}
+                                      suggestions={pcSuggestions}
+                                      onChange={(nextPcId) => {
+                                        setIsDirty(true);
+                                        setLines((p) =>
+                                          p.map((x, i) =>
+                                            i === idx
+                                              ? {
+                                                  ...x,
+                                                  profitCentreId: nextPcId,
+                                                  profitCentreAiFilled: false,
+                                                }
+                                              : x,
+                                          ),
+                                        );
+                                      }}
+                                      postingDate={grnDate}
+                                      allowClear
+                                      disabled={isReadOnly}
+                                      placeholder="Profit centre…"
+                                      ariaLabel={`Row ${idx + 1} profit centre`}
+                                      onCreated={
+                                        cpcContext.onCreateProfitCentre
+                                      }
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                              {showCcPicker && (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="w-20 shrink-0 truncate text-xs text-muted-foreground">
+                                    Cost centre
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <CostCentrePicker
+                                      size="xs"
+                                      costCentres={cpcContext.costCentres}
+                                      value={line.costCentreId}
+                                      aiSuggested={Boolean(
+                                        line.costCentreAiFilled,
+                                      )}
+                                      suggested={ccSuggestions[0] ?? null}
+                                      suggestions={ccSuggestions}
+                                      naState={ccNaState}
+                                      onChange={(nextCcId, ccItem) => {
+                                        setIsDirty(true);
+                                        setLines((p) =>
+                                          p.map((x, i) =>
+                                            i === idx
+                                              ? {
+                                                  ...x,
+                                                  costCentreId: nextCcId,
+                                                  costCentreAiFilled: false,
+                                                  costCentreOverride: nextCcId
+                                                    ? x.costCentreOverride
+                                                    : false,
+                                                  allocationsJson: nextCcId
+                                                    ? [
+                                                        {
+                                                          costCentreId:
+                                                            nextCcId,
+                                                          costCentreName:
+                                                            ccItem?.name ??
+                                                            null,
+                                                          percent: "100.00",
+                                                          shareBasis: "derived",
+                                                        },
+                                                      ]
+                                                    : null,
+                                                }
+                                              : x,
+                                          ),
+                                        );
+                                      }}
+                                      postingDate={grnDate}
+                                      allowClear
+                                      disabled={isReadOnly}
+                                      placeholder="Cost centre…"
+                                      ariaLabel={`Row ${idx + 1} cost centre`}
+                                      onCreated={cpcContext.onCreateCostCentre}
+                                    />
+                                  </div>
+                                </div>
                               )}
                             </div>
                           )}
