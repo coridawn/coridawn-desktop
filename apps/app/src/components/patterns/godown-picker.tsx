@@ -116,7 +116,7 @@ export function GodownPicker({
   aiSuggested = false,
   suggested = null,
   leavesOnly,
-  leafContext = "path",
+  leafContext = "parent",
   onCreateNew,
   size,
   className,
@@ -163,6 +163,7 @@ export function GodownPicker({
         aria-label="Select godown"
         options={treeOptions}
         value={value ?? null}
+        showPathInTrigger
         leavesOnly={useLeavesOnly}
         leafContext={leafContext}
         leafLayout="inline"
