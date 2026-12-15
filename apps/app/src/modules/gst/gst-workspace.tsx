@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate, formatINR } from "@coridawn/i18n";
 import type {
   ComplianceCalendarItem,
@@ -18,16 +17,8 @@ import type {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import {
   Alert,
   AlertAction,
@@ -104,13 +95,6 @@ type HsnSummaryRow = GstRateSummaryRow & {
 };
 
 type TabKey = "summary" | "sales" | "itc" | "hsn" | "einvoice" | "settings";
-
-function sumField(rows: Array<Record<string, string>>, key: string): Decimal {
-  return rows.reduce(
-    (acc, row) => acc.plus(new Decimal(row[key] ?? "0")),
-    new Decimal(0),
-  );
-}
 
 function sumAllTaxes(rows: GstRateSummaryRow[]): Decimal {
   return rows.reduce(
@@ -198,29 +182,36 @@ function GstRateDataGrid({
   section: string;
   emptyMessage: string;
 }) {
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, GstRateSummaryRow, unknown>[]
-  >(
+  const columns = useMemo<DataGridColumnDef<GstRateSummaryRow>[]>(
     () => [
       {
         id: "rate",
         accessorFn: (r) => r.rate,
+        label: "Rate",
         header: "Rate",
         cell: ({ row }) => (
           <span className="tabular-nums font-medium">{row.original.rate}%</span>
         ),
         size: 90,
+        meta: { headerTitle: "Rate", dataType: "number", tabularNums: true },
       },
       {
         id: "taxable",
         accessorFn: (r) => r.taxable,
+        label: "Taxable value",
         header: "Taxable value",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.taxable, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "Taxable value",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -229,13 +220,20 @@ function GstRateDataGrid({
       {
         id: "cgst",
         accessorFn: (r) => r.cgst,
+        label: "CGST",
         header: "CGST",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.cgst, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "CGST",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -244,13 +242,20 @@ function GstRateDataGrid({
       {
         id: "sgst",
         accessorFn: (r) => r.sgst,
+        label: "SGST",
         header: "SGST",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.sgst, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "SGST",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -259,13 +264,20 @@ function GstRateDataGrid({
       {
         id: "igst",
         accessorFn: (r) => r.igst,
+        label: "IGST",
         header: "IGST",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.igst, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "IGST",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -274,13 +286,20 @@ function GstRateDataGrid({
       {
         id: "cess",
         accessorFn: (r) => r.cess,
+        label: "Cess",
         header: "Cess",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.cess, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "Cess",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -288,26 +307,6 @@ function GstRateDataGrid({
       },
     ],
     [],
-  );
-
-  const table = useTable({
-    features: dataGridFeatures,
-    data: rows,
-    columns,
-    getRowId: (r) => `${section}-${r.rate}`,
-    manualPagination: true,
-    rowCount: rows.length,
-  });
-
-  const totals = useMemo(
-    () => ({
-      taxable: sumField(rows, "taxable").toFixed(2),
-      cgst: sumField(rows, "cgst").toFixed(2),
-      sgst: sumField(rows, "sgst").toFixed(2),
-      igst: sumField(rows, "igst").toFixed(2),
-      cess: sumField(rows, "cess").toFixed(2),
-    }),
-    [rows],
   );
 
   return (
@@ -339,42 +338,26 @@ function GstRateDataGrid({
         )}
       </div>
       <DataGrid
-        table={table}
-        recordCount={rows.length}
-        emptyMessage={emptyMessage}
-        tableLayout={{ rowBorder: true, dense: true }}
-      >
-        <DataGridContainer border={false}>
-          <DataGridScrollArea>
-            <DataGridTable
-              footerContent={
-                rows.length > 0 ? (
-                  <DataGridTableFootRow>
-                    <DataGridTableFootRowCell className="font-semibold text-xs">
-                      Total
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.taxable, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.cgst, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.sgst, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.igst, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.cess, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                  </DataGridTableFootRow>
-                ) : undefined
-              }
-            />
-          </DataGridScrollArea>
-        </DataGridContainer>
-      </DataGrid>
+        data={rows}
+        columns={columns}
+        getRowId={(r) => `${section}-${r.rate}`}
+        embedded
+        density="compact"
+        showToolbar={false}
+        showPagination={false}
+        emptyContent={emptyMessage}
+        features={{
+          sorting: true,
+          columnResizing: true,
+          footerAggregates: true,
+          export: false,
+          pagination: false,
+          globalSearch: false,
+          columnFilters: false,
+          columnVisibility: false,
+          columnPinning: false,
+        }}
+      />
     </FramePanel>
   );
 }
@@ -388,13 +371,12 @@ function HsnSummaryDataGrid({
   from: string;
   to: string;
 }) {
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, HsnSummaryRow, unknown>[]
-  >(
+  const columns = useMemo<DataGridColumnDef<HsnSummaryRow>[]>(
     () => [
       {
         id: "hsnSac",
         accessorFn: (r) => r.hsnSac,
+        label: "HSN / SAC",
         header: "HSN / SAC",
         cell: ({ row }) => (
           <span className="tabular-nums font-medium">
@@ -402,26 +384,36 @@ function HsnSummaryDataGrid({
           </span>
         ),
         size: 130,
+        meta: { headerTitle: "HSN / SAC", dataType: "text" },
       },
       {
         id: "rate",
         accessorFn: (r) => r.rate,
+        label: "Rate",
         header: "Rate",
         cell: ({ row }) => (
           <span className="tabular-nums">{row.original.rate}%</span>
         ),
         size: 90,
+        meta: { headerTitle: "Rate", dataType: "number", tabularNums: true },
       },
       {
         id: "taxable",
         accessorFn: (r) => r.taxable,
+        label: "Taxable value",
         header: "Taxable value",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.taxable, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "Taxable value",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -430,13 +422,20 @@ function HsnSummaryDataGrid({
       {
         id: "cgst",
         accessorFn: (r) => r.cgst,
+        label: "CGST",
         header: "CGST",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.cgst, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "CGST",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -445,13 +444,20 @@ function HsnSummaryDataGrid({
       {
         id: "sgst",
         accessorFn: (r) => r.sgst,
+        label: "SGST",
         header: "SGST",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.sgst, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "SGST",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -460,13 +466,20 @@ function HsnSummaryDataGrid({
       {
         id: "igst",
         accessorFn: (r) => r.igst,
+        label: "IGST",
         header: "IGST",
+        aggregate: "sum",
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatINR(row.original.igst, { symbol: false })}
           </span>
         ),
         meta: {
+          headerTitle: "IGST",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -480,7 +493,9 @@ function HsnSummaryDataGrid({
             .plus(r.igst || "0")
             .plus(r.cess || "0")
             .toFixed(2),
+        label: "Total tax",
         header: "Total tax",
+        aggregate: "sum",
         cell: ({ row }) => {
           const t = new Decimal(row.original.cgst || "0")
             .plus(row.original.sgst || "0")
@@ -494,6 +509,11 @@ function HsnSummaryDataGrid({
           );
         },
         meta: {
+          headerTitle: "Total tax",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -502,30 +522,6 @@ function HsnSummaryDataGrid({
     ],
     [],
   );
-
-  const table = useTable({
-    features: dataGridFeatures,
-    data: rows,
-    columns,
-    getRowId: (r) => `${r.hsnSac}-${r.rate}`,
-    manualPagination: true,
-    rowCount: rows.length,
-  });
-
-  const totals = useMemo(() => {
-    const taxable = sumField(rows, "taxable");
-    const cgst = sumField(rows, "cgst");
-    const sgst = sumField(rows, "sgst");
-    const igst = sumField(rows, "igst");
-    const cess = sumField(rows, "cess");
-    return {
-      taxable: taxable.toFixed(2),
-      cgst: cgst.toFixed(2),
-      sgst: sgst.toFixed(2),
-      igst: igst.toFixed(2),
-      totalTax: cgst.plus(sgst).plus(igst).plus(cess).toFixed(2),
-    };
-  }, [rows]);
 
   return (
     <FramePanel className="overflow-hidden">
@@ -560,43 +556,26 @@ function HsnSummaryDataGrid({
         )}
       </div>
       <DataGrid
-        table={table}
-        recordCount={rows.length}
-        emptyMessage="No HSN / SAC outward supplies recorded in this period."
-        tableLayout={{ rowBorder: true, dense: true }}
-      >
-        <DataGridContainer border={false}>
-          <DataGridScrollArea>
-            <DataGridTable
-              footerContent={
-                rows.length > 0 ? (
-                  <DataGridTableFootRow>
-                    <DataGridTableFootRowCell className="font-semibold text-xs">
-                      Total ({rows.length} groups)
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell />
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.taxable, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.cgst, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.sgst, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.igst, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                    <DataGridTableFootRowCell className="text-right tabular-nums font-semibold text-xs">
-                      {formatINR(totals.totalTax, { symbol: false })}
-                    </DataGridTableFootRowCell>
-                  </DataGridTableFootRow>
-                ) : undefined
-              }
-            />
-          </DataGridScrollArea>
-        </DataGridContainer>
-      </DataGrid>
+        data={rows}
+        columns={columns}
+        getRowId={(r) => `${r.hsnSac}-${r.rate}`}
+        embedded
+        density="compact"
+        showToolbar={false}
+        showPagination={false}
+        emptyContent="No HSN / SAC outward supplies recorded in this period."
+        features={{
+          sorting: true,
+          columnResizing: true,
+          footerAggregates: true,
+          export: false,
+          pagination: false,
+          globalSearch: false,
+          columnFilters: false,
+          columnVisibility: false,
+          columnPinning: false,
+        }}
+      />
     </FramePanel>
   );
 }

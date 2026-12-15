@@ -2,7 +2,14 @@
 "use no memo";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import { extractGstinAddressLines } from "@coridawn/contracts";
 import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
@@ -15,11 +22,6 @@ import { FormIssue } from "@/components/patterns/form-issue";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
 import { getPartyDefaultOptionsAction } from "@/app/(shell)/items/actions";
-import {
-  useTable,
-  type ColumnDef,
-  type RowSelectionState,
-} from "@tanstack/react-table";
 import type { AccountGroupRow } from "@coridawn/services/accounts";
 import type {
   PartyInput,
@@ -31,7 +33,6 @@ import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
 import {
-  ColumnManager,
   usePersistedTableColumns,
   type ManagedColumnMeta,
 } from "@/components/patterns/column-manager";
@@ -66,34 +67,20 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+  invalidateGridResource,
+  type DataGridCacheConfig,
+  type DataGridColumnDef,
+  type GridResult,
+} from "@coridawn/ui/components/data-grid";
 import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
-import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
   StatStrip,
   type StatItem,
 } from "@coridawn/ui/components/patterns/stat-strip";
-import {
-  filterRowsByQuery,
-  serializeFormulaSafeCsv,
-  type ActiveFilter,
-  type FilterFieldDef,
-  type SortSpec,
-} from "@coridawn/ui/lib/table-query";
+import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import {
   createPartyAction,
+  getPartiesAction,
   importPartiesAction,
   mergePartiesAction,
   previewPartiesAction,
@@ -115,17 +102,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
-import {
-  areSelectedIdsEqual,
-  compareDecimalValues,
-  fromSortingState,
-  pruneSelectedIds,
-  resolveTableUpdater,
-  toRowSelectionState,
-  toSortingState,
-  updateSelectedIds,
-} from "@/lib/data-grid-state";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useCompanyHandle } from "@/lib/company-urls";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 
 type PartyUpload = { name: string; text?: string; base64?: string };
@@ -312,6 +289,7 @@ export function PartiesScreen({
   initialGstin?: string;
 }) {
   const router = useRouter();
+  const companyHandle = useCompanyHandle() ?? "default";
   const [editing, setEditing] = useState<PartyRow | null>(null);
   const [createOpen, setCreateOpen] = useState(Boolean(initialCreateOpen));
   const [importOpen, setImportOpen] = useState(false);
@@ -321,17 +299,12 @@ export function PartiesScreen({
     issueCount: number;
   } | null>(null);
   const [bulkVerifying, startBulkVerify] = useTransition();
-  const [search, setSearch] = useState(initialSearch);
-  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
-  const [sorts, setSorts] = useState<SortSpec[]>([]);
   const [groupFilterId, setGroupFilterId] = useState("");
   const [includeSubgroups, setIncludeSubgroups] = useState(true);
   const colMgr = usePersistedTableColumns({
     tableKey: "parties",
     columns: PARTIES_TABLE_COLUMNS,
   });
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [activeTab, setActiveTab] = useState<string>(
     side === "debtor" ? "customers" : side === "creditor" ? "suppliers" : "all",
   );
@@ -343,48 +316,9 @@ export function PartiesScreen({
     visibleSummary: {
       activeTab,
       partyCount: rows.length,
-      ...(search ? { searchQuery: search } : {}),
+      ...(initialSearch ? { searchQuery: initialSearch } : {}),
     },
   });
-
-  const filterFields = useMemo<FilterFieldDef[]>(
-    () => [
-      {
-        id: "side",
-        label: "Party type",
-        type: "enum",
-        options: [
-          { value: "debtor", label: "Customer" },
-          { value: "creditor", label: "Supplier" },
-        ],
-      },
-      {
-        id: "amount",
-        label: "Balance",
-        type: "money",
-      },
-      {
-        id: "due",
-        label: "Overdue status",
-        type: "status",
-        options: [
-          { value: "overdue", label: "Overdue" },
-          { value: "current", label: "Current" },
-        ],
-      },
-      {
-        id: "gstin",
-        label: "GSTIN",
-        type: "text",
-      },
-      { id: "name", label: "Party name", type: "text" },
-      { id: "phone", label: "Phone", type: "text" },
-      { id: "group", label: "Account group", type: "text" },
-      { id: "overdue", label: "Overdue balance", type: "money" },
-      { id: "lastEntryDate", label: "Last entry date", type: "date" },
-    ],
-    [],
-  );
 
   const customerCount = rows.filter((r) => r.side === "debtor").length;
   const supplierCount = rows.filter((r) => r.side === "creditor").length;
@@ -424,102 +358,116 @@ export function PartiesScreen({
     return allowed;
   }, [accountGroups, groupFilterId, includeSubgroups]);
 
-  const filteredRows = useMemo(() => {
-    const result = rows.filter((r) => {
+  const rowFilter = useCallback(
+    (r: PartyRow): boolean => {
       if (activeTab === "customers" && r.side !== "debtor") return false;
       if (activeTab === "suppliers" && r.side !== "creditor") return false;
       if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0))
         return false;
       if (groupFilterIds && !groupFilterIds.has(r.groupId)) return false;
       return true;
-    });
-    return filterRowsByQuery(
-      result,
-      search,
-      filterFields,
-      activeFilters,
-      (row, fieldId) => {
-        switch (fieldId) {
-          case "side":
-          case "type":
-            return row.side;
-          case "amount":
-          case "total":
-            return row.outstanding;
-          case "due":
-            return new Decimal(row.overdue).greaterThan(0)
-              ? "overdue"
-              : "current";
-          case "gstin":
-            return row.gstin ?? "";
-          case "name":
-            return row.name;
-          case "phone":
-            return row.phone ?? "";
-          case "group":
-            return row.groupPath;
-          case "overdue":
-            return row.overdue;
-          case "lastEntryDate":
-            return row.lastEntryDate ?? "";
-          default:
-            return "";
+    },
+    [activeTab, groupFilterIds],
+  );
+
+  const visibleRows = useMemo(
+    () => rows.filter(rowFilter),
+    [rows, rowFilter],
+  );
+
+  const exportCsv = useCallback(
+    (targetRows: PartyRow[]) => {
+      const headers = [
+        "Name",
+        "Type",
+        "Phone",
+        "GSTIN",
+        "Outstanding",
+        "Overdue",
+        "Last Entry",
+      ];
+      const dataMatrix = targetRows.map((r) => [
+        r.name,
+        r.side === "debtor" ? "Customer" : "Supplier",
+        r.phone ?? "",
+        r.gstin ?? "",
+        r.outstanding,
+        r.overdue,
+        r.lastEntryDate ?? "",
+      ]);
+      const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `parties-${activeTab}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    },
+    [activeTab],
+  );
+
+  const initialGridResult = useMemo<GridResult<PartyRow>>(
+    () => ({
+      rows,
+      nextCursor: null,
+      total: rows.length,
+      totalEstimated: false,
+      aggregates: {},
+      groups: [],
+    }),
+    [rows],
+  );
+
+  const cacheConfig = useMemo<DataGridCacheConfig<PartyRow>>(
+    () => ({
+      resourceKey: "parties",
+      tenantKey: companyHandle,
+      staleTimeMs: 15_000,
+      refetchIntervalMs: 45_000,
+      refetchOnWindowFocus: true,
+      initialData: initialGridResult,
+      fetcher: async () => {
+        const res = await getPartiesAction(
+          side === "all" ? undefined : side,
+          undefined,
+          undefined,
+        );
+        if (!res.ok) {
+          throw new Error(res.error ?? "Failed to refresh parties");
         }
+        return {
+          rows: res.data.rows,
+          nextCursor: null,
+          total: res.data.rows.length,
+          totalEstimated: false,
+          aggregates: {},
+          groups: [],
+        };
       },
-    );
-  }, [rows, activeTab, search, activeFilters, filterFields, groupFilterIds]);
+    }),
+    [companyHandle, initialGridResult, side],
+  );
 
-  function exportCsv(targetRows = filteredRows) {
-    const headers = [
-      "Name",
-      "Type",
-      "Phone",
-      "GSTIN",
-      "Outstanding",
-      "Overdue",
-      "Last Entry",
-    ];
-    const dataMatrix = targetRows.map((r) => [
-      r.name,
-      r.side === "debtor" ? "Customer" : "Supplier",
-      r.phone ?? "",
-      r.gstin ?? "",
-      r.outstanding,
-      r.overdue,
-      r.lastEntryDate ?? "",
-    ]);
-    const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `parties-${activeTab}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, PartyRow, unknown>[]
-  >(() => {
-    const cols: ColumnDef<DataGridFeatures, PartyRow, unknown>[] = [
-      {
-        id: "__select",
-        header: () => <DataGridTableRowSelectAll />,
-        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
-        enableSorting: false,
-        enableHiding: false,
-        enablePinning: false,
-        enableResizing: false,
-        size: 44,
-      },
+  const columns = useMemo<DataGridColumnDef<PartyRow>[]>(() => {
+    const cols: DataGridColumnDef<PartyRow>[] = [
       {
         id: "name",
         accessorFn: (party) => party.name,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Party" visibility />
-        ),
+        label: "Party",
+        header: "Party",
+        pin: "left",
+        reference: {
+          entity: "party",
+          getId: (party) => party.accountId,
+          getHref: (party) =>
+            party.side === "creditor"
+              ? `/purchases/suppliers/${party.accountId}`
+              : `/sales/customers/${party.accountId}`,
+          cellLabel: (party) => `Open party ${party.name}`,
+        },
         cell: ({ row }) => {
           const party = row.original;
           const initials =
@@ -563,18 +511,15 @@ export function PartiesScreen({
             </div>
           );
         },
-        sortFn: "alphanumeric",
-        enablePinning: true,
-        size: colMgr.columnSizing.name ?? 250,
+        size: 260,
         minSize: 210,
-        meta: { headerTitle: "Party" },
+        meta: { headerTitle: "Party", dataType: "text", stickyOnMobile: true },
       },
       {
         id: "classification",
         accessorFn: (party) => party.groupPath,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Classification" />
-        ),
+        label: "Classification",
+        header: "Classification",
         cell: ({ row }) => (
           <span
             className="block min-w-0 truncate text-xs text-muted-foreground"
@@ -583,16 +528,15 @@ export function PartiesScreen({
             {row.original.groupPath}
           </span>
         ),
-        sortFn: "alphanumeric",
-        size: colMgr.columnSizing.classification ?? 210,
+        size: 210,
         minSize: 160,
+        meta: { headerTitle: "Classification", dataType: "text" },
       },
       {
         id: "side",
-        accessorFn: (party) => party.side,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Type" />
-        ),
+        accessorFn: (party) => (party.side === "debtor" ? "Customer" : "Supplier"),
+        label: "Type",
+        header: "Type",
         cell: ({ row }) => (
           <Badge
             variant={
@@ -603,80 +547,83 @@ export function PartiesScreen({
             {row.original.side === "debtor" ? "Customer" : "Supplier"}
           </Badge>
         ),
-        size: colMgr.columnSizing.side ?? 110,
+        size: 112,
+        meta: { headerTitle: "Type", dataType: "enum" },
       },
       {
         id: "gstin",
         accessorFn: (party) => party.gstin ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="GSTIN" />
-        ),
+        label: "GSTIN",
+        header: "GSTIN",
         cell: ({ row }) => (
           <span className="text-xs tabular-nums text-muted-foreground">
             {row.original.gstin ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.gstin ?? 160,
+        size: 160,
+        meta: { headerTitle: "GSTIN", dataType: "text" },
       },
       {
         id: "stateCode",
         accessorFn: (party) => party.stateCode ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="State" />
-        ),
+        label: "State",
+        header: "State",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
             {row.original.stateCode ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.stateCode ?? 90,
+        size: 90,
+        meta: { headerTitle: "State", dataType: "text" },
       },
       {
         id: "pan",
         accessorFn: (party) => party.pan ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="PAN" />
-        ),
+        label: "PAN",
+        header: "PAN",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
             {row.original.pan ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.pan ?? 120,
+        size: 120,
+        meta: { headerTitle: "PAN", dataType: "text" },
       },
       {
         id: "phone",
         accessorFn: (party) => party.phone ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Phone" />
-        ),
+        label: "Phone",
+        header: "Phone",
         cell: ({ row }) => (
           <span className="text-muted-foreground text-xs tabular-nums">
             {row.original.phone ?? "—"}
           </span>
         ),
-        sortFn: "alphanumeric",
-        size: colMgr.columnSizing.phone ?? 140,
+        size: 140,
+        meta: { headerTitle: "Phone", dataType: "text", tabularNums: true },
       },
       {
         id: "email",
         accessorFn: (party) => party.email ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Email" />
-        ),
+        label: "Email",
+        header: "Email",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
             {row.original.email ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.email ?? 180,
+        size: 180,
+        meta: { headerTitle: "Email", dataType: "text" },
       },
       {
         id: "creditLimit",
-        accessorFn: (party) => Number(party.creditLimit || 0),
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Credit limit" />
-        ),
+        accessorFn: (party) => party.creditLimit ?? "0",
+        label: "Credit limit",
+        header: "Credit limit",
+        hiddenByDefault: true,
         cell: ({ row }) =>
           row.original.creditLimit ? (
             <Money value={row.original.creditLimit} tabular />
@@ -684,17 +631,21 @@ export function PartiesScreen({
             <span className="text-xs text-muted-foreground">—</span>
           ),
         meta: {
+          headerTitle: "Credit limit",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
           headerClassName: "text-right tabular-nums",
           cellClassName: "text-right tabular-nums",
         },
-        size: colMgr.columnSizing.creditLimit ?? 130,
+        size: 130,
       },
       {
         id: "creditPeriodDays",
         accessorFn: (party) => party.creditPeriodDays ?? 0,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Credit days" />
-        ),
+        label: "Credit days",
+        header: "Credit days",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs tabular-nums text-muted-foreground">
             {row.original.creditPeriodDays !== null
@@ -702,29 +653,36 @@ export function PartiesScreen({
               : "—"}
           </span>
         ),
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-        size: colMgr.columnSizing.creditPeriodDays ?? 110,
+        meta: {
+          headerTitle: "Credit days",
+          dataType: "number",
+          rightAlign: true,
+          headerClassName: "text-right",
+          cellClassName: "text-right",
+        },
+        size: 110,
       },
       {
         id: "msmeCategory",
         accessorFn: (party) => party.msmeCategory ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="MSME" />
-        ),
+        label: "MSME",
+        header: "MSME",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs capitalize text-muted-foreground">
             {row.original.msmeCategory ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.msmeCategory ?? 130,
+        size: 130,
+        meta: { headerTitle: "MSME", dataType: "text" },
       },
       {
         id: "defaultTaxSection",
         accessorFn: (party) =>
           party.defaultTdsSection || party.defaultTcsSection || "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="TDS / TCS" />
-        ),
+        label: "TDS / TCS",
+        header: "TDS / TCS",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
             {row.original.defaultTdsSection ||
@@ -732,14 +690,15 @@ export function PartiesScreen({
               "—"}
           </span>
         ),
-        size: colMgr.columnSizing.defaultTaxSection ?? 130,
+        size: 130,
+        meta: { headerTitle: "TDS / TCS", dataType: "text" },
       },
       {
         id: "openingBalance",
-        accessorFn: (party) => Number(party.openingBalance || 0),
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Opening balance" />
-        ),
+        accessorFn: (party) => party.openingBalance ?? "0",
+        label: "Opening balance",
+        header: "Opening balance",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="inline-flex items-center justify-end gap-1 text-xs tabular-nums text-muted-foreground">
             <Money value={row.original.openingBalance} alignRight={false} />
@@ -747,17 +706,21 @@ export function PartiesScreen({
           </span>
         ),
         meta: {
+          headerTitle: "Opening balance",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
           headerClassName: "text-right tabular-nums",
           cellClassName: "text-right tabular-nums",
         },
-        size: colMgr.columnSizing.openingBalance ?? 150,
+        size: 150,
       },
       {
         id: "outstanding",
         accessorFn: (party) => party.outstanding,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Balance" visibility />
-        ),
+        label: "Balance",
+        header: "Balance",
+        aggregate: "sum",
         cell: ({ row }) => {
           const party = row.original;
           const hasOutstanding = new Decimal(party.outstanding).greaterThan(0);
@@ -774,11 +737,14 @@ export function PartiesScreen({
             <span className="text-muted-foreground text-xs">Settled</span>
           );
         },
-        sortFn: compareDecimalValues,
-        size: colMgr.columnSizing.outstanding ?? 150,
+        size: 150,
         minSize: 130,
         meta: {
           headerTitle: "Balance",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right tabular-nums",
           cellClassName: "text-right tabular-nums",
         },
@@ -786,9 +752,9 @@ export function PartiesScreen({
       {
         id: "overdue",
         accessorFn: (party) => party.overdue,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Overdue" visibility />
-        ),
+        label: "Overdue",
+        header: "Overdue",
+        aggregate: "sum",
         cell: ({ row }) => {
           const party = row.original;
           const hasOverdue = new Decimal(party.overdue).greaterThan(0);
@@ -803,11 +769,14 @@ export function PartiesScreen({
             <span className="text-xs text-muted-foreground">Current</span>
           );
         },
-        sortFn: compareDecimalValues,
-        size: colMgr.columnSizing.overdue ?? 130,
+        size: 130,
         minSize: 115,
         meta: {
           headerTitle: "Overdue",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right tabular-nums",
           cellClassName: "text-right tabular-nums",
         },
@@ -815,62 +784,65 @@ export function PartiesScreen({
       {
         id: "lastEntryDate",
         accessorFn: (party) => party.lastEntryDate ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Last entry" visibility />
-        ),
+        label: "Last entry",
+        header: "Last entry",
         cell: ({ row }) =>
           row.original.lastEntryDate ? (
             <DateText value={row.original.lastEntryDate} />
           ) : (
             "—"
           ),
-        sortFn: "datetime",
         minSize: 115,
         meta: {
           headerTitle: "Last entry",
+          dataType: "date",
+          rightAlign: true,
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
-        size: colMgr.columnSizing.lastEntryDate ?? 130,
+        size: 130,
       },
       {
         id: "gstStatus",
         accessorFn: (party) => party.gstinStatus ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Status" />
-        ),
+        label: "Status",
+        header: "Status",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs capitalize text-muted-foreground">
             {row.original.gstinStatus ??
               (row.original.gstin ? "Registered" : "Consumer")}
           </span>
         ),
-        size: colMgr.columnSizing.gstStatus ?? 140,
+        size: 140,
+        meta: { headerTitle: "Status", dataType: "status" },
       },
       {
         id: "createdAt",
         accessorFn: (party) => party.createdAt ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Created date" />
-        ),
+        label: "Created date",
+        header: "Created date",
+        hiddenByDefault: true,
         cell: ({ row }) =>
           row.original.createdAt ? (
             <DateText value={row.original.createdAt.slice(0, 10)} />
           ) : (
             "—"
           ),
-        size: colMgr.columnSizing.createdAt ?? 130,
+        size: 130,
+        meta: { headerTitle: "Created date", dataType: "date" },
       },
     ];
     if (canWrite) {
       cols.push({
         id: "actions",
+        label: "Actions",
         header: () => null,
         enableSorting: false,
         enableHiding: false,
         enableResizing: false,
-        enablePinning: true,
-        size: Math.max(colMgr.columnSizing.actions ?? 168, 160),
+        pin: "right",
+        size: 168,
         minSize: 160,
         cell: ({ row }) => (
           <div
@@ -902,73 +874,12 @@ export function PartiesScreen({
             </Button>
           </div>
         ),
-        meta: { headerTitle: "Actions" },
+        meta: { headerTitle: "Actions", resizable: false, rightAlign: true },
       });
     }
     return cols;
-  }, [canWrite, colMgr.columnSizing]);
+  }, [canWrite]);
 
-  const filteredRowIds = useMemo(
-    () => new Set(filteredRows.map((party) => party.accountId)),
-    [filteredRows],
-  );
-  const activeSelectedIds = useMemo(
-    () => pruneSelectedIds(selectedIds, filteredRowIds),
-    [selectedIds, filteredRowIds],
-  );
-  useEffect(() => {
-    setSelectedIds((prev) => {
-      const pruned = pruneSelectedIds(prev, filteredRowIds);
-      return areSelectedIdsEqual(prev, pruned) ? prev : pruned;
-    });
-  }, [filteredRowIds]);
-
-  const sorting = toSortingState(sorts);
-  const rowSelection: RowSelectionState =
-    toRowSelectionState(activeSelectedIds);
-  const table = useTable({
-    features: dataGridFeatures,
-    data: filteredRows,
-    columns,
-    getRowId: (party) => party.accountId,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    enableRowSelection: true,
-    state: {
-      sorting,
-      rowSelection,
-      columnVisibility: colMgr.columnVisibility,
-      columnOrder: ["__select", ...colMgr.columnOrder],
-      columnSizing: colMgr.columnSizing,
-      columnPinning: {
-        start: colMgr.state.pinFirstColumn
-          ? ["__select", ...(colMgr.columnPinning.start ?? [])]
-          : [],
-        end: canWrite ? ["actions"] : [],
-      },
-    },
-    onSortingChange: (updater) =>
-      setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
-    onRowSelectionChange: (updater) =>
-      setSelectedIds(
-        updateSelectedIds(updater, activeSelectedIds, filteredRowIds),
-      ),
-    onColumnOrderChange: (updater) => {
-      const next = resolveTableUpdater(updater, [
-        "__select",
-        ...colMgr.columnOrder,
-      ]);
-      colMgr.setState({
-        ...colMgr.state,
-        columnOrder: next.filter((id) => id !== "__select"),
-      });
-    },
-    onColumnSizingChange: (updater) => {
-      const next = resolveTableUpdater(updater, colMgr.columnSizing);
-      colMgr.setState({ ...colMgr.state, columnWidths: next });
-    },
-  });
-  const visibleRows = table.getRowModel().rows.map((row) => row.original);
   const toReceiveTotal = visibleRows
     .filter((p) => p.side === "debtor")
     .reduce((total, party) => total.plus(party.outstanding), new Decimal(0));
@@ -976,10 +887,6 @@ export function PartiesScreen({
     .filter((p) => p.side === "creditor")
     .reduce((total, party) => total.plus(party.outstanding), new Decimal(0));
   const netBalance = toReceiveTotal.minus(toPayTotal);
-  const overdueTotal = visibleRows.reduce(
-    (total, party) => total.plus(party.overdue),
-    new Decimal(0),
-  );
   const [mergeError, setMergeError] = useState<string | null>(null);
   const [merging, startMergeTransition] = useTransition();
 
@@ -1008,9 +915,13 @@ export function PartiesScreen({
     },
   ];
 
-  const handleMergeSelected = () => {
-    if (selectedIds.length !== 2) return;
-    const [keepAccountId, mergeAccountId] = selectedIds;
+  const handleMergeSelected = (
+    selected: PartyRow[],
+    clearSelection: () => void,
+  ) => {
+    if (selected.length !== 2) return;
+    const keepAccountId = selected[0]?.accountId;
+    const mergeAccountId = selected[1]?.accountId;
     if (!keepAccountId || !mergeAccountId) return;
     setMergeError(null);
     startMergeTransition(async () => {
@@ -1019,7 +930,8 @@ export function PartiesScreen({
         setMergeError(res.error);
         return;
       }
-      setSelectedIds([]);
+      clearSelection();
+      invalidateGridResource("parties");
       router.refresh();
     });
   };
@@ -1032,7 +944,6 @@ export function PartiesScreen({
           {mergeError}
         </p>
       )}
-      {/* Saved View Tabs */}
       <SavedViewTabs
         value={activeTab}
         tabs={tabs}
@@ -1046,125 +957,18 @@ export function PartiesScreen({
             if (applied.includeSubgroups !== undefined) {
               setIncludeSubgroups(applied.includeSubgroups);
             }
-            if (applied.search !== undefined) {
-              setSearch(applied.search);
-            }
           }
         }}
         onSaveView={(name) => {
           const created = colMgr.saveView(name, {
             groupId: groupFilterId || null,
             includeSubgroups,
-            search,
           });
           setActiveTab(created.id);
         }}
         onRenameView={(id, newName) => colMgr.renameView(id, newName)}
         onDeleteView={(id) => colMgr.deleteView(id)}
       />
-
-      {/* Toolbar */}
-      <DataToolbar
-        search={search}
-        onSearchChange={setSearch}
-        recordCount={filteredRows.length}
-        searchPlaceholder="Search by name, phone, or GSTIN..."
-        searchAriaLabel="Search parties"
-        filterFields={filterFields}
-        activeFilters={activeFilters}
-        onFiltersChange={setActiveFilters}
-        sortableColumns={[
-          { id: "name", label: "Party" },
-          { id: "classification", label: "Account classification" },
-          { id: "phone", label: "Phone" },
-          { id: "outstanding", label: "Balance" },
-          { id: "overdue", label: "Overdue" },
-          { id: "lastEntryDate", label: "Last entry" },
-        ]}
-        sorts={sorts}
-        onSortsChange={setSorts}
-        density={density}
-        onDensityChange={setDensity}
-        onExportCsv={exportCsv}
-        onExportExcel={exportCsv}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          {accountGroups.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-44">
-                <AccountGroupCombobox
-                  groups={accountGroups}
-                  value={groupFilterId}
-                  allowAllOption
-                  allOptionLabel="All account groups"
-                  allowCreateGroup={false}
-                  ariaLabel="Filter by account group"
-                  onValueChange={(id) => setGroupFilterId(id)}
-                />
-              </div>
-              {groupFilterId && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                  <Switch
-                    aria-label="Include sub-groups"
-                    checked={includeSubgroups}
-                    onCheckedChange={(checked) =>
-                      setIncludeSubgroups(Boolean(checked))
-                    }
-                  />
-                  <span>Include sub-groups</span>
-                </label>
-              )}
-            </div>
-          )}
-          <ColumnManager
-            columns={PARTIES_TABLE_COLUMNS}
-            state={colMgr.state}
-            onChange={colMgr.setState}
-            onReset={colMgr.resetToDefault}
-            isSaving={colMgr.isSaving}
-          />
-          {canWrite && (
-            <>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={bulkVerifying}
-                onClick={() => {
-                  startBulkVerify(async () => {
-                    const res = await bulkVerifyPartyGstinsAction();
-                    if (res.ok) {
-                      setBulkVerifySummary({
-                        checkedCount: res.data.checkedCount,
-                        validCount: res.data.validCount,
-                        issueCount: res.data.issueCount,
-                      });
-                      router.refresh();
-                    }
-                  });
-                }}
-                loading={bulkVerifying}
-              >
-                Verify GSTINs
-              </Button>
-              <UniversalImportDialog
-                entityType="parties"
-                triggerLabel="Smart Import"
-                onSuccess={() => router.refresh()}
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setImportOpen(true)}
-              >
-                Import CSV/Excel
-              </Button>
-              <Button primaryCta size="md" onClick={() => setCreateOpen(true)}>
-                New party
-              </Button>
-            </>
-          )}
-        </div>
-      </DataToolbar>
 
       {bulkVerifySummary && (
         <Alert
@@ -1179,20 +983,52 @@ export function PartiesScreen({
         </Alert>
       )}
 
-      {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
-          <span className="text-xs font-medium text-foreground">
-            {selectedIds.length}{" "}
-            {selectedIds.length === 1 ? "party" : "parties"} selected
-          </span>
-          <div className="flex items-center gap-2">
-            {selectedIds.length === 2 && canWrite && (
+      <DataGrid
+        cache={cacheConfig}
+        columns={columns}
+        rowFilter={rowFilter}
+        getRowId={(party) => party.accountId}
+        viewStorageKey="parties"
+        exportFileName={`parties-${activeTab}`}
+        density="compact"
+        ariaLabel="Customers and Suppliers table"
+        onRowClick={(party) =>
+          router.push(
+            party.side === "creditor"
+              ? `/purchases/suppliers/${party.accountId}`
+              : `/sales/customers/${party.accountId}`,
+          )
+        }
+        features={{
+          sorting: true,
+          multiSort: true,
+          columnResizing: true,
+          columnPinning: true,
+          columnReordering: true,
+          columnVisibility: true,
+          stickyHeader: true,
+          densityControl: true,
+          savedViews: false,
+          filterBuilder: true,
+          grouping: true,
+          rowSelection: true,
+          bulkActions: true,
+          footerAggregates: true,
+          export: true,
+          pagination: true,
+          virtualize: "auto",
+          contextMenu: true,
+          mobileCardView: true,
+        }}
+        renderBulkActions={(selectedRows, clearSelection) => (
+          <>
+            {selectedRows.length === 2 && canWrite && (
               <Button
                 type="button"
                 size="sm"
                 variant="secondary"
                 disabled={merging}
-                onClick={handleMergeSelected}
+                onClick={() => handleMergeSelected(selectedRows, clearSelection)}
               >
                 {merging ? "Merging…" : "Merge duplicate"}
               </Button>
@@ -1201,121 +1037,110 @@ export function PartiesScreen({
               type="button"
               size="sm"
               variant="secondary"
-              onClick={() =>
-                exportCsv(
-                  filteredRows.filter((party) =>
-                    selectedIds.includes(party.accountId),
-                  ),
-                )
-              }
+              onClick={() => exportCsv(selectedRows)}
             >
-              Export selected ({selectedIds.length})
+              Export selected ({selectedRows.length})
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              onClick={() => setSelectedIds([])}
-            >
-              Clear
-            </Button>
-          </div>
-        </div>
-      )}
-      <DataGridContainer className="rounded-xl border border-border bg-card">
-        <DataGrid
-          table={table}
-          recordCount={filteredRows.length}
-          emptyMessage={
-            Boolean(search.trim()) ||
-            activeFilters.length > 0 ||
-            activeTab !== "all" ? (
-              <div className="flex flex-col items-center justify-center gap-2">
-                <p className="text-sm font-medium text-foreground">
-                  No parties match your active filters or search.
-                </p>
+          </>
+        )}
+        toolbarExtra={
+          <div className="flex flex-wrap items-center gap-2">
+            {accountGroups.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-44">
+                  <AccountGroupCombobox
+                    groups={accountGroups}
+                    value={groupFilterId}
+                    allowAllOption
+                    allOptionLabel="All account groups"
+                    allowCreateGroup={false}
+                    ariaLabel="Filter by account group"
+                    onValueChange={(id) => setGroupFilterId(id)}
+                  />
+                </div>
+                {groupFilterId && (
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                    <Switch
+                      aria-label="Include sub-groups"
+                      checked={includeSubgroups}
+                      onCheckedChange={(checked) =>
+                        setIncludeSubgroups(Boolean(checked))
+                      }
+                    />
+                    <span>Include sub-groups</span>
+                  </label>
+                )}
+              </div>
+            )}
+            {canWrite && (
+              <>
                 <Button
-                  type="button"
                   size="sm"
                   variant="secondary"
+                  disabled={bulkVerifying}
                   onClick={() => {
-                    setSearch("");
-                    setActiveFilters([]);
-                    setActiveTab("all");
+                    startBulkVerify(async () => {
+                      const res = await bulkVerifyPartyGstinsAction();
+                      if (res.ok) {
+                        setBulkVerifySummary({
+                          checkedCount: res.data.checkedCount,
+                          validCount: res.data.validCount,
+                          issueCount: res.data.issueCount,
+                        });
+                        invalidateGridResource("parties");
+                        router.refresh();
+                      }
+                    });
                   }}
+                  loading={bulkVerifying}
                 >
-                  Clear filters
+                  Verify GSTINs
                 </Button>
-              </div>
-            ) : (
-              "No parties in this view yet."
-            )
-          }
-          tableLayout={{
-            ...RECORD_TABLE_LAYOUT,
-            dense: density === "compact",
-            columnsVisibility: true,
-            columnsResizable: true,
-            columnsPinnable: true,
-            columnsMovable: true,
-            cellSelection: true,
-          }}
-        >
-          <DataGridScrollArea>
-            <DataGridTable
-              footerContent={
-                visibleRows.length > 0 ? (
-                  <DataGridTableFootRow>
-                    {[
-                      ...table.getStartVisibleLeafColumns(),
-                      ...table.getCenterVisibleLeafColumns(),
-                      ...table.getEndVisibleLeafColumns(),
-                    ].map((column, index) => (
-                      <DataGridTableFootRowCell
-                        key={column.id}
-                        column={column}
-                        className={
-                          column.id === "outstanding" || column.id === "overdue"
-                            ? "text-right tabular-nums"
-                            : undefined
-                        }
-                      >
-                        {column.id === "outstanding" ? (
-                          activeTab === "customers" ? (
-                            <Money value={toReceiveTotal.toFixed(2)} tabular />
-                          ) : activeTab === "suppliers" ? (
-                            <Money value={toPayTotal.toFixed(2)} tabular />
-                          ) : (
-                            <span className="tabular-nums">
-                              Net{" "}
-                              <Money
-                                value={netBalance.abs().toFixed(2)}
-                                tabular
-                              />{" "}
-                              {netBalance.isZero()
-                                ? ""
-                                : netBalance.isNegative()
-                                  ? "(Pay)"
-                                  : "(Recv)"}
-                            </span>
-                          )
-                        ) : column.id === "overdue" ? (
-                          <Money value={overdueTotal.toFixed(2)} tabular />
-                        ) : column.id === "name" ||
-                          (index === 0 && column.id !== "__select") ? (
-                          `Total (${visibleRows.length} ${
-                            visibleRows.length === 1 ? "row" : "rows"
-                          })`
-                        ) : null}
-                      </DataGridTableFootRowCell>
-                    ))}
-                  </DataGridTableFootRow>
-                ) : undefined
-              }
-            />
-          </DataGridScrollArea>
-        </DataGrid>
-      </DataGridContainer>
+                <UniversalImportDialog
+                  entityType="parties"
+                  triggerLabel="Smart Import"
+                  onSuccess={() => {
+                    invalidateGridResource("parties");
+                    router.refresh();
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setImportOpen(true)}
+                >
+                  Import CSV/Excel
+                </Button>
+                <Button primaryCta size="md" onClick={() => setCreateOpen(true)}>
+                  New party
+                </Button>
+              </>
+            )}
+          </div>
+        }
+        emptyContent={
+          activeTab !== "all" || Boolean(groupFilterId) ? (
+            <div className="flex flex-col items-center justify-center gap-2">
+              <p className="text-sm font-medium text-foreground">
+                No parties match your active view or group filter.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setActiveTab("all");
+                  setGroupFilterId("");
+                }}
+              >
+                Clear filters
+              </Button>
+            </div>
+          ) : (
+            "No parties in this view yet."
+          )
+        }
+      />
 
       {/* Edit Party Dialog */}
       <EditPartyDialog
@@ -1876,6 +1701,7 @@ export function EditPartyDialog({
         return;
       }
       onOpenChange(false);
+      invalidateGridResource("parties");
       router.refresh();
     });
   }
@@ -2891,6 +2717,7 @@ function ImportDialog({
         return;
       }
       setResult(outcome.data);
+      invalidateGridResource("parties");
       router.refresh();
     });
   }

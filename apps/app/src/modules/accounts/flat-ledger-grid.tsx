@@ -1,29 +1,15 @@
 "use client";
 "use no memo";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Decimal from "decimal.js";
-import {
-  useTable,
-  type ColumnDef,
-  type SortingState,
-} from "@tanstack/react-table";
 import type { AccountGroupRow, LedgerRow } from "@coridawn/services/accounts";
 import { formatDate } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
@@ -294,7 +280,6 @@ export function FlatLedgerGrid({
   toolbarExtra?: React.ReactNode;
   onCreateAccount?: () => void;
 }) {
-  const [sorting, setSorting] = useState<SortingState>([]);
   const colMgr = usePersistedTableColumns({
     tableKey: "accounts",
     columns: ACCOUNTS_TABLE_COLUMNS,
@@ -333,16 +318,19 @@ export function FlatLedgerGrid({
     };
   }, [rows]);
 
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, FlatLedgerEntry, unknown>[]
-  >(
+  const columns = useMemo<DataGridColumnDef<FlatLedgerEntry>[]>(
     () => [
       {
         id: "name",
         accessorFn: (row) => row.ledger.name,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Ledger" />
-        ),
+        label: "Ledger",
+        header: "Ledger",
+        pin: "left",
+        reference: {
+          entity: "ledger",
+          getId: (row) => row.ledger.id,
+          cellLabel: (row) => `Open ledger ${row.ledger.name}`,
+        },
         cell: ({ row }) => {
           const { ledger } = row.original;
           return (
@@ -352,12 +340,13 @@ export function FlatLedgerGrid({
                 variant="tertiary"
                 size="sm"
                 title={ledger.name}
-                onClick={() =>
+                onClick={(e) => {
+                  e.stopPropagation();
                   onViewVouchers({
                     ledger,
                     groupName: row.original.groupName,
-                  })
-                }
+                  });
+                }}
                 className="h-auto min-w-0 truncate px-0 text-left text-sm font-medium text-foreground hover:bg-transparent hover:underline"
               >
                 {ledger.name}
@@ -375,28 +364,28 @@ export function FlatLedgerGrid({
             </div>
           );
         },
-        size: colMgr.columnSizing.name ?? 250,
+        size: 250,
         minSize: 200,
+        meta: { headerTitle: "Ledger", dataType: "text", stickyOnMobile: true },
       },
       {
         id: "code",
         accessorFn: (row) => row.ledger.code ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Code" />
-        ),
+        label: "Code",
+        header: "Code",
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground tabular-nums">
             {row.original.ledger.code ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.code ?? 110,
+        size: 110,
+        meta: { headerTitle: "Code", dataType: "text", tabularNums: true },
       },
       {
         id: "groupPath",
         accessorFn: (row) => row.groupPath,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Group path" />
-        ),
+        label: "Group path",
+        header: "Group path",
         cell: ({ row }) => (
           <span
             className="block min-w-0 truncate text-xs text-muted-foreground"
@@ -405,28 +394,28 @@ export function FlatLedgerGrid({
             {row.original.groupPath}
           </span>
         ),
-        size: colMgr.columnSizing.groupPath ?? 220,
+        size: 220,
         minSize: 160,
+        meta: { headerTitle: "Group path", dataType: "text" },
       },
       {
         id: "nature",
         accessorFn: (row) => row.nature,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Nature" />
-        ),
+        label: "Nature",
+        header: "Nature",
         cell: ({ row }) => (
           <Badge variant={natureBadgeVariant(row.original.nature)} size="xs">
             {natureLabel(row.original.nature)}
           </Badge>
         ),
-        size: colMgr.columnSizing.nature ?? 110,
+        size: 110,
+        meta: { headerTitle: "Nature", dataType: "enum" },
       },
       {
         id: "ledgerKind",
         accessorFn: (row) => row.ledger.ledgerKind ?? "general",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Type" />
-        ),
+        label: "Type",
+        header: "Type",
         cell: ({ row }) => {
           const kind = row.original.ledger.ledgerKind ?? "general";
           return (
@@ -448,15 +437,19 @@ export function FlatLedgerGrid({
             </Badge>
           );
         },
-        size: colMgr.columnSizing.ledgerKind ?? 110,
+        size: 110,
+        meta: { headerTitle: "Type", dataType: "enum" },
       },
       {
         id: "openingBalance",
-        accessorFn: (row) => Number(row.ledger.openingBalance || 0),
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Opening balance" />
-        ),
+        accessorFn: (row) => row.ledger.openingBalance ?? "0",
+        label: "Opening balance",
+        header: "Opening balance",
         meta: {
+          headerTitle: "Opening balance",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
           headerClassName: "text-end",
           cellClassName: "text-end",
         },
@@ -469,16 +462,19 @@ export function FlatLedgerGrid({
             <span>{row.original.ledger.openingBalanceType}</span>
           </div>
         ),
-        size: colMgr.columnSizing.openingBalance ?? 150,
+        size: 150,
       },
       {
         id: "netBalance",
         accessorFn: (row) =>
-          Number(row.ledger.netBalance ?? row.ledger.openingBalance ?? 0),
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Net balance" />
-        ),
+          row.ledger.netBalance ?? row.ledger.openingBalance ?? "0",
+        label: "Net balance",
+        header: "Net balance",
         meta: {
+          headerTitle: "Net balance",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
           headerClassName: "text-end",
           cellClassName: "text-end",
         },
@@ -491,7 +487,10 @@ export function FlatLedgerGrid({
               type="button"
               variant="tertiary"
               size="sm"
-              onClick={() => onViewVouchers({ ledger, groupName })}
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewVouchers({ ledger, groupName });
+              }}
               className="h-auto px-0 inline-flex items-center justify-end gap-1.5 text-sm font-medium text-foreground tabular-nums hover:bg-transparent hover:underline"
             >
               <Money value={amount} alignRight={false} />
@@ -499,14 +498,13 @@ export function FlatLedgerGrid({
             </Button>
           );
         },
-        size: colMgr.columnSizing.netBalance ?? 150,
+        size: 150,
       },
       {
         id: "lastEntryDate",
         accessorFn: (row) => row.ledger.lastEntryDate ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Last entry" />
-        ),
+        label: "Last entry",
+        header: "Last entry",
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground tabular-nums">
             {row.original.ledger.lastEntryDate
@@ -514,27 +512,34 @@ export function FlatLedgerGrid({
               : "—"}
           </span>
         ),
-        size: colMgr.columnSizing.lastEntryDate ?? 130,
+        size: 130,
+        meta: { headerTitle: "Last entry", dataType: "date" },
       },
       {
         id: "gstType",
         accessorFn: (row) => row.ledger.gstType ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="GST type" />
-        ),
+        label: "GST type",
+        header: "GST type",
+        hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
             {row.original.ledger.gstType ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.gstType ?? 140,
+        size: 140,
+        meta: { headerTitle: "GST type", dataType: "text" },
       },
       {
         id: "actions",
         accessorFn: () => "",
+        label: "Actions",
         header: "",
+        pin: "right",
         enableSorting: false,
         meta: {
+          headerTitle: "Actions",
+          resizable: false,
+          rightAlign: true,
           headerClassName: "text-end",
           cellClassName: "text-end",
         },
@@ -568,14 +573,13 @@ export function FlatLedgerGrid({
           );
         },
         enableResizing: false,
-        size: Math.max(colMgr.columnSizing.actions ?? 220, 205),
+        size: 220,
         minSize: 205,
       },
     ],
     [
       allGroups,
       canWrite,
-      colMgr.columnSizing,
       onDelete,
       onEdit,
       onEditOpeningBalance,
@@ -585,33 +589,6 @@ export function FlatLedgerGrid({
       onViewVouchers,
     ],
   );
-
-  const table = useTable({
-    features: dataGridFeatures,
-    data: rows,
-    columns,
-    getRowId: (row) => row.ledger.id,
-    state: {
-      sorting,
-      columnVisibility: colMgr.columnVisibility,
-      columnOrder: colMgr.columnOrder,
-      columnSizing: colMgr.columnSizing,
-      columnPinning: colMgr.columnPinning,
-    },
-    onSortingChange: setSorting,
-    onColumnOrderChange: (updater) => {
-      const next =
-        typeof updater === "function" ? updater(colMgr.columnOrder) : updater;
-      colMgr.setState({ ...colMgr.state, columnOrder: next });
-    },
-    onColumnSizingChange: (updater) => {
-      const next =
-        typeof updater === "function" ? updater(colMgr.columnSizing) : updater;
-      colMgr.setState({ ...colMgr.state, columnWidths: next });
-    },
-    manualPagination: true,
-    rowCount: rows.length,
-  });
 
   if (rows.length === 0) {
     return (
@@ -714,46 +691,31 @@ export function FlatLedgerGrid({
       ) : (
         <FramePanel className="overflow-hidden p-0">
           <DataGrid
-            table={table}
-            recordCount={rows.length}
-            tableLayout={{
-              dense: true,
-              headerSticky: true,
-              columnsResizable: true,
-              columnsPinnable: true,
-              columnsVisibility: true,
-              rowBorder: true,
-              headerBackground: true,
+            data={rows}
+            columns={columns}
+            getRowId={(row) => row.ledger.id}
+            viewStorageKey="accounts:flat-ledger"
+            exportFileName="ledgers"
+            embedded
+            density="compact"
+            emptyContent="No ledgers in this view"
+            features={{
+              sorting: true,
+              multiSort: true,
+              columnResizing: true,
+              columnPinning: true,
+              columnReordering: true,
+              columnVisibility: true,
+              stickyHeader: true,
+              grouping: true,
+              export: true,
+              fullscreen: true,
+              virtualize: "auto",
+              pagination: false,
+              globalSearch: false,
+              columnFilters: false,
             }}
-            emptyMessage="No ledgers in this view"
-          >
-            <DataGridContainer border={false}>
-              <DataGridScrollArea>
-                <DataGridTable
-                  footerContent={
-                    <DataGridTableFootRow>
-                      <DataGridTableFootRowCell
-                        colSpan={2}
-                        className="font-medium"
-                      >
-                        Total ({rows.length}{" "}
-                        {rows.length === 1 ? "ledger" : "ledgers"})
-                      </DataGridTableFootRowCell>
-                      <DataGridTableFootRowCell
-                        colSpan={Math.max(
-                          1,
-                          colMgr.state.visibleColumns.length - 2,
-                        )}
-                        className="text-end font-medium tabular-nums"
-                      >
-                        Dr ₹{totals.debitTotal} · Cr ₹{totals.creditTotal}
-                      </DataGridTableFootRowCell>
-                    </DataGridTableFootRow>
-                  }
-                />
-              </DataGridScrollArea>
-            </DataGridContainer>
-          </DataGrid>
+          />
         </FramePanel>
       )}
     </div>
@@ -763,7 +725,7 @@ export function FlatLedgerGrid({
 function GroupSubTable({
   group,
   allGroups,
-  colMgr,
+  colMgr: _colMgr,
   canWrite,
   onViewVouchers,
   onEdit,
@@ -797,14 +759,18 @@ function GroupSubTable({
     [group],
   );
 
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, FlatLedgerEntry, unknown>[]
-  >(
+  const columns = useMemo<DataGridColumnDef<FlatLedgerEntry>[]>(
     () => [
       {
         id: "name",
         accessorFn: (r) => r.ledger.name,
+        label: "Ledger",
         header: "Ledger",
+        reference: {
+          entity: "ledger",
+          getId: (r) => r.ledger.id,
+          cellLabel: (r) => `Open ledger ${r.ledger.name}`,
+        },
         cell: ({ row }) => {
           const { ledger } = row.original;
           return (
@@ -982,32 +948,24 @@ function GroupSubTable({
     ],
   );
 
-  const table = useTable({
-    features: dataGridFeatures,
-    data: rows,
-    columns,
-    getRowId: (r) => r.ledger.id,
-    state: {
-      columnVisibility: colMgr.columnVisibility,
-      columnOrder: colMgr.columnOrder,
-      columnSizing: colMgr.columnSizing,
-      columnPinning: colMgr.columnPinning,
-    },
-    manualPagination: true,
-    rowCount: rows.length,
-  });
-
   return (
     <DataGrid
-      table={table}
-      recordCount={rows.length}
-      tableLayout={{ rowBorder: true, columnsResizable: true }}
-    >
-      <DataGridContainer border={false}>
-        <DataGridScrollArea>
-          <DataGridTable />
-        </DataGridScrollArea>
-      </DataGridContainer>
-    </DataGrid>
+      data={rows}
+      columns={columns}
+      getRowId={(r) => r.ledger.id}
+      embedded
+      density="compact"
+      showToolbar={false}
+      showPagination={false}
+      features={{
+        sorting: true,
+        columnResizing: true,
+        columnPinning: false,
+        columnVisibility: false,
+        pagination: false,
+        globalSearch: false,
+        columnFilters: false,
+      }}
+    />
   );
 }

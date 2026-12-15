@@ -3,7 +3,6 @@
 
 import Link from "next/link";
 import Decimal from "decimal.js";
-import type { ColumnDef } from "@tanstack/react-table";
 import type { StockItemRow } from "@coridawn/services/stock";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -18,12 +17,7 @@ import {
   MenuPopup,
   MenuItem,
 } from "@coridawn/ui/components/ui/menu";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 
 export interface ItemColumnConfig {
@@ -124,34 +118,28 @@ export function buildItemColumns({
   openEdit,
   toggleActive,
   setConfirm,
+  warehouseNamesById = {},
+  ledgerNamesById = {},
 }: {
   canWrite: boolean;
   openEdit: (item: StockItemRow) => void;
   toggleActive: (item: StockItemRow) => void;
   setConfirm: (item: StockItemRow) => void;
-}): ColumnDef<DataGridFeatures, StockItemRow, unknown>[] {
+  warehouseNamesById?: Record<string, string>;
+  ledgerNamesById?: Record<string, string>;
+}): DataGridColumnDef<StockItemRow>[] {
   return [
-    {
-      id: "__select",
-      header: () => <DataGridTableRowSelectAll />,
-      cell: ({ row }) => <DataGridTableRowSelect row={row} />,
-      enableSorting: false,
-      enableHiding: false,
-      enableResizing: false,
-      enablePinning: true,
-      size: 44,
-      minSize: 44,
-      maxSize: 44,
-      meta: {
-        skeleton: <Skeleton className="size-4 rounded" />,
-      },
-    },
     {
       id: "name",
       accessorFn: (item) => item.name,
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Item" />
-      ),
+      label: "Item",
+      header: "Item",
+      pin: "left",
+      reference: {
+        entity: "stock_item",
+        getId: (item) => item.id,
+        cellLabel: (item) => `Open item ${item.name}`,
+      },
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -175,14 +163,13 @@ export function buildItemColumns({
           </div>
         );
       },
-      sortFn: "alphanumeric",
-      sortUndefined: "last",
-      enablePinning: true,
-      size: 220,
-      minSize: 180,
+      size: 240,
+      minSize: 190,
       meta: {
         fillWidth: true,
         headerTitle: "Item",
+        dataType: "text",
+        stickyOnMobile: true,
         skeleton: (
           <div className="space-y-1">
             <Skeleton className="h-4 w-36" />
@@ -192,34 +179,100 @@ export function buildItemColumns({
       },
     },
     {
+      id: "stockGroupName",
+      accessorFn: (item) => item.stockGroupName ?? "Ungrouped",
+      label: "Category / Group",
+      header: "Category / Group",
+      hiddenByDefault: true,
+      cell: ({ row }) => (
+        <span className="truncate text-xs text-muted-foreground">
+          {row.original.stockGroupName ?? "Ungrouped"}
+        </span>
+      ),
+      size: 148,
+      minSize: 110,
+      meta: { headerTitle: "Category / Group", dataType: "enum" },
+    },
+    {
+      id: "warehouseName",
+      accessorFn: (item) =>
+        item.defaultGodownId
+          ? (warehouseNamesById[item.defaultGodownId] ?? "Warehouse")
+          : "",
+      label: "Warehouse",
+      header: "Warehouse",
+      hiddenByDefault: true,
+      reference: {
+        entity: "warehouse",
+        getId: (item) => item.defaultGodownId,
+        cellLabel: () => "Open warehouse",
+        columnLabel: "Open Warehouses register",
+      },
+      cell: ({ row }) => {
+        const gId = row.original.defaultGodownId;
+        return (
+          <span className="truncate text-xs text-muted-foreground">
+            {gId ? (warehouseNamesById[gId] ?? "Warehouse") : "—"}
+          </span>
+        );
+      },
+      size: 148,
+      minSize: 110,
+      meta: { headerTitle: "Warehouse", dataType: "enum" },
+    },
+    {
+      id: "salesLedger",
+      accessorFn: (item) => {
+        const ledgerId = item.incomeAccountId ?? item.expenseAccountId;
+        return ledgerId ? (ledgerNamesById[ledgerId] ?? "Ledger") : "";
+      },
+      label: "Sales / Expense ledger",
+      header: "Ledger",
+      hiddenByDefault: true,
+      reference: {
+        entity: "ledger",
+        getId: (item) => item.incomeAccountId ?? item.expenseAccountId,
+        cellLabel: () => "Open linked ledger",
+        columnLabel: "Open Ledgers register",
+      },
+      cell: ({ row }) => {
+        const ledgerId =
+          row.original.incomeAccountId ?? row.original.expenseAccountId;
+        return (
+          <span className="truncate text-xs text-muted-foreground">
+            {ledgerId ? (ledgerNamesById[ledgerId] ?? "Linked ledger") : "—"}
+          </span>
+        );
+      },
+      size: 156,
+      minSize: 120,
+      meta: { headerTitle: "Ledger", dataType: "text" },
+    },
+    {
       id: "type",
       accessorFn: (item) => (isServiceItem(item) ? "Service" : "Goods"),
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Type" />
-      ),
+      label: "Type",
+      header: "Type",
       cell: ({ row }) => {
         const isService = isServiceItem(row.original);
         return (
           <Badge variant="outline">{isService ? "Service" : "Goods"}</Badge>
         );
       },
-      sortFn: "alphanumeric",
-      sortUndefined: "last",
-      enablePinning: true,
-      size: 82,
+      size: 92,
       minSize: 76,
-      maxSize: 110,
+      maxSize: 120,
       meta: {
         headerTitle: "Type",
+        dataType: "enum",
         skeleton: <Skeleton className="h-5 w-14 rounded-full" />,
       },
     },
     {
       id: "stock",
       accessorFn: (item) => item.currentStock ?? item.openingQuantity ?? "0",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="In stock" />
-      ),
+      label: "In stock",
+      header: "In stock",
       cell: ({ row }) => {
         const item = row.original;
         if (isServiceItem(item)) {
@@ -231,11 +284,17 @@ export function buildItemColumns({
         const isLow = isLowStock(item);
         const isOut = isOutOfStock(item);
         const displayQty = item.currentStock ?? item.openingQuantity ?? "0";
-        const factor = Number(item.altConversion ?? 0);
-        const altQtyStr =
-          item.altUnit && factor > 0
-            ? new Decimal(displayQty || "0").div(factor).toFixed(2)
-            : null;
+        let altQtyStr: string | null = null;
+        if (item.altUnit && item.altConversion) {
+          try {
+            const factor = new Decimal(item.altConversion);
+            if (factor.gt(0)) {
+              altQtyStr = new Decimal(displayQty || "0").div(factor).toFixed(2);
+            }
+          } catch {
+            altQtyStr = null;
+          }
+        }
 
         return (
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
@@ -270,18 +329,13 @@ export function buildItemColumns({
           </div>
         );
       },
-      sortFn: (rowA, rowB, columnId) => {
-        const left = rowA.getValue<string>(columnId);
-        const right = rowB.getValue<string>(columnId);
-        return new Decimal(left || "0").comparedTo(new Decimal(right || "0"));
-      },
-      sortUndefined: "last",
-      enablePinning: true,
-      size: 158,
+      size: 168,
       minSize: 145,
-      maxSize: 200,
+      maxSize: 220,
       meta: {
         headerTitle: "In stock",
+        dataType: "quantity",
+        tabularNums: true,
         skeleton: (
           <div className="flex items-center gap-2">
             <Skeleton className="h-4 w-16" />
@@ -291,15 +345,58 @@ export function buildItemColumns({
       },
     },
     {
+      id: "reorderLevel",
+      accessorFn: (item) => item.reorderLevel ?? "",
+      label: "Reorder level",
+      header: "Reorder",
+      hiddenByDefault: true,
+      editable: canWrite,
+      cellType: "quantity",
+      validateEdit: (value) => {
+        const raw = String(value ?? "").trim();
+        if (!raw) return null;
+        try {
+          if (new Decimal(raw).isNegative()) return "Must be >= 0";
+          return null;
+        } catch {
+          return "Enter a valid quantity";
+        }
+      },
+      cell: ({ row }) =>
+        row.original.reorderLevel ? (
+          <span className="tabular-nums text-xs text-muted-foreground">
+            {row.original.reorderLevel}
+          </span>
+        ) : (
+          <span className="text-xs text-text-secondary">—</span>
+        ),
+      size: 100,
+      minSize: 88,
+      meta: {
+        headerTitle: "Reorder level",
+        dataType: "quantity",
+        rightAlign: true,
+        tabularNums: true,
+        editable: canWrite,
+      },
+    },
+    {
       id: "selling",
       accessorFn: (item) => item.sellingPrice ?? undefined,
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title="Sale price"
-          className="justify-end text-right tabular-nums"
-        />
-      ),
+      label: "Sale price",
+      header: "Sale price",
+      editable: canWrite,
+      cellType: "money",
+      validateEdit: (value) => {
+        const raw = String(value ?? "").trim();
+        if (!raw) return null;
+        try {
+          if (new Decimal(raw).isNegative()) return "Rate cannot be negative";
+          return null;
+        } catch {
+          return "Enter a valid rate";
+        }
+      },
       cell: ({ row }) =>
         row.original.sellingPrice ? (
           <div className="text-right">
@@ -310,21 +407,15 @@ export function buildItemColumns({
             <span className="text-text-secondary">—</span>
           </div>
         ),
-      sortFn: (rowA, rowB, columnId) => {
-        const left = rowA.getValue<string | undefined>(columnId);
-        const right = rowB.getValue<string | undefined>(columnId);
-        if (left === undefined && right === undefined) return 0;
-        if (left === undefined) return 1;
-        if (right === undefined) return -1;
-        return new Decimal(left).comparedTo(new Decimal(right));
-      },
-      sortUndefined: "last",
-      enablePinning: true,
-      size: 108,
+      size: 118,
       minSize: 96,
-      maxSize: 130,
+      maxSize: 150,
       meta: {
         headerTitle: "Sale price",
+        dataType: "currency",
+        rightAlign: true,
+        tabularNums: true,
+        editable: canWrite,
         headerClassName: "justify-end text-right tabular-nums",
         cellClassName: "text-right tabular-nums",
         skeleton: (
@@ -340,13 +431,9 @@ export function buildItemColumns({
         isServiceItem(item)
           ? "0.00"
           : (item.stockValue ?? item.openingValue ?? "0"),
-      header: ({ column }) => (
-        <DataGridColumnHeader
-          column={column}
-          title="Stock value"
-          className="justify-end text-right tabular-nums"
-        />
-      ),
+      label: "Stock value",
+      header: "Stock value",
+      aggregate: "sum",
       cell: ({ row }) => {
         const item = row.original;
         if (isServiceItem(item)) {
@@ -377,17 +464,15 @@ export function buildItemColumns({
           </div>
         );
       },
-      sortFn: (rowA, rowB, columnId) =>
-        new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-          new Decimal(rowB.getValue<string>(columnId) || "0"),
-        ),
-      sortUndefined: "last",
-      enablePinning: true,
-      size: 118,
-      minSize: 104,
-      maxSize: 140,
+      size: 132,
+      minSize: 110,
+      maxSize: 165,
       meta: {
         headerTitle: "Stock value",
+        dataType: "currency",
+        rightAlign: true,
+        tabularNums: true,
+        aggregate: "sum",
         headerClassName: "justify-end text-right tabular-nums",
         cellClassName: "text-right tabular-nums",
         skeleton: (
@@ -400,9 +485,8 @@ export function buildItemColumns({
     {
       id: "hsn",
       accessorFn: (item) => item.hsnSac ?? "",
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Tax / HSN" />
-      ),
+      label: "Tax / HSN",
+      header: "Tax / HSN",
       cell: ({ row }) => {
         const hsn = row.original.hsnSac?.trim();
         return (
@@ -414,43 +498,40 @@ export function buildItemColumns({
           </span>
         );
       },
-      sortFn: "alphanumeric",
-      sortUndefined: "last",
-      enablePinning: true,
-      size: 112,
+      size: 116,
       minSize: 96,
-      maxSize: 140,
+      maxSize: 150,
       meta: {
         headerTitle: "Tax / HSN",
+        dataType: "text",
         skeleton: <Skeleton className="h-4 w-16" />,
       },
     },
     {
       id: "status",
       accessorFn: (item) => (item.isActive ? "Active" : "Inactive"),
-      header: ({ column }) => (
-        <DataGridColumnHeader column={column} title="Status" />
-      ),
+      label: "Status",
+      header: "Status",
       cell: ({ row }) => (
         <Badge variant={row.original.isActive ? "success-light" : "outline"}>
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
-      sortFn: "alphanumeric",
-      sortUndefined: "last",
-      enablePinning: true,
-      size: 82,
+      size: 92,
       minSize: 76,
-      maxSize: 110,
+      maxSize: 120,
       meta: {
         headerTitle: "Status",
+        dataType: "status",
         skeleton: <Skeleton className="h-5 w-14 rounded-full" />,
       },
     },
     {
       id: "actions",
       accessorFn: () => "",
-      header: () => "",
+      label: "Actions",
+      header: () => null,
+      pin: "right",
       cell: ({ row }) => {
         const item = row.original;
         if (!canWrite) return null;
@@ -490,13 +571,15 @@ export function buildItemColumns({
         );
       },
       enableSorting: false,
+      enableHiding: false,
       enableResizing: false,
-      enablePinning: true,
       size: 56,
-      minSize: 56,
-      maxSize: 56,
+      minSize: 52,
+      maxSize: 64,
       meta: {
         headerTitle: "Actions",
+        resizable: false,
+        rightAlign: true,
         headerClassName: "text-right",
         cellClassName: "text-right",
         skeleton: (

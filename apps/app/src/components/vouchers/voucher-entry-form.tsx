@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import { invalidateGridResource } from "@coridawn/ui/components/data-grid";
 import {
   type VoucherType,
   type CreateVoucherInput,
@@ -401,6 +402,7 @@ export function VoucherEntryForm({
             return;
           }
           setFeedback({ type: "success", msg: "Draft updated successfully." });
+          invalidateGridResource("vouchers");
         } else {
           const res = await createDraftVoucherAction(payload);
           if (!res.ok) {
@@ -409,6 +411,7 @@ export function VoucherEntryForm({
           }
           setDraftId(res.data.voucher.id);
           setFeedback({ type: "success", msg: "Saved as Draft voucher." });
+          invalidateGridResource("vouchers");
         }
       } finally {
         setPendingAction(null);
@@ -431,6 +434,7 @@ export function VoucherEntryForm({
             return;
           }
 
+          invalidateGridResource("vouchers");
           setPreviewOpen(false);
           router.push(`/vouchers/${amendRes.data.id}`);
           return;
@@ -461,6 +465,7 @@ export function VoucherEntryForm({
           return;
         }
 
+        invalidateGridResource("vouchers");
         localStorage.removeItem(`draft:voucher:${voucherType}`);
         setPreviewOpen(false);
         router.push(`/vouchers/${vId}`);
