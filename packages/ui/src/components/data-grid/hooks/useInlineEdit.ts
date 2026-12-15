@@ -74,6 +74,7 @@ export function useInlineEdit({
   getRowVersion,
 }: UseInlineEditOptions): InlineEditState & InlineEditActions {
   const [edits, setEdits] = useState<Record<string, CellEditState>>({});
+  const editsRef = useRef<Record<string, CellEditState>>({});
   const [editingCellId, setEditingCellId] = useState<string | null>(null);
   const isCommittingRef = useRef<Set<string>>(new Set());
 
@@ -85,15 +86,17 @@ export function useInlineEdit({
   const startEdit = useCallback(
     (rowId: string, columnId: string, value: unknown, rowVersion: number) => {
       const cellId = makeCellId(rowId, columnId);
+      const entry: CellEditState = {
+        value,
+        originalValue: value,
+        isSaving: false,
+        error: null,
+        rowVersion,
+      };
+      editsRef.current = { ...editsRef.current, [cellId]: entry };
       setEdits((prev) => ({
         ...prev,
-        [cellId]: {
-          value,
-          originalValue: value,
-          isSaving: false,
-          error: null,
-          rowVersion,
-        },
+        [cellId]: entry,
       }));
       setEditingCellId(cellId);
     },
@@ -103,11 +106,25 @@ export function useInlineEdit({
   const updateEditValue = useCallback(
     (rowId: string, columnId: string, value: unknown) => {
       const cellId = makeCellId(rowId, columnId);
+      const current = editsRef.current[cellId];
+      if (current) {
+        let error: string | null = null;
+        if (validate) {
+          error = validate(rowId, columnId, value);
+        }
+        editsRef.current = {
+          ...editsRef.current,
+          [cellId]: {
+            ...current,
+            value,
+            error,
+          },
+        };
+      }
       setEdits((prev) => {
-        const current = prev[cellId];
-        if (!current) return prev;
+        const existing = prev[cellId];
+        if (!existing) return prev;
 
-        // Validate if validator provided
         let error: string | null = null;
         if (validate) {
           error = validate(rowId, columnId, value);
@@ -116,7 +133,7 @@ export function useInlineEdit({
         return {
           ...prev,
           [cellId]: {
-            ...current,
+            ...existing,
             value,
             error,
           },
@@ -129,7 +146,7 @@ export function useInlineEdit({
   const commitEdit = useCallback(
     async (rowId: string, columnId: string) => {
       const cellId = makeCellId(rowId, columnId);
-      const currentEdit = edits[cellId];
+      const currentEdit = editsRef.current[cellId] ?? edits[cellId];
 
       if (
         !currentEdit ||
@@ -198,6 +215,9 @@ export function useInlineEdit({
 
         if (result.success) {
           // Update successful - clear edit state
+          const nextRef = { ...editsRef.current };
+          delete nextRef[cellId];
+          editsRef.current = nextRef;
           setEdits((prev) => {
             const next = { ...prev };
             delete next[cellId];
@@ -251,6 +271,9 @@ export function useInlineEdit({
   const cancelEdit = useCallback(
     (rowId: string, columnId: string) => {
       const cellId = makeCellId(rowId, columnId);
+      const nextRef = { ...editsRef.current };
+      delete nextRef[cellId];
+      editsRef.current = nextRef;
       setEdits((prev) => {
         const next = { ...prev };
         delete next[cellId];
@@ -272,7 +295,8 @@ export function useInlineEdit({
 
   const getEditState = useCallback(
     (rowId: string, columnId: string): CellEditState | null => {
-      return edits[makeCellId(rowId, columnId)] ?? null;
+      const cellId = makeCellId(rowId, columnId);
+      return editsRef.current[cellId] ?? edits[cellId] ?? null;
     },
     [edits],
   );

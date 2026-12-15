@@ -132,9 +132,8 @@ import { useInlineEdit } from "../data-grid/hooks/useInlineEdit";
 import { useUndoRedo, type EditAction } from "../data-grid/hooks/useUndoRedo";
 import { useServerSide } from "../data-grid/hooks/useServerSide";
 import { useGridQueryCache } from "../data-grid/hooks/useGridQueryCache";
-import { useInsideSurface } from "../patterns/surface";
 
-const DEFAULT_COLUMN_WIDTH = 150;
+const DEFAULT_COLUMN_WIDTH = 176;
 const MIN_COLUMN_WIDTH = 72;
 const MAX_COLUMN_WIDTH = 520;
 const VIRTUALIZE_AUTO_THRESHOLD = 80;
@@ -614,6 +613,12 @@ function GhostAddRow({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const visibleLeaves = table.getVisibleLeafColumns();
+  const hasExplicitEditable = visibleLeaves.some((col) => {
+    const def = col.columnDef as unknown as DataGridColumnDef<
+      Record<string, unknown>
+    >;
+    return def.editable === true || def.meta?.editable === true;
+  });
 
   const handleCommit = async () => {
     const nextErrors: Record<string, string> = {};
@@ -622,9 +627,19 @@ function GhostAddRow({
       const def = col.columnDef as unknown as DataGridColumnDef<
         Record<string, unknown>
       >;
-      if (col.id === "__select" || col.id === "__row_number" || col.id === "__expand" || col.id === "actions") {
+      if (
+        col.id === "__select" ||
+        col.id === "__row_number" ||
+        col.id === "__expand" ||
+        col.id === "actions" ||
+        col.id === "__actions"
+      ) {
         continue;
       }
+      const isColEditable = hasExplicitEditable
+        ? def.editable === true || def.meta?.editable === true
+        : def.editable !== false && def.meta?.editable !== false;
+      if (!isColEditable) continue;
       const val = values[col.id];
       if (
         requiredFields.includes(col.id) &&
@@ -663,7 +678,7 @@ function GhostAddRow({
           isScrolledLeft,
           isScrolledRight,
         );
-        const isActionCol = col.id === "actions";
+        const isActionCol = col.id === "actions" || col.id === "__actions";
         const isUtility =
           col.id === "__select" ||
           col.id === "__row_number" ||
@@ -672,8 +687,9 @@ function GhostAddRow({
           editable &&
           !isUtility &&
           !isActionCol &&
-          def.editable !== false &&
-          def.meta?.editable !== false;
+          (hasExplicitEditable
+            ? def.editable === true || def.meta?.editable === true
+            : def.editable !== false && def.meta?.editable !== false);
         const err = errors[col.id];
         const isRequired = requiredFields.includes(col.id);
 
@@ -722,9 +738,10 @@ function GhostAddRow({
                 />
               ) : null
             ) : canEdit ? (
-              <div className="flex flex-col gap-0.5">
+              <div className="flex min-w-0 w-full flex-col gap-0.5">
                 <Input
                   size="sm"
+                  className="w-full min-w-0"
                   value={String(values[col.id] ?? "")}
                   aria-invalid={Boolean(err) || undefined}
                   placeholder={
@@ -850,8 +867,7 @@ const DataGridImpl = forwardRef<
   },
   ref,
 ) {
-  const insideSurface = useInsideSurface();
-  const isEmbedded = embeddedProp ?? insideSurface;
+  const isEmbedded = Boolean(embeddedProp);
   const entityRoutes = useEntityRouteResolver();
 
   const features = useMemo<Required<DataGridFeatures>>(
@@ -2278,26 +2294,26 @@ const DataGridImpl = forwardRef<
       (def.meta?.dataType ? getCellTypeFromDataType(def.meta.dataType) : "text");
 
     if (isCellEditing) {
-      const editor = (def.meta?.cellEditor ??
+      const EditorComponent = (def.meta?.cellEditor ??
         def.cellEditor ??
         getCellEditor(cellType)) as
-        | ((props: CellEditorProps<Record<string, unknown>, unknown>) => React.ReactNode)
+        | React.ComponentType<CellEditorProps<Record<string, unknown>, unknown>>
         | undefined;
-      if (editor) {
+      if (EditorComponent) {
         return (
           <div
-            className="flex w-full items-center"
+            className="flex w-full min-w-0 items-center"
             onClick={(e) => e.stopPropagation()}
           >
-            {editor({
-              value: editState?.value ?? value,
-              row: row.original,
-              column: def,
-              onChange: (nextVal) => updateInlineEditValue(rowId, col.id, nextVal),
-              onCommit: () => handleCommitEdit(rowId, col.id),
-              onCancel: () => handleCancelEdit(rowId, col.id),
-              isFocused: true,
-            })}
+            <EditorComponent
+              value={editState?.value ?? value}
+              row={row.original}
+              column={def}
+              onChange={(nextVal) => updateInlineEditValue(rowId, col.id, nextVal)}
+              onCommit={() => handleCommitEdit(rowId, col.id)}
+              onCancel={() => handleCancelEdit(rowId, col.id)}
+              isFocused
+            />
           </div>
         );
       }
@@ -2307,29 +2323,38 @@ const DataGridImpl = forwardRef<
     if (typeof def.cell === "function" && cell) {
       rendered = flexRender(def.cell, cell.getContext());
     } else if (def.meta?.cellRenderer || def.cellRenderer) {
-      const customRenderer = def.meta?.cellRenderer ?? def.cellRenderer!;
-      rendered = customRenderer({
-        value,
-        row: row.original,
-        column: def,
-        isEditing: false,
-        isSelected: row.getIsSelected(),
-        isFocused:
-          focusedCell.rowId === rowId && focusedCell.columnId === col.id,
-      });
+      const CustomRenderer = (def.meta?.cellRenderer ??
+        def.cellRenderer!) as React.ComponentType<
+        CellRendererProps<Record<string, unknown>, unknown>
+      >;
+      rendered = (
+        <CustomRenderer
+          value={value}
+          row={row.original}
+          column={def}
+          isEditing={false}
+          isSelected={row.getIsSelected()}
+          isFocused={
+            focusedCell.rowId === rowId && focusedCell.columnId === col.id
+          }
+        />
+      );
     } else {
-      const defaultRenderer = getCellRenderer(cellType) as (
-        props: CellRendererProps<Record<string, unknown>, unknown>,
-      ) => React.ReactNode;
-      rendered = defaultRenderer({
-        value,
-        row: row.original,
-        column: def,
-        isEditing: false,
-        isSelected: row.getIsSelected(),
-        isFocused:
-          focusedCell.rowId === rowId && focusedCell.columnId === col.id,
-      });
+      const DefaultRenderer = getCellRenderer(cellType) as React.ComponentType<
+        CellRendererProps<Record<string, unknown>, unknown>
+      >;
+      rendered = (
+        <DefaultRenderer
+          value={value}
+          row={row.original}
+          column={def}
+          isEditing={false}
+          isSelected={row.getIsSelected()}
+          isFocused={
+            focusedCell.rowId === rowId && focusedCell.columnId === col.id
+          }
+        />
+      );
     }
 
     const refCfg = def.meta?.reference ?? def.reference;

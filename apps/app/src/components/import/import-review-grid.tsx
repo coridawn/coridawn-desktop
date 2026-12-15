@@ -867,7 +867,7 @@ export function ImportReviewGrid({
             columns={columns}
             getRowId={(r) => String(r.rowNumber)}
             embedded
-            density="compact"
+            density="comfortable"
             showToolbar={false}
             showPagination={false}
             virtualized

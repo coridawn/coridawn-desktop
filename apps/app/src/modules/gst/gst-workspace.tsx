@@ -342,7 +342,7 @@ function GstRateDataGrid({
         columns={columns}
         getRowId={(r) => `${section}-${r.rate}`}
         embedded
-        density="compact"
+        density="comfortable"
         showToolbar={false}
         showPagination={false}
         emptyContent={emptyMessage}
@@ -560,7 +560,7 @@ function HsnSummaryDataGrid({
         columns={columns}
         getRowId={(r) => `${r.hsnSac}-${r.rate}`}
         embedded
-        density="compact"
+        density="comfortable"
         showToolbar={false}
         showPagination={false}
         emptyContent="No HSN / SAC outward supplies recorded in this period."

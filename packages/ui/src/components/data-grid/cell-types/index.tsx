@@ -557,6 +557,7 @@ function NumberEditor({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setLocalValue(e.target.value);
+    onChange(e.target.value);
   };
 
   return (

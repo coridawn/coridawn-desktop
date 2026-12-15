@@ -22,7 +22,7 @@ export function Table({
   variant = "default",
   fixedLayout = false,
   borderless = false,
-  density,
+  density = "comfortable",
   stickyHeader = false,
   render,
   ...props

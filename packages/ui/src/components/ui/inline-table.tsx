@@ -169,7 +169,7 @@ export function InlineTable<T>({
           embedded
           showToolbar={false}
           showPagination={false}
-          density="compact"
+          density="comfortable"
           features={{
             sorting: false,
             multiSort: false,

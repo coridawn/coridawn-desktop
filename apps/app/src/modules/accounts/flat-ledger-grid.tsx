@@ -697,7 +697,7 @@ export function FlatLedgerGrid({
             viewStorageKey="accounts:flat-ledger"
             exportFileName="ledgers"
             embedded
-            density="compact"
+            density="comfortable"
             emptyContent="No ledgers in this view"
             features={{
               sorting: true,
@@ -954,7 +954,7 @@ function GroupSubTable({
       columns={columns}
       getRowId={(r) => r.ledger.id}
       embedded
-      density="compact"
+      density="comfortable"
       showToolbar={false}
       showPagination={false}
       features={{

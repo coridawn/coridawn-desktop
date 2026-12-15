@@ -393,8 +393,8 @@ export function EntriesGrid({
         accessorKey: "voucherNumber",
         label: "Number",
         header: "Number",
-        size: 148,
-        minSize: 124,
+        size: 160,
+        minSize: 136,
         pin: "left",
         reference: {
           entity: "voucher",
@@ -458,8 +458,8 @@ export function EntriesGrid({
             {row.original.partyName ?? "—"}
           </span>
         ),
-        size: 200,
-        minSize: 150,
+        size: 230,
+        minSize: 170,
         meta: { headerTitle: "Party", dataType: "party" },
       },
       {
@@ -661,7 +661,7 @@ export function EntriesGrid({
           getRowId={(row) => row.id}
           viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
           exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
-          density="compact"
+          density="comfortable"
           ariaLabel={navMeta.title}
           onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
           features={{

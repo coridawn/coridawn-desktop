@@ -338,7 +338,7 @@ function ReportDataGrid({
       data={rows}
       columns={columns}
       getRowId={(row) => row.id}
-      density="compact"
+      density="comfortable"
       pageSizeOptions={[50, 100, 200]}
       initialPagination={{ pageIndex: 0, pageSize: 50 }}
       emptyContent="No rows in this report section."

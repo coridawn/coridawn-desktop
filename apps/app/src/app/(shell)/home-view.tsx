@@ -1206,7 +1206,7 @@ function VouchersCommandGrid({
             columns={columns}
             getRowId={(row) => `${row.kind}-${row.id}`}
             embedded
-            density="compact"
+            density="comfortable"
             showToolbar={false}
             showPagination={false}
             features={{

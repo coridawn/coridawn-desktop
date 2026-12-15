@@ -77,7 +77,7 @@ export function RecordDataGrid<TData extends RowData>({
         className={className}
         showToolbar={false}
         showPagination={paginate && data.length > 0}
-        density="compact"
+        density="comfortable"
         features={{
           sorting: true,
           multiSort: true,

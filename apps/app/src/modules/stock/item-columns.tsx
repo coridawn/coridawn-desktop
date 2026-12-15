@@ -163,8 +163,8 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 240,
-      minSize: 190,
+      size: 270,
+      minSize: 210,
       meta: {
         fillWidth: true,
         headerTitle: "Item",
@@ -329,9 +329,9 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 168,
-      minSize: 145,
-      maxSize: 220,
+      size: 195,
+      minSize: 165,
+      maxSize: 240,
       meta: {
         headerTitle: "In stock",
         dataType: "quantity",

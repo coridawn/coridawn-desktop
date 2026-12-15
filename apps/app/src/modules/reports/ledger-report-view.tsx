@@ -484,7 +484,7 @@ export function LedgerReportView({
           getRowId={(row) => row.id}
           viewStorageKey={`report:ledger:${ledger.accountId}`}
           exportFileName={`ledger-${ledger.accountName}`}
-          density="compact"
+          density="comfortable"
           features={{
             sorting: true,
             columnResizing: true,

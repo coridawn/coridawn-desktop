@@ -4023,12 +4023,12 @@
   }
   .cd-grid-table[data-density="comfortable"] th,
   [data-slot="table"][data-density="comfortable"] th {
-    height: 2.375rem;
-    padding-block: 0.375rem;
+    height: 2.5rem;
+    padding-block: 0.4375rem;
   }
   .cd-grid-table[data-density="comfortable"] td,
   [data-slot="table"][data-density="comfortable"] td {
-    padding-block: 0.5rem;
+    padding-block: 0.625rem;
   }
   .cd-grid-table[data-density="spacious"] th,
   [data-slot="table"][data-density="spacious"] th {

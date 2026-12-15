@@ -511,8 +511,8 @@ export function PartiesScreen({
             </div>
           );
         },
-        size: 260,
-        minSize: 210,
+        size: 280,
+        minSize: 220,
         meta: { headerTitle: "Party", dataType: "text", stickyOnMobile: true },
       },
       {
@@ -990,7 +990,7 @@ export function PartiesScreen({
         getRowId={(party) => party.accountId}
         viewStorageKey="parties"
         exportFileName={`parties-${activeTab}`}
-        density="compact"
+        density="comfortable"
         ariaLabel="Customers and Suppliers table"
         onRowClick={(party) =>
           router.push(

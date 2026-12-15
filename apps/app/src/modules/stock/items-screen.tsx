@@ -709,7 +709,7 @@ export function ItemsScreen({
           getRowId={(item) => item.id}
           viewStorageKey="items"
           exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
-          density="compact"
+          density="comfortable"
           ariaLabel="Items table"
           onRowClick={(item) => router.push(`/items/${item.id}`)}
           onCellEdit={canWrite ? handleCellEdit : undefined}

@@ -138,8 +138,8 @@ export function WorkbenchGridsSection() {
         label: "Stock Item",
         header: "Stock Item",
         pin: "left",
-        size: 230,
-        minSize: 180,
+        size: 280,
+        minSize: 230,
         reference: {
           entity: "stock_item",
           getId: (row) => row.id,
@@ -163,8 +163,8 @@ export function WorkbenchGridsSection() {
         accessorKey: "godown",
         label: "Godown",
         header: "Godown / Batch",
-        size: 190,
-        minSize: 140,
+        size: 215,
+        minSize: 170,
         cell: ({ row }) => (
           <div className="flex flex-col">
             <span className="text-sm text-foreground">
@@ -182,8 +182,8 @@ export function WorkbenchGridsSection() {
         accessorKey: "qtyOnHand",
         label: "Qty / Reorder",
         header: "Qty / Reorder",
-        size: 150,
-        minSize: 120,
+        size: 165,
+        minSize: 135,
         aggregate: "sum",
         cell: ({ row }) => (
           <div className="flex flex-col tabular-nums">
@@ -208,8 +208,8 @@ export function WorkbenchGridsSection() {
         label: "Stock Value",
         header: "Stock Value",
         pin: "right",
-        size: 160,
-        minSize: 130,
+        size: 165,
+        minSize: 140,
         aggregate: "sum",
         cell: ({ row }) => (
           <div className="flex flex-col items-end tabular-nums">
@@ -246,7 +246,7 @@ export function WorkbenchGridsSection() {
         id: "actions",
         label: "Actions",
         header: () => null,
-        size: 90,
+        size: 96,
         enableSorting: false,
         cell: ({ row }) => (
           <Button
@@ -271,7 +271,7 @@ export function WorkbenchGridsSection() {
         accessorKey: "voucherNo",
         label: "Voucher #",
         header: "Voucher #",
-        size: 170,
+        size: 185,
         pin: "left",
         reference: {
           entity: "voucher",
@@ -286,7 +286,7 @@ export function WorkbenchGridsSection() {
         accessorKey: "partyName",
         label: "Party",
         header: "Party",
-        size: 210,
+        size: 230,
         reference: {
           entity: "party",
           getId: (row) => row.partyId,
@@ -299,7 +299,7 @@ export function WorkbenchGridsSection() {
         accessorKey: "itemName",
         label: "Stock Item",
         header: "Stock Item",
-        size: 210,
+        size: 230,
         reference: {
           entity: "stock_item",
           getId: (row) => row.itemId,
@@ -312,7 +312,7 @@ export function WorkbenchGridsSection() {
         accessorKey: "warehouseName",
         label: "Warehouse",
         header: "Warehouse",
-        size: 170,
+        size: 185,
         reference: {
           entity: "warehouse",
           getId: (row) => row.warehouseId,
@@ -325,7 +325,7 @@ export function WorkbenchGridsSection() {
         accessorKey: "ledgerName",
         label: "Ledger",
         header: "Ledger",
-        size: 200,
+        size: 230,
         reference: {
           entity: "ledger",
           getId: (row) => row.ledgerId,
@@ -364,21 +364,24 @@ export function WorkbenchGridsSection() {
         accessorKey: "rowNo",
         label: "Row",
         header: "Row",
-        size: 72,
+        size: 76,
+        minSize: 64,
         pin: "left",
+        editable: false,
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground tabular-nums">
             #{row.original.rowNo}
           </span>
         ),
-        meta: { headerTitle: "Row", dataType: "number", tabularNums: true },
+        meta: { headerTitle: "Row", dataType: "number", tabularNums: true, editable: false },
       },
       {
         id: "name",
         accessorKey: "name",
         label: "Item Name",
         header: "Item Name",
-        size: 210,
+        size: 260,
+        minSize: 200,
         editable: true,
         meta: { headerTitle: "Item Name", dataType: "text", editable: true },
       },
@@ -387,7 +390,8 @@ export function WorkbenchGridsSection() {
         accessorKey: "sku",
         label: "SKU",
         header: "SKU",
-        size: 130,
+        size: 140,
+        minSize: 120,
         editable: true,
         meta: { headerTitle: "SKU", dataType: "text", tabularNums: true, editable: true },
       },
@@ -396,7 +400,8 @@ export function WorkbenchGridsSection() {
         accessorKey: "hsn",
         label: "HSN",
         header: "HSN",
-        size: 130,
+        size: 135,
+        minSize: 115,
         editable: true,
         validateEdit: (value) =>
           String(value ?? "").trim().length >= 4
@@ -409,7 +414,8 @@ export function WorkbenchGridsSection() {
         accessorKey: "openingQty",
         label: "Opening Qty",
         header: "Opening Qty",
-        size: 120,
+        size: 170,
+        minSize: 145,
         editable: true,
         aggregate: "sum",
         meta: {
@@ -426,7 +432,8 @@ export function WorkbenchGridsSection() {
         accessorKey: "rateInr",
         label: "Rate (INR)",
         header: "Rate (INR)",
-        size: 130,
+        size: 170,
+        minSize: 145,
         editable: true,
         meta: {
           headerTitle: "Rate (INR)",
@@ -441,9 +448,11 @@ export function WorkbenchGridsSection() {
         accessorKey: "issue",
         label: "Validation",
         header: "Validation",
-        size: 210,
+        size: 320,
+        minSize: 270,
+        editable: false,
         cell: ({ row }) => (
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Badge
               variant={
                 row.original.issue === "ok"
@@ -452,6 +461,7 @@ export function WorkbenchGridsSection() {
                     ? "warning-light"
                     : "destructive-light"
               }
+              className="shrink-0"
             >
               {row.original.issue === "ok"
                 ? "Valid"
@@ -459,12 +469,28 @@ export function WorkbenchGridsSection() {
                   ? "Duplicate"
                   : "Invalid HSN"}
             </Badge>
-            <span className="truncate text-xs text-muted-foreground">
+            <span
+              className="truncate text-xs text-muted-foreground"
+              title={row.original.issueText}
+            >
               {row.original.issueText}
             </span>
           </div>
         ),
-        meta: { headerTitle: "Validation", dataType: "status" },
+        meta: { headerTitle: "Validation", dataType: "status", editable: false },
+      },
+      {
+        id: "actions",
+        label: "Add",
+        header: () => null,
+        size: 92,
+        minSize: 84,
+        pin: "right",
+        enableSorting: false,
+        enableResizing: false,
+        editable: false,
+        cell: () => null,
+        meta: { resizable: false, editable: false },
       },
     ],
     [],
@@ -590,8 +616,6 @@ export function WorkbenchGridsSection() {
             data={STOCK_WORKBENCH_ROWS}
             columns={stockColumns.map((col) => ({ ...col, pin: undefined }))}
             getRowId={(row) => row.id}
-            embedded
-            density="compact"
             features={{
               sorting: true,
               columnResizing: true,
@@ -631,8 +655,6 @@ export function WorkbenchGridsSection() {
             viewStorageKey="workbench:grouped-stock"
             exportFileName="workbench-stock-register"
             savedViews={STOCK_SAVED_VIEWS}
-            embedded
-            density="compact"
             bulkActions={[
               {
                 id: "export-picked",
@@ -685,8 +707,6 @@ export function WorkbenchGridsSection() {
             data={REFERENCE_SAMPLE_ROWS}
             columns={referenceColumns}
             getRowId={(row) => row.id}
-            embedded
-            density="compact"
             features={{
               sorting: true,
               columnResizing: true,
@@ -741,8 +761,6 @@ export function WorkbenchGridsSection() {
             data={importRows}
             columns={importColumns}
             getRowId={(row) => row.id}
-            embedded
-            density="compact"
             requiredFields={["name", "sku", "hsn"]}
             onCellEdit={async (rowId, colId, value) => {
               const nextVal = String(value ?? "");
@@ -780,7 +798,7 @@ export function WorkbenchGridsSection() {
               sorting: true,
               columnResizing: true,
               columnPinning: true,
-              rowNumbers: true,
+              rowNumbers: false,
               inlineEdit: true,
               spreadsheetNav: true,
               undoRedo: true,

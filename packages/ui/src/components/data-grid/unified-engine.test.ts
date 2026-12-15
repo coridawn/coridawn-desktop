@@ -117,6 +117,7 @@ test("prefetchGridQuery caches results per tenant and invalidateGridResource for
     group: [],
     search: "",
     columns: ["name"],
+    cursor: null,
     limit: 50,
   };
   const fetcher = async (): Promise<GridResult<{ id: string }>> => {
