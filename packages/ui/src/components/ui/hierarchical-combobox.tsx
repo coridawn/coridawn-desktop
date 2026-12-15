@@ -1082,7 +1082,7 @@ export function HierarchicalCombobox<T = unknown>({
 
           <div
             aria-label={searchPlaceholder}
-            className="max-h-[min(var(--available-height,20rem),20rem)] scroll-py-1 space-y-0.5 overflow-y-auto overscroll-contain p-1"
+            className="cd-combobox-list min-h-0 flex-1 scroll-py-1 space-y-0.5 overflow-y-auto overscroll-contain p-1"
             id={listId}
             role="listbox"
           >
@@ -1399,7 +1399,10 @@ export function HierarchicalCombobox<T = unknown>({
           </div>
 
           {footerAction && (
-            <div className="border-t border-border p-1">
+            <div
+              data-combobox-footer=""
+              className="relative z-10 shrink-0 border-t border-border bg-popover p-1.5"
+            >
               <button
                 className="flex min-h-8 w-full cursor-pointer select-none items-center gap-2 rounded-option px-2.5 py-1.5 text-left text-label font-medium text-primary outline-none transition-colors hover:bg-surface-hover"
                 onClick={() => {

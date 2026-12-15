@@ -4223,6 +4223,8 @@
     .cd-ref-jump {
       opacity: 0.85;
     }
+  }
+
   /* ── Home Redesign: Calm Coridawn Design System Surfaces & Motion ── */
   .cd-card {
     border-radius: var(--radius-frame);
@@ -4348,7 +4350,11 @@
 
   .cd-combobox-popup {
     max-height: min(var(--available-height, 22.5rem), 22.5rem);
-    min-width: max(var(--anchor-width, 15rem), 15rem);
+    min-width: max(var(--anchor-width, 16rem), 16rem);
+  }
+
+  .cd-combobox-list {
+    max-height: min(calc(var(--available-height, 22.5rem) - 6.5rem), 16rem);
   }
 
   .cd-hierarchical-popup {
