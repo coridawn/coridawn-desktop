@@ -11,6 +11,7 @@ import type { FlowAccount } from "@coridawn/services/transactions";
 import {
   emptyLine,
   type EntryFlow,
+  type FlowCostCentreAllocationInput,
   type FlowLine,
 } from "@coridawn/services/transactions/flows";
 import type {
@@ -239,16 +240,37 @@ export function hydrateFlowStateFromVoucher(params: {
   const sourceExpectsCreditItemSide =
     voucher.voucherType === "sales" || voucher.voucherType === "debit_note";
 
-  const allocsByLineId = new Map<
-    string,
-    NonNullable<FlowLine["costCentreAllocations"]>
-  >();
+  type HydratedCostCentreAllocation = FlowCostCentreAllocationInput & {
+    profitCentreId?: string | null;
+  };
+  const allocsByLineId = new Map<string, HydratedCostCentreAllocation[]>();
   const postingTypeByLineId = new Map<string, "REAL" | "STATISTICAL">();
+  const profitCentreByLineAllocId = new Map<string, string>();
   for (const a of costCentreAllocations) {
     if (!a.costCentreId) continue;
-    const extAlloc = a as typeof a & { postingType?: string | null };
-    if (extAlloc.postingType === "STATISTICAL") {
+    const extAlloc = a as typeof a & {
+      postingType?: string | null;
+      profitCentreId?: string | null;
+    };
+    const allocPostingType: "REAL" | "STATISTICAL" | undefined =
+      extAlloc.postingType === "STATISTICAL"
+        ? "STATISTICAL"
+        : extAlloc.postingType === "REAL"
+          ? "REAL"
+          : undefined;
+    if (allocPostingType === "STATISTICAL") {
       postingTypeByLineId.set(a.voucherLineId, "STATISTICAL");
+    } else if (
+      allocPostingType === "REAL" &&
+      !postingTypeByLineId.has(a.voucherLineId)
+    ) {
+      postingTypeByLineId.set(a.voucherLineId, "REAL");
+    }
+    if (
+      extAlloc.profitCentreId &&
+      !profitCentreByLineAllocId.has(a.voucherLineId)
+    ) {
+      profitCentreByLineAllocId.set(a.voucherLineId, extAlloc.profitCentreId);
     }
     const list = allocsByLineId.get(a.voucherLineId) ?? [];
     list.push({
@@ -272,6 +294,10 @@ export function hydrateFlowStateFromVoucher(params: {
         a.source === "suggestion"
           ? a.source
           : "user",
+      ...(allocPostingType ? { postingType: allocPostingType } : {}),
+      ...(extAlloc.profitCentreId
+        ? { profitCentreId: extAlloc.profitCentreId }
+        : {}),
     });
     allocsByLineId.set(a.voucherLineId, list);
   }
@@ -436,6 +462,18 @@ export function hydrateFlowStateFromVoucher(params: {
               (vl) =>
                 !consumedLedgerLineIds.has(vl.id) &&
                 vl.accountId === ledgerAccountId &&
+                (!s.profitCentreId || vl.profitCentreId === s.profitCentreId) &&
+                (!s.godownId || vl.godownId === s.godownId) &&
+                new Decimal(vl.debit || "0")
+                  .plus(vl.credit || "0")
+                  .minus(stockAmtDec)
+                  .abs()
+                  .lte("0.05"),
+            ) ??
+            itemLedgerLines.find(
+              (vl) =>
+                !consumedLedgerLineIds.has(vl.id) &&
+                vl.accountId === ledgerAccountId &&
                 new Decimal(vl.debit || "0")
                   .plus(vl.credit || "0")
                   .minus(stockAmtDec)
@@ -474,23 +512,6 @@ export function hydrateFlowStateFromVoucher(params: {
             : "0",
         };
 
-        const rawAllocs = matchedVl
-          ? allocsByLineId.get(matchedVl.id)
-          : undefined;
-        const fallbackStockAllocs =
-          (!rawAllocs || rawAllocs.length === 0) && s.costCentreId
-            ? [
-                {
-                  costCentreId: s.costCentreId,
-                  shareBasis: "derived" as const,
-                  source: "user" as const,
-                },
-              ]
-            : rawAllocs;
-        const hideResaleCc =
-          isNewCopyMode &&
-          isResaleStockLedger(ledgerAccountId, matchedItem?.itemType);
-        const lineGodownId = s.godownId ?? matchedVl?.godownId ?? null;
         const linePostingType =
           (
             matchedVl as
@@ -499,6 +520,36 @@ export function hydrateFlowStateFromVoucher(params: {
           )?.postingType ??
           (matchedVl ? postingTypeByLineId.get(matchedVl.id) : undefined) ??
           null;
+        const resolvedLinePcId =
+          matchedVl?.profitCentreId ??
+          s.profitCentreId ??
+          (matchedVl ? profitCentreByLineAllocId.get(matchedVl.id) : undefined) ??
+          null;
+        const rawAllocs = matchedVl
+          ? allocsByLineId.get(matchedVl.id)
+          : undefined;
+        const fallbackStockAllocs: HydratedCostCentreAllocation[] | undefined =
+          (!rawAllocs || rawAllocs.length === 0) && s.costCentreId
+            ? [
+                {
+                  costCentreId: s.costCentreId,
+                  shareBasis: "derived" as const,
+                  source: "user" as const,
+                  ...(linePostingType ? { postingType: linePostingType } : {}),
+                  ...(resolvedLinePcId ? { profitCentreId: resolvedLinePcId } : {}),
+                },
+              ]
+            : rawAllocs;
+        const hideResaleCc =
+          isNewCopyMode &&
+          isResaleStockLedger(ledgerAccountId, matchedItem?.itemType);
+        const lineGodownId = s.godownId ?? matchedVl?.godownId ?? null;
+        const resolvedDiscount =
+          s.discount && D(s.discount).gt(0)
+            ? formatMoney(D(s.discount))
+            : matchedVl?.discountAmount && D(matchedVl.discountAmount).gt(0)
+              ? formatMoney(D(matchedVl.discountAmount))
+              : "0.00";
         const resolvedGstRate =
           s.gstRate ??
           (matchedItem?.gstRate !== null && matchedItem?.gstRate !== undefined
@@ -511,7 +562,7 @@ export function hydrateFlowStateFromVoucher(params: {
           description: s.stockItemName || matchedItem?.name || "",
           quantity: new Decimal(s.quantity || "1").toString(),
           rate: formatMoney(D(s.rate || "0")),
-          discount: formatMoney(D(s.discount || "0")),
+          discount: resolvedDiscount,
           discountPercent: rawDiscountPercent ?? null,
           stockItemId: matchedItem?.id ?? s.stockItemId ?? null,
           taxRateId: taxOpt?.id ?? null,
@@ -536,7 +587,7 @@ export function hydrateFlowStateFromVoucher(params: {
           ),
           uomId: matchedItem?.unitId ?? null,
           unitSymbol: resolvedUnit || null,
-          profitCentreId: matchedVl?.profitCentreId ?? s.profitCentreId ?? null,
+          profitCentreId: resolvedLinePcId,
           profitCentreSource:
             (matchedVl?.profitCentreSource as FlowLine["profitCentreSource"]) ??
             null,
@@ -559,6 +610,81 @@ export function hydrateFlowStateFromVoucher(params: {
           isServiceLine: matchedItem?.itemType === "service" ? true : null,
         };
       });
+
+      // Preserve any unconsumed non-stock expense/service ledger lines on mixed bills
+      // (e.g. a Purchase Bill containing both resale stock items and Freight/Repair lines).
+      const unconsumedLedgerLines = itemLedgerLines.filter(
+        (vl) => !consumedLedgerLineIds.has(vl.id),
+      );
+      for (const vl of unconsumedLedgerLines) {
+        const key = `init-line-${items.length + 1}`;
+        const amt = sourceExpectsCreditItemSide
+          ? new Decimal(vl.credit || "0")
+          : new Decimal(vl.debit || "0");
+        const rateNum =
+          vl.gstRate !== null && vl.gstRate !== undefined
+            ? Number(vl.gstRate)
+            : inferredPct;
+        const taxOpt = matchTaxRateOption(
+          taxRates,
+          rateNum !== null && Number.isFinite(rateNum) ? rateNum : null,
+        );
+        const rawDiscPct = vl.discountPercent ?? null;
+        const hasDiscPct =
+          rawDiscPct !== null &&
+          rawDiscPct !== undefined &&
+          D(rawDiscPct || "0").gt(0);
+        lineMeta[key] = {
+          hsnSac: "",
+          unit: "Nos",
+          discountMode: hasDiscPct ? "percent" : "amount",
+          discountPercent: hasDiscPct ? D(rawDiscPct).toString() : "0",
+        };
+        const hideResaleCc =
+          isNewCopyMode && isResaleStockLedger(vl.accountId, null);
+        const vlPostingType =
+          (
+            vl as typeof vl & {
+              postingType?: "REAL" | "STATISTICAL" | null;
+            }
+          ).postingType ??
+          postingTypeByLineId.get(vl.id) ??
+          null;
+        items.push({
+          key,
+          accountId: vl.accountId,
+          description: vl.narration || vl.ledgerName || "Service / Expense",
+          quantity: "1",
+          rate: formatMoney(amt),
+          discount: vl.discountAmount
+            ? formatMoney(D(vl.discountAmount))
+            : "0.00",
+          discountPercent: rawDiscPct,
+          stockItemId: null,
+          taxRateId: taxOpt?.id ?? null,
+          hsnSac: null,
+          gstRate: vl.gstRate ?? null,
+          itcEligibility:
+            (vl.itcEligibility as FlowLine["itcEligibility"]) ?? null,
+          tdsSection: vl.tdsSection ?? null,
+          tdsRate: vl.tdsRate ?? null,
+          godownId: vl.godownId ?? null,
+          profitCentreId:
+            vl.profitCentreId ?? profitCentreByLineAllocId.get(vl.id) ?? null,
+          profitCentreSource:
+            (vl.profitCentreSource as FlowLine["profitCentreSource"]) ?? null,
+          costCentreAllocations: hideResaleCc
+            ? undefined
+            : allocsByLineId.get(vl.id),
+          postingType: vlPostingType,
+          internalOrderId:
+            vl.internalOrderId ?? extVoucher.internalOrderId ?? null,
+          costCategoryValues:
+            (vl.costCategoryValuesJson as Record<string, string> | null) ??
+            null,
+          isServiceLine: true,
+        });
+      }
     } else {
       const valueLines = lines.filter((l) => {
         if (cashAccountIds.has(l.accountId) || isTaxOrAuxiliaryLine(l)) {
@@ -644,7 +770,8 @@ export function hydrateFlowStateFromVoucher(params: {
             tdsSection: l.tdsSection ?? null,
             tdsRate: l.tdsRate ?? null,
             godownId: l.godownId ?? null,
-            profitCentreId: l.profitCentreId ?? null,
+            profitCentreId:
+              l.profitCentreId ?? profitCentreByLineAllocId.get(l.id) ?? null,
             profitCentreSource:
               (l.profitCentreSource as FlowLine["profitCentreSource"]) ?? null,
             costCentreAllocations: hideResaleCc
@@ -668,9 +795,10 @@ export function hydrateFlowStateFromVoucher(params: {
     flow.id === "adjustment" && lines.length > 0
       ? lines.map((l) => ({
           accountId: l.accountId,
-          debit: new Decimal(l.debit || "0").toFixed(2),
-          credit: new Decimal(l.credit || "0").toFixed(2),
-          profitCentreId: l.profitCentreId ?? null,
+          debit: formatMoney(D(l.debit || "0")),
+          credit: formatMoney(D(l.credit || "0")),
+          profitCentreId:
+            l.profitCentreId ?? profitCentreByLineAllocId.get(l.id) ?? null,
           profitCentreSource:
             (l.profitCentreSource as FlowLine["profitCentreSource"]) ?? null,
           costCentreAllocations: allocsByLineId.get(l.id),

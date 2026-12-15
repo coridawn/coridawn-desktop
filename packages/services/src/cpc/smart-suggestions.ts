@@ -116,6 +116,8 @@ export interface SmartLineBundleResult {
   tier: SuggestionTier;
   costCentre: SmartDimensionSuggestion | null;
   profitCentre: SmartDimensionSuggestion | null;
+  costCentreCandidates?: SmartDimensionSuggestion[];
+  profitCentreCandidates?: SmartDimensionSuggestion[];
   recommendedCostCentreNa: boolean;
   naReason: string | null;
   sharedOverheadNote: string | null;
@@ -361,9 +363,9 @@ export function formatSemanticConfidenceLabel(
     return "History";
   }
   const dec = D(confidence);
-  if (dec.gte("0.85")) return "High";
-  if (dec.gte("0.65")) return "Medium";
-  return "Low";
+  if (dec.gte("0.85")) return "AI · High";
+  if (dec.gte("0.65")) return "AI · Medium";
+  return "AI · Low";
 }
 
 function addDaysIso(isoDate: string, days: number): IsoDate {
@@ -379,8 +381,19 @@ function isSalesFlowId(flowId: string): boolean {
   return (
     f === "sale" ||
     f === "sales" ||
+    f === "sales_invoice" ||
+    f === "sales-invoice" ||
     f === "sale-order" ||
     f === "sales_order" ||
+    f === "sales-order" ||
+    f === "sales_quotation" ||
+    f === "sales-quotation" ||
+    f === "delivery_note" ||
+    f === "delivery-note" ||
+    f === "sale-return" ||
+    f === "sale_return" ||
+    f === "sales-return" ||
+    f === "sales_return" ||
     f === "credit_note" ||
     f === "credit-note"
   );
@@ -390,10 +403,14 @@ function isPurchaseFlowId(flowId: string): boolean {
   const f = flowId.toLowerCase();
   return (
     f === "purchase" ||
+    f === "purchase_bill" ||
+    f === "purchase-bill" ||
     f === "po" ||
     f === "purchase-order" ||
     f === "purchase_order" ||
     f === "grn" ||
+    f === "purchase-return" ||
+    f === "purchase_return" ||
     f === "debit_note" ||
     f === "debit-note"
   );
@@ -421,6 +438,7 @@ function isCentreAllowedForSuggestion(
   postingSide: "cost" | "revenue" | "neutral",
 ): boolean {
   if (centre.isSystem) return false;
+  if (centre.status && centre.status.toLowerCase() !== "active") return false;
   const sel = isCentreSelectableOnDate(
     {
       status: centre.status,
@@ -1386,6 +1404,8 @@ export async function suggestBundleForLines(
           : null;
 
         let tier: SuggestionTier = 0;
+        const ccCandidates: SmartDimensionSuggestion[] = [];
+        const pcCandidates: SmartDimensionSuggestion[] = [];
         let costCentre: SmartDimensionSuggestion | null = null;
         let profitCentre: SmartDimensionSuggestion | null = null;
         let recommendedCostCentreNa = false;
@@ -1399,15 +1419,27 @@ export async function suggestBundleForLines(
         let canSaveAsRule = false;
         let aiUsed = false;
 
-        // Shared overhead note detection (HQ Rent, Staff Salary, Audit, General Admin)
-        const ledgerOrDesc = `${ledger?.name ?? ""} ${line.description ?? ""}`;
-        if (
-          SHARED_OVERHEAD_RE.test(ledgerOrDesc) &&
-          (!ledger || ledger.nature === "expense")
-        ) {
-          sharedOverheadNote =
-            "General overhead (e.g. HQ Rent / Staff Salary) — assign to a Shared/HO Profit Centre or distribute via Period-End Allocation Cycle.";
-        }
+        const pushCcCandidate = (cand: SmartDimensionSuggestion) => {
+          if (recommendedCostCentreNa || !settings.trackCostCentres) return;
+          if (ccCandidates.some((c) => c.id === cand.id)) return;
+          if (ccCandidates.length >= 2) return;
+          if (ccCandidates.length === 0 && cand.tier > tier) {
+            tier = cand.tier;
+          }
+          ccCandidates.push(cand);
+          costCentre = ccCandidates[0] ?? null;
+        };
+
+        const pushPcCandidate = (cand: SmartDimensionSuggestion) => {
+          if (!settings.trackProfitCentres) return;
+          if (pcCandidates.some((p) => p.id === cand.id)) return;
+          if (pcCandidates.length >= 2) return;
+          if (pcCandidates.length === 0 && cand.tier > tier) {
+            tier = cand.tier;
+          }
+          pcCandidates.push(cand);
+          profitCentre = pcCandidates[0] ?? null;
+        };
 
         // --- GODOWN RESOLUTION (Tier 0 -> Tier 1) ---
         const effectiveGodownId = line.godownId ?? input.godownId ?? null;
@@ -1608,6 +1640,46 @@ export async function suggestBundleForLines(
           }
         }
 
+        // --- EFFECTIVE LEDGER & SHARED OVERHEAD ---
+        const effectiveLedger =
+          ledger ?? (suggestedLedger ? acctById.get(suggestedLedger.id) : undefined);
+        const effectiveLedgerEff =
+          effectiveLedger && effectiveLedger.id !== ledger?.id
+            ? resolveEffectiveAnalysisMode(
+                {
+                  accountId: effectiveLedger.id,
+                  accountName: effectiveLedger.name,
+                  accountGroupId: effectiveLedger.account_group_id,
+                  nature: effectiveLedger.nature,
+                  isParty: effectiveLedger.is_party,
+                  isSystem: effectiveLedger.is_system,
+                  costCentreModeOverride:
+                    (effectiveLedger.cost_centre_mode_override as AnalysisMode | null) ??
+                    null,
+                  profitCentreModeOverride:
+                    (effectiveLedger.profit_centre_mode_override as AnalysisMode | null) ??
+                    null,
+                  ccApplicabilityOverride:
+                    effectiveLedger.cc_applicability_override,
+                  pcApplicabilityOverride:
+                    effectiveLedger.pc_applicability_override,
+                  defaultCostCentreId: effectiveLedger.default_cost_centre_id,
+                  defaultProfitCentreId:
+                    effectiveLedger.default_profit_centre_id,
+                },
+                groupMap,
+              )
+            : ledgerEff;
+
+        const ledgerOrDesc = `${effectiveLedger?.name ?? ""} ${line.description ?? ""}`;
+        if (
+          SHARED_OVERHEAD_RE.test(ledgerOrDesc) &&
+          (!effectiveLedger || effectiveLedger.nature === "expense")
+        ) {
+          sharedOverheadNote =
+            "General overhead (e.g. HQ Rent / Staff Salary) — assign to a Shared/HO Profit Centre or distribute via Period-End Allocation Cycle.";
+        }
+
         // --- SPLIT TEMPLATE MATCHING (Tier 0 -> Tier 1) ---
         const validTemplates = tplRows.filter(
           (t) =>
@@ -1619,7 +1691,7 @@ export async function suggestBundleForLines(
           const tplBeh = behaviorRows.find(
             (b) =>
               b.suggested_field === "split_template" &&
-              (!line.accountId || b.account_id === line.accountId) &&
+              (!effectiveLedger?.id || b.account_id === effectiveLedger.id) &&
               (!input.partyAccountId || b.party_account_id === input.partyAccountId),
           );
           const behTpl = tplBeh ? validTemplates.find((t) => t.id === tplBeh.suggested_target_id) : undefined;
@@ -1638,8 +1710,8 @@ export async function suggestBundleForLines(
               };
             }
           }
-          if (!suggestedSplitTemplate && keywords.length > 0) {
-            const ledgerTokens = extractSanitizedKeywords(ledger?.name);
+          if (!suggestedSplitTemplate && (keywords.length > 0 || effectiveLedger?.name)) {
+            const ledgerTokens = extractSanitizedKeywords(effectiveLedger?.name);
             const allTokens = new Set([...keywords, ...ledgerTokens]);
             for (const tpl of validTemplates) {
               const tplTokens = extractSanitizedKeywords(tpl.name);
@@ -1666,10 +1738,10 @@ export async function suggestBundleForLines(
             lineKey,
             lineInput: line,
             signatureHash: sigHash,
-            sanitizedLedger: redactForAiPrompt(ledger?.name),
+            sanitizedLedger: redactForAiPrompt(effectiveLedger?.name),
             sanitizedItem: redactForAiPrompt(item?.name),
             sanitizedDesc: redactForAiPrompt(line.description),
-            accountGroupNature: ledger?.nature ?? (isSales ? "income" : "expense"),
+            accountGroupNature: effectiveLedger?.nature ?? (isSales ? "income" : "expense"),
             needsAiCc: false,
             needsAiPc: false,
             needsAiLedger: !line.accountId && !suggestedLedger,
@@ -1679,6 +1751,8 @@ export async function suggestBundleForLines(
               tier,
               costCentre: null,
               profitCentre: null,
+              costCentreCandidates: [],
+              profitCentreCandidates: [],
               recommendedCostCentreNa: false,
               naReason: null,
               sharedOverheadNote,
@@ -1703,20 +1777,20 @@ export async function suggestBundleForLines(
           hitTier: SuggestionTier,
           cnt?: number,
         ) => {
-          if (costCentre || recommendedCostCentreNa || !id || !settings.trackCostCentres) return;
+          if (recommendedCostCentreNa || !id || !settings.trackCostCentres) return;
+          if (ccCandidates.length >= 2) return;
           const cc = ccById.get(id);
           if (!cc) return;
-          costCentre = {
+          pushCcCandidate({
             id: cc.id,
             name: cc.name,
             code: cc.code,
             confidence,
             confidenceLabel: formatSemanticConfidenceLabel(source, confidence, cnt),
-            reason,
+            reason: redactForAiPrompt(reason) || "Rule match",
             source,
             tier: hitTier,
-          };
-          if (hitTier > tier) tier = hitTier;
+          });
         };
 
         const tryPc = (
@@ -1727,38 +1801,40 @@ export async function suggestBundleForLines(
           hitTier: SuggestionTier,
           cnt?: number,
         ) => {
-          if (profitCentre || !id || !settings.trackProfitCentres) return;
+          if (!id || !settings.trackProfitCentres) return;
+          if (pcCandidates.length >= 2) return;
           const pc = pcById.get(id);
           if (!pc) return;
-          profitCentre = {
+          pushPcCandidate({
             id: pc.id,
             name: pc.name,
             code: pc.code,
             confidence,
             confidenceLabel: formatSemanticConfidenceLabel(source, confidence, cnt),
-            reason,
+            reason: redactForAiPrompt(reason) || "Rule match",
             source,
             tier: hitTier,
-          };
-          if (hitTier > tier) tier = hitTier;
+          });
         };
 
         // 0a. Applicability & Purchase-of-resale-stock N/A intelligence
-        const ccApp = ledgerEff?.ccApplicability;
-        const pcApp = ledgerEff?.pcApplicability;
+        const ccApp = effectiveLedgerEff?.ccApplicability;
+        const pcApp = effectiveLedgerEff?.pcApplicability;
         const isResaleStockPurchase =
           isPurchase &&
-          (ledgerEff?.isPurchaseStock ||
+          (effectiveLedgerEff?.isPurchaseStock ||
             (Boolean(item) && item!.itemType !== "service"));
 
         if (ccApp === "excluded" || ccApp === "not_applicable") {
           recommendedCostCentreNa = true;
-          naReason = ledgerEff?.isPurchaseStock
+          naReason = effectiveLedgerEff?.isPurchaseStock
             ? "Inventory stock-in-trade purchases default to Cost Centre N/A"
             : "Cost Centre is not applicable for this control/tax ledger";
+          suggestedSplitTemplate = null;
         } else if (isResaleStockPurchase && !item?.defaultCostCentreId) {
           recommendedCostCentreNa = true;
           naReason = "Inventory stock-in-trade purchases default to Cost Centre N/A";
+          suggestedSplitTemplate = null;
         }
 
         if (pcApp === "excluded" || pcApp === "not_applicable") {
@@ -1767,10 +1843,10 @@ export async function suggestBundleForLines(
 
         // 0b. COGS strict 1:1 inheritance
         const isCogsLine =
-          Boolean(ledger && COGS_LEDGER_RE.test(ledger.name)) ||
+          Boolean(effectiveLedger && COGS_LEDGER_RE.test(effectiveLedger.name)) ||
           Boolean(
-            ledger &&
-              groupMap.get(ledger.account_group_id)?.reservedKey === "cost_of_goods_sold",
+            effectiveLedger &&
+              groupMap.get(effectiveLedger.account_group_id)?.reservedKey === "cost_of_goods_sold",
           );
         if (isCogsLine) {
           if (line.linkedSalesCostCentreId) {
@@ -1798,9 +1874,9 @@ export async function suggestBundleForLines(
           const allMatch = (r.conditions_json ?? []).every((c) => {
             const actual =
               c.field === "accountId"
-                ? line.accountId
+                ? effectiveLedger?.id
                 : c.field === "accountGroupId"
-                  ? ledger?.account_group_id
+                  ? effectiveLedger?.account_group_id
                   : c.field === "partyAccountId"
                     ? input.partyAccountId
                     : c.field === "stockGroupId"
@@ -1828,7 +1904,7 @@ export async function suggestBundleForLines(
             if (r.stock_item_id && r.stock_item_id !== line.stockItemId) return false;
             if (r.stock_group_id && r.stock_group_id !== sgChain[0]?.id) return false;
             if (r.party_account_id && r.party_account_id !== input.partyAccountId) return false;
-            if (r.account_id && r.account_id !== line.accountId) return false;
+            if (r.account_id && r.account_id !== effectiveLedger?.id) return false;
             return Boolean(
               r.stock_item_id || r.stock_group_id || r.party_account_id || r.account_id,
             );
@@ -1846,18 +1922,18 @@ export async function suggestBundleForLines(
               (b.stock_group_id ? 1 : 0);
             return specB - specA;
           });
-        if (matchingLearned[0]) {
+        for (const learned of matchingLearned.slice(0, 2)) {
           tryCc(
-            matchingLearned[0].cost_centre_id,
+            learned.cost_centre_id,
             0.97,
-            `Learned rule "${matchingLearned[0].rule_name}"`,
+            `Learned rule "${learned.rule_name}"`,
             "rule",
             0,
           );
           tryPc(
-            matchingLearned[0].profit_centre_id,
+            learned.profit_centre_id,
             0.97,
-            `Learned rule "${matchingLearned[0].rule_name}"`,
+            `Learned rule "${learned.rule_name}"`,
             "rule",
             0,
           );
@@ -1866,7 +1942,7 @@ export async function suggestBundleForLines(
         // 0e. Stock Item -> Recursive Stock Group Hierarchy -> Godown -> Ledger -> Party -> Document
         tryCc(item?.defaultCostCentreId, 0.96, "Default cost centre on item", "rule", 0);
         for (const sg of sgChain) {
-          if (costCentre || recommendedCostCentreNa) break;
+          if (recommendedCostCentreNa || ccCandidates.length >= 2) break;
           if (sg.defaultCostCentreId) {
             tryCc(sg.defaultCostCentreId, 0.93, `Default on stock group "${sg.name}"`, "rule", 0);
           }
@@ -1880,9 +1956,9 @@ export async function suggestBundleForLines(
           0,
         );
         tryCc(partyMeta?.default_cost_centre_id, 0.89, "Default cost centre on party", "rule", 0);
-        tryCc(ledger?.default_cost_centre_id, 0.88, "Default cost centre on ledger", "rule", 0);
+        tryCc(effectiveLedger?.default_cost_centre_id, 0.88, "Default cost centre on ledger", "rule", 0);
         tryCc(
-          ledgerEff?.inheritedDefaultCostCentreId,
+          effectiveLedgerEff?.inheritedDefaultCostCentreId,
           0.84,
           "Inherited from account group",
           "rule",
@@ -1908,13 +1984,17 @@ export async function suggestBundleForLines(
         if (pcApp !== "excluded" && pcApp !== "not_applicable") {
           tryPc(item?.defaultProfitCentreId, 0.96, "Default profit centre on item", "rule", 0);
           for (const sg of sgChain) {
-            if (profitCentre) break;
+            if (pcCandidates.length >= 2) break;
             if (sg.defaultProfitCentreId) {
               tryPc(sg.defaultProfitCentreId, 0.93, `Inherited from stock group "${sg.name}"`, "rule", 0);
             }
           }
-          if (item?.itemType === "service" || ledger?.nature === "income" || ledger?.nature === "expense") {
-            tryPc(ledger?.default_profit_centre_id, 0.91, "Default profit centre on ledger", "rule", 0);
+          if (
+            item?.itemType === "service" ||
+            effectiveLedger?.nature === "income" ||
+            effectiveLedger?.nature === "expense"
+          ) {
+            tryPc(effectiveLedger?.default_profit_centre_id, 0.91, "Default profit centre on ledger", "rule", 0);
           }
           tryPc(
             activeGodown?.default_profit_centre_id,
@@ -1938,7 +2018,7 @@ export async function suggestBundleForLines(
             : null;
           tryPc(activeCcLinkedPc, 0.9, "Linked default profit centre for cost centre", "rule", 0);
           tryPc(partyMeta?.default_profit_centre_id, 0.88, "Default profit centre on party", "rule", 0);
-          tryPc(ledgerEff?.inheritedDefaultProfitCentreId, 0.84, "Inherited from account group", "rule", 0);
+          tryPc(effectiveLedgerEff?.inheritedDefaultProfitCentreId, 0.84, "Inherited from account group", "rule", 0);
           tryPc(input.documentDefaultProfitCentreId, 0.8, "Inherited from document default", "rule", 0);
         }
 
@@ -1952,7 +2032,7 @@ export async function suggestBundleForLines(
                 : pcById.has(b.suggested_target_id);
             if (!validId) return false;
             const partyHit = input.partyAccountId && b.party_account_id === input.partyAccountId;
-            const acctHit = line.accountId && b.account_id === line.accountId;
+            const acctHit = effectiveLedger?.id && b.account_id === effectiveLedger.id;
             const sgHit = sgChain[0]?.id && b.stock_group_id === sgChain[0].id;
             const kwHit = b.keyword_token && keywords.includes(b.keyword_token);
             return Boolean(partyHit || acctHit || sgHit || kwHit);
@@ -1992,10 +2072,10 @@ export async function suggestBundleForLines(
             if (!val) return false;
             if (field === "cost_centre" && !ccById.has(val)) return false;
             if (field === "profit_centre" && !pcById.has(val)) return false;
-            if (input.partyAccountId && line.accountId) {
-              return r.matches_party || r.account_id === line.accountId;
+            if (input.partyAccountId && effectiveLedger?.id) {
+              return r.matches_party || r.account_id === effectiveLedger.id;
             }
-            if (line.accountId) return r.account_id === line.accountId;
+            if (effectiveLedger?.id) return r.account_id === effectiveLedger.id;
             return r.matches_party;
           });
           if (relevant.length >= 2) {
@@ -2043,7 +2123,7 @@ export async function suggestBundleForLines(
         const pcHist = pcApp !== "excluded" && pcApp !== "not_applicable" ? resolveFromTier1("profit_centre") : null;
 
         // Company default PC fallback (low-priority Tier 0)
-        if (!profitCentre && pcApp !== "excluded" && pcApp !== "not_applicable") {
+        if (pcApp !== "excluded" && pcApp !== "not_applicable") {
           tryPc(settings.defaultProfitCentreId, 0.72, "Company default profit centre", "rule", 0);
         }
 
@@ -2115,80 +2195,117 @@ export async function suggestBundleForLines(
           settings.trackCostCentres &&
           !recommendedCostCentreNa &&
           !line.selectedCostCentreId &&
-          (!costCentre || D((costCentre as SmartDimensionSuggestion).confidence).lt("0.75")) &&
+          !suggestedSplitTemplate &&
+          !costCentre &&
           flowFilteredCcs.length > 0;
         const needsPcBeforeCache =
           settings.trackProfitCentres &&
           pcApp !== "excluded" &&
           pcApp !== "not_applicable" &&
           !line.selectedProfitCentreId &&
-          (!profitCentre || D((profitCentre as SmartDimensionSuggestion).confidence).lt("0.75")) &&
+          !profitCentre &&
           selectablePcs.length > 0;
+        const needsLedgerBeforeCache =
+          !line.accountId && !suggestedLedger && operatingLedgers.length > 0;
 
         const cached = cacheMap.get(sigHash);
-        if (cached && (needsCcBeforeCache || needsPcBeforeCache)) {
+        if (cached && (needsCcBeforeCache || needsPcBeforeCache || needsLedgerBeforeCache)) {
           const confVal = parseSafeDecimal(cached.confidence || "0.8").toNumber();
+          const safeRationale =
+            redactForAiPrompt(cached.rationale) || "Matched from cached AI rule";
           if (needsCcBeforeCache && !cached.recommendedNa && cached.ccId && ccById.has(cached.ccId)) {
             const cc = ccById.get(cached.ccId)!;
-            costCentre = {
+            pushCcCandidate({
               id: cc.id,
               name: cc.name,
               code: cc.code,
               confidence: confVal,
               confidenceLabel: formatSemanticConfidenceLabel("ai", confVal),
-              reason: cached.rationale,
+              reason: safeRationale,
               source: "ai",
               tier: 2,
-            };
+            });
             tier = 2;
             aiUsed = true;
             canSaveAsRule = true;
           } else if (needsCcBeforeCache && cached.recommendedNa) {
             recommendedCostCentreNa = true;
-            naReason = cached.rationale || "Cost Centre N/A";
+            naReason = safeRationale || "Cost Centre N/A";
+            suggestedSplitTemplate = null;
             tier = 2;
           }
           if (needsPcBeforeCache && cached.pcId && pcById.has(cached.pcId)) {
             const pc = pcById.get(cached.pcId)!;
-            profitCentre = {
+            pushPcCandidate({
               id: pc.id,
               name: pc.name,
               code: pc.code,
               confidence: confVal,
               confidenceLabel: formatSemanticConfidenceLabel("ai", confVal),
-              reason: cached.rationale,
+              reason: safeRationale,
               source: "ai",
               tier: 2,
-            };
+            });
             tier = 2;
             aiUsed = true;
             canSaveAsRule = true;
           }
+          const cachedLedgerId =
+            typeof cached.payload?.suggestedLedgerId === "string"
+              ? cached.payload.suggestedLedgerId
+              : null;
+          if (needsLedgerBeforeCache && cachedLedgerId && acctById.has(cachedLedgerId)) {
+            const acct = acctById.get(cachedLedgerId)!;
+            if (!acct.is_party && !acct.is_system) {
+              suggestedLedger = {
+                id: acct.id,
+                name: acct.name,
+                code: acct.code,
+                nature: acct.nature,
+                confidence: confVal,
+                confidenceLabel: formatSemanticConfidenceLabel("ai", confVal),
+                reason: safeRationale,
+                source: "ai",
+                tier: 2,
+              };
+              tier = 2;
+              aiUsed = true;
+              canSaveAsRule = true;
+            }
+          }
         }
 
+        // Strict cost-efficiency: any line resolved by Tier 0, Tier 1, or Tier 2 NEVER calls Gemini Tier 3.
         const needsAiCc =
+          !cached &&
           settings.trackCostCentres &&
           !recommendedCostCentreNa &&
           !line.selectedCostCentreId &&
-          (!costCentre || D((costCentre as SmartDimensionSuggestion).confidence).lt("0.75")) &&
+          !suggestedSplitTemplate &&
+          !costCentre &&
           flowFilteredCcs.length > 0;
         const needsAiPc =
+          !cached &&
           settings.trackProfitCentres &&
           pcApp !== "excluded" &&
           pcApp !== "not_applicable" &&
           !line.selectedProfitCentreId &&
-          (!profitCentre || D((profitCentre as SmartDimensionSuggestion).confidence).lt("0.75")) &&
+          !profitCentre &&
           selectablePcs.length > 0;
-        const needsAiLedger = !line.accountId && !suggestedLedger && operatingLedgers.length > 0;
+        const needsAiLedger =
+          !cached &&
+          !line.accountId &&
+          !suggestedLedger &&
+          operatingLedgers.length > 0;
 
         lineStates.push({
           lineKey,
           lineInput: line,
           signatureHash: sigHash,
-          sanitizedLedger: redactForAiPrompt(ledger?.name),
+          sanitizedLedger: redactForAiPrompt(effectiveLedger?.name),
           sanitizedItem: redactForAiPrompt(item?.name),
           sanitizedDesc: redactForAiPrompt(line.description),
-          accountGroupNature: ledger?.nature ?? (isSales ? "income" : "expense"),
+          accountGroupNature: effectiveLedger?.nature ?? (isSales ? "income" : "expense"),
           needsAiCc,
           needsAiPc,
           needsAiLedger,
@@ -2196,8 +2313,10 @@ export async function suggestBundleForLines(
             lineKey,
             enabled: true,
             tier,
-            costCentre,
+            costCentre: recommendedCostCentreNa ? null : costCentre,
             profitCentre,
+            costCentreCandidates: recommendedCostCentreNa ? [] : ccCandidates,
+            profitCentreCandidates: pcCandidates,
             recommendedCostCentreNa,
             naReason,
             sharedOverheadNote,
@@ -2337,6 +2456,8 @@ export async function suggestBundleForLines(
                     target.result.naReason =
                       "Inventory stock-in-trade purchases default to Cost Centre N/A";
                     target.result.costCentre = null;
+                    target.result.costCentreCandidates = [];
+                    target.result.suggestedSplitTemplate = null;
                     target.result.tier = 3;
                     target.result.aiUsed = true;
                     anyAiUsed = true;
@@ -2347,7 +2468,7 @@ export async function suggestBundleForLines(
                   ) {
                     const cc = preResolved.ccById.get(aiItem.costCentreId)!;
                     resolvedCcId = cc.id;
-                    target.result.costCentre = {
+                    const ccSug: SmartDimensionSuggestion = {
                       id: cc.id,
                       name: cc.name,
                       code: cc.code,
@@ -2357,6 +2478,13 @@ export async function suggestBundleForLines(
                       source: "ai",
                       tier: 3,
                     };
+                    target.result.costCentre = ccSug;
+                    target.result.costCentreCandidates = [
+                      ccSug,
+                      ...(target.result.costCentreCandidates ?? []).filter(
+                        (c) => c.id !== ccSug.id,
+                      ),
+                    ].slice(0, 2);
                     target.result.tier = 3;
                     target.result.aiUsed = true;
                     target.result.canSaveAsRule = true;
@@ -2370,7 +2498,7 @@ export async function suggestBundleForLines(
                   ) {
                     const pc = preResolved.pcById.get(aiItem.profitCentreId)!;
                     resolvedPcId = pc.id;
-                    target.result.profitCentre = {
+                    const pcSug: SmartDimensionSuggestion = {
                       id: pc.id,
                       name: pc.name,
                       code: pc.code,
@@ -2380,6 +2508,13 @@ export async function suggestBundleForLines(
                       source: "ai",
                       tier: 3,
                     };
+                    target.result.profitCentre = pcSug;
+                    target.result.profitCentreCandidates = [
+                      pcSug,
+                      ...(target.result.profitCentreCandidates ?? []).filter(
+                        (p) => p.id !== pcSug.id,
+                      ),
+                    ].slice(0, 2);
                     target.result.tier = 3;
                     target.result.aiUsed = true;
                     target.result.canSaveAsRule = true;

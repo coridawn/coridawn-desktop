@@ -258,25 +258,45 @@ export async function createSalesQuotation(
 
     if (computedLines.length > 0 && created) {
       await tx.insert(salesQuotationLine).values(
-        computedLines.map((l) => ({
-          companyId: scope.companyId,
-          quotationId: created.id,
-          lineNo: l.lineNo,
-          stockItemId: l.stockItemId,
-          description: l.description ?? null,
-          hsnCode: l.hsnCode ?? null,
-          quantity: l.quantity,
-          unitName: l.unitName ?? null,
-          rate: l.rate,
-          discountPct: l.discountPct ?? "0.00",
-          gstRate: l.gstRate ?? "0.00",
-          lineTotal: l.lineTotal,
-          godownId: l.godownId ?? input.deliveryGodownId ?? null,
-          costCentreId: l.costCentreId ?? input.costCentreId ?? null,
-          profitCentreId: l.profitCentreId ?? input.profitCentreId ?? null,
-          allocationsJson: l.allocationsJson ?? null,
-          internalOrderId: l.internalOrderId ?? input.internalOrderId ?? null,
-        })),
+        computedLines.map((l) => {
+          const lineTaxable = round2(
+            D(l.quantity)
+              .times(l.rate)
+              .times(D(1).minus(D(l.discountPct ?? "0").div(100))),
+          );
+          const scaledAllocs =
+            Array.isArray(l.allocationsJson) && l.allocationsJson.length > 0
+              ? rescaleCostCentreAllocations({
+                  allocations: l.allocationsJson,
+                  targetAmountPaise: moneyToPaise(formatMoney(lineTaxable)),
+                  fallbackCostCentreId:
+                    l.costCentreId ?? input.costCentreId ?? null,
+                })
+              : null;
+          return {
+            companyId: scope.companyId,
+            quotationId: created.id,
+            lineNo: l.lineNo,
+            stockItemId: l.stockItemId,
+            description: l.description ?? null,
+            hsnCode: l.hsnCode ?? null,
+            quantity: l.quantity,
+            unitName: l.unitName ?? null,
+            rate: l.rate,
+            discountPct: l.discountPct ?? "0.00",
+            gstRate: l.gstRate ?? "0.00",
+            lineTotal: l.lineTotal,
+            godownId: l.godownId ?? input.deliveryGodownId ?? null,
+            costCentreId:
+              l.costCentreId ??
+              scaledAllocs?.[0]?.costCentreId ??
+              input.costCentreId ??
+              null,
+            profitCentreId: l.profitCentreId ?? input.profitCentreId ?? null,
+            allocationsJson: scaledAllocs ?? l.allocationsJson ?? null,
+            internalOrderId: l.internalOrderId ?? input.internalOrderId ?? null,
+          };
+        }),
       );
     }
 
@@ -402,7 +422,13 @@ export async function convertQuotationToOrder(
             options?.deliveryGodownId ??
             q.deliveryGodownId ??
             null,
-          costCentreId: ql.costCentreId ?? q.costCentreId ?? null,
+          costCentreId:
+            ql.costCentreId ??
+            (Array.isArray(ql.allocationsJson) && ql.allocationsJson.length > 0
+              ? (ql.allocationsJson as PickupAllocationDraft[])[0]?.costCentreId
+              : undefined) ??
+            q.costCentreId ??
+            null,
           profitCentreId: ql.profitCentreId ?? q.profitCentreId ?? null,
           allocationsJson: ql.allocationsJson ?? null,
           internalOrderId: ql.internalOrderId ?? q.internalOrderId ?? null,
@@ -503,26 +529,46 @@ export async function createSalesOrder(
 
     if (computedLines.length > 0 && so) {
       await tx.insert(salesOrderLine).values(
-        computedLines.map((l) => ({
-          companyId: scope.companyId,
-          orderId: so.id,
-          lineNo: l.lineNo,
-          stockItemId: l.stockItemId,
-          description: l.description ?? null,
-          hsnCode: l.hsnCode ?? null,
-          orderedQty: l.quantity,
-          unitName: l.unitName ?? null,
-          rate: l.rate,
-          discountPct: l.discountPct ?? "0.00",
-          gstRate: l.gstRate ?? "0.00",
-          lineTotal: l.lineTotal,
-          deliveryDate: l.deliveryDate ?? input.expectedDeliveryDate ?? null,
-          godownId: l.godownId ?? input.deliveryGodownId ?? null,
-          profitCentreId: l.profitCentreId ?? input.profitCentreId ?? null,
-          costCentreId: l.costCentreId ?? input.costCentreId ?? null,
-          allocationsJson: l.allocationsJson ?? null,
-          internalOrderId: l.internalOrderId ?? input.internalOrderId ?? null,
-        })),
+        computedLines.map((l) => {
+          const lineTaxable = round2(
+            D(l.quantity)
+              .times(l.rate)
+              .times(D(1).minus(D(l.discountPct ?? "0").div(100))),
+          );
+          const scaledAllocs =
+            Array.isArray(l.allocationsJson) && l.allocationsJson.length > 0
+              ? rescaleCostCentreAllocations({
+                  allocations: l.allocationsJson,
+                  targetAmountPaise: moneyToPaise(formatMoney(lineTaxable)),
+                  fallbackCostCentreId:
+                    l.costCentreId ?? input.costCentreId ?? null,
+                })
+              : null;
+          return {
+            companyId: scope.companyId,
+            orderId: so.id,
+            lineNo: l.lineNo,
+            stockItemId: l.stockItemId,
+            description: l.description ?? null,
+            hsnCode: l.hsnCode ?? null,
+            orderedQty: l.quantity,
+            unitName: l.unitName ?? null,
+            rate: l.rate,
+            discountPct: l.discountPct ?? "0.00",
+            gstRate: l.gstRate ?? "0.00",
+            lineTotal: l.lineTotal,
+            deliveryDate: l.deliveryDate ?? input.expectedDeliveryDate ?? null,
+            godownId: l.godownId ?? input.deliveryGodownId ?? null,
+            profitCentreId: l.profitCentreId ?? input.profitCentreId ?? null,
+            costCentreId:
+              l.costCentreId ??
+              scaledAllocs?.[0]?.costCentreId ??
+              input.costCentreId ??
+              null,
+            allocationsJson: scaledAllocs ?? l.allocationsJson ?? null,
+            internalOrderId: l.internalOrderId ?? input.internalOrderId ?? null,
+          };
+        }),
       );
     }
 
@@ -860,6 +906,10 @@ export async function createDeliveryNote(
       salesOrderLineId: string;
       quantity: string;
       godownId?: string | null;
+      costCentreId?: string | null;
+      profitCentreId?: string | null;
+      internalOrderId?: string | null;
+      allocationsJson?: PickupAllocationDraft[] | null;
       batchName?: string | null;
       serialNumber?: string | null;
     }>;
@@ -974,6 +1024,23 @@ export async function createDeliveryNote(
         );
       }
 
+      const soHeader = soHeaderMap.get(reqLine.salesOrderId);
+      const lineCostCentreId =
+        reqLine.costCentreId ??
+        sol.costCentreId ??
+        soHeader?.costCentreId ??
+        null;
+      const lineProfitCentreId =
+        reqLine.profitCentreId ??
+        sol.profitCentreId ??
+        soHeader?.profitCentreId ??
+        null;
+      const lineInternalOrderId =
+        reqLine.internalOrderId ??
+        sol.internalOrderId ??
+        soHeader?.internalOrderId ??
+        null;
+
       const solOrderedQty = D(sol.orderedQty || "0");
       const solRateDec = D(sol.rate || "0");
       const solDiscPct = D(sol.discountPct || "0").div(100);
@@ -983,17 +1050,22 @@ export async function createDeliveryNote(
       const dnNetTotal = round2(
         qtyDec.times(solRateDec).times(D(1).minus(solDiscPct)),
       );
-      const rawAllocs: PickupAllocationDraft[] = Array.isArray(sol.allocationsJson)
-        ? (sol.allocationsJson as PickupAllocationDraft[])
-        : sol.costCentreId
-          ? [
-              {
-                costCentreId: sol.costCentreId,
-                amount: formatMoney(solNetTotal),
-                percent: "100",
-              },
-            ]
-          : [];
+      const rawAllocs: PickupAllocationDraft[] =
+        Array.isArray(reqLine.allocationsJson) &&
+        reqLine.allocationsJson.length > 0
+          ? reqLine.allocationsJson
+          : Array.isArray(sol.allocationsJson) &&
+              sol.allocationsJson.length > 0
+            ? (sol.allocationsJson as PickupAllocationDraft[])
+            : lineCostCentreId
+              ? [
+                  {
+                    costCentreId: lineCostCentreId,
+                    amount: formatMoney(solNetTotal),
+                    percent: "100",
+                  },
+                ]
+              : [];
       const scaledAllocs = rescaleCostCentreAllocations({
         allocations: rawAllocs,
         targetAmountPaise: moneyToPaise(formatMoney(dnNetTotal)),
@@ -1011,13 +1083,14 @@ export async function createDeliveryNote(
             reqLine.godownId ??
             sol.godownId ??
             input.godownId ??
-            soHeaderMap.get(reqLine.salesOrderId)?.deliveryGodownId ??
+            soHeader?.deliveryGodownId ??
             null,
           quantity: formatQty(qtyDec),
           rate: sol.rate,
-          costCentreId: sol.costCentreId ?? null,
-          profitCentreId: sol.profitCentreId ?? null,
-          internalOrderId: sol.internalOrderId ?? null,
+          costCentreId:
+            scaledAllocs[0]?.costCentreId ?? lineCostCentreId ?? null,
+          profitCentreId: lineProfitCentreId,
+          internalOrderId: lineInternalOrderId,
           allocationsJson: scaledAllocs,
           batchName: reqLine.batchName ?? null,
           serialNumber: reqLine.serialNumber ?? null,
@@ -1082,11 +1155,11 @@ export async function createDeliveryNote(
           {
             confirmNegativeStock: input.confirmNegativeStock ?? false,
             cogsAnalysis:
-              sol.profitCentreId || scaledAllocs.length > 0
+              lineProfitCentreId || scaledAllocs.length > 0
                 ? {
-                    profitCentreId: sol.profitCentreId ?? null,
+                    profitCentreId: lineProfitCentreId,
                     profitCentreSource: "rule",
-                    internalOrderId: sol.internalOrderId ?? null,
+                    internalOrderId: lineInternalOrderId,
                     costCentreAllocations: scaledAllocs.map((a) => ({
                       costCategoryId: a.costCategoryId ?? null,
                       costCentreId: a.costCentreId,
@@ -1290,6 +1363,7 @@ export async function createInvoiceFromSalesOrders(
         source?: "user" | "rule" | "default" | "suggestion";
       }>;
     }> = [];
+    const pickupCaps = await getCpcSchemaCapsInTx(tx);
     const absorbedDeliveryNoteIds = new Set<string>();
 
     for (const [idx, l] of input.lines.entries()) {
@@ -1391,19 +1465,36 @@ export async function createInvoiceFromSalesOrders(
         hsnSac: sol.hsnCode ?? itemMeta?.hsnSac ?? null,
       });
 
-      const resolvedGodownId =
-        sol.godownId ?? orderById.get(l.salesOrderId)?.deliveryGodownId ?? null;
-
       // Reconcile against delivered-but-uninvoiced delivery_note_line rows so already-dispatched
       // quantities are not deducted from stock a second time.
       let remainingUndelivered = qtyDec;
       let firstAbsorbedLineId: string | null = null;
+      let firstAbsorbedDnLine: {
+        godown_id: string | null;
+        cost_centre_id: string | null;
+        profit_centre_id: string | null;
+        internal_order_id: string | null;
+        allocations_json: unknown;
+      } | null = null;
       const dnLines = await tx.execute<{
         id: string;
         quantity: string;
         invoiced_qty: string;
+        godown_id: string | null;
+        cost_centre_id: string | null;
+        profit_centre_id: string | null;
+        internal_order_id: string | null;
+        allocations_json: unknown;
       }>(sql`
-        SELECT dnl.id::text, dnl.quantity::text, dnl.invoiced_qty::text
+        SELECT
+          dnl.id::text,
+          dnl.quantity::text,
+          dnl.invoiced_qty::text,
+          dnl.godown_id::text,
+          ${pickupCaps.hasPickupHydrationCols ? sql`dnl.cost_centre_id::text` : sql`NULL::text`} AS cost_centre_id,
+          ${pickupCaps.hasPickupHydrationCols ? sql`dnl.profit_centre_id::text` : sql`NULL::text`} AS profit_centre_id,
+          ${pickupCaps.hasPickupHydrationCols ? sql`dnl.internal_order_id::text` : sql`NULL::text`} AS internal_order_id,
+          ${pickupCaps.hasPickupHydrationCols ? sql`dnl.allocations_json` : sql`NULL::jsonb`} AS allocations_json
         FROM delivery_note_line dnl
         JOIN delivery_note dn ON dn.id = dnl.delivery_note_id
         WHERE dnl.company_id = ${scope.companyId}::uuid
@@ -1426,34 +1517,56 @@ export async function createInvoiceFromSalesOrders(
             .where(eq(deliveryNoteLine.id, dnl.id));
           remainingUndelivered = remainingUndelivered.minus(absorb);
           absorbedDeliveryNoteIds.add(dnl.id);
-          if (!firstAbsorbedLineId) firstAbsorbedLineId = dnl.id;
+          if (!firstAbsorbedLineId) {
+            firstAbsorbedLineId = dnl.id;
+            firstAbsorbedDnLine = dnl;
+          }
         }
       }
 
-      const taxableStr = formatMoney(taxable);
-      const rawLineAllocs: PickupAllocationDraft[] = Array.isArray(sol.allocationsJson)
-        ? (sol.allocationsJson as PickupAllocationDraft[])
-        : sol.costCentreId
-          ? [
-              {
-                costCentreId: sol.costCentreId,
-                amount: taxableStr,
-                percent: "100",
-              },
-            ]
-          : [];
-      const scaledLineAllocs = rescaleCostCentreAllocations({
-        allocations: rawLineAllocs,
-        targetAmountPaise: moneyToPaise(taxableStr),
-      });
+      const resolvedGodownId =
+        firstAbsorbedDnLine?.godown_id ??
+        sol.godownId ??
+        orderById.get(l.salesOrderId)?.deliveryGodownId ??
+        null;
+      const lineCostCentreId =
+        firstAbsorbedDnLine?.cost_centre_id ??
+        sol.costCentreId ??
+        orderById.get(l.salesOrderId)?.costCentreId ??
+        null;
       const lineProfitCentreId =
+        firstAbsorbedDnLine?.profit_centre_id ??
         sol.profitCentreId ??
         orderById.get(l.salesOrderId)?.profitCentreId ??
         null;
       const lineInternalOrderId =
+        firstAbsorbedDnLine?.internal_order_id ??
         sol.internalOrderId ??
         orderById.get(l.salesOrderId)?.internalOrderId ??
         null;
+
+      const taxableStr = formatMoney(taxable);
+      const rawLineAllocs: PickupAllocationDraft[] =
+        firstAbsorbedDnLine &&
+        Array.isArray(firstAbsorbedDnLine.allocations_json) &&
+        firstAbsorbedDnLine.allocations_json.length > 0
+          ? (firstAbsorbedDnLine.allocations_json as PickupAllocationDraft[])
+          : Array.isArray(sol.allocationsJson) &&
+              sol.allocationsJson.length > 0
+            ? (sol.allocationsJson as PickupAllocationDraft[])
+            : lineCostCentreId
+              ? [
+                  {
+                    costCentreId: lineCostCentreId,
+                    amount: taxableStr,
+                    percent: "100",
+                  },
+                ]
+              : [];
+      const scaledLineAllocs = rescaleCostCentreAllocations({
+        allocations: rawLineAllocs,
+        targetAmountPaise: moneyToPaise(taxableStr),
+      });
 
       stockLinesPayload.push({
         stockItemId: sol.stockItemId,
@@ -1471,7 +1584,7 @@ export async function createInvoiceFromSalesOrders(
         accountId: input.salesAccountId,
         profitCentreId: lineProfitCentreId,
         costCentreId:
-          scaledLineAllocs[0]?.costCentreId ?? sol.costCentreId ?? null,
+          scaledLineAllocs[0]?.costCentreId ?? lineCostCentreId ?? null,
         internalOrderId: lineInternalOrderId,
         discountPercent: sol.discountPct ?? null,
         sourceOrderLineId: sol.id,
@@ -1522,6 +1635,7 @@ export async function createInvoiceFromSalesOrders(
       discountAmount: m.discountAmtStr,
       discountPercent: m.discountPctStr,
       profitCentreId: m.profitCentreId,
+      profitCentreSource: m.profitCentreId ? ("rule" as const) : null,
       ...(m.costCentreAllocations.length > 0
         ? { costCentreAllocations: m.costCentreAllocations }
         : {}),
@@ -1611,7 +1725,6 @@ export async function createInvoiceFromSalesOrders(
       stockLines: stockLinesPayload,
     });
 
-    const pickupCaps = await getCpcSchemaCapsInTx(tx);
     if (pickupCaps.hasPickupHydrationCols) {
       let dnHeaderId: string | null = null;
       const firstAbsorbedDnlId = absorbedDeliveryNoteIds.values().next().value;
@@ -1623,12 +1736,25 @@ export async function createInvoiceFromSalesOrders(
         `);
         dnHeaderId = dnHeaderRows[0]?.delivery_note_id ?? null;
       }
+      const distinctLineIos = Array.from(
+        new Set(
+          lineMeta
+            .map((m) => m.internalOrderId)
+            .filter((x): x is string => Boolean(x)),
+        ),
+      );
+      const headerIoId =
+        distinctLineIos.length === 1
+          ? distinctLineIos[0]!
+          : distinctLineIos.length === 0
+            ? (firstOrder?.internalOrderId ?? null)
+            : null;
       await tx.execute(sql`
         UPDATE voucher
         SET sales_order_id = ${firstOrder?.id ?? null}::uuid,
             delivery_note_id = ${dnHeaderId}::uuid,
             salesperson = ${firstOrder?.salesperson ?? null},
-            internal_order_id = ${firstOrder?.internalOrderId ?? null}::uuid
+            internal_order_id = ${headerIoId}::uuid
         WHERE id = ${v.id}::uuid AND company_id = ${scope.companyId}::uuid
       `);
     }
