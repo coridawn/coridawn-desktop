@@ -132,6 +132,7 @@ export interface AggregateFooterProps<TData extends object> {
     column: Column<UnifiedTableFeatures, TData, unknown>,
   ) => { style: React.CSSProperties; edgeClass?: string; pinnedSide?: "left" | "right" };
   getRowValue: (row: TData, colId: string) => unknown;
+  getRowValueAt?: (rowIndex: number, colId: string) => unknown;
 }
 
 export function AggregateFooter<TData extends object>({
@@ -142,6 +143,7 @@ export function AggregateFooter<TData extends object>({
   showGridlines,
   getPinnedStyle,
   getRowValue,
+  getRowValueAt,
 }: AggregateFooterProps<TData>): React.ReactElement | null {
   if (visibleColumns.length === 0 || rows.length === 0) return null;
 
@@ -178,7 +180,11 @@ export function AggregateFooter<TData extends object>({
             activeFn !== "none"
               ? computeColumnAggregate(
                   activeFn,
-                  rows.map((r) => getRowValue(r, column.id)),
+                  rows.map((r, rowIdx) =>
+                    getRowValueAt
+                      ? getRowValueAt(rowIdx, column.id)
+                      : getRowValue(r, column.id),
+                  ),
                   currencySymbol,
                 )
               : null;
@@ -187,9 +193,12 @@ export function AggregateFooter<TData extends object>({
             <td
               key={column.id}
               data-pinned={pinned.pinnedSide || undefined}
-              style={pinned.style}
+              style={{
+                ...pinned.style,
+                ...(pinned.pinnedSide ? { zIndex: 25 } : {}),
+              }}
               className={cn(
-                "bg-grid-header-bg px-3 py-2 text-xs align-middle whitespace-nowrap",
+                "group/calc bg-grid-header-bg px-3 py-2 text-xs align-middle whitespace-nowrap",
                 (meta?.rightAlign || isNumeric) && "text-right",
                 "tabular-nums",
                 showGridlines && "border-e border-grid-border last:border-e-0",
@@ -210,7 +219,7 @@ export function AggregateFooter<TData extends object>({
                         className={cn(
                           "inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-xs hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           activeFn === "none"
-                            ? "text-muted-foreground/70"
+                            ? "text-muted-foreground/70 opacity-0 group-hover/calc:opacity-100 group-focus-within/calc:opacity-100 focus-visible:opacity-100"
                             : "font-semibold text-foreground",
                         )}
                         title="Change footer aggregate"

@@ -163,8 +163,8 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 270,
-      minSize: 210,
+      size: 240,
+      minSize: 180,
       meta: {
         fillWidth: true,
         headerTitle: "Item",
@@ -259,8 +259,8 @@ export function buildItemColumns({
           <Badge variant="outline">{isService ? "Service" : "Goods"}</Badge>
         );
       },
-      size: 92,
-      minSize: 76,
+      size: 96,
+      minSize: 80,
       maxSize: 120,
       meta: {
         headerTitle: "Type",
@@ -329,9 +329,9 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 195,
-      minSize: 165,
-      maxSize: 240,
+      size: 148,
+      minSize: 136,
+      maxSize: 220,
       meta: {
         headerTitle: "In stock",
         dataType: "quantity",
@@ -407,8 +407,8 @@ export function buildItemColumns({
             <span className="text-text-secondary">—</span>
           </div>
         ),
-      size: 118,
-      minSize: 96,
+      size: 124,
+      minSize: 104,
       maxSize: 150,
       meta: {
         headerTitle: "Sale price",
@@ -464,8 +464,8 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 132,
-      minSize: 110,
+      size: 136,
+      minSize: 112,
       maxSize: 165,
       meta: {
         headerTitle: "Stock value",
@@ -498,7 +498,7 @@ export function buildItemColumns({
           </span>
         );
       },
-      size: 116,
+      size: 120,
       minSize: 96,
       maxSize: 150,
       meta: {
@@ -517,8 +517,8 @@ export function buildItemColumns({
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
-      size: 92,
-      minSize: 76,
+      size: 104,
+      minSize: 84,
       maxSize: 120,
       meta: {
         headerTitle: "Status",
@@ -573,9 +573,9 @@ export function buildItemColumns({
       enableSorting: false,
       enableHiding: false,
       enableResizing: false,
-      size: 56,
-      minSize: 52,
-      maxSize: 64,
+      size: 48,
+      minSize: 48,
+      maxSize: 48,
       meta: {
         headerTitle: "Actions",
         resizable: false,

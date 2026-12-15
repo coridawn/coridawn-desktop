@@ -307,6 +307,8 @@ export interface UnifiedColumnMeta<TData extends RowData = Record<string, unknow
   validateEdit?: (value: unknown, row: TData) => string | null;
   /** Aggregate function for footer */
   aggregate?: AggregateFunction;
+  /** Optional raw numeric extractor for footer aggregates on custom-rendered columns */
+  aggregateValue?: (row: TData) => number | string | null | undefined;
   /** Grouping configuration */
   group?: GroupConfig;
   /** Entity reference navigation config */
@@ -362,6 +364,7 @@ export type DataGridColumnDef<TData extends RowData = Record<string, unknown>> =
   editable?: boolean | ((row: TData) => boolean);
   validateEdit?: (value: unknown, row: TData) => string | null;
   aggregate?: AggregateFunction;
+  aggregateValue?: (row: TData) => number | string | null | undefined;
   group?: GroupConfig;
   meta?: UnifiedColumnMeta<TData>;
 };

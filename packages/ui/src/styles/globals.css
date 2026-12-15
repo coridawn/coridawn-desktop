@@ -4279,7 +4279,7 @@
 
   /* Bottom scroll clearance above floating Copilot dock */
   .cd-scroll-pb {
-    padding-bottom: calc(var(--copilot-bar-clearance) + 2rem);
+    padding-bottom: calc(var(--copilot-bar-clearance) + 3.5rem);
   }
 
   /* Subtle GPU-only entrance (fade + 6px glide) */
@@ -4340,12 +4340,46 @@
 
   /* InfoTooltip dark surface & Combobox popup sizing without arbitrary bracket classes */
   .cd-info-tooltip-popup {
-    max-width: 18rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-popover);
+    max-width: 16.5rem;
+    padding: 0;
+    border-radius: var(--radius-lg);
     background-color: var(--tooltip-background);
     color: var(--tooltip-foreground);
     box-shadow: var(--p-shadow-tooltip);
+  }
+
+  /* Purchase Order & Voucher Line-Item Grid (desktop 6-track aligned columns, clean mobile stack) */
+  .cd-po-line-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  @media (min-width: 52rem) {
+    .cd-po-line-grid {
+      grid-template-columns:
+        minmax(14rem, 1fr) /* Item */
+        5.5rem             /* Qty */
+        7.5rem             /* Rate (₹) */
+        5.5rem             /* GST % */
+        7.5rem             /* Line total */
+        4.25rem;           /* Row actions */
+      gap: 0.625rem;
+    }
+  }
+
+  .cd-po-meta-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+    align-items: end;
+  }
+
+  @media (min-width: 48rem) {
+    .cd-po-meta-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .cd-combobox-popup {

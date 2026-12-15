@@ -206,6 +206,24 @@ export interface ParsedResponsiveRule {
   queries: Array<{ containerName?: string; condition: string; value: string }>;
 }
 
+function splitTopLevelCommas(input: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const ch of input) {
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) {
+      if (current.trim()) parts.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
 /**
  * Parses Coridawn UI responsive container-query syntax:
  * Example: "@container (inline-size > 400px) 1fr 1fr 1fr, 1fr"
@@ -215,10 +233,7 @@ export function parseResponsiveValue(
   transform: (val: string) => string | undefined = (v) => v,
 ): ParsedResponsiveRule | null {
   if (!raw || !raw.includes("@container")) return null;
-  const segments = raw
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const segments = splitTopLevelCommas(raw);
   const queries: ParsedResponsiveRule["queries"] = [];
   let fallback: string | undefined;
 

@@ -41,7 +41,7 @@ export function Page({
     <main
       data-slot="page"
       aria-label={heading}
-      className={cn("mx-auto flex w-full flex-col gap-5", className)}
+      className={cn("mx-auto flex w-full flex-col gap-5 cd-scroll-pb", className)}
       style={{
         maxWidth: INLINE_SIZE_TOKENS[inlineSize],
         ...style,
