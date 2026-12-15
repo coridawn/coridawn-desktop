@@ -4,21 +4,13 @@
 import * as React from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type { LedgerRow } from "@coridawn/contracts";
 import { formatDate, getMessages, isLocale } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Empty,
@@ -43,8 +35,6 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import type { PeriodSelection } from "@/lib/dashboard-data";
 import type { ReportPage } from "@/lib/report-data";
-
-const LEDGER_GRID_FEATURES: DataGridFeatures = dataGridFeatures;
 
 type LedgerTableRow = LedgerRow & {
   id: string;
@@ -136,36 +126,50 @@ export function LedgerReportView({
       });
   }, [ledger, search, voucherTypes, sideFilter, minAmountFilter]);
 
-  const columns = React.useMemo<
-    ColumnDef<DataGridFeatures, LedgerTableRow, unknown>[]
-  >(
+  const columns = React.useMemo<DataGridColumnDef<LedgerTableRow>[]>(
     () => [
       {
+        id: "date",
         accessorKey: "date",
+        label: "Date",
         header: "Date",
         size: 112,
+        pin: "left",
         cell: ({ row }) => (
           <span className="text-xs tabular-nums text-foreground">
             {formatDate(row.original.date)}
           </span>
         ),
+        meta: { headerTitle: "Date", dataType: "date" },
       },
       {
+        id: "voucherNumber",
         accessorKey: "voucherNumber",
+        label: "Voucher #",
         header: "Voucher #",
-        size: 140,
+        size: 150,
+        pin: "left",
+        reference: {
+          entity: "voucher",
+          getId: (row) => row.voucherId,
+          cellLabel: (row) => `Open voucher ${row.voucherNumber}`,
+        },
         cell: ({ row }) => (
           <Link
             href={`/vouchers/${row.original.voucherId}`}
+            onClick={(e) => e.stopPropagation()}
             className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline tabular-nums"
           >
             <span>{row.original.voucherNumber}</span>
             <ExternalLinkIcon aria-hidden="true" className="size-3" />
           </Link>
         ),
+        meta: { headerTitle: "Voucher #", dataType: "text" },
       },
       {
+        id: "voucherType",
         accessorKey: "voucherType",
+        label: m.voucherType,
         header: m.voucherType,
         size: 120,
         cell: ({ row }) => (
@@ -173,9 +177,12 @@ export function LedgerReportView({
             {row.original.voucherType.replace(/_/g, " ")}
           </Badge>
         ),
+        meta: { headerTitle: m.voucherType, dataType: "enum" },
       },
       {
+        id: "narration",
         accessorKey: "narration",
+        label: "Narration",
         header: "Narration",
         size: 280,
         cell: ({ row }) => (
@@ -183,11 +190,15 @@ export function LedgerReportView({
             {row.original.narration || "—"}
           </span>
         ),
+        meta: { headerTitle: "Narration", dataType: "text" },
       },
       {
+        id: "debit",
         accessorKey: "debit",
-        header: () => <div className="text-right">Debit</div>,
-        size: 128,
+        label: "Debit",
+        header: "Debit",
+        size: 132,
+        aggregate: "sum",
         cell: ({ row }) => {
           const val = new Decimal(row.original.debit || "0");
           return (
@@ -200,11 +211,21 @@ export function LedgerReportView({
             </div>
           );
         },
+        meta: {
+          headerTitle: "Debit",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
+        },
       },
       {
+        id: "credit",
         accessorKey: "credit",
-        header: () => <div className="text-right">Credit</div>,
-        size: 128,
+        label: "Credit",
+        header: "Credit",
+        size: 132,
+        aggregate: "sum",
         cell: ({ row }) => {
           const val = new Decimal(row.original.credit || "0");
           return (
@@ -217,11 +238,20 @@ export function LedgerReportView({
             </div>
           );
         },
+        meta: {
+          headerTitle: "Credit",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
+        },
       },
       {
         id: "runningBalance",
-        header: () => <div className="text-right">Running balance</div>,
-        size: 164,
+        accessorFn: (row) => row.balance,
+        label: "Running balance",
+        header: "Running balance",
+        size: 170,
         cell: ({ row }) => (
           <div className="flex items-center justify-end gap-1.5 tabular-nums text-xs font-semibold text-foreground">
             <Money value={row.original.balance} alignRight={false} />
@@ -237,17 +267,16 @@ export function LedgerReportView({
             </Badge>
           </div>
         ),
+        meta: {
+          headerTitle: "Running balance",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+        },
       },
     ],
     [m.voucherType],
   );
-
-  const table = useTable({
-    features: LEDGER_GRID_FEATURES,
-    columns,
-    data: filteredRows,
-    getRowId: (row) => row.id,
-  });
 
   if (!ledger) {
     return (
@@ -450,42 +479,28 @@ export function LedgerReportView({
         )
       ) : (
         <DataGrid
-          table={table}
-          recordCount={filteredRows.length}
-          tableLayout={{
-            dense: true,
-            headerSticky: true,
-            width: "auto",
-            columnsResizable: false,
+          data={filteredRows}
+          columns={columns}
+          getRowId={(row) => row.id}
+          viewStorageKey={`report:ledger:${ledger.accountId}`}
+          exportFileName={`ledger-${ledger.accountName}`}
+          density="comfortable"
+          features={{
+            sorting: true,
+            columnResizing: true,
+            columnPinning: true,
+            columnVisibility: true,
+            grouping: true,
+            footerAggregates: true,
+            export: true,
+            fullscreen: true,
+            densityControl: true,
+            virtualize: "auto",
+            pagination: false,
+            globalSearch: false,
+            columnFilters: false,
           }}
-        >
-          <DataGridContainer>
-            <DataGridTable
-              footerContent={
-                <DataGridTableFootRow>
-                  <DataGridTableFootRowCell colSpan={4}>
-                    <span className="font-semibold text-foreground">
-                      Total ({ledger.rows.length}{" "}
-                      {ledger.rows.length === 1 ? "entry" : "entries"})
-                    </span>
-                  </DataGridTableFootRowCell>
-                  <DataGridTableFootRowCell className="text-right font-semibold tabular-nums">
-                    <Money value={ledger.totalDebit} alignRight={false} />
-                  </DataGridTableFootRowCell>
-                  <DataGridTableFootRowCell className="text-right font-semibold tabular-nums">
-                    <Money value={ledger.totalCredit} alignRight={false} />
-                  </DataGridTableFootRowCell>
-                  <DataGridTableFootRowCell className="text-right font-semibold tabular-nums">
-                    <Money value={ledger.closingBalance} alignRight={false} />{" "}
-                    <span className="text-muted-foreground">
-                      {ledger.closingBalanceType}
-                    </span>
-                  </DataGridTableFootRowCell>
-                </DataGridTableFootRow>
-              }
-            />
-          </DataGridContainer>
-        </DataGrid>
+        />
       )}
     </div>
   );

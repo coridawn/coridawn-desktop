@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useTransition } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import Decimal from "decimal.js";
-import {
-  useTable,
-  type ColumnDef,
-  type RowSelectionState,
-} from "@tanstack/react-table";
 import { Money } from "@coridawn/ui/components/ui/money";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -30,58 +30,32 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { getAddEntryMenuItems, type RouteContext } from "@/config/navigation";
 import { getNavEntryMeta, getPageCreateAction } from "@/config/nav-manifest";
-import { SceneHeader } from "@/components/shell/scene-header";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
-import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
+  invalidateGridResource,
+  type DataGridCacheConfig,
+  type DataGridColumnDef,
+  type GridResult,
+} from "@coridawn/ui/components/data-grid";
 import {
   SavedViewTabs,
   type SavedViewTabItem,
 } from "@coridawn/ui/components/patterns/saved-view-tabs";
 import { EmptyState } from "@coridawn/ui/components/patterns/states";
-import {
-  filterRowsByQuery,
-  serializeFormulaSafeCsv,
-  type ActiveFilter,
-  type FilterFieldDef,
-  type SortSpec,
-} from "@coridawn/ui/lib/table-query";
+import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import type { AccountGroupRow } from "@coridawn/services/accounts";
 import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
 import {
-  ColumnManager,
   usePersistedTableColumns,
   type ManagedColumnMeta,
 } from "@/components/patterns/column-manager";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import {
-  areSelectedIdsEqual,
-  compareDecimalValues,
-  fromSortingState,
-  pruneSelectedIds,
-  resolveTableUpdater,
-  toRowSelectionState,
-  toSortingState,
-  updateSelectedIds,
-} from "@/lib/data-grid-state";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { useCompanyHandle, useCompanyHref } from "@/lib/company-urls";
+import { getVouchersAction } from "@/app/(shell)/vouchers/actions";
+import { SceneHeader } from "@/components/shell/scene-header";
 
 /** One row of the day book. Money stays a decimal string all the way to the cell. */
 export type EntryRow = {
@@ -158,33 +132,6 @@ const TYPE_LABELS: Record<string, string> = {
   debit_note: "Purchase return",
 };
 
-function getEntryFieldValue(row: EntryRow, fieldId: string): unknown {
-  switch (fieldId) {
-    case "type":
-    case "voucherType":
-      return row.voucherType;
-    case "status":
-      return row.status;
-    case "party":
-    case "partyName":
-      return row.partyName ?? "";
-    case "amount":
-    case "total":
-    case "totalAmount":
-      return row.totalAmount;
-    case "date":
-      return row.date;
-    case "no":
-    case "voucherNumber":
-      return row.voucherNumber;
-    case "note":
-    case "narration":
-      return `${row.narration ?? ""} ${row.referenceNo ?? ""}`.trim();
-    default:
-      return (row as Record<string, unknown>)[fieldId] ?? "";
-  }
-}
-
 export function EntriesGrid({
   rows,
   accountGroups = [],
@@ -198,6 +145,8 @@ export function EntriesGrid({
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
   const initialTypeParam = searchParams?.get("type");
+  const companyHandle = useCompanyHandle() ?? "default";
+  const hrefFor = useCompanyHref(companyHandle);
 
   const isSectionScoped = Boolean(lockedVoucherType);
   const navMeta = useMemo(() => {
@@ -240,17 +189,12 @@ export function EntriesGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTypeParam, isSectionScoped]);
 
-  const [search, setSearch] = useState(searchParams?.get("q") ?? "");
-  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
-  const [sorts, setSorts] = useState<SortSpec[]>([]);
   const [groupFilterId, setGroupFilterId] = useState("");
   const [includeSubgroups, setIncludeSubgroups] = useState(true);
   const colMgr = usePersistedTableColumns({
     tableKey: isSectionScoped ? `entries:${navId}` : "entries",
     columns: ENTRIES_TABLE_COLUMNS,
   });
-  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useAssistantPageContext({
     pathname: detailBasePath,
@@ -260,7 +204,6 @@ export function EntriesGrid({
       viewTab: activeTab,
       visibleEntries: rows.length,
       draftCount: rows.filter((r) => r.status === "draft").length,
-      ...(search ? { searchQuery: search } : {}),
     },
   });
 
@@ -320,131 +263,37 @@ export function EntriesGrid({
     return allowed;
   }, [accountGroups, groupFilterId, includeSubgroups]);
 
-  const filterFields = useMemo<FilterFieldDef[]>(() => {
-    const uniqueParties = Array.from(
-      new Set(
-        rows.map((r) => r.partyName).filter((p): p is string => Boolean(p)),
-      ),
-    ).sort();
-
-    const baseFields: FilterFieldDef[] = [
-      {
-        id: "status",
-        label: "Status",
-        type: "status",
-        options: [
-          { value: "posted", label: "Posted" },
-          { value: "draft", label: "Draft" },
-          { value: "reversed", label: "Cancelled" },
-        ],
-      },
-      {
-        id: "party",
-        label: "Party",
-        type: "party",
-        options: uniqueParties.map((p) => ({ value: p, label: p })),
-      },
-      {
-        id: "amount",
-        label: "Amount",
-        type: "money",
-      },
-      {
-        id: "date",
-        label: "Date",
-        type: "date",
-      },
-      {
-        id: "no",
-        label: "Number",
-        type: "text",
-      },
-      {
-        id: "note",
-        label: "Note / Reference",
-        type: "text",
-      },
-    ];
-
-    if (isSectionScoped) return baseFields;
-
-    return [
-      {
-        id: "type",
-        label: "Type",
-        type: "enum",
-        options: [
-          { value: "sales", label: "Sale" },
-          { value: "purchase", label: "Purchase" },
-          { value: "receipt", label: "Money in" },
-          { value: "payment", label: "Money out" },
-          { value: "journal", label: "Adjustment" },
-          { value: "contra", label: "Bank transfer" },
-          { value: "credit_note", label: "Sale return" },
-          { value: "debit_note", label: "Purchase return" },
-        ],
-      },
-      ...baseFields,
-    ];
-  }, [rows, isSectionScoped]);
-
-  const filteredRows = useMemo(() => {
-    let result = rows;
-    if (lockedVoucherType) {
-      result = result.filter((r) => {
+  const rowFilter = useCallback(
+    (r: EntryRow): boolean => {
+      if (lockedVoucherType) {
         if (lockedVoucherType === "purchase") {
+          if (r.voucherType !== "purchase" && r.voucherType !== "purchases") {
+            return false;
+          }
+        } else if (r.voucherType !== lockedVoucherType) {
+          return false;
+        }
+      }
+      if (groupFilterIds) {
+        if (!(r.groupIds ?? []).some((gid) => groupFilterIds.has(gid))) {
+          return false;
+        }
+      }
+      if (activeTab === "draft") {
+        return r.status === "draft";
+      }
+      if (!isSectionScoped && activeTab !== "all") {
+        if (activeTab === "purchase") {
           return r.voucherType === "purchase" || r.voucherType === "purchases";
         }
-        return r.voucherType === lockedVoucherType;
-      });
-    }
-    if (groupFilterIds) {
-      result = result.filter((r) =>
-        (r.groupIds ?? []).some((gid) => groupFilterIds.has(gid)),
-      );
-    }
-    if (activeTab === "draft") {
-      result = result.filter((r) => r.status === "draft");
-    } else if (!isSectionScoped) {
-      if (activeTab === "sales") {
-        result = result.filter((r) => r.voucherType === "sales");
-      } else if (activeTab === "purchase") {
-        result = result.filter(
-          (r) => r.voucherType === "purchase" || r.voucherType === "purchases",
-        );
-      } else if (activeTab === "receipt") {
-        result = result.filter((r) => r.voucherType === "receipt");
-      } else if (activeTab === "payment") {
-        result = result.filter((r) => r.voucherType === "payment");
-      } else if (activeTab === "journal") {
-        result = result.filter((r) => r.voucherType === "journal");
-      } else if (activeTab === "credit_note") {
-        result = result.filter((r) => r.voucherType === "credit_note");
-      } else if (activeTab === "debit_note") {
-        result = result.filter((r) => r.voucherType === "debit_note");
+        return r.voucherType === activeTab;
       }
-    }
+      return true;
+    },
+    [lockedVoucherType, groupFilterIds, activeTab, isSectionScoped],
+  );
 
-    return filterRowsByQuery(
-      result,
-      search,
-      filterFields,
-      activeFilters,
-      getEntryFieldValue,
-    );
-  }, [
-    rows,
-    lockedVoucherType,
-    isSectionScoped,
-    groupFilterIds,
-    activeTab,
-    search,
-    activeFilters,
-    filterFields,
-  ]);
-
-  const downloadExport = (subset?: EntryRow[], ext: "csv" | "xls" = "csv") => {
-    const targetRows = subset ?? filteredRows;
+  const downloadExport = useCallback((subset: EntryRow[]) => {
     const headers = [
       "Number",
       "Date",
@@ -454,7 +303,7 @@ export function EntriesGrid({
       "Amount",
       "Status",
     ];
-    const dataMatrix = targetRows.map((r) => [
+    const dataMatrix = subset.map((r) => [
       r.voucherNumber,
       r.date,
       TYPE_LABELS[r.voucherType] ?? r.voucherType,
@@ -465,10 +314,7 @@ export function EntriesGrid({
     ]);
     const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
     const blob = new Blob([csvContent], {
-      type:
-        ext === "xls"
-          ? "application/vnd.ms-excel;charset=utf-8"
-          : "text/csv;charset=utf-8",
+      type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -478,131 +324,197 @@ export function EntriesGrid({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  };
+  }, []);
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, EntryRow, unknown>[]>(
+  const initialGridResult = useMemo<GridResult<EntryRow>>(
+    () => ({
+      rows,
+      nextCursor: null,
+      total: rows.length,
+      totalEstimated: false,
+      aggregates: {},
+      groups: [],
+    }),
+    [rows],
+  );
+
+  const cacheConfig = useMemo<DataGridCacheConfig<EntryRow>>(
+    () => ({
+      resourceKey: isSectionScoped ? `vouchers:${navId}` : "vouchers:all",
+      tenantKey: companyHandle,
+      staleTimeMs: 10_000,
+      refetchIntervalMs: 30_000,
+      refetchOnWindowFocus: true,
+      initialData: initialGridResult,
+      fetcher: async () => {
+        const res = await getVouchersAction({
+          voucherType: lockedVoucherType,
+          page: 1,
+          pageSize: 200,
+        });
+        if (!res.ok) {
+          throw new Error(res.error ?? "Failed to refresh vouchers");
+        }
+        const mapped: EntryRow[] = res.data.vouchers.map((v) => ({
+          id: v.id,
+          voucherNumber: v.voucherNumber,
+          date: v.date,
+          voucherType: v.voucherType,
+          partyName: v.partyName,
+          narration: v.narration,
+          referenceNo: v.referenceNo,
+          status: v.status,
+          totalAmount: v.totalAmount,
+          groupIds: res.data.voucherGroupIds[v.id] ?? [],
+        }));
+        return {
+          rows: mapped,
+          nextCursor: null,
+          total: mapped.length,
+          totalEstimated: false,
+          aggregates: {},
+          groups: [],
+        };
+      },
+    }),
+    [
+      isSectionScoped,
+      navId,
+      companyHandle,
+      initialGridResult,
+      lockedVoucherType,
+    ],
+  );
+
+  const columns = useMemo<DataGridColumnDef<EntryRow>[]>(
     () => [
       {
-        id: "__select",
-        header: () => <DataGridTableRowSelectAll />,
-        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
-        enableSorting: false,
-        enableHiding: false,
-        enablePinning: false,
-        enableResizing: false,
-        size: 44,
-      },
-      {
         id: "voucherNumber",
-        accessorFn: (row) => row.voucherNumber,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Number" visibility />
-        ),
+        accessorKey: "voucherNumber",
+        label: "Number",
+        header: "Number",
+        size: 160,
+        minSize: 136,
+        pin: "left",
+        reference: {
+          entity: "voucher",
+          getId: (row) => row.id,
+          getHref: (row) => `${detailBasePath}/${row.id}`,
+          cellLabel: (row) => `Open voucher ${row.voucherNumber}`,
+        },
         cell: ({ row }) => (
           <Link
             href={`${detailBasePath}/${row.original.id}`}
-            className="font-medium text-foreground hover:underline"
+            onClick={(e) => e.stopPropagation()}
+            className="font-medium text-foreground hover:underline tabular-nums"
           >
             {row.original.voucherNumber}
           </Link>
         ),
-        size: colMgr.columnSizing.voucherNumber ?? 128,
-        sortFn: "alphanumeric",
-        enablePinning: true,
-        meta: { headerTitle: "Number" },
+        meta: { headerTitle: "Number", dataType: "text", stickyOnMobile: true },
       },
       {
         id: "date",
-        accessorFn: (row) => row.date,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Date" visibility />
-        ),
+        accessorKey: "date",
+        label: "Date",
+        header: "Date",
         cell: ({ row }) => <DateText value={row.original.date} />,
-        size: colMgr.columnSizing.date ?? 108,
-        sortFn: "datetime",
-        meta: { headerTitle: "Date" },
+        size: 112,
+        minSize: 96,
+        meta: { headerTitle: "Date", dataType: "date" },
       },
       {
         id: "voucherType",
         accessorFn: (row) => TYPE_LABELS[row.voucherType] ?? row.voucherType,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Type" visibility />
-        ),
+        label: "Type",
+        header: "Type",
         cell: ({ row }) => (
           <span className="text-sm">
             {TYPE_LABELS[row.original.voucherType] ?? row.original.voucherType}
           </span>
         ),
-        size: colMgr.columnSizing.voucherType ?? 108,
-        sortFn: "alphanumeric",
-        meta: { headerTitle: "Type" },
+        size: 116,
+        minSize: 96,
+        meta: { headerTitle: "Type", dataType: "enum" },
       },
       {
         id: "partyName",
         accessorFn: (row) => row.partyName ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Party" visibility />
-        ),
+        label: "Party",
+        header: "Party",
+        reference: {
+          entity: "party",
+          getHref: (row) =>
+            row.partyName
+              ? hrefFor(`/parties?q=${encodeURIComponent(row.partyName)}`)
+              : null,
+          columnHref: hrefFor("/parties"),
+          cellLabel: (row) =>
+            row.partyName ? `Find party ${row.partyName}` : "Open party",
+          columnLabel: "Open Parties register",
+        },
         cell: ({ row }) => (
-          <span className="truncate max-w-44 block">
+          <span className="truncate block">
             {row.original.partyName ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.partyName ?? 180,
-        sortFn: "alphanumeric",
-        meta: { headerTitle: "Party" },
+        size: 230,
+        minSize: 170,
+        meta: { headerTitle: "Party", dataType: "party" },
       },
       {
         id: "referenceNo",
         accessorFn: (row) => row.referenceNo ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Reference" visibility />
-        ),
+        label: "Reference",
+        header: "Reference",
+        hiddenByDefault: true,
         cell: ({ row }) => (
-          <span className="text-muted-foreground truncate max-w-36 block">
+          <span className="text-muted-foreground truncate block">
             {row.original.referenceNo || "-"}
           </span>
         ),
-        size: colMgr.columnSizing.referenceNo ?? 130,
-        sortFn: "alphanumeric",
-        meta: { headerTitle: "Reference" },
+        size: 130,
+        meta: { headerTitle: "Reference", dataType: "text" },
       },
       {
         id: "narration",
         accessorFn: (row) => row.narration ?? row.referenceNo ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Note" visibility />
-        ),
+        label: "Note",
+        header: "Note",
         cell: ({ row }) => (
-          <span className="text-muted-foreground truncate max-w-48 block">
+          <span className="text-muted-foreground truncate block">
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
-        size: colMgr.columnSizing.narration ?? 190,
-        sortFn: "alphanumeric",
-        meta: { headerTitle: "Note" },
+        size: 210,
+        minSize: 140,
+        meta: { headerTitle: "Note", dataType: "text" },
       },
       {
         id: "totalAmount",
         accessorFn: (row) => row.totalAmount,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Amount" visibility />
-        ),
-        cell: ({ row }) => <Money value={row.original.totalAmount} />,
-        size: colMgr.columnSizing.totalAmount ?? 130,
-        sortFn: compareDecimalValues,
+        label: "Amount",
+        header: "Amount",
+        cell: ({ row }) => <Money value={row.original.totalAmount} tabular />,
+        size: 144,
+        minSize: 120,
+        pin: "right",
+        aggregate: "sum",
         meta: {
           headerTitle: "Amount",
+          dataType: "currency",
+          rightAlign: true,
+          tabularNums: true,
+          aggregate: "sum",
           headerClassName: "text-right tabular-nums",
           cellClassName: "text-right tabular-nums",
         },
       },
       {
         id: "status",
-        accessorFn: (row) => row.status,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Status" visibility />
-        ),
+        accessorKey: "status",
+        label: "Status",
+        header: "Status",
         cell: ({ row }) => {
           const statusTitle =
             row.original.status === "posted"
@@ -626,23 +538,27 @@ export function EntriesGrid({
             </Badge>
           );
         },
-        size: colMgr.columnSizing.status ?? 100,
-        sortFn: "alphanumeric",
-        meta: { headerTitle: "Status" },
+        size: 108,
+        minSize: 92,
+        meta: { headerTitle: "Status", dataType: "status" },
       },
       {
         id: "actions",
+        label: "Actions",
         header: () => null,
         enableSorting: false,
         enableHiding: false,
-        enablePinning: true,
-        size: 52,
+        pin: "right",
+        size: 56,
+        minSize: 48,
+        maxSize: 64,
         cell: ({ row }) => (
           <Button
             variant="tertiary"
             size="icon"
             render={<Link href={`${detailBasePath}/${row.original.id}`} />}
             aria-label="View transaction"
+            onClick={(e) => e.stopPropagation()}
           >
             <EyeIcon
               className="size-3.5 text-muted-foreground"
@@ -650,101 +566,14 @@ export function EntriesGrid({
             />
           </Button>
         ),
-        meta: { headerTitle: "Actions" },
+        meta: { headerTitle: "Actions", resizable: false },
       },
     ],
-    [colMgr.columnSizing, detailBasePath],
-  );
-
-  const filteredRowIds = useMemo(
-    () => new Set(filteredRows.map((row) => row.id)),
-    [filteredRows],
-  );
-  const activeSelectedIds = useMemo(
-    () => pruneSelectedIds(selectedIds, filteredRowIds),
-    [selectedIds, filteredRowIds],
-  );
-  useEffect(() => {
-    setSelectedIds((prev) => {
-      const pruned = pruneSelectedIds(prev, filteredRowIds);
-      return areSelectedIdsEqual(prev, pruned) ? prev : pruned;
-    });
-  }, [filteredRowIds]);
-
-  const sorting = toSortingState(sorts);
-  const rowSelection: RowSelectionState =
-    toRowSelectionState(activeSelectedIds);
-  const table = useTable({
-    features: dataGridFeatures,
-    data: filteredRows,
-    columns,
-    getRowId: (row) => row.id,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    enableRowSelection: true,
-    state: {
-      sorting,
-      rowSelection,
-      columnVisibility: colMgr.columnVisibility,
-      columnOrder: ["__select", ...colMgr.columnOrder],
-      columnSizing: colMgr.columnSizing,
-      columnPinning: {
-        start: colMgr.state.pinFirstColumn
-          ? ["__select", ...(colMgr.columnPinning.start ?? [])]
-          : [],
-        end: ["actions"],
-      },
-    },
-    onSortingChange: (updater) =>
-      setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
-    onRowSelectionChange: (updater) =>
-      setSelectedIds(
-        updateSelectedIds(updater, activeSelectedIds, filteredRowIds),
-      ),
-    onColumnOrderChange: (updater) => {
-      const next = resolveTableUpdater(updater, [
-        "__select",
-        ...colMgr.columnOrder,
-      ]);
-      colMgr.setState({
-        ...colMgr.state,
-        columnOrder: next.filter((id) => id !== "__select"),
-      });
-    },
-    onColumnSizingChange: (updater) => {
-      const next = resolveTableUpdater(updater, colMgr.columnSizing);
-      colMgr.setState({ ...colMgr.state, columnWidths: next });
-    },
-  });
-  const visibleRows = table.getRowModel().rows.map((row) => row.original);
-  // D-02: Only aggregate amount column when viewing a homogeneous single voucher type
-  const distinctTypes = new Set(visibleRows.map((r) => r.voucherType));
-  const canAggregateAmount =
-    isSectionScoped ||
-    (activeTab !== "all" && activeTab !== "drafts") ||
-    distinctTypes.size <= 1;
-  const totalAmount = visibleRows.reduce(
-    (total, row) => total.plus(row.totalAmount),
-    new Decimal(0),
-  );
-
-  const sortableColumns = useMemo(
-    () => [
-      { id: "voucherNumber", label: "Number" },
-      { id: "date", label: "Date" },
-      { id: "voucherType", label: "Type" },
-      { id: "partyName", label: "Party" },
-      { id: "totalAmount", label: "Amount" },
-      { id: "status", label: "Status" },
-    ],
-    [],
+    [detailBasePath, hrefFor],
   );
 
   const hasActiveFilters =
-    Boolean(search.trim()) ||
-    activeFilters.length > 0 ||
-    activeTab !== "all" ||
-    Boolean(groupFilterId);
+    activeTab !== "all" || Boolean(groupFilterId);
 
   const emptyCreateLabel = pageCreateAction?.pageButtonLabel ?? "Add entry";
   const emptyCreateHref = pageCreateAction?.href ?? "/sales/invoices/new";
@@ -762,7 +591,10 @@ export function EntriesGrid({
             <UniversalImportDialog
               entityType="vouchers"
               triggerLabel="Import"
-              onSuccess={() => router.refresh()}
+              onSuccess={() => {
+                invalidateGridResource("vouchers");
+                router.refresh();
+              }}
             />
             {isSectionScoped && pageCreateAction ? (
               <Button
@@ -809,16 +641,12 @@ export function EntriesGrid({
               if (applied.includeSubgroups !== undefined) {
                 setIncludeSubgroups(applied.includeSubgroups);
               }
-              if (applied.search !== undefined) {
-                setSearch(applied.search);
-              }
             }
           }}
           onSaveView={(name) => {
             const created = colMgr.saveView(name, {
               groupId: groupFilterId || null,
               includeSubgroups,
-              search,
             });
             setActiveTab(created.id);
           }}
@@ -826,24 +654,47 @@ export function EntriesGrid({
           onDeleteView={(id) => colMgr.deleteView(id)}
         />
 
-        <DataToolbar
-          search={search}
-          onSearchChange={setSearch}
-          recordCount={filteredRows.length}
-          searchPlaceholder="Search by number, party, or note..."
-          filterFields={filterFields}
-          activeFilters={activeFilters}
-          onFiltersChange={setActiveFilters}
-          sortableColumns={sortableColumns}
-          sorts={sorts}
-          onSortsChange={setSorts}
-          density={density}
-          onDensityChange={setDensity}
-          onExportCsv={() => downloadExport(undefined, "csv")}
-          onExportExcel={() => downloadExport(undefined, "xls")}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            {accountGroups.length > 0 && (
+        <DataGrid
+          cache={cacheConfig}
+          columns={columns}
+          rowFilter={rowFilter}
+          getRowId={(row) => row.id}
+          viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
+          exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
+          density="comfortable"
+          ariaLabel={navMeta.title}
+          onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
+          features={{
+            sorting: true,
+            multiSort: true,
+            columnResizing: true,
+            columnPinning: true,
+            columnReordering: true,
+            columnVisibility: true,
+            stickyHeader: true,
+            densityControl: true,
+            savedViews: false,
+            filterBuilder: true,
+            grouping: true,
+            rowSelection: true,
+            bulkActions: true,
+            footerAggregates: true,
+            export: true,
+            pagination: true,
+            virtualize: "auto",
+            contextMenu: true,
+            mobileCardView: true,
+          }}
+          bulkActions={[
+            {
+              id: "export-selected",
+              label: "Export selected",
+              icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
+              onAction: (selectedRows) => downloadExport(selectedRows),
+            },
+          ]}
+          toolbarExtra={
+            accountGroups.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <div className="w-44">
                   <AccountGroupCombobox
@@ -870,152 +721,44 @@ export function EntriesGrid({
                   </label>
                 )}
               </div>
-            )}
-            <ColumnManager
-              columns={ENTRIES_TABLE_COLUMNS}
-              state={colMgr.state}
-              onChange={colMgr.setState}
-              onReset={colMgr.resetToDefault}
-              isSaving={colMgr.isSaving}
-            />
-          </div>
-        </DataToolbar>
-
-        <div
-          role="region"
-          aria-label={navMeta.title}
-          className="space-y-0 overflow-hidden rounded-xl border border-border bg-card"
-        >
-          {selectedIds.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
-              <span className="text-xs font-medium text-foreground">
-                {selectedIds.length}{" "}
-                {selectedIds.length === 1 ? "transaction" : "transactions"}{" "}
-                selected
-              </span>
-              <div className="flex items-center gap-2">
+            ) : undefined
+          }
+          emptyContent={
+            hasActiveFilters ? (
+              <div className="flex flex-col items-center justify-center gap-2">
+                <p className="text-sm font-medium text-foreground">
+                  No transactions match your active view or group filter.
+                </p>
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
-                  onClick={() =>
-                    downloadExport(
-                      filteredRows.filter((row) =>
-                        selectedIds.includes(row.id),
-                      ),
-                      "csv",
-                    )
-                  }
+                  onClick={() => {
+                    setActiveTab("all");
+                    setGroupFilterId("");
+                  }}
                 >
-                  <DownloadIcon className="size-3.5" />
-                  <span>Export selected ({selectedIds.length})</span>
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="tertiary"
-                  onClick={() => setSelectedIds([])}
-                >
-                  Clear
+                  Clear view filters
                 </Button>
               </div>
-            </div>
-          )}
-          <DataGrid
-            table={table}
-            recordCount={filteredRows.length}
-            onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
-            emptyMessage={
-              hasActiveFilters ? (
-                <div className="flex flex-col items-center justify-center gap-2">
-                  <p className="text-sm font-medium text-foreground">
-                    No transactions match your active filters or search.
-                  </p>
+            ) : (
+              <EmptyState
+                icon={ReceiptIcon}
+                title="Nothing recorded yet"
+                description={navMeta.description}
+                primaryAction={
                   <Button
-                    type="button"
-                    size="sm"
+                    render={<Link href={emptyCreateHref} />}
+                    size="md"
                     variant="secondary"
-                    onClick={() => {
-                      setSearch("");
-                      setActiveFilters([]);
-                      setActiveTab("all");
-                      setGroupFilterId("");
-                    }}
                   >
-                    Clear filters
+                    {emptyCreateLabel}
                   </Button>
-                </div>
-              ) : (
-                <EmptyState
-                  icon={ReceiptIcon}
-                  title="Nothing recorded yet"
-                  description={navMeta.description}
-                  primaryAction={
-                    <Button
-                      render={<Link href={emptyCreateHref} />}
-                      size="md"
-                      variant="secondary"
-                    >
-                      {emptyCreateLabel}
-                    </Button>
-                  }
-                />
-              )
-            }
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              dense: density === "compact",
-              width: "auto",
-              columnsResizable: true,
-              columnsMovable: false,
-              columnsPinnable: false,
-              columnsVisibility: false,
-              cellSelection: false,
-            }}
-          >
-            <DataGridContainer>
-              <DataGridScrollArea>
-                <DataGridTable
-                  footerContent={
-                    visibleRows.length > 0 ? (
-                      <DataGridTableFootRow>
-                        {table.getVisibleLeafColumns().map((column, index) => (
-                          <DataGridTableFootRowCell
-                            key={column.id}
-                            className={
-                              column.id === "totalAmount"
-                                ? "text-right tabular-nums"
-                                : undefined
-                            }
-                          >
-                            {column.id === "totalAmount" ? (
-                              canAggregateAmount ? (
-                                <Money value={totalAmount.toFixed(2)} tabular />
-                              ) : (
-                                <span className="text-xs font-normal text-muted-foreground">
-                                  Mixed types
-                                </span>
-                              )
-                            ) : column.id === "voucherNumber" ||
-                              (index === 0 && column.id !== "__select") ? (
-                              `Total (${visibleRows.length} ${
-                                visibleRows.length === 1 ? "row" : "rows"
-                              })`
-                            ) : null}
-                          </DataGridTableFootRowCell>
-                        ))}
-                      </DataGridTableFootRow>
-                    ) : undefined
-                  }
-                />
-              </DataGridScrollArea>
-            </DataGridContainer>
-
-            <div className="border-t border-border px-3.5">
-              <DataGridPagination />
-            </div>
-          </DataGrid>
-        </div>
+                }
+              />
+            )
+          }
+        />
       </div>
     </div>
   );

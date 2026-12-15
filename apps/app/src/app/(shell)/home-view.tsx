@@ -5,7 +5,6 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import {
   Area,
   AreaChart,
@@ -43,11 +42,8 @@ import {
 } from "@coridawn/ui/components/ui/chart";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Empty,
@@ -1002,14 +998,21 @@ function VouchersCommandGrid({
     }));
   }, [tab, recent, overdue, hrefFor]);
 
-  const columns = React.useMemo<
-    ColumnDef<DataGridFeatures, VoucherGridRow, unknown>[]
-  >(
+  const columns = React.useMemo<DataGridColumnDef<VoucherGridRow>[]>(
     () => [
       {
         id: "voucherNumber",
         accessorKey: "voucherNumber",
+        label: "Voucher #",
         header: "Voucher #",
+        minSize: 140,
+        reference: {
+          entity: "voucher",
+          getId: (row) => row.id,
+          getHref: (row) => row.href,
+          cellLabel: (row) => `Open voucher ${row.voucherNumber}`,
+          columnLabel: "Open Vouchers register",
+        },
         cell: ({ row }) => (
           <div className="flex flex-col">
             <Link
@@ -1028,6 +1031,7 @@ function VouchersCommandGrid({
       {
         id: "partyName",
         accessorKey: "partyName",
+        label: "Party / Account",
         header: "Party / Account",
         cell: ({ row }) => (
           <span className="text-sm text-foreground">
@@ -1039,6 +1043,7 @@ function VouchersCommandGrid({
       {
         id: "date",
         accessorKey: "date",
+        label: tab === "overdue" ? "Due Date" : "Date",
         header: tab === "overdue" ? "Due Date" : "Date",
         cell: ({ row }) => <DateText value={row.original.date} />,
         meta: { headerTitle: tab === "overdue" ? "Due Date" : "Date" },
@@ -1046,6 +1051,7 @@ function VouchersCommandGrid({
       {
         id: "amount",
         accessorKey: "amount",
+        label: "Amount",
         header: () => <div className="text-right">Amount</div>,
         cell: ({ row }) => (
           <div className="text-right font-medium tabular-nums">
@@ -1054,6 +1060,8 @@ function VouchersCommandGrid({
         ),
         meta: {
           headerTitle: "Amount",
+          rightAlign: true,
+          tabularNums: true,
           headerClassName: "text-right",
           cellClassName: "text-right tabular-nums",
         },
@@ -1061,6 +1069,7 @@ function VouchersCommandGrid({
       {
         id: "status",
         accessorKey: "status",
+        label: "Status",
         header: "Status",
         cell: ({ row }) => (
           <Badge variant={statusVariant(row.original.status)}>
@@ -1074,7 +1083,11 @@ function VouchersCommandGrid({
       },
       {
         id: "actions",
+        label: "Open",
         header: () => <span className="sr-only">Open</span>,
+        enableSorting: false,
+        size: 84,
+        minSize: 72,
         cell: ({ row }) => (
           <div className="text-right">
             <Button
@@ -1088,19 +1101,14 @@ function VouchersCommandGrid({
         ),
         meta: {
           headerTitle: "Open",
+          rightAlign: true,
+          resizable: false,
           cellClassName: "text-right",
         },
       },
     ],
     [tab],
   );
-
-  const table = useTable({
-    features: dataGridFeatures,
-    data: rows,
-    columns,
-    getRowId: (row) => `${row.kind}-${row.id}`,
-  });
 
   return (
     <Frame className="h-full">
@@ -1165,20 +1173,30 @@ function VouchersCommandGrid({
             </EmptyContent>
           </Empty>
         ) : (
-          <DataGridContainer border={false}>
-            <DataGrid
-              table={table}
-              recordCount={rows.length}
-              tableLayout={{
-                dense: true,
-                rowBorder: true,
-                headerBackground: true,
-                headerBorder: true,
-              }}
-            >
-              <DataGridTable />
-            </DataGrid>
-          </DataGridContainer>
+          <DataGrid
+            data={rows}
+            columns={columns}
+            getRowId={(row) => `${row.kind}-${row.id}`}
+            embedded
+            density="comfortable"
+            showToolbar={false}
+            showPagination={false}
+            features={{
+              sorting: true,
+              columnResizing: true,
+              columnPinning: false,
+              pagination: false,
+              globalSearch: false,
+              filterBuilder: false,
+              rowSelection: false,
+              columnVisibility: false,
+              densityControl: false,
+              columnReordering: false,
+              contextMenu: false,
+              export: false,
+              mobileCardView: true,
+            }}
+          />
         )}
       </FramePanel>
     </Frame>

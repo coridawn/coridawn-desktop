@@ -1,21 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
+import { useMemo } from "react";
+import type { ColumnDef, RowData } from "@tanstack/react-table";
+import type { DataGridFeatures as ReuiDataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 
-export interface RecordDataGridProps<TData extends object> {
+export interface RecordDataGridProps<TData extends RowData> {
   data: TData[];
-  columns: ColumnDef<DataGridFeatures, TData, unknown>[];
+  columns: ColumnDef<ReuiDataGridFeatures, TData, unknown>[];
   getRowId: (row: TData, index: number) => string;
   emptyMessage?: ReactNode;
   isLoading?: boolean;
@@ -25,10 +21,10 @@ export interface RecordDataGridProps<TData extends object> {
 }
 
 /**
- * Shared ReUI DataGrid wrapper for operational index tables, compliance
- * registers, and summary lists across the application.
+ * Shared operational index DataGrid wrapper backed by the unified
+ * `@coridawn/ui` DataGrid engine.
  */
-export function RecordDataGrid<TData extends object>({
+export function RecordDataGrid<TData extends RowData>({
   data,
   columns,
   getRowId,
@@ -38,14 +34,23 @@ export function RecordDataGrid<TData extends object>({
   paginate = false,
   className,
 }: RecordDataGridProps<TData>) {
-  const table = useTable({
-    features: dataGridFeatures,
-    data,
-    columns,
-    getRowId: (row, index) => getRowId(row, index),
-    manualPagination: !paginate,
-    rowCount: paginate ? undefined : data.length,
-  });
+  const unifiedColumns = useMemo<DataGridColumnDef<TData>[]>(
+    () =>
+      columns.map((col, idx) => {
+        const anyCol = col as unknown as Record<string, unknown>;
+        const id =
+          typeof anyCol.id === "string"
+            ? anyCol.id
+            : typeof anyCol.accessorKey === "string"
+              ? anyCol.accessorKey
+              : `col_${idx}`;
+        return {
+          ...(col as unknown as DataGridColumnDef<TData>),
+          id,
+        };
+      }),
+    [columns],
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -63,25 +68,33 @@ export function RecordDataGrid<TData extends object>({
         </p>
       )}
       <DataGrid
-        table={table}
-        recordCount={data.length}
-        isLoading={isLoading}
-        emptyMessage={emptyMessage}
+        data={data}
+        columns={unifiedColumns}
+        getRowId={getRowId}
+        loading={isLoading}
+        emptyContent={emptyMessage}
         onRowClick={onRowClick}
         className={className}
-        tableLayout={{
-          ...RECORD_TABLE_LAYOUT,
-          columnsResizable: false,
-          columnsVisibility: false,
+        showToolbar={false}
+        showPagination={paginate && data.length > 0}
+        density="comfortable"
+        features={{
+          sorting: true,
+          multiSort: true,
+          columnResizing: true,
+          columnPinning: false,
+          columnReordering: false,
+          columnVisibility: false,
+          globalSearch: false,
+          columnFilters: false,
+          densityControl: false,
+          pagination: paginate,
+          contextMenu: true,
+          export: false,
+          virtualize: "auto",
+          mobileCardView: true,
         }}
-      >
-        <DataGridContainer>
-          <DataGridScrollArea>
-            <DataGridTable />
-          </DataGridScrollArea>
-          {paginate && data.length > 0 && <DataGridPagination />}
-        </DataGridContainer>
-      </DataGrid>
+      />
     </div>
   );
 }

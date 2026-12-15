@@ -6,15 +6,24 @@ import type React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export type TableVariant = "default" | "card";
+export type TableDensity = "compact" | "comfortable" | "spacious";
 
 export type TableProps = React.ComponentProps<"table"> & {
   variant?: TableVariant;
+  fixedLayout?: boolean;
+  borderless?: boolean;
+  density?: TableDensity;
+  stickyHeader?: boolean;
   render?: useRender.ComponentProps<"div">["render"];
 };
 
 export function Table({
   className,
   variant = "default",
+  fixedLayout = false,
+  borderless = false,
+  density = "comfortable",
+  stickyHeader = false,
   render,
   ...props
 }: TableProps): React.ReactElement {
@@ -23,14 +32,21 @@ export function Table({
       <table
         className={cn(
           "w-full caption-bottom in-data-[variant=card]:border-separate in-data-[variant=card]:border-spacing-0 text-table",
+          fixedLayout && "table-fixed",
           className,
         )}
+        data-density={density}
         data-slot="table"
         {...props}
       />
     ),
-    className:
-      "relative w-full overflow-x-auto overflow-hidden rounded-card border-0 bg-card shadow-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible print:shadow-none has-[.remove-shadow]:shadow-none",
+    className: cn(
+      "relative w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible print:shadow-none",
+      stickyHeader ? "overflow-auto" : "overflow-x-auto",
+      borderless
+        ? "bg-transparent shadow-none"
+        : "rounded-card border-0 bg-card shadow-container has-[.remove-shadow]:shadow-none",
+    ),
     "data-slot": "table-container",
     "data-variant": variant,
     tabIndex: 0,

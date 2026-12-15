@@ -23,7 +23,6 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { sortRowsMulti, type SortSpec } from "@coridawn/ui/lib/table-query";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Menu,
@@ -41,16 +40,8 @@ import {
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
@@ -69,7 +60,6 @@ import type {
   ReportPage,
 } from "@/lib/report-data";
 import { formatDate } from "@coridawn/i18n";
-import { compareDecimalValues } from "@/lib/data-grid-state";
 
 const PERIOD_LABELS = {
   this_month: "This month",
@@ -265,7 +255,6 @@ type ReportDataRow = ReportGrid["rows"][number];
 function ReportDataGrid({
   grid,
   rows,
-  footer,
   sorts,
   onToggleSort,
 }: {
@@ -275,14 +264,15 @@ function ReportDataGrid({
   sorts: SortSpec[];
   onToggleSort: (colIdx: number, shiftKey: boolean) => void;
 }) {
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, ReportDataRow, unknown>[]
-  >(
+  const columns = useMemo<DataGridColumnDef<ReportDataRow>[]>(
     () =>
       grid.columns.map((column, colIdx) => ({
         id: String(colIdx),
         accessorFn: (row) =>
           row.cells[colIdx]?.value ?? row.cells[colIdx]?.text ?? "",
+        label: column.header,
+        pin: colIdx === 0 ? "left" : undefined,
+        aggregate: column.numeric ? "sum" : undefined,
         header: () => {
           const sortEntry = sorts.find(
             (sort) => sort.columnId === String(colIdx),
@@ -314,7 +304,11 @@ function ReportDataGrid({
           return (
             <span className={cellClass(grid.columns, colIdx, cell)}>
               {cell.href ? (
-                <Link className="hover:underline" href={cell.href}>
+                <Link
+                  className="hover:underline"
+                  href={cell.href}
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {cell.text}
                 </Link>
               ) : (
@@ -323,10 +317,13 @@ function ReportDataGrid({
             </span>
           );
         },
-        sortFn: column.numeric ? compareDecimalValues : "alphanumeric",
         enableSorting: false,
         meta: {
           headerTitle: column.header,
+          dataType: column.numeric ? "currency" : "text",
+          rightAlign: column.numeric,
+          tabularNums: column.numeric,
+          aggregate: column.numeric ? "sum" : undefined,
           headerClassName: column.numeric
             ? "text-right tabular-nums"
             : undefined,
@@ -335,52 +332,31 @@ function ReportDataGrid({
       })),
     [grid.columns, onToggleSort, sorts],
   );
-  const table = useTable({
-    features: dataGridFeatures,
-    data: rows,
-    columns,
-    getRowId: (row) => row.id,
-    initialState: {
-      pagination: {
-        pageIndex: 0,
-        pageSize: Math.max(rows.length, 50),
-      },
-    },
-  });
 
   return (
-    <DataGridContainer>
-      <DataGrid
-        table={table}
-        recordCount={rows.length}
-        emptyMessage="No rows in this report section."
-        tableLayout={{
-          dense: true,
-          rowBorder: true,
-          headerBackground: true,
-          headerBorder: true,
-          headerSticky: true,
-        }}
-      >
-        <DataGridTable
-          footerContent={
-            footer ? (
-              <DataGridTableFootRow>
-                {footer.map((cell, index) => (
-                  <DataGridTableFootRowCell
-                    className={cellClass(grid.columns, index, cell)}
-                    key={index}
-                  >
-                    {cell.text}
-                  </DataGridTableFootRowCell>
-                ))}
-              </DataGridTableFootRow>
-            ) : undefined
-          }
-        />
-        <DataGridPagination sizes={[50, 100, 200]} />
-      </DataGrid>
-    </DataGridContainer>
+    <DataGrid
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      density="comfortable"
+      pageSizeOptions={[50, 100, 200]}
+      initialPagination={{ pageIndex: 0, pageSize: 50 }}
+      emptyContent="No rows in this report section."
+      features={{
+        sorting: false,
+        columnResizing: true,
+        columnPinning: true,
+        columnVisibility: true,
+        grouping: true,
+        footerAggregates: true,
+        export: true,
+        fullscreen: true,
+        virtualize: "auto",
+        pagination: true,
+        globalSearch: false,
+        columnFilters: false,
+      }}
+    />
   );
 }
 

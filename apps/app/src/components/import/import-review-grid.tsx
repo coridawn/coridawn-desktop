@@ -3,11 +3,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { flexRender, useTable, type ColumnDef } from "@tanstack/react-table";
 import {
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
+  DataGrid,
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import type {
   ImportReviewBucket,
   ImportReviewRowItem,
@@ -44,8 +43,6 @@ import {
   RefreshCwIcon,
   SearchIcon,
 } from "@coridawn/ui/components/ui/icons";
-import { useVirtualizer } from "@coridawn/ui/hooks/use-virtualizer";
-import { cn } from "@coridawn/ui/lib/utils";
 
 export type ReviewBucketFilter = "all" | ImportReviewBucket;
 
@@ -305,24 +302,27 @@ export function ImportReviewGrid({
     [visibleFields, columnMap],
   );
 
-  const columns = React.useMemo<
-    ColumnDef<DataGridFeatures, ImportReviewRowItem, unknown>[]
-  >(
+  const columns = React.useMemo<DataGridColumnDef<ImportReviewRowItem>[]>(
     () => [
       {
         id: "rowNumber",
+        label: "Row",
         header: "Row",
         size: 64,
+        pin: "left",
         cell: ({ row }) => (
           <span className="text-xs tabular-nums text-muted-foreground">
             {row.original.rowNumber}
           </span>
         ),
+        meta: { headerTitle: "Row", dataType: "number", tabularNums: true },
       },
       {
         id: "status",
+        label: "Status & notes",
         header: "Status & notes",
         size: 260,
+        pin: "left",
         cell: ({ row }) => {
           const item = row.original;
           const meta = BUCKET_META[item.bucket];
@@ -465,42 +465,36 @@ export function ImportReviewGrid({
         },
       },
       ...(() => {
-        const mappedCols: ColumnDef<
-          DataGridFeatures,
-          ImportReviewRowItem,
-          unknown
-        >[] = visibleFields.map((field) => {
-          const colIdx = columnMap[field.key]!;
-          return {
-            id: `field:${field.key}`,
-            header: field.label,
-            size: 185,
-            cell: ({ row }) => {
-              const item = row.original;
-              const currentVal =
-                item.rawCells[colIdx] ?? item.values[field.key] ?? "";
-              return (
-                <EditableReviewCell
-                  rowNumber={item.rowNumber}
-                  rowIndex={item.rowIndex}
-                  colIndex={colIdx}
-                  fieldLabel={field.label}
-                  initialValue={currentVal}
-                  onCommit={onCellCommit}
-                  onFocusNextCell={handleFocusNextCell}
-                />
-              );
-            },
-          };
-        });
+        const mappedCols: DataGridColumnDef<ImportReviewRowItem>[] =
+          visibleFields.map((field) => {
+            const colIdx = columnMap[field.key]!;
+            return {
+              id: `field:${field.key}`,
+              label: field.label,
+              header: field.label,
+              size: 185,
+              cell: ({ row }) => {
+                const item = row.original;
+                const currentVal =
+                  item.rawCells[colIdx] ?? item.values[field.key] ?? "";
+                return (
+                  <EditableReviewCell
+                    rowNumber={item.rowNumber}
+                    rowIndex={item.rowIndex}
+                    colIndex={colIdx}
+                    fieldLabel={field.label}
+                    initialValue={currentVal}
+                    onCommit={onCellCommit}
+                    onFocusNextCell={handleFocusNextCell}
+                  />
+                );
+              },
+            };
+          });
 
         if (isCostCentreEntity) {
           const pcColIdx = columnMap["profitCentreName"];
-          const pcCol: ColumnDef<
-            DataGridFeatures,
-            ImportReviewRowItem,
-            unknown
-          > = {
+          const pcCol: DataGridColumnDef<ImportReviewRowItem> = {
             id: "field:profitCentreName",
             header: "Profit Centre",
             size: 220,
@@ -586,24 +580,6 @@ export function ImportReviewGrid({
       onOpenOpeningEditor,
     ],
   );
-
-  const table = useTable({
-    features: dataGridFeatures,
-    data: filteredRows,
-    columns,
-    getRowId: (r) => String(r.rowNumber),
-  });
-
-  const tableRows = table.getRowModel().rows;
-  const rowVirtualizer = useVirtualizer({
-    count: tableRows.length,
-    getScrollElement: () => scrollParentRef.current,
-    estimateSize: () => 62,
-    overscan: 10,
-  });
-
-  const virtualItems = rowVirtualizer.getVirtualItems();
-  const totalHeight = rowVirtualizer.getTotalSize();
 
   const filterChips: Array<{
     key: ReviewBucketFilter;
@@ -858,7 +834,7 @@ export function ImportReviewGrid({
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
-      ) : tableRows.length === 0 ? (
+      ) : filteredRows.length === 0 ? (
         <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-surface p-6">
           <p className="text-sm font-medium text-foreground">
             No matching rows
@@ -884,70 +860,33 @@ export function ImportReviewGrid({
       ) : (
         <div
           ref={scrollParentRef}
-          className="max-h-96 overflow-auto rounded-lg border border-border bg-card"
+          className="rounded-lg border border-border bg-card overflow-hidden"
         >
-          <div className="min-w-max">
-            {/* Sticky Header */}
-            <div className="sticky top-0 z-10 flex items-center border-b border-border bg-surface px-2 py-2 text-xs font-medium text-muted-foreground">
-              {table.getFlatHeaders().map((header) => (
-                <div
-                  key={header.id}
-                  style={{
-                    width: header.getSize(),
-                    minWidth: header.getSize(),
-                  }}
-                  className="px-2 truncate"
-                >
-                  {flexRender(
-                    header.column.columnDef.header,
-                    header.getContext(),
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Virtualized Row Body */}
-            <div style={{ height: totalHeight, position: "relative" }}>
-              {virtualItems.map((vItem) => {
-                const row = tableRows[vItem.index]!;
-                const item = row.original;
-                return (
-                  <div
-                    key={row.id}
-                    data-row-number={item.rowNumber}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
-                      width: "100%",
-                      height: `${vItem.size}px`,
-                      transform: `translateY(${vItem.start}px)`,
-                    }}
-                    className={cn(
-                      "flex items-center border-b border-border/60 px-2 transition-colors hover:bg-surface-hover",
-                      item.bucket === "invalid" && "bg-destructive/5",
-                    )}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <div
-                        key={cell.id}
-                        style={{
-                          width: cell.column.getSize(),
-                          minWidth: cell.column.getSize(),
-                        }}
-                        className="px-2"
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <DataGrid
+            data={filteredRows}
+            columns={columns}
+            getRowId={(r) => String(r.rowNumber)}
+            embedded
+            density="comfortable"
+            showToolbar={false}
+            showPagination={false}
+            virtualized
+            rowHeight={62}
+            features={{
+              sorting: false,
+              columnResizing: true,
+              columnPinning: true,
+              inlineEdit: true,
+              spreadsheetNav: true,
+              virtualize: true,
+              pagination: false,
+              globalSearch: false,
+              columnFilters: false,
+              densityControl: false,
+              contextMenu: true,
+              mobileCardView: false,
+            }}
+          />
         </div>
       )}
     </div>

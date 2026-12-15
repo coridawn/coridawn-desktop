@@ -11,12 +11,6 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import {
-  useTable,
-  type ColumnDef,
-  type RowSelectionState,
-  type SortingState,
-} from "@tanstack/react-table";
 import type { IsoDate } from "@coridawn/contracts";
 import type { StockItemDefaultsSuggestion } from "@coridawn/services/cpc";
 import type { ItemInput, StockItemRow } from "@coridawn/services/stock";
@@ -39,7 +33,6 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
-import { Money } from "@coridawn/ui/components/ui/money";
 import {
   Select,
   SelectItem,
@@ -52,29 +45,15 @@ import { DashboardDrawer } from "@/components/shell/dashboard-drawer";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
+  invalidateGridResource,
+  type DataGridCacheConfig,
+  type GridResult,
+} from "@coridawn/ui/components/data-grid";
 import {
   SavedViewTabs,
   type SavedViewTabItem,
 } from "@coridawn/ui/components/patterns/saved-view-tabs";
-import {
-  filterRowsByQuery,
-  serializeFormulaSafeCsv,
-  type ActiveFilter,
-  type FilterFieldDef,
-  type SortSpec,
-} from "@coridawn/ui/lib/table-query";
+import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { CpcAnalysisDefaultsSection } from "@/components/patterns/cpc-defaults-fields";
@@ -83,18 +62,13 @@ import { UniversalImportDialog } from "@/components/import/universal-import-dial
 import { ExportDialog } from "@/components/export/export-dialog";
 import { QuickItemServiceDialog } from "@/components/masters/quick-item-service-dialog";
 import { ItemChooserDialog } from "./item-chooser-dialog";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
-import {
-  areSelectedIdsEqual,
-  pruneSelectedIds,
-  toRowSelectionState,
-  updateSelectedIds,
-} from "@/lib/data-grid-state";
+import { useCompanyHandle } from "@/lib/company-urls";
 import {
   bulkDeleteItemsAction,
   bulkUpdateHsnGstAction,
   deleteItemAction,
+  getMastersAction,
   saveItemAction,
   setItemActiveAction,
   type MastersBundle,
@@ -103,15 +77,10 @@ import { downloadCatalogWorkbookAction } from "@/app/(shell)/import/actions";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 import {
-  ColumnManager,
   usePersistedTableColumns,
   type ManagedColumnMeta,
 } from "@/components/patterns/column-manager";
-import {
-  buildItemColumns,
-  ITEM_COLUMN_CONFIG,
-  SORTABLE_COLUMNS,
-} from "./item-columns";
+import { buildItemColumns, ITEM_COLUMN_CONFIG } from "./item-columns";
 
 const ITEMS_TABLE_COLUMNS: ManagedColumnMeta[] = [
   ...ITEM_COLUMN_CONFIG.map((c) => ({
@@ -202,8 +171,8 @@ export function ItemsScreen({
   canWrite: boolean;
 }) {
   const router = useRouter();
+  const companyHandle = useCompanyHandle() ?? "default";
   const [isPending, startTransition] = useTransition();
-  const [search, setSearch] = useState("");
   useAssistantPageContext({
     pathname: "/items",
     pageTitle: "Items",
@@ -212,7 +181,6 @@ export function ItemsScreen({
       totalItems: bundle.items.length,
       lowStockItems: bundle.items.filter(isLowStock).length,
       outOfStockItems: bundle.items.filter(isOutOfStock).length,
-      ...(search ? { searchQuery: search } : {}),
     },
   });
   const [error, setError] = useState<string | null>(null);
@@ -306,6 +274,7 @@ export function ItemsScreen({
       }
       setError(null);
       setItemOpen(false);
+      invalidateGridResource("items");
       router.refresh();
     });
   }
@@ -315,7 +284,10 @@ export function ItemsScreen({
       startTransition(async () => {
         const result = await setItemActiveAction(item.id, !item.isActive);
         if (!result.ok) setError(result.error);
-        else router.refresh();
+        else {
+          invalidateGridResource("items");
+          router.refresh();
+        }
       });
     },
     [router],
@@ -329,80 +301,21 @@ export function ItemsScreen({
         if (!result.ok) setError(result.error);
         else if (result.data.blocked)
           setError(result.data.reason ?? "Blocked.");
-        else router.refresh();
+        else {
+          invalidateGridResource("items");
+          router.refresh();
+        }
       });
     },
     [router],
   );
 
   const [activeTab, setActiveTab] = useState("all");
-  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
-  const [sorts, setSorts] = useState<SortSpec[]>([]);
   const colMgr = usePersistedTableColumns({
     tableKey: "items",
     columns: ITEMS_TABLE_COLUMNS,
   });
-  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
-
-  const filterFields = useMemo<FilterFieldDef[]>(() => {
-    const uniqueGroups = Array.from(
-      new Set(
-        bundle.items
-          .map((i) => i.stockGroupName)
-          .filter((g): g is string => Boolean(g)),
-      ),
-    ).sort();
-    return [
-      {
-        id: "type",
-        label: "Type",
-        type: "enum",
-        options: [
-          { value: "goods", label: "Goods" },
-          { value: "service", label: "Service" },
-        ],
-      },
-      {
-        id: "status",
-        label: "Status",
-        type: "status",
-        options: [
-          { value: "active", label: "Active" },
-          { value: "inactive", label: "Inactive" },
-        ],
-      },
-      {
-        id: "group",
-        label: "Group",
-        type: "enum",
-        options: uniqueGroups.map((g) => ({ value: g, label: g })),
-      },
-      {
-        id: "price",
-        label: "Sale price",
-        type: "money",
-      },
-      {
-        id: "qty",
-        label: "Stock quantity",
-        type: "number",
-      },
-      {
-        id: "hsn",
-        label: "HSN / SAC",
-        type: "text",
-      },
-      { id: "name", label: "Item name", type: "text" },
-      { id: "alias", label: "Alias", type: "text" },
-      { id: "sku", label: "SKU", type: "text" },
-      { id: "category", label: "Category", type: "text" },
-      { id: "unit", label: "Unit", type: "text" },
-      { id: "buyingPrice", label: "Buying price", type: "money" },
-      { id: "stockValue", label: "Stock value", type: "money" },
-    ];
-  }, [bundle.items]);
 
   const inactiveCount = useMemo(
     () => bundle.items.filter((i) => !i.isActive).length,
@@ -452,66 +365,23 @@ export function ItemsScreen({
     [builtInTabs, colMgr.savedViews],
   );
 
-  const filteredItems = useMemo(() => {
-    let result = bundle.items;
-    if (activeTab === "low_stock") {
-      result = result.filter(isLowStock);
-    } else if (activeTab === "out_of_stock") {
-      result = result.filter(isOutOfStock);
-    } else if (activeTab === "services") {
-      result = result.filter(isServiceItem);
-    } else if (activeTab === "inactive") {
-      result = result.filter((i) => !i.isActive);
-    }
+  const rowFilter = useCallback(
+    (item: StockItemRow) => {
+      if (activeTab === "low_stock") return isLowStock(item);
+      if (activeTab === "out_of_stock") return isOutOfStock(item);
+      if (activeTab === "services") return isServiceItem(item);
+      if (activeTab === "inactive") return !item.isActive;
+      return true;
+    },
+    [activeTab],
+  );
 
-    return filterRowsByQuery(
-      result,
-      search,
-      filterFields,
-      activeFilters,
-      (item, fieldId) => {
-        switch (fieldId) {
-          case "type":
-            return isServiceItem(item) ? "service" : "goods";
-          case "status":
-            return item.isActive ? "active" : "inactive";
-          case "group":
-            return item.stockGroupName ?? "";
-          case "price":
-            return item.sellingPrice ?? "0";
-          case "qty":
-            return item.currentStock ?? item.openingQuantity ?? "0";
-          case "hsn":
-            return item.hsnSac ?? "";
-          case "name":
-            return item.name;
-          case "alias":
-            return item.alias ?? "";
-          case "sku":
-            return item.sku ?? "";
-          case "category":
-            return item.stockCategoryName ?? "";
-          case "unit":
-            return item.unitName ?? item.unitSymbol ?? "";
-          case "buyingPrice":
-            return item.buyingPrice ?? "0";
-          case "stockValue": {
-            if (item.stockValue !== undefined) return item.stockValue;
-            const quantity = new Decimal(
-              item.currentStock ?? item.openingQuantity ?? "0",
-            );
-            return quantity
-              .times(new Decimal(item.buyingPrice ?? item.openingRate ?? "0"))
-              .toFixed(2);
-          }
-          default:
-            return "";
-        }
-      },
-    );
-  }, [bundle.items, activeTab, search, activeFilters, filterFields]);
+  const viewItems = useMemo(
+    () => bundle.items.filter(rowFilter),
+    [bundle.items, rowFilter],
+  );
 
-  const exportCsv = (targetItems = filteredItems) => {
+  const exportCsv = useCallback((targetItems: StockItemRow[]) => {
     const headers = [
       "Name",
       "Group",
@@ -542,26 +412,13 @@ export function ItemsScreen({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  };
+  }, []);
 
-  const filteredItemIds = useMemo(
-    () => new Set(filteredItems.map((item) => item.id)),
-    [filteredItems],
-  );
-  const activeSelectedIds = useMemo(
-    () => pruneSelectedIds(selectedIds, filteredItemIds),
-    [selectedIds, filteredItemIds],
-  );
-  useEffect(() => {
-    setSelectedIds((prev) => {
-      const pruned = pruneSelectedIds(prev, filteredItemIds);
-      return areSelectedIdsEqual(prev, pruned) ? prev : pruned;
-    });
-  }, [filteredItemIds]);
   const selectedItems = useMemo(() => {
-    const idSet = new Set(activeSelectedIds);
-    return filteredItems.filter((item) => idSet.has(item.id));
-  }, [activeSelectedIds, filteredItems]);
+    const idSet = new Set(selectedIds);
+    return bundle.items.filter((item) => idSet.has(item.id));
+  }, [selectedIds, bundle.items]);
+  const activeSelectedIds = selectedIds;
 
   function handleBulkDelete() {
     const targetIds = selectedItems.map((item) => item.id);
@@ -605,166 +462,146 @@ export function ItemsScreen({
             : "Selected items are referenced by existing transactions.",
         });
       }
+      invalidateGridResource("items");
       router.refresh();
     });
   }
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, StockItemRow, unknown>[]>(
+  const warehouseNamesById = useMemo(
+    () => Object.fromEntries(bundle.godowns.map((g) => [g.id, g.name])),
+    [bundle.godowns],
+  );
+  const ledgerNamesById = useMemo(
+    () =>
+      Object.fromEntries(
+        [...bundle.ledgers.income, ...bundle.ledgers.expense].map((l) => [
+          l.id,
+          l.name,
+        ]),
+      ),
+    [bundle.ledgers.income, bundle.ledgers.expense],
+  );
+
+  const columns = useMemo(
     () =>
       buildItemColumns({
         canWrite,
         openEdit,
         toggleActive,
         setConfirm,
+        warehouseNamesById,
+        ledgerNamesById,
       }),
-    [canWrite, openEdit, toggleActive],
+    [canWrite, openEdit, toggleActive, warehouseNamesById, ledgerNamesById],
   );
 
-  const sorting: SortingState = sorts.map(({ columnId, direction }) => ({
-    id: columnId,
-    desc: direction === "desc",
-  }));
-  const rowSelection: RowSelectionState =
-    toRowSelectionState(activeSelectedIds);
-  const effectivePagination = {
-    ...pagination,
-    pageIndex: Math.min(
-      pagination.pageIndex,
-      Math.max(Math.ceil(filteredItems.length / pagination.pageSize) - 1, 0),
-    ),
-  };
-  const table = useTable({
-    features: dataGridFeatures,
-    data: filteredItems,
-    columns,
-    getRowId: (item) => item.id,
-    autoResetPageIndex: false,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    enableRowSelection: true,
-    state: {
-      sorting,
-      rowSelection,
-      columnVisibility: colMgr.columnVisibility,
-      columnOrder: ["__select", ...colMgr.columnOrder],
-      columnSizing: colMgr.columnSizing,
-      columnPinning: {
-        start: colMgr.state.pinFirstColumn
-          ? ["__select", ...(colMgr.columnPinning.start ?? [])]
-          : [],
-        end: ["actions"],
+  const initialGridResult = useMemo<GridResult<StockItemRow>>(
+    () => ({
+      rows: bundle.items,
+      nextCursor: null,
+      total: bundle.items.length,
+      totalEstimated: false,
+      aggregates: {},
+      groups: [],
+    }),
+    [bundle.items],
+  );
+
+  const cacheConfig = useMemo<DataGridCacheConfig<StockItemRow>>(
+    () => ({
+      resourceKey: "items",
+      tenantKey: companyHandle,
+      staleTimeMs: 15_000,
+      refetchIntervalMs: 30_000,
+      refetchOnWindowFocus: true,
+      initialData: initialGridResult,
+      fetcher: async () => {
+        const res = await getMastersAction();
+        if (!res.ok) {
+          throw new Error(res.error ?? "Failed to refresh items");
+        }
+        return {
+          rows: res.data.items,
+          nextCursor: null,
+          total: res.data.items.length,
+          totalEstimated: false,
+          aggregates: {},
+          groups: [],
+        };
       },
-      pagination: effectivePagination,
-    },
-    onPaginationChange: (updater) =>
-      setPagination(() =>
-        typeof updater === "function" ? updater(effectivePagination) : updater,
-      ),
-    onSortingChange: (updater) => {
-      const next = typeof updater === "function" ? updater(sorting) : updater;
-      setSorts(
-        next.map(({ id, desc }) => ({
-          columnId: id,
-          direction: desc ? "desc" : "asc",
-        })),
-      );
-    },
-    onRowSelectionChange: (updater) => {
-      setSelectedIds(
-        updateSelectedIds(updater, activeSelectedIds, filteredItemIds),
-      );
-    },
-    onColumnOrderChange: (updater) => {
-      const previousOrder = ["__select", ...colMgr.columnOrder];
-      const next =
-        typeof updater === "function" ? updater(previousOrder) : updater;
-      colMgr.setState({
-        ...colMgr.state,
-        columnOrder: next.filter((id) => id !== "__select"),
-      });
-    },
-    onColumnSizingChange: (updater) => {
-      const next =
-        typeof updater === "function" ? updater(colMgr.columnSizing) : updater;
-      colMgr.setState({ ...colMgr.state, columnWidths: next });
-    },
-  });
+    }),
+    [companyHandle, initialGridResult],
+  );
 
-  const displayedRows = filteredItems;
-  const stockValueTotal = useMemo(() => {
-    return displayedRows.reduce((sum, item) => {
-      if (isServiceItem(item)) return sum;
-      const qty = new Decimal(item.currentStock ?? item.openingQuantity ?? "0");
-      if (qty.lte(0)) return sum;
-      const computedValue =
-        item.stockValue !== undefined
-          ? new Decimal(item.stockValue || "0")
-          : qty.times(new Decimal(item.buyingPrice ?? item.openingRate ?? "0"));
-      return computedValue.isNegative() ? sum : sum.plus(computedValue);
-    }, new Decimal(0));
-  }, [displayedRows]);
-
-  const visibleColumns = [
-    ...table.getStartVisibleLeafColumns(),
-    ...table.getCenterVisibleLeafColumns(),
-    ...table.getEndVisibleLeafColumns(),
-  ];
-  const labelColumnId =
-    visibleColumns.find((c) => c.id === "name")?.id ??
-    visibleColumns[0]?.id ??
-    "__select";
-
-  const footerContent =
-    displayedRows.length > 0 ? (
-      <DataGridTableFootRow>
-        {visibleColumns.map((column) => {
-          if (column.id === labelColumnId) {
-            return (
-              <DataGridTableFootRowCell
-                key={column.id}
-                column={column}
-                className="whitespace-nowrap font-medium text-foreground text-xs"
-              >
-                Total · {displayedRows.length}{" "}
-                {displayedRows.length === 1 ? "item" : "items"}
-              </DataGridTableFootRowCell>
-            );
+  const handleCellEdit = useCallback(
+    async (rowId: string, columnId: string, rawValue: unknown) => {
+      if (columnId !== "selling" && columnId !== "reorderLevel") {
+        return { success: false, error: "Field is read-only inline" };
+      }
+      const target = bundle.items.find((i) => i.id === rowId);
+      if (!target) {
+        return { success: false, error: "Item not found" };
+      }
+      const str = String(rawValue ?? "").trim();
+      let normalized: string | null = null;
+      if (str) {
+        try {
+          const dec = new Decimal(str);
+          if (dec.isNegative()) {
+            return { success: false, error: "Value cannot be negative" };
           }
-          if (column.id === "opening") {
-            return (
-              <DataGridTableFootRowCell
-                key={column.id}
-                column={column}
-                className="text-right tabular-nums font-semibold text-foreground text-xs"
-              >
-                <Money tabular value={stockValueTotal.toFixed(2)} />
-              </DataGridTableFootRowCell>
-            );
-          }
-          return <DataGridTableFootRowCell key={column.id} column={column} />;
-        })}
-      </DataGridTableFootRow>
-    ) : undefined;
+          normalized = dec.toFixed(2);
+        } catch {
+          return { success: false, error: "Enter a valid number" };
+        }
+      }
+      const input: ItemInput = {
+        name: target.name,
+        alias: target.alias,
+        description: target.description,
+        stockGroupId: target.stockGroupId,
+        unitId: target.unitId,
+        hsnSac: target.hsnSac,
+        sellingPrice: columnId === "selling" ? normalized : target.sellingPrice,
+        buyingPrice: target.buyingPrice,
+        mrp: target.mrp,
+        reorderLevel:
+          columnId === "reorderLevel" ? normalized : target.reorderLevel,
+        openingQuantity: target.openingQuantity ?? "0",
+        openingRate: target.openingRate ?? "0",
+        openingDate: target.openingDate ?? undefined,
+        godownId: target.defaultGodownId,
+        defaultGodownId: target.defaultGodownId,
+        defaultCostCentreId: target.defaultCostCentreId ?? null,
+        defaultProfitCentreId: target.defaultProfitCentreId ?? null,
+      };
+      const res = await saveItemAction(input, target.id);
+      if (!res.ok) {
+        return { success: false, error: res.error };
+      }
+      invalidateGridResource("items");
+      router.refresh();
+      return { success: true };
+    },
+    [bundle.items, router],
+  );
 
-  const hasActiveFilters =
-    Boolean(search.trim()) || activeFilters.length > 0 || activeTab !== "all";
+  const hasActiveFilters = activeTab !== "all";
   const emptyMessage = hasActiveFilters ? (
     <div className="flex flex-col items-center justify-center gap-2">
       <p className="text-sm font-medium text-foreground">
-        No records match your active filters or search.
+        No records match your active view.
       </p>
       <Button
         type="button"
         size="sm"
         variant="secondary"
         onClick={() => {
-          setSearch("");
-          setActiveFilters([]);
           setActiveTab("all");
         }}
         className="rounded-md px-3"
       >
-        Clear filters
+        Clear view filter
       </Button>
     </div>
   ) : (
@@ -785,7 +622,10 @@ export function ItemsScreen({
           <UniversalImportDialog
             entityType="items"
             triggerLabel="Import items"
-            onSuccess={() => router.refresh()}
+            onSuccess={() => {
+              invalidateGridResource("items");
+              router.refresh();
+            }}
           />
         ) : undefined
       }
@@ -815,7 +655,10 @@ export function ItemsScreen({
               <UniversalImportDialog
                 entityType="items"
                 triggerLabel="Import"
-                onSuccess={() => router.refresh()}
+                onSuccess={() => {
+                  invalidateGridResource("items");
+                  router.refresh();
+                }}
               />
               <Button
                 variant="secondary"
@@ -849,138 +692,89 @@ export function ItemsScreen({
           value={activeTab}
           onValueChange={(nextId) => {
             setActiveTab(nextId);
-            const applied = colMgr.applyView(nextId);
-            if (applied?.search !== undefined) {
-              setSearch(applied.search);
-            }
+            colMgr.applyView(nextId);
           }}
           onSaveView={(name) => {
-            const created = colMgr.saveView(name, { search });
+            const created = colMgr.saveView(name, {});
             setActiveTab(created.id);
           }}
           onRenameView={(id, newName) => colMgr.renameView(id, newName)}
           onDeleteView={(id) => colMgr.deleteView(id)}
         />
 
-        <DataToolbar
-          search={search}
-          onSearchChange={setSearch}
-          recordCount={filteredItems.length}
-          searchPlaceholder="Search by name, group, HSN, or type price:>1000, qty:<5..."
-          searchAriaLabel="Search items"
-          filterFields={filterFields}
-          activeFilters={activeFilters}
-          onFiltersChange={setActiveFilters}
-          sortableColumns={SORTABLE_COLUMNS}
-          sorts={sorts}
-          onSortsChange={setSorts}
-          density={density}
-          onDensityChange={setDensity}
-          onExportCsv={exportCsv}
-          onExportExcel={exportCsv}
-        >
-          <ColumnManager
-            columns={ITEMS_TABLE_COLUMNS}
-            state={colMgr.state}
-            onChange={colMgr.setState}
-            onReset={colMgr.resetToDefault}
-            isSaving={colMgr.isSaving}
-          />
-        </DataToolbar>
-
-        <div
-          role="region"
-          aria-label="Items table"
-          className="space-y-0 overflow-hidden rounded-xl border border-border bg-card"
-        >
-          {activeSelectedIds.length > 0 && (
-            <div
-              data-slot="bulk-action-bar"
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2"
-            >
-              <span className="text-xs font-medium text-foreground">
-                <span className="font-semibold tabular-nums">
-                  {activeSelectedIds.length}
-                </span>{" "}
-                selected
-              </span>
-              <div className="flex items-center gap-1.5">
-                {canWrite && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
+        <DataGrid
+          cache={cacheConfig}
+          columns={columns}
+          rowFilter={rowFilter}
+          getRowId={(item) => item.id}
+          viewStorageKey="items"
+          exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
+          density="comfortable"
+          ariaLabel="Items table"
+          onRowClick={(item) => router.push(`/items/${item.id}`)}
+          onCellEdit={canWrite ? handleCellEdit : undefined}
+          emptyContent={emptyMessage}
+          features={{
+            sorting: true,
+            multiSort: true,
+            columnResizing: true,
+            columnPinning: true,
+            columnReordering: true,
+            columnVisibility: true,
+            stickyHeader: true,
+            densityControl: true,
+            savedViews: false,
+            filterBuilder: true,
+            grouping: true,
+            rowSelection: true,
+            bulkActions: true,
+            inlineEdit: canWrite,
+            footerAggregates: true,
+            export: true,
+            pagination: true,
+            virtualize: "auto",
+            contextMenu: true,
+            mobileCardView: true,
+          }}
+          bulkActions={[
+            ...(canWrite
+              ? [
+                  {
+                    id: "set-hsn-gst",
+                    label: "Set HSN & GST",
+                    onAction: (rowsSelected: StockItemRow[]) => {
+                      setSelectedIds(rowsSelected.map((r) => r.id));
                       setBulkHsn("");
                       setBulkGstRate("");
                       setBulkTaxError(null);
                       setBulkTaxOpen(true);
-                    }}
-                  >
-                    Set HSN &amp; GST
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => exportCsv(selectedItems)}
-                >
-                  Export selected ({activeSelectedIds.length})
-                </Button>
-                {canWrite && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    tone="critical"
-                    onClick={() => {
+                    },
+                  },
+                ]
+              : []),
+            {
+              id: "export-selected",
+              label: "Export selected",
+              icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
+              onAction: (rowsSelected: StockItemRow[]) => exportCsv(rowsSelected),
+            },
+            ...(canWrite
+              ? [
+                  {
+                    id: "delete-selected",
+                    label: "Delete",
+                    tone: "critical" as const,
+                    icon: <TrashIcon className="size-3.5" aria-hidden="true" />,
+                    onAction: (rowsSelected: StockItemRow[]) => {
+                      setSelectedIds(rowsSelected.map((r) => r.id));
                       setBulkDeleteError(null);
                       setBulkDeleteOpen(true);
-                    }}
-                  >
-                    <TrashIcon aria-hidden="true" />
-                    Delete ({activeSelectedIds.length})
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="tertiary"
-                  onClick={() => setSelectedIds([])}
-                >
-                  Clear
-                </Button>
-              </div>
-            </div>
-          )}
-          <DataGrid
-            table={table}
-            recordCount={filteredItems.length}
-            emptyMessage={emptyMessage}
-            onRowClick={(item) => router.push(`/items/${item.id}`)}
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              dense: density === "compact",
-              width: "fixed",
-              columnsResizable: true,
-              columnsMovable: false,
-              columnsPinnable: true,
-              columnsVisibility: false,
-              cellSelection: false,
-            }}
-          >
-            <DataGridContainer>
-              <DataGridScrollArea>
-                <DataGridTable footerContent={footerContent} />
-              </DataGridScrollArea>
-            </DataGridContainer>
-
-            <div className="border-t border-border px-3.5">
-              <DataGridPagination />
-            </div>
-          </DataGrid>
-        </div>
+                    },
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
 
       <ItemChooserDialog
@@ -989,7 +783,10 @@ export function ItemsScreen({
         units={bundle.units}
         godowns={bundle.godowns}
         groups={bundle.groups}
-        onItemSaved={() => router.refresh()}
+        onItemSaved={() => {
+          invalidateGridResource("items");
+          router.refresh();
+        }}
       />
 
       <QuickItemServiceDialog
@@ -1002,7 +799,10 @@ export function ItemsScreen({
         incomeLedgers={bundle.ledgers.income}
         expenseLedgers={bundle.ledgers.expense}
         enableSaveAndAnother
-        onItemCreated={() => router.refresh()}
+        onItemCreated={() => {
+          invalidateGridResource("items");
+          router.refresh();
+        }}
       />
 
       <DashboardDrawer
@@ -1348,7 +1148,7 @@ export function ItemsScreen({
         description="Choose which records and file format to export."
         scopeOptions={[
           { value: "all", label: `All items (${bundle.items.length})` },
-          { value: "current", label: `Current view (${filteredItems.length})` },
+          { value: "current", label: `Current view (${viewItems.length})` },
           ...(activeSelectedIds.length > 0
             ? [
                 {
@@ -1366,7 +1166,7 @@ export function ItemsScreen({
             scope === "selected"
               ? selectedItems
               : scope === "current"
-                ? filteredItems
+                ? viewItems
                 : bundle.items;
 
           if (format === "csv") {
@@ -1550,6 +1350,7 @@ export function ItemsScreen({
                   }
                   setBulkTaxOpen(false);
                   setSelectedIds([]);
+                  invalidateGridResource("items");
                   router.refresh();
                 });
               }}

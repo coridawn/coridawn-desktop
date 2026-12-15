@@ -4,6 +4,7 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import { invalidateGridResource } from "@coridawn/ui/components/data-grid";
 import { formatDate, formatINR } from "@coridawn/i18n";
 import type {
   FlowAccount,
@@ -259,6 +260,7 @@ export function VoucherDetailClient({
         setErrorMsg(res.error);
         return;
       }
+      invalidateGridResource("vouchers");
       setReverseModalOpen(false);
       router.refresh();
     });

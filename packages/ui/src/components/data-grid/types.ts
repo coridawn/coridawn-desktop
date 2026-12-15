@@ -1,50 +1,113 @@
 "use client";
 
+import type React from "react";
 import type {
   ColumnDef,
-  SortingState,
+  RowData,
   RowSelectionState,
-} from "@tanstack/react-table-v8";
+  SortingState,
+} from "@tanstack/react-table";
+import type { UnifiedTableFeatures, UnifiedTableInstance } from "./features";
 
-declare module "@tanstack/react-table-v8" {
-  interface ColumnMeta<TData, TValue> {
-    label?: string;
-    dataType?: ColumnDataType;
-    rightAlign?: boolean;
-    tabularNums?: boolean;
-    statusVariants?: Record<
-      string,
-      "default" | "success" | "warning" | "destructive" | "secondary"
-    >;
-    currencySymbol?: string;
-    stickyOnMobile?: boolean;
-    /** Whether this column is pinned (left/right) */
-    pinned?: "left" | "right";
-    /** Whether this column can be resized */
-    resizable?: boolean;
-    /** Whether this column can be reordered */
-    reorderable?: boolean;
-    /** Whether this column is a row number gutter */
-    isRowNumber?: boolean;
-    /** Whether this column is an expand column */
-    isExpand?: boolean;
-    /** Cell type for specialized rendering/editing */
-    cellType?: CellType;
-    /** Cell type configuration */
-    cellTypeConfig?: CellTypeConfig;
-    /** Custom cell renderer */
-    cellRenderer?: (props: CellRendererProps<TData, TValue>) => React.ReactNode;
-    /** Custom cell editor */
-    cellEditor?: (props: CellEditorProps<TData, TValue>) => React.ReactNode;
-    /** Whether the column is editable */
-    editable?: boolean;
-    /** Edit validation function */
-    validateEdit?: (value: TValue, row: TData) => string | null;
-    /** Aggregate function for footer */
-    aggregate?: AggregateFunction;
-    /** Grouping configuration */
-    group?: GroupConfig;
-  }
+export type EntityReferenceKind =
+  | "stock_item"
+  | "party"
+  | "voucher"
+  | "warehouse"
+  | "ledger"
+  | "cost_centre"
+  | "profit_centre"
+  | "purchase_order"
+  | "gst_return"
+  | "custom";
+
+export interface ColumnReferenceConfig<TData> {
+  /** Semantic entity type (resolved via app-wide EntityRouteProvider or custom href) */
+  entity: EntityReferenceKind;
+  /** Extracts the referenced record's ID from the row (e.g. row => row.itemId) */
+  getId?: (row: TData) => string | null | undefined;
+  /** Explicit override URL builder if not using the global entity route registry */
+  getHref?: (row: TData, value: unknown) => string | null | undefined;
+  /** Optional target URL for the COLUMN HEADER jump arrow (e.g. jump to /items master list) */
+  columnHref?: string;
+  /** Tooltip / aria-label for the cell jump arrow (e.g. "Open stock item") */
+  cellLabel?: (row: TData, value: unknown) => string;
+  /** Tooltip / aria-label for the column header jump arrow (e.g. "Open Stock Items register") */
+  columnLabel?: string;
+  /** Optional quick-peek handler (e.g. Shift+Click or secondary peek icon opens Sheet drawer) */
+  onPeek?: (row: TData, id: string) => void;
+  /** Show arrow subtly at all times instead of hover-reveal (default: false on desktop) */
+  alwaysShowArrow?: boolean;
+}
+
+export interface EntityRouteResolver {
+  resolveRecordHref: (entity: EntityReferenceKind, id: string) => string | null;
+  resolveRegisterHref: (entity: EntityReferenceKind) => string | null;
+}
+
+export interface DataGridFeatures {
+  // Core navigation & visual structure
+  sorting?: boolean; // default: true
+  multiSort?: boolean; // default: true
+  columnResizing?: boolean; // default: true
+  columnPinning?: boolean; // default: true
+  columnReordering?: boolean; // default: true
+  columnVisibility?: boolean; // default: true
+  stickyHeader?: boolean; // default: true
+  densityControl?: boolean; // default: true
+  gridlinesToggle?: boolean; // default: false
+  zebraToggle?: boolean; // default: false
+  fullscreen?: boolean; // default: false
+
+  // Filtering, search & views (Notion / Airtable style)
+  globalSearch?: boolean; // default: true
+  columnFilters?: boolean; // default: true
+  filterBuilder?: boolean; // default: false (structured multi-condition filter popover)
+  savedViews?: boolean; // default: false
+  grouping?: boolean; // default: false (collapsible groupBy rows with subtotals)
+
+  // Selection, actions & hierarchy
+  rowSelection?: boolean; // default: false
+  rowNumbers?: boolean; // default: false
+  rowExpansion?: boolean; // default: false
+  bulkActions?: boolean; // default: false
+
+  // Spreadsheet & inline editing (opt-in!)
+  inlineEdit?: boolean; // default: false
+  spreadsheetNav?: boolean; // default: false (ARIA arrow nav, range select, TSV copy/paste, Cmd+D fill down)
+  undoRedo?: boolean; // default: false
+  ghostAddRow?: boolean; // default: false
+
+  // Aggregates, export & performance
+  footerAggregates?: boolean; // default: false
+  pagination?: boolean; // default: true
+  virtualize?: boolean | "auto"; // default: "auto" (activates automatically above 80 visible rows)
+  export?: boolean; // default: false (CSV / XLSX / Copy TSV)
+  contextMenu?: boolean; // default: true
+  shortcutsOverlay?: boolean; // default: false
+  mobileCardView?: boolean; // default: true (switches to clean app-like rows on narrow screens)
+}
+
+export interface DataGridCacheConfig<TData> {
+  /** Stable key for SWR caching & cross-tab invalidation (e.g. "items:list", "vouchers:sales") */
+  resourceKey: string;
+  /** Tenant scope (companySlug / companyId) so switching companies never leaks cached rows */
+  tenantKey: string;
+  /** Async fetcher receiving the current query state + AbortSignal */
+  fetcher: (
+    query: GridQuery,
+    signal: AbortSignal,
+  ) => Promise<GridResult<TData>>;
+  /** Time (ms) before cached data is considered stale and silently revalidated (default: 15_000) */
+  staleTimeMs?: number;
+  /** Automatic background polling interval in ms (e.g. 30_000; paused when tab hidden) */
+  refetchIntervalMs?: number | false;
+  /** Silently revalidate when user returns to the browser tab (default: true) */
+  refetchOnWindowFocus?: boolean;
+  /** Silently revalidate when network comes back online (default: true) */
+  refetchOnReconnect?: boolean;
+  /** Optional server-rendered initial data to hydrate instantly with zero client waterfall */
+  initialData?: GridResult<TData>;
 }
 
 /**
@@ -152,7 +215,13 @@ export type FilterOperator =
  * Aggregate functions for footer/group totals.
  */
 export type AggregateFunction =
-  "sum" | "average" | "count" | "min" | "max" | "distinct" | "none";
+  | "sum"
+  | "average"
+  | "count"
+  | "min"
+  | "max"
+  | "distinct"
+  | "none";
 
 /**
  * Group configuration.
@@ -179,19 +248,92 @@ export interface FilterClause {
  * Date range preset for quick date filtering.
  */
 export type DatePreset =
-  "today" | "thisWeek" | "thisMonth" | "thisFinancialYear" | "custom" | null;
+  | "today"
+  | "thisWeek"
+  | "thisMonth"
+  | "thisFinancialYear"
+  | "custom"
+  | null;
 
 /**
  * Table density presets.
  */
-export type TableDensity = "comfortable" | "compact";
+export type TableDensity = "compact" | "comfortable" | "spacious";
+
+export type BadgeStatusVariant =
+  | "default"
+  | "success"
+  | "warning"
+  | "destructive"
+  | "secondary"
+  | "success-light"
+  | "warning-light"
+  | "destructive-light"
+  | "info-light"
+  | "outline";
+
+export interface UnifiedColumnMeta<TData extends RowData = Record<string, unknown>> {
+  label?: string;
+  headerTitle?: string;
+  headerClassName?: string;
+  cellClassName?: string;
+  dataType?: ColumnDataType;
+  rightAlign?: boolean;
+  tabularNums?: boolean;
+  statusVariants?: Record<string, BadgeStatusVariant>;
+  currencySymbol?: string;
+  stickyOnMobile?: boolean;
+  /** Whether this column is pinned (left/right or start/end) */
+  pinned?: "left" | "right" | "start" | "end";
+  /** Whether this column can be resized */
+  resizable?: boolean;
+  /** Whether this column can be reordered */
+  reorderable?: boolean;
+  /** Whether this column is a row number gutter */
+  isRowNumber?: boolean;
+  /** Whether this column is an expand column */
+  isExpand?: boolean;
+  /** Cell type for specialized rendering/editing */
+  cellType?: CellType;
+  /** Cell type configuration */
+  cellTypeConfig?: CellTypeConfig;
+  /** Custom cell renderer */
+  cellRenderer?: (props: CellRendererProps<TData, unknown>) => React.ReactNode;
+  /** Custom cell editor */
+  cellEditor?: (props: CellEditorProps<TData, unknown>) => React.ReactNode;
+  /** Whether the column is editable */
+  editable?: boolean | ((row: TData) => boolean);
+  /** Edit validation function */
+  validateEdit?: (value: unknown, row: TData) => string | null;
+  /** Aggregate function for footer */
+  aggregate?: AggregateFunction;
+  /** Grouping configuration */
+  group?: GroupConfig;
+  /** Entity reference navigation config */
+  reference?: ColumnReferenceConfig<TData>;
+  /** Custom filter operators */
+  filterOperators?: FilterOperator[];
+  /** Enum options for filtering / editing */
+  enumValues?: Array<{ value: string; label: string }>;
+  /** Skeleton placeholder for loading rows */
+  skeleton?: React.ReactNode;
+  /** Allow absorbing extra horizontal container space */
+  fillWidth?: boolean;
+}
 
 /**
- * Column config extends ColumnDef with accounting-specific metadata.
+ * Column config extends TanStack v9 ColumnDef with accounting & reference metadata.
  */
-export type DataGridColumnDef<TData> = ColumnDef<TData> & {
-  label?: string;
-  dataType?: ColumnDataType;
+export type DataGridColumnDef<TData extends RowData = Record<string, unknown>> =
+  Omit<
+    ColumnDef<UnifiedTableFeatures, TData, unknown>,
+    "meta" | "id" | "accessorKey"
+  > & {
+    id?: string;
+    label?: string;
+    accessorKey?: string;
+    accessorFn?: (originalRow: TData, index: number) => unknown;
+    dataType?: ColumnDataType;
   rightAlign?: boolean;
   tabularNums?: boolean;
   hiddenByDefault?: boolean;
@@ -200,12 +342,15 @@ export type DataGridColumnDef<TData> = ColumnDef<TData> & {
   pinnable?: boolean;
   resizable?: boolean;
   reorderable?: boolean;
-  accessorKey?: string;
+  groupable?: boolean;
+  minSize?: number;
+  maxSize?: number;
+  defaultSize?: number;
+  pin?: "left" | "right" | false;
+  filterOperators?: FilterOperator[];
+  reference?: ColumnReferenceConfig<TData>;
   enumValues?: Array<{ value: string; label: string }>;
-  statusVariants?: Record<
-    string,
-    "default" | "success" | "warning" | "destructive" | "secondary"
-  >;
+  statusVariants?: Record<string, BadgeStatusVariant>;
   currencySymbol?: string;
   stickyOnMobile?: boolean;
   isRowNumber?: boolean;
@@ -214,16 +359,20 @@ export type DataGridColumnDef<TData> = ColumnDef<TData> & {
   cellTypeConfig?: CellTypeConfig;
   cellRenderer?: (props: CellRendererProps<TData>) => React.ReactNode;
   cellEditor?: (props: CellEditorProps<TData>) => React.ReactNode;
-  editable?: boolean;
+  editable?: boolean | ((row: TData) => boolean);
   validateEdit?: (value: unknown, row: TData) => string | null;
   aggregate?: AggregateFunction;
   group?: GroupConfig;
+  meta?: UnifiedColumnMeta<TData>;
 };
 
 /**
  * Props passed to cell renderer.
  */
-export interface CellRendererProps<TData = unknown, TValue = unknown> {
+export interface CellRendererProps<
+  TData extends RowData = Record<string, unknown>,
+  TValue = unknown,
+> {
   value: TValue;
   row: TData;
   column: DataGridColumnDef<TData>;
@@ -235,7 +384,10 @@ export interface CellRendererProps<TData = unknown, TValue = unknown> {
 /**
  * Props passed to cell editor.
  */
-export interface CellEditorProps<TData = unknown, TValue = unknown> {
+export interface CellEditorProps<
+  TData extends RowData = Record<string, unknown>,
+  TValue = unknown,
+> {
   value: TValue;
   row: TData;
   column: DataGridColumnDef<TData>;
@@ -272,6 +424,30 @@ export interface PaginationState {
 export interface ColumnVisibilityPreset {
   name: string;
   columns: string[];
+}
+
+export interface SavedGridView {
+  id: string;
+  name: string;
+  count?: number;
+  filters?: FilterClause[];
+  sorting?: SortItem[];
+  grouping?: string[];
+  columnVisibility?: Record<string, boolean>;
+  columnPinning?: { left: string[]; right: string[] };
+  columnSizing?: Record<string, number>;
+  columnOrder?: string[];
+  globalFilter?: string;
+  isBuiltin?: boolean;
+  predicate?: (row: unknown) => boolean;
+}
+
+export interface DataGridBulkAction<TData> {
+  id: string;
+  label: string;
+  icon?: React.ReactNode;
+  tone?: "default" | "critical";
+  onAction: (selectedRows: TData[], clearSelection: () => void) => void;
 }
 
 /**
@@ -360,12 +536,53 @@ export interface GroupResult {
   expanded: boolean;
 }
 
+export interface DataGridRef<TData = Record<string, unknown>> {
+  exportCsv: () => void;
+  exportXlsx: () => void;
+  copySelection: () => Promise<void>;
+  pasteSelection: () => Promise<void>;
+  refresh: () => Promise<void>;
+  getTable: () => UnifiedTableInstance<TData & object> | null;
+  getSelectedRows: () => TData[];
+}
+
 /**
- * Props for the DataGrid component.
+ * Props for the unified DataGrid component.
  */
-export interface DataGridProps<TData> {
-  data: TData[];
+export interface DataGridProps<TData extends RowData = Record<string, unknown>> {
+  data?: TData[];
   columns: DataGridColumnDef<TData>[];
+  /** Unified declarative feature switches */
+  features?: DataGridFeatures;
+  /** SWR live cache & auto-refetching config */
+  cache?: DataGridCacheConfig<TData>;
+  /** Render borderless/shadowless when mounted inside a FramePanel or Section */
+  embedded?: boolean;
+  /** localStorage persistence key for sizing, pinning, order, visibility & density */
+  viewStorageKey?: string;
+  /** Row ID extractor */
+  getRowId?: (row: TData, index: number) => string;
+  /** Row click handler */
+  onRowClick?: (row: TData) => void;
+  /** Saved views strip configuration */
+  savedViews?: SavedGridView[];
+  activeViewId?: string;
+  onActiveViewChange?: (viewId: string) => void;
+  onSaveView?: (view: SavedGridView) => void;
+  /** Controlled or initial grouping columns */
+  groupBy?: string[];
+  onGroupByChange?: (groupBy: string[]) => void;
+  /** Bulk action buttons shown in floating bar when rows are selected */
+  bulkActions?: DataGridBulkAction<TData>[];
+  /** Ghost add row callback */
+  onAddRow?: (values: Record<string, unknown>) => void | Promise<void>;
+  requiredFields?: string[];
+  /** Optional external row predicate applied before grid filtering (composes with SWR cache) */
+  rowFilter?: (row: TData) => boolean;
+  /** Custom filter clauses */
+  filterClauses?: FilterClause[];
+  onFilterClausesChange?: (clauses: FilterClause[]) => void;
+
   loading?: boolean;
   loadingRows?: number;
   error?: string | null;
@@ -391,12 +608,19 @@ export interface DataGridProps<TData> {
   density?: TableDensity;
   onDensityChange?: (density: TableDensity) => void;
   emptyContent?: React.ReactNode;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyActionLabel?: string;
+  onEmptyAction?: () => void;
   enableStickyHeader?: boolean;
   showFilterBar?: boolean;
   showPagination?: boolean;
   showToolbar?: boolean;
   renderRowActions?: (row: TData) => React.ReactNode;
-  renderBulkActions?: (selectedRows: TData[]) => React.ReactNode;
+  renderBulkActions?: (
+    selectedRows: TData[],
+    clearSelection: () => void,
+  ) => React.ReactNode;
   className?: string;
   tableClassName?: string;
   ariaLabel?: string;
@@ -429,15 +653,21 @@ export interface DataGridProps<TData> {
   keyboardShortcuts?: boolean;
   /** Show keyboard shortcut overlay */
   showShortcutsOverlay?: boolean;
-  /** Toolbar configuration */
+  /** Toolbar configuration or custom slot */
   toolbar?: React.ReactNode | DataGridToolbarConfig;
-  /** Server-side data fetching */
+  /** Optional extra controls rendered inside the toolbar */
+  toolbarExtra?: React.ReactNode;
+  /** Server-side data fetching (legacy) */
   serverSide?: boolean;
-  /** Fetch function for server-side data */
+  /** Fetch function for server-side data (legacy) */
   fetchData?: (query: GridQuery) => Promise<GridResult<TData>>;
   /** Export function for server-side export */
   exportData?: (query: GridQuery) => Promise<Blob>;
 }
+
+/**
+ * Column config type alias for external callers.
+ */
 
 /**
  * Toolbar configuration.
