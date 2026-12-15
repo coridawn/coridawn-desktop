@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { BuildingIcon, StoreIcon } from "@coridawn/ui/components/ui/icons";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
@@ -27,6 +28,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import type {
   CostCentreRow,
   CostCentreType,
@@ -36,6 +42,19 @@ import {
   createCostCentreAction,
   createProfitCentreAction,
 } from "@/app/(shell)/accounting/cpc-actions";
+
+export interface CentrePickerSuggestion {
+  id: string;
+  confidenceLabel: string; // e.g., "Rule", "History", "AI · High"
+  reason?: string;
+}
+
+export interface CentrePickerNaState {
+  isNa: boolean;
+  label?: string; // defaults to "N/A (Resale Stock)"
+  reason?: string;
+  onAllowOverride?: () => void;
+}
 
 export interface SelectableCentreItem {
   id: string;
@@ -49,6 +68,7 @@ export interface SelectableCentreItem {
   validTo: string | null;
   isSystem?: boolean;
   defaultProfitCentreId?: string | null;
+  lifecycleState?: string | null;
 }
 
 function availabilityForDate(
@@ -61,6 +81,16 @@ function availabilityForDate(
   }
   if (item.status === "closed") {
     return { selectable: false, reason: "Closed" };
+  }
+  if (
+    item.lifecycleState &&
+    item.lifecycleState.toUpperCase() !== "ACTIVE"
+  ) {
+    return {
+      selectable: false,
+      reason:
+        item.lifecycleState.toUpperCase() === "LOCKED" ? "Locked" : "Inactive",
+    };
   }
   if (postingDate) {
     if (item.validFrom && postingDate < item.validFrom) {
@@ -167,12 +197,14 @@ interface SharedCentrePickerProps {
   onChange: (id: string | null, item: SelectableCentreItem | null) => void;
   postingDate?: string;
   placeholder?: string;
-  suggested?: { id: string; confidenceLabel: string; reason?: string } | null;
+  suggested?: CentrePickerSuggestion | null;
+  suggestions?: CentrePickerSuggestion[];
+  naState?: CentrePickerNaState | null;
   canCreate?: boolean;
   onCreated?: (item: SelectableCentreItem) => void;
   allowClear?: boolean;
   disabled?: boolean;
-  size?: "sm" | "default";
+  size?: "xs" | "sm" | "default";
   categoryId?: string | null;
   ariaLabel?: string;
   excludeIds?: Set<string>;
@@ -192,6 +224,8 @@ function SharedCentrePicker({
   postingDate,
   placeholder,
   suggested,
+  suggestions,
+  naState,
   canCreate = false,
   onCreated,
   allowClear = true,
@@ -340,6 +374,48 @@ function SharedCentrePicker({
 
   const Icon = dimension === "cost_centre" ? BuildingIcon : StoreIcon;
 
+  if (naState?.isNa && !value) {
+    const naLabel = naState.label?.trim() || "N/A (Resale Stock)";
+    const naReason =
+      naState.reason?.trim() ||
+      "Inventory purchases for resale are excluded from Cost Centres by default";
+
+    return (
+      <div className="inline-flex min-w-0 items-center gap-1.5">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span
+                className="inline-flex min-w-0 cursor-default items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full"
+                tabIndex={0}
+              />
+            }
+          >
+            <Badge
+              variant="secondary"
+              className="max-w-full truncate font-normal text-muted-foreground"
+            >
+              {naLabel}
+            </Badge>
+          </TooltipTrigger>
+          <TooltipPopup>{naReason}</TooltipPopup>
+        </Tooltip>
+        {naState.onAllowOverride && !disabled && (
+          <Button
+            type="button"
+            size="sm"
+            variant="tertiary"
+            onClick={naState.onAllowOverride}
+          >
+            Override
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const comboboxSize = size === "xs" ? "xs" : size === "sm" ? "sm" : "md";
+
   return (
     <>
       <HierarchicalCombobox<SelectableCentreItem>
@@ -369,7 +445,14 @@ function SharedCentrePicker({
         leafContext={leafContext}
         leavesOnly={leavesOnly}
         leadingIcon={
-          <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          <Icon
+            aria-hidden="true"
+            className={
+              size === "xs"
+                ? "size-3 text-muted-foreground"
+                : "size-3.5 text-muted-foreground"
+            }
+          />
         }
         onOpenChange={handleOpenChange}
         onValueChange={handleSelect}
@@ -390,7 +473,7 @@ function SharedCentrePicker({
             : "Search profit centres by name or code…"
         }
         showPathInTrigger={showPathInTrigger}
-        size={size === "sm" ? "sm" : "md"}
+        size={comboboxSize}
         suggestion={
           suggested
             ? {
@@ -399,6 +482,15 @@ function SharedCentrePicker({
                 reason: suggested.reason,
               }
             : null
+        }
+        suggestions={
+          suggestions?.length
+            ? suggestions.map((s) => ({
+                id: s.id,
+                badgeLabel: s.confidenceLabel,
+                reason: s.reason,
+              }))
+            : undefined
         }
         value={value}
       />
