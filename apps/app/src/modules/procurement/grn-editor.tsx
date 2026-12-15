@@ -78,7 +78,6 @@ import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
 import { DateField } from "@coridawn/ui/components/ui/date-field";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
-import { Table } from "@coridawn/ui/components/ui/table";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   ArrowLeftIcon,
@@ -125,6 +124,10 @@ type GrnLineState = {
   costCentreOverride?: boolean;
   profitCentreAiFilled?: boolean;
   costCentreAiFilled?: boolean;
+  profitCentreManual?: boolean;
+  costCentreManual?: boolean;
+  profitCentreSourceLabel?: string | null;
+  pendingItemProfitCentreId?: string | null;
   showTrackingOverride?: boolean;
 };
 
@@ -281,6 +284,14 @@ export function GrnEditor({
       initialGrn?.transporterName,
     ),
   );
+  const [defaultsOpen, setDefaultsOpen] = useState(() =>
+    Boolean(
+      initialGrn?.costCentreId ??
+      initialPo?.costCentreId ??
+      initialGrn?.profitCentreId ??
+      initialPo?.profitCentreId,
+    ),
+  );
 
   const [lines, setLines] = useState<GrnLineState[]>(() => {
     if (initialGrn) {
@@ -430,35 +441,8 @@ export function GrnEditor({
     }
   }, [isReadOnly, grnGodownSuggestion, godownId, aiGodownFilled]);
 
-  useEffect(() => {
-    if (isReadOnly || !cpcContext?.enabled) return;
-    if (
-      !userTouchedCcRef.current &&
-      grnCpcSuggestion.costCentre &&
-      grnCpcSuggestion.costCentre.id !== costCentreId &&
-      (!costCentreId || aiCcFilled)
-    ) {
-      setCostCentreId(grnCpcSuggestion.costCentre.id);
-      setAiCcFilled(true);
-    }
-    if (
-      !userTouchedPcRef.current &&
-      grnCpcSuggestion.profitCentre &&
-      grnCpcSuggestion.profitCentre.id !== profitCentreId &&
-      (!profitCentreId || aiPcFilled)
-    ) {
-      setProfitCentreId(grnCpcSuggestion.profitCentre.id);
-      setAiPcFilled(true);
-    }
-  }, [
-    isReadOnly,
-    cpcContext?.enabled,
-    grnCpcSuggestion,
-    costCentreId,
-    profitCentreId,
-    aiCcFilled,
-    aiPcFilled,
-  ]);
+    // Keep document header Default CC/PC unselected until user sets them explicitly
+    // so item/stock-group controlling masters are never overridden by stale defaults.
 
   // Restore draft for new standalone GRN
   useEffect(() => {
@@ -575,7 +559,10 @@ export function GrnEditor({
     setIsDirty(true);
     setLines((prev) => [
       ...prev,
-      emptyGrnLine(godownId, profitCentreId || null),
+      emptyGrnLine(
+        godownId,
+        userTouchedPcRef.current ? profitCentreId || null : null,
+      ),
     ]);
   }, [godownId, profitCentreId]);
 
@@ -757,6 +744,8 @@ export function GrnEditor({
     const lineGodown =
       masters.godowns.find((g) => g.id === (currentLine?.godownId || godownId)) ??
       selectedGodownObj;
+    const explicitHeaderCcId = userTouchedCcRef.current ? costCentreId : null;
+    const explicitHeaderPcId = userTouchedPcRef.current ? profitCentreId : null;
     const lineSug = cpcContext?.enabled
       ? suggestCpcForContext({
           flowType: "grn",
@@ -768,8 +757,8 @@ export function GrnEditor({
           godown: lineGodown,
           stockItem: fullItem,
           lineDescription: filled.itemName,
-          documentDefaultCostCentreId: costCentreId,
-          documentDefaultProfitCentreId: profitCentreId,
+          documentDefaultCostCentreId: explicitHeaderCcId,
+          documentDefaultProfitCentreId: explicitHeaderPcId,
           companyDefaultProfitCentreId:
             cpcContext.settings?.defaultProfitCentreId ?? null,
         })
@@ -778,34 +767,50 @@ export function GrnEditor({
     setLines((prev) =>
       prev.map((l, i) => {
         if (i !== idx) return l;
-        const nextProfitCentreId =
-          l.profitCentreId ?? lineSug?.profitCentre?.id ?? null;
-        const nextPcAiFilled = Boolean(
-          !l.profitCentreId && lineSug?.profitCentre?.id,
-        );
+        const derivedPc = lineSug?.profitCentre ?? null;
+        let nextProfitCentreId = l.profitCentreId;
+        let nextPcAiFilled = Boolean(l.profitCentreAiFilled);
+        let nextPcSourceLabel = l.profitCentreSourceLabel ?? null;
+        let nextPendingPcId: string | null = null;
+
+        if (!l.profitCentreManual) {
+          nextProfitCentreId = derivedPc?.id ?? null;
+          nextPcAiFilled = Boolean(
+            derivedPc && derivedPc.confidenceLabel !== "Rule",
+          );
+          nextPcSourceLabel = derivedPc?.reason ?? null;
+          nextPendingPcId = null;
+        } else if (derivedPc?.id && derivedPc.id !== l.profitCentreId) {
+          nextPendingPcId = derivedPc.id;
+        }
+
         const isService = fullItem.itemType === "service";
         let nextCostCentreId = l.costCentreId;
         let nextAllocs = l.allocationsJson;
         let nextCcAiFilled = l.costCentreAiFilled;
         let nextOverride = l.costCentreOverride;
 
-        if (isService && !l.costCentreId && lineSug?.costCentre) {
-          nextCostCentreId = lineSug.costCentre.id;
-          nextCcAiFilled = true;
-          nextAllocs = [
-            {
-              costCentreId: lineSug.costCentre.id,
-              costCentreName: lineSug.costCentre.name,
-              percent: "100.00",
-              shareBasis: "derived",
-            },
-          ];
-        } else if (!isService && l.costCentreAiFilled) {
+        if (isService && !l.costCentreManual) {
+          if (lineSug?.costCentre) {
+            nextCostCentreId = lineSug.costCentre.id;
+            nextCcAiFilled = lineSug.costCentre.confidenceLabel !== "Rule";
+            nextAllocs = [
+              {
+                costCentreId: lineSug.costCentre.id,
+                costCentreName: lineSug.costCentre.name,
+                percent: "100.00",
+                shareBasis: "derived",
+              },
+            ];
+          } else {
+            nextCostCentreId = null;
+            nextCcAiFilled = false;
+            nextAllocs = null;
+          }
+        } else if (!isService && !l.costCentreOverride) {
           nextCostCentreId = null;
           nextAllocs = null;
           nextCcAiFilled = false;
-          nextOverride = false;
-        } else if (!isService && !l.costCentreId) {
           nextOverride = false;
         }
 
@@ -821,6 +826,8 @@ export function GrnEditor({
           shelfLifeDays: filled.shelfLifeDays,
           profitCentreId: nextProfitCentreId,
           profitCentreAiFilled: nextPcAiFilled,
+          profitCentreSourceLabel: nextPcSourceLabel,
+          pendingItemProfitCentreId: nextPendingPcId,
           costCentreId: nextCostCentreId,
           allocationsJson: nextAllocs,
           costCentreAiFilled: nextCcAiFilled,
@@ -1158,6 +1165,76 @@ export function GrnEditor({
           <CardTitle>Receipt details</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          {!isReadOnly && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-surface-subdued px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  id="grn-po"
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    void loadPoSources();
+                    setPoPickerOpen(true);
+                  }}
+                >
+                  <FileTextIcon className="size-3.5" aria-hidden="true" />
+                  <span>
+                    {linkedPoIds.length > 0
+                      ? "Add another PO…"
+                      : "Import from Purchase Order(s)"}
+                  </span>
+                </Button>
+                {linkedPoIds.length === 0 && eligiblePos.length > 0 && (
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {
+                      (supplierAccountId
+                        ? eligiblePos.filter(
+                            (p) => p.supplierAccountId === supplierAccountId,
+                          )
+                        : eligiblePos
+                      ).length
+                    }{" "}
+                    open POs ready to receive
+                  </span>
+                )}
+              </div>
+              {linkedPoIds.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {linkedPoIds.map((pid) => {
+                    const poMeta = eligiblePos.find((p) => p.id === pid);
+                    const label =
+                      linkedPoNumbers[pid] ??
+                      poMeta?.poNumber ??
+                      (initialPo?.id === pid
+                        ? initialPo.poNumber
+                        : "Purchase Order");
+                    return (
+                      <Badge
+                        key={pid}
+                        variant="info-light"
+                        size="xs"
+                        className="gap-1"
+                      >
+                        <span>{label}</span>
+                        <Button
+                          type="button"
+                          variant="tertiary"
+                          size="sm"
+                          className="h-auto px-0.5 py-0 text-xs"
+                          aria-label={`Remove ${label}`}
+                          onClick={() => handleRemovePo(pid)}
+                        >
+                          <XIcon className="size-3" aria-hidden="true" />
+                        </Button>
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div className="flex flex-col gap-1.5 md:col-span-6">
               <Label htmlFor="grn-supplier" className="text-xs font-medium">
@@ -1182,86 +1259,7 @@ export function GrnEditor({
               />
             </div>
 
-            {!isReadOnly && (
-              <div className="flex flex-col gap-1.5 md:col-span-6">
-                <Label htmlFor="grn-po" className="text-xs font-medium">
-                  Link Purchase Order(s) (optional)
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Button
-                    id="grn-po"
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      void loadPoSources();
-                      setPoPickerOpen(true);
-                    }}
-                  >
-                    <FileTextIcon className="size-3.5" aria-hidden="true" />
-                    <span className="truncate">
-                      {linkedPoIds.length > 0
-                        ? "Add another PO…"
-                        : "Select Purchase Order(s)"}
-                    </span>
-                  </Button>
-                  {linkedPoIds.length === 0 && eligiblePos.length > 0 && (
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {
-                        (supplierAccountId
-                          ? eligiblePos.filter(
-                              (p) => p.supplierAccountId === supplierAccountId,
-                            )
-                          : eligiblePos
-                        ).length
-                      }{" "}
-                      open
-                    </span>
-                  )}
-                </div>
-                {linkedPoIds.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {linkedPoIds.map((pid) => {
-                      const poMeta = eligiblePos.find((p) => p.id === pid);
-                      const label =
-                        linkedPoNumbers[pid] ??
-                        poMeta?.poNumber ??
-                        (initialPo?.id === pid
-                          ? initialPo.poNumber
-                          : "Purchase Order");
-                      return (
-                        <Badge
-                          key={pid}
-                          variant="info-light"
-                          size="xs"
-                          className="gap-1"
-                        >
-                          <span>{label}</span>
-                          <Button
-                            type="button"
-                            variant="tertiary"
-                            size="sm"
-                            className="h-auto px-0.5 py-0 text-xs"
-                            aria-label={`Remove ${label}`}
-                            onClick={() => handleRemovePo(pid)}
-                          >
-                            <XIcon className="size-3" aria-hidden="true" />
-                          </Button>
-                        </Badge>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div
-              className={
-                isReadOnly
-                  ? "flex flex-col gap-1.5 md:col-span-3"
-                  : "flex flex-col gap-1.5 md:col-span-6"
-              }
-            >
+            <div className="flex flex-col gap-1.5 md:col-span-3">
               <Label htmlFor="grn-date" className="text-xs font-medium">
                 Receipt date *
               </Label>
@@ -1277,13 +1275,7 @@ export function GrnEditor({
               />
             </div>
 
-            <div
-              className={
-                isReadOnly
-                  ? "flex flex-col gap-1.5 md:col-span-3"
-                  : "flex flex-col gap-1.5 md:col-span-6"
-              }
-            >
+            <div className="flex flex-col gap-1.5 md:col-span-3">
               <Label htmlFor="grn-godown" className="text-xs font-medium">
                 {isMultiGodown ? "Bulk godown helper" : "Receiving godown"}
               </Label>
@@ -1322,93 +1314,116 @@ export function GrnEditor({
                 </Button>
               )}
             </div>
+
             {cpcContext?.enabled && (
-              <>
-                <div className="flex flex-col gap-1.5 md:col-span-6">
-                  <Label className="text-xs font-medium">
-                    Default Cost Centre{" "}
-                    <span className="font-normal text-muted-foreground">
-                      (for new lines)
-                    </span>
-                  </Label>
-                  <CostCentrePicker
-                    costCentres={cpcContext.costCentres}
-                    value={costCentreId}
-                    aiSuggested={aiCcFilled}
-                    suggested={
-                      grnCpcSuggestion.costCentre
-                        ? {
-                            id: grnCpcSuggestion.costCentre.id,
-                            confidenceLabel:
-                              grnCpcSuggestion.costCentre.confidenceLabel,
-                            reason: grnCpcSuggestion.costCentre.reason,
-                          }
-                        : null
-                    }
-                    onChange={(id) => {
-                      userTouchedCcRef.current = true;
-                      setAiCcFilled(false);
-                      setIsDirty(true);
-                      setCostCentreId(id);
-                    }}
-                    postingDate={grnDate}
-                    allowClear
-                    disabled={isReadOnly}
-                    onCreated={cpcContext.onCreateCostCentre}
-                  />
-                  <p className="text-caption text-muted-foreground">
-                    Applied to new expense or service rows; each line can override.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-1.5 md:col-span-6">
-                  <Label className="text-xs font-medium">
-                    Default Profit Centre{" "}
-                    <span className="font-normal text-muted-foreground">
-                      (for new lines)
-                    </span>
-                  </Label>
-                  <ProfitCentrePicker
-                    profitCentres={cpcContext.profitCentres}
-                    value={profitCentreId}
-                    aiSuggested={aiPcFilled}
-                    suggested={
-                      grnCpcSuggestion.profitCentre
-                        ? {
-                            id: grnCpcSuggestion.profitCentre.id,
-                            confidenceLabel:
-                              grnCpcSuggestion.profitCentre.confidenceLabel,
-                            reason: grnCpcSuggestion.profitCentre.reason,
-                          }
-                        : null
-                    }
-                    onChange={(id) => {
-                      userTouchedPcRef.current = true;
-                      setAiPcFilled(false);
-                      setIsDirty(true);
-                      const prev = profitCentreId;
-                      setProfitCentreId(id);
-                      setLines((curr) =>
-                        curr.map((l) =>
-                          !l.profitCentreId || l.profitCentreId === prev
+              <div className="border-t border-border pt-3 md:col-span-12">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="tertiary"
+                  onClick={() => setDefaultsOpen((v) => !v)}
+                  className="text-muted-foreground"
+                >
+                  {defaultsOpen ? (
+                    <ChevronDownIcon className="size-4" aria-hidden="true" />
+                  ) : (
+                    <ChevronRightIcon className="size-4" aria-hidden="true" />
+                  )}
+                  <span>Document default cost &amp; profit centres</span>
+                  {(costCentreId || profitCentreId) && (
+                    <Badge variant="info-light" size="xs">
+                      Set
+                    </Badge>
+                  )}
+                </Button>
+                {defaultsOpen && (
+                  <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-12">
+                    <div className="flex flex-col gap-1.5 md:col-span-6">
+                      <Label className="text-xs font-medium">
+                        Default Cost Centre
+                      </Label>
+                      <CostCentrePicker
+                        costCentres={cpcContext.costCentres}
+                        value={costCentreId}
+                        aiSuggested={aiCcFilled}
+                        suggested={
+                          grnCpcSuggestion.costCentre
                             ? {
-                                ...l,
-                                profitCentreId: id,
-                                profitCentreAiFilled: false,
+                                id: grnCpcSuggestion.costCentre.id,
+                                confidenceLabel:
+                                  grnCpcSuggestion.costCentre.confidenceLabel,
+                                reason: grnCpcSuggestion.costCentre.reason,
                               }
-                            : l,
-                        ),
-                      );
-                    }}
-                    postingDate={grnDate}
-                    allowClear
-                    disabled={isReadOnly}
-                    onCreated={cpcContext.onCreateProfitCentre}
-                  />
-                  <p className="text-caption text-muted-foreground">
-                    Auto-inherited by new lines unless an item specifies its own.
-                  </p>
-                </div>
-              </>
+                            : null
+                        }
+                        onChange={(id) => {
+                          userTouchedCcRef.current = Boolean(id);
+                          setAiCcFilled(false);
+                          setIsDirty(true);
+                          setCostCentreId(id);
+                        }}
+                        postingDate={grnDate}
+                        allowClear
+                        disabled={isReadOnly}
+                        onCreated={cpcContext.onCreateCostCentre}
+                      />
+                      <p className="text-caption text-muted-foreground">
+                        Fallback for new service rows when item has no default.
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-1.5 md:col-span-6">
+                      <Label className="text-xs font-medium">
+                        Default Profit Centre
+                      </Label>
+                      <ProfitCentrePicker
+                        profitCentres={cpcContext.profitCentres}
+                        value={profitCentreId}
+                        aiSuggested={aiPcFilled}
+                        suggested={
+                          grnCpcSuggestion.profitCentre
+                            ? {
+                                id: grnCpcSuggestion.profitCentre.id,
+                                confidenceLabel:
+                                  grnCpcSuggestion.profitCentre.confidenceLabel,
+                                reason: grnCpcSuggestion.profitCentre.reason,
+                              }
+                            : null
+                        }
+                        onChange={(id) => {
+                          userTouchedPcRef.current = Boolean(id);
+                          setAiPcFilled(false);
+                          setIsDirty(true);
+                          const prev = profitCentreId;
+                          setProfitCentreId(id);
+                          setLines((curr) =>
+                            curr.map((l) =>
+                              !l.profitCentreManual &&
+                              (!l.profitCentreId || l.profitCentreId === prev)
+                                ? {
+                                    ...l,
+                                    profitCentreId: id,
+                                    profitCentreAiFilled: false,
+                                    profitCentreSourceLabel: id
+                                      ? "From header default"
+                                      : null,
+                                  }
+                                : l,
+                            ),
+                          );
+                        }}
+                        postingDate={grnDate}
+                        allowClear
+                        disabled={isReadOnly}
+                        onCreated={cpcContext.onCreateProfitCentre}
+                      />
+                      <p className="text-caption text-muted-foreground">
+                        Used only when selected item &amp; group have no Profit
+                        Centre.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
@@ -1551,208 +1566,422 @@ export function GrnEditor({
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="overflow-x-auto">
-            <Table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="min-w-64 whitespace-nowrap px-2 py-2.5 text-left font-medium">
-                    Item
-                  </th>
-                  {isMultiGodown && (
-                    <th className="min-w-40 whitespace-nowrap px-2 py-2.5 text-left font-medium">
-                      Godown *
-                    </th>
-                  )}
-                  <th className="min-w-24 whitespace-nowrap px-2 py-2.5 text-right font-medium">
-                    Received
-                  </th>
-                  <th className="min-w-24 whitespace-nowrap px-2 py-2.5 text-right font-medium">
-                    Accepted
-                  </th>
-                  <th className="min-w-24 whitespace-nowrap px-2 py-2.5 text-right font-medium">
-                    Rejected
-                  </th>
-                  <th className="min-w-52 whitespace-nowrap px-2 py-2.5 text-left font-medium">
-                    Quality &amp; tracking
-                  </th>
-                  <th className="min-w-32 whitespace-nowrap px-2 py-2.5 text-right font-medium">
-                    Rate (₹)
-                  </th>
-                  <th className="min-w-32 whitespace-nowrap px-2 py-2.5 text-right font-medium">
-                    Accepted value
-                  </th>
-                  {!isReadOnly && (
-                    <th
-                      className="min-w-14 whitespace-nowrap px-2 py-2.5 text-right font-medium"
-                      aria-label="Remove"
-                    />
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((line, idx) => {
-                  const diag = rowDiagnostics[idx]!;
-                  const showTracking =
-                    line.isBatchWise ||
-                    line.trackExpiry ||
-                    line.isSerialWise ||
-                    line.showTrackingOverride ||
-                    Boolean(
-                      line.batchName ||
-                      line.serialNumber ||
-                      line.manufacturingDate ||
-                      line.expiryDate,
-                    );
+          {/* Spacious 2-tier Shopify + QuickBooks GRN Line Rows (zero horizontal clipping) */}
+          <div data-grn-line-list="" className="flex flex-col">
+            <div className="hidden items-center gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground md:flex">
+              <div className="min-w-0 flex-1">Item</div>
+              <div className="w-20 shrink-0 text-right">Received</div>
+              <div className="w-20 shrink-0 text-right">Accepted</div>
+              <div className="w-20 shrink-0 text-right">Rejected</div>
+              <div className="w-28 shrink-0 text-right">Rate (₹)</div>
+              <div className="w-28 shrink-0 text-right">Accepted value</div>
+              {!isReadOnly && (
+                <div className="w-10 shrink-0" aria-hidden="true" />
+              )}
+            </div>
 
-                  const lineStockItem = line.stockItemId
-                    ? (masters.stockItems.find(
-                        (i) => i.id === line.stockItemId,
-                      ) ??
-                      itemsList.find((i) => i.id === line.stockItemId) ??
-                      null)
-                    : null;
-                  const lineGodown =
-                    masters.godowns.find(
-                      (g) => g.id === (line.godownId || godownId),
-                    ) ?? selectedGodownObj;
-                  const lineCpcSug = cpcContext?.enabled
-                    ? suggestCpcForContext({
-                        flowType: "grn",
-                        postingDate: grnDate,
-                        costCentres: cpcContext.costCentres,
-                        profitCentres: cpcContext.profitCentres,
-                        selectedCostCentreId: line.costCentreId,
-                        party: selectedSupplier,
-                        godown: lineGodown,
-                        stockItem: lineStockItem,
-                        lineDescription: line.itemName || null,
-                        documentDefaultCostCentreId: costCentreId,
-                        documentDefaultProfitCentreId: profitCentreId,
-                        companyDefaultProfitCentreId:
-                          cpcContext.settings?.defaultProfitCentreId ?? null,
-                      })
-                    : null;
-
-                  const pcSuggestions: CentrePickerSuggestion[] = [];
-                  if (lineCpcSug?.profitCentre) {
-                    pcSuggestions.push({
-                      id: lineCpcSug.profitCentre.id,
-                      confidenceLabel: lineCpcSug.profitCentre.confidenceLabel,
-                      reason: lineCpcSug.profitCentre.reason,
-                    });
-                  }
-                  if (
-                    profitCentreId &&
-                    !pcSuggestions.some((s) => s.id === profitCentreId)
-                  ) {
-                    pcSuggestions.push({
-                      id: profitCentreId,
-                      confidenceLabel: "Rule",
-                      reason: "Document header profit centre",
-                    });
-                  }
-
-                  const ccSuggestions: CentrePickerSuggestion[] = [];
-                  if (lineCpcSug?.costCentre) {
-                    ccSuggestions.push({
-                      id: lineCpcSug.costCentre.id,
-                      confidenceLabel: lineCpcSug.costCentre.confidenceLabel,
-                      reason: lineCpcSug.costCentre.reason,
-                    });
-                  }
-                  if (
-                    costCentreId &&
-                    lineStockItem?.itemType === "service" &&
-                    !ccSuggestions.some((s) => s.id === costCentreId)
-                  ) {
-                    ccSuggestions.push({
-                      id: costCentreId,
-                      confidenceLabel: "Rule",
-                      reason: "Document header cost centre",
-                    });
-                  }
-
-                  const isInventoryLine = Boolean(
-                    lineStockItem && lineStockItem.itemType !== "service",
+            <div className="divide-y divide-border/60">
+              {lines.map((line, idx) => {
+                const diag = rowDiagnostics[idx]!;
+                const showTracking =
+                  line.isBatchWise ||
+                  line.trackExpiry ||
+                  line.isSerialWise ||
+                  line.showTrackingOverride ||
+                  Boolean(
+                    line.batchName ||
+                    line.serialNumber ||
+                    line.manufacturingDate ||
+                    line.expiryDate,
                   );
-                  const ccNaState: CentrePickerNaState | null =
-                    !line.costCentreId &&
-                    !line.costCentreOverride &&
-                    isInventoryLine &&
-                    lineCpcSug?.recommendedCostCentreNa
-                      ? {
-                          isNa: true,
-                          label: "N/A (Resale Stock)",
-                          reason:
-                            lineCpcSug.naReason ??
-                            "Inventory purchases for resale are excluded from Cost Centres by default",
-                          onAllowOverride: !isReadOnly
-                            ? () => {
+
+                const lineStockItem = line.stockItemId
+                  ? (masters.stockItems.find(
+                      (i) => i.id === line.stockItemId,
+                    ) ??
+                    itemsList.find((i) => i.id === line.stockItemId) ??
+                    null)
+                  : null;
+                const lineGodown =
+                  masters.godowns.find(
+                    (g) => g.id === (line.godownId || godownId),
+                  ) ?? selectedGodownObj;
+                const lineCpcSug = cpcContext?.enabled
+                  ? suggestCpcForContext({
+                      flowType: "grn",
+                      postingDate: grnDate,
+                      costCentres: cpcContext.costCentres,
+                      profitCentres: cpcContext.profitCentres,
+                      selectedCostCentreId: line.costCentreId,
+                      party: selectedSupplier,
+                      godown: lineGodown,
+                      stockItem: lineStockItem,
+                      lineDescription: line.itemName || null,
+                      documentDefaultCostCentreId: userTouchedCcRef.current
+                        ? costCentreId
+                        : null,
+                      documentDefaultProfitCentreId: userTouchedPcRef.current
+                        ? profitCentreId
+                        : null,
+                      companyDefaultProfitCentreId:
+                        cpcContext.settings?.defaultProfitCentreId ?? null,
+                    })
+                  : null;
+
+                const pcSuggestions: CentrePickerSuggestion[] = [];
+                if (lineCpcSug?.profitCentre) {
+                  pcSuggestions.push({
+                    id: lineCpcSug.profitCentre.id,
+                    confidenceLabel: lineCpcSug.profitCentre.confidenceLabel,
+                    reason: lineCpcSug.profitCentre.reason,
+                  });
+                }
+                if (
+                  userTouchedPcRef.current &&
+                  profitCentreId &&
+                  !pcSuggestions.some((s) => s.id === profitCentreId)
+                ) {
+                  pcSuggestions.push({
+                    id: profitCentreId,
+                    confidenceLabel: "Rule",
+                    reason: "From header default",
+                  });
+                }
+
+                const ccSuggestions: CentrePickerSuggestion[] = [];
+                if (lineCpcSug?.costCentre) {
+                  ccSuggestions.push({
+                    id: lineCpcSug.costCentre.id,
+                    confidenceLabel: lineCpcSug.costCentre.confidenceLabel,
+                    reason: lineCpcSug.costCentre.reason,
+                  });
+                }
+                if (
+                  userTouchedCcRef.current &&
+                  costCentreId &&
+                  lineStockItem?.itemType === "service" &&
+                  !ccSuggestions.some((s) => s.id === costCentreId)
+                ) {
+                  ccSuggestions.push({
+                    id: costCentreId,
+                    confidenceLabel: "Rule",
+                    reason: "From header default",
+                  });
+                }
+
+                const isInventoryLine = Boolean(
+                  lineStockItem && lineStockItem.itemType !== "service",
+                );
+                const ccNaState: CentrePickerNaState | null =
+                  !line.costCentreId &&
+                  !line.costCentreOverride &&
+                  isInventoryLine &&
+                  lineCpcSug?.recommendedCostCentreNa
+                    ? {
+                        isNa: true,
+                        label: "N/A (Resale Stock)",
+                        reason:
+                          lineCpcSug.naReason ??
+                          "Inventory purchases for resale are excluded from Cost Centres by default",
+                        onAllowOverride: !isReadOnly
+                          ? () => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, costCentreOverride: true }
+                                    : x,
+                                ),
+                              );
+                            }
+                          : undefined,
+                      }
+                    : null;
+
+                const showPcPicker =
+                  Boolean(cpcContext?.enabled) &&
+                  cpcContext?.settings?.trackProfitCentres !== false;
+                const showCcPicker =
+                  Boolean(cpcContext?.enabled) &&
+                  cpcContext?.settings?.trackCostCentres !== false;
+                const hasMetaBadges = Boolean(
+                  line.pendingQty || line.unitSymbol || line.poNumber,
+                );
+                const pendingPcName = line.pendingItemProfitCentreId
+                  ? (cpcContext?.profitCentres.find(
+                      (p) => p.id === line.pendingItemProfitCentreId,
+                    )?.name ?? null)
+                  : null;
+
+                return (
+                  <div
+                    key={line.key}
+                    data-grn-line-row=""
+                    className="flex flex-col gap-2.5 py-3 first:pt-2 last:pb-1"
+                  >
+                    {/* Tier 1: Primary Item, Qty Inspection, Rate & Accepted Value */}
+                    <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+                      <div className="min-w-0 flex-1">
+                        <ItemPicker
+                          id={`grn-item-${idx}`}
+                          context="grn"
+                          items={itemsList}
+                          value={line.stockItemId}
+                          onValueChange={(id, item) =>
+                            handleSelectItem(idx, id, item)
+                          }
+                          onItemCreated={(created) =>
+                            setItemsList((prev) =>
+                              prev.some((i) => i.id === created.id)
+                                ? prev
+                                : [created, ...prev],
+                            )
+                          }
+                          placeholder={line.itemName || "Select or add item…"}
+                          disabled={isReadOnly}
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap md:shrink-0 md:gap-3">
+                        <div className="w-20 shrink-0">
+                          <Input
+                            aria-label={`Row ${idx + 1} received quantity`}
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            value={line.receivedQty}
+                            onChange={(e) => updateReceived(idx, e.target.value)}
+                            disabled={isReadOnly}
+                          />
+                        </div>
+
+                        <div className="w-20 shrink-0">
+                          <Input
+                            aria-label={`Row ${idx + 1} accepted quantity`}
+                            size="sm"
+                            inputMode="decimal"
+                            aria-invalid={diag.sumMismatch || undefined}
+                            className="text-right tabular-nums"
+                            value={line.acceptedQty}
+                            onChange={(e) => updateAccepted(idx, e.target.value)}
+                            disabled={isReadOnly}
+                          />
+                        </div>
+
+                        <div className="w-20 shrink-0">
+                          <Input
+                            aria-label={`Row ${idx + 1} rejected quantity`}
+                            size="sm"
+                            inputMode="decimal"
+                            aria-invalid={diag.sumMismatch || undefined}
+                            className="text-right tabular-nums"
+                            value={line.rejectedQty}
+                            onChange={(e) => updateRejected(idx, e.target.value)}
+                            disabled={isReadOnly}
+                          />
+                        </div>
+
+                        <div className="w-28 shrink-0">
+                          <Input
+                            aria-label={`Row ${idx + 1} rate`}
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            value={line.rate}
+                            onChange={(e) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx ? { ...x, rate: e.target.value } : x,
+                                ),
+                              );
+                            }}
+                            disabled={isReadOnly}
+                          />
+                        </div>
+
+                        <div
+                          data-grn-line-total=""
+                          className="w-28 shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground"
+                        >
+                          <Money value={diag.acceptedValue.toFixed(2)} tabular />
+                        </div>
+
+                        {!isReadOnly && (
+                          <div
+                            data-grn-line-actions=""
+                            className="flex w-10 shrink-0 items-center justify-end"
+                          >
+                            {lines.length > 1 && (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="tertiary"
+                                aria-label={`Remove row ${idx + 1}`}
+                                onClick={() => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.filter((_, i) => i !== idx),
+                                  );
+                                }}
+                              >
+                                <TrashIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Inline qty / tracking diagnostics */}
+                    {(diag.sumMismatch ||
+                      diag.overReceipt ||
+                      diag.rej.gt(0) ||
+                      showTracking) && (
+                      <div className="flex flex-col gap-2 rounded-control bg-surface-subdued/60 px-3 py-2 text-xs">
+                        {diag.sumMismatch && (
+                          <p role="alert" className="text-destructive">
+                            Accepted + Rejected (
+                            {diag.acc.plus(diag.rej).toString()}) must equal
+                            Received ({diag.rec.toString()}).
+                          </p>
+                        )}
+                        {diag.overReceipt && (
+                          <p className="text-muted-foreground">
+                            Exceeds PO pending qty ({line.pendingQty}).
+                          </p>
+                        )}
+                        {diag.rej.gt(0) && (
+                          <div className="max-w-md">
+                            <Input
+                              aria-label={`Row ${idx + 1} rejection reason`}
+                              size="sm"
+                              aria-invalid={
+                                diag.missingRejectionReason || undefined
+                              }
+                              placeholder="Rejection reason (required)"
+                              value={line.rejectionReason}
+                              onChange={(e) => {
                                 setIsDirty(true);
                                 setLines((p) =>
                                   p.map((x, i) =>
                                     i === idx
-                                      ? { ...x, costCentreOverride: true }
+                                      ? { ...x, rejectionReason: e.target.value }
                                       : x,
                                   ),
                                 );
-                              }
-                            : undefined,
-                        }
-                      : null;
-
-                  const showPcPicker =
-                    Boolean(cpcContext?.enabled) &&
-                    cpcContext?.settings?.trackProfitCentres !== false;
-                  const showCcPicker =
-                    Boolean(cpcContext?.enabled) &&
-                    cpcContext?.settings?.trackCostCentres !== false;
-                  const hasMetaBadges = Boolean(
-                    line.pendingQty || line.unitSymbol || line.poNumber,
-                  );
-                  const hasSubRow =
-                    hasMetaBadges ||
-                    ((showPcPicker || showCcPicker) && Boolean(cpcContext));
-                  const grnColCount =
-                    7 + (isMultiGodown ? 1 : 0) + (!isReadOnly ? 1 : 0);
-
-                  return (
-                    <React.Fragment key={line.key}>
-                      <tr
-                        className={
-                          hasSubRow
-                            ? "align-top"
-                            : "border-b border-border/50 align-top"
-                        }
-                      >
-                        <td className="min-w-64 px-2 py-2">
-                          <div className="min-w-0 max-w-full">
-                            <ItemPicker
-                              id={`grn-item-${idx}`}
-                              context="grn"
-                              items={itemsList}
-                              value={line.stockItemId}
-                              onValueChange={(id, item) =>
-                                handleSelectItem(idx, id, item)
-                              }
-                              onItemCreated={(created) =>
-                                setItemsList((prev) =>
-                                  prev.some((i) => i.id === created.id)
-                                    ? prev
-                                    : [created, ...prev],
-                                )
-                              }
-                              placeholder={
-                                line.itemName || "Select or add item…"
-                              }
+                              }}
                               disabled={isReadOnly}
                             />
                           </div>
-                        </td>
+                        )}
+                        {showTracking && (
+                          <div className="flex flex-col gap-1.5">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                              <Input
+                                aria-label={`Row ${idx + 1} batch number`}
+                                size="sm"
+                                placeholder="Batch #"
+                                value={line.batchName}
+                                onChange={(e) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? { ...x, batchName: e.target.value }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                disabled={isReadOnly}
+                              />
+                              <Input
+                                aria-label={`Row ${idx + 1} serial number`}
+                                size="sm"
+                                placeholder="Serial #"
+                                value={line.serialNumber}
+                                onChange={(e) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? { ...x, serialNumber: e.target.value }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                disabled={isReadOnly}
+                              />
+                              <DateField
+                                ariaLabel={`Row ${idx + 1} manufacturing date`}
+                                placeholder="Mfg date"
+                                value={line.manufacturingDate}
+                                onChange={(val) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) => {
+                                      if (i !== idx) return x;
+                                      const nextMfg = val ?? "";
+                                      const suggestedExp =
+                                        !x.expiryDate && x.shelfLifeDays
+                                          ? (suggestExpiryFromMfg(
+                                              nextMfg,
+                                              x.shelfLifeDays,
+                                            ) ?? "")
+                                          : x.expiryDate;
+                                      return {
+                                        ...x,
+                                        manufacturingDate: nextMfg,
+                                        expiryDate: suggestedExp,
+                                      };
+                                    }),
+                                  );
+                                }}
+                                disabled={isReadOnly}
+                              />
+                              <DateField
+                                ariaLabel={`Row ${idx + 1} expiry date`}
+                                placeholder="Expiry date"
+                                value={line.expiryDate}
+                                onChange={(val) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? { ...x, expiryDate: val ?? "" }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                disabled={isReadOnly}
+                              />
+                            </div>
+                            {isExpiryBeforeMfg(
+                              line.manufacturingDate,
+                              line.expiryDate,
+                            ) && (
+                              <p role="alert" className="text-destructive">
+                                Expiry date cannot be earlier than manufacturing
+                                date.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
+                    {/* Tier 2: Godown, Controlling Centres, Tracking toggle & PO tags */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control bg-surface-subdued px-3 py-2 text-xs">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
                         {isMultiGodown && (
-                          <td className="min-w-40 px-2 py-2">
-                            <div className="flex flex-col gap-1">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <span className="shrink-0 text-muted-foreground">
+                              Godown *
+                            </span>
+                            <div className="w-40 min-w-0">
                               <GodownPicker
                                 id={`grn-line-godown-${idx}`}
                                 godowns={masters.godowns}
@@ -1771,419 +2000,201 @@ export function GrnEditor({
                                 allowClear={false}
                                 disabled={isReadOnly}
                               />
-                              {line.poGodownId &&
-                                line.godownId &&
-                                line.godownId !== line.poGodownId && (
-                                  <Badge variant="warning-light" size="xs">
-                                    Differs from PO (
-                                    {line.poGodownName ||
-                                      godownNameById.get(line.poGodownId) ||
-                                      "PO"}
-                                    )
-                                  </Badge>
-                                )}
                             </div>
-                          </td>
+                            {line.poGodownId &&
+                              line.godownId &&
+                              line.godownId !== line.poGodownId && (
+                                <Badge variant="warning-light" size="xs">
+                                  Differs from PO (
+                                  {line.poGodownName ||
+                                    godownNameById.get(line.poGodownId) ||
+                                    "PO"}
+                                  )
+                                </Badge>
+                              )}
+                          </div>
                         )}
 
-                        <td className="min-w-24 px-2 py-2">
-                          <Input
-                            aria-label={`Row ${idx + 1} received quantity`}
-                            size="sm"
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
-                            value={line.receivedQty}
-                            onChange={(e) =>
-                              updateReceived(idx, e.target.value)
-                            }
-                            disabled={isReadOnly}
-                          />
-                        </td>
-
-                        <td className="min-w-24 px-2 py-2">
-                          <Input
-                            aria-label={`Row ${idx + 1} accepted quantity`}
-                            size="sm"
-                            inputMode="decimal"
-                            aria-invalid={diag.sumMismatch || undefined}
-                            className="text-right tabular-nums"
-                            value={line.acceptedQty}
-                            onChange={(e) =>
-                              updateAccepted(idx, e.target.value)
-                            }
-                            disabled={isReadOnly}
-                          />
-                        </td>
-
-                        <td className="min-w-24 px-2 py-2">
-                          <Input
-                            aria-label={`Row ${idx + 1} rejected quantity`}
-                            size="sm"
-                            inputMode="decimal"
-                            aria-invalid={diag.sumMismatch || undefined}
-                            className="text-right tabular-nums"
-                            value={line.rejectedQty}
-                            onChange={(e) =>
-                              updateRejected(idx, e.target.value)
-                            }
-                            disabled={isReadOnly}
-                          />
-                        </td>
-
-                      <td className="px-2 py-2 min-w-52">
-                        <div className="flex flex-col gap-1.5">
-                          {diag.sumMismatch && (
-                            <p
-                              role="alert"
-                              className="text-xs text-destructive"
-                            >
-                              Accepted + Rejected (
-                              {diag.acc.plus(diag.rej).toString()}) must equal
-                              Received ({diag.rec.toString()}).
-                            </p>
-                          )}
-                          {diag.overReceipt && (
-                            <p className="text-xs text-muted-foreground">
-                              Exceeds PO pending qty ({line.pendingQty}).
-                            </p>
-                          )}
-                          {diag.rej.gt(0) && (
-                            <Input
-                              aria-label={`Row ${idx + 1} rejection reason`}
-                              size="sm"
-                              aria-invalid={
-                                diag.missingRejectionReason || undefined
-                              }
-                              placeholder="Rejection reason (required)"
-                              value={line.rejectionReason}
-                              onChange={(e) => {
-                                setIsDirty(true);
-                                setLines((p) =>
-                                  p.map((x, i) =>
-                                    i === idx
-                                      ? {
-                                          ...x,
-                                          rejectionReason: e.target.value,
-                                        }
-                                      : x,
-                                  ),
-                                );
-                              }}
-                              disabled={isReadOnly}
-                            />
-                          )}
-                          {showTracking ? (
-                            <div className="flex flex-col gap-1.5">
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <Input
-                                  aria-label={`Row ${idx + 1} batch number`}
-                                  size="sm"
-                                  placeholder="Batch #"
-                                  value={line.batchName}
-                                  onChange={(e) => {
-                                    setIsDirty(true);
-                                    setLines((p) =>
-                                      p.map((x, i) =>
-                                        i === idx
-                                          ? { ...x, batchName: e.target.value }
-                                          : x,
-                                      ),
-                                    );
-                                  }}
-                                  disabled={isReadOnly}
-                                />
-                                <Input
-                                  aria-label={`Row ${idx + 1} serial number`}
-                                  size="sm"
-                                  placeholder="Serial #"
-                                  value={line.serialNumber}
-                                  onChange={(e) => {
-                                    setIsDirty(true);
-                                    setLines((p) =>
-                                      p.map((x, i) =>
-                                        i === idx
-                                          ? {
-                                              ...x,
-                                              serialNumber: e.target.value,
-                                            }
-                                          : x,
-                                      ),
-                                    );
-                                  }}
-                                  disabled={isReadOnly}
-                                />
-                              </div>
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <DateField
-                                  ariaLabel={`Row ${idx + 1} manufacturing date`}
-                                  placeholder="Mfg date"
-                                  value={line.manufacturingDate}
-                                  onChange={(val) => {
-                                    setIsDirty(true);
-                                    setLines((p) =>
-                                      p.map((x, i) => {
-                                        if (i !== idx) return x;
-                                        const nextMfg = val ?? "";
-                                        const suggestedExp =
-                                          !x.expiryDate && x.shelfLifeDays
-                                            ? (suggestExpiryFromMfg(
-                                                nextMfg,
-                                                x.shelfLifeDays,
-                                              ) ?? "")
-                                            : x.expiryDate;
-                                        return {
-                                          ...x,
-                                          manufacturingDate: nextMfg,
-                                          expiryDate: suggestedExp,
-                                        };
-                                      }),
-                                    );
-                                  }}
-                                  disabled={isReadOnly}
-                                />
-                                <DateField
-                                  ariaLabel={`Row ${idx + 1} expiry date`}
-                                  placeholder="Expiry date"
-                                  value={line.expiryDate}
-                                  onChange={(val) => {
-                                    setIsDirty(true);
-                                    setLines((p) =>
-                                      p.map((x, i) =>
-                                        i === idx
-                                          ? { ...x, expiryDate: val ?? "" }
-                                          : x,
-                                      ),
-                                    );
-                                  }}
-                                  disabled={isReadOnly}
-                                />
-                              </div>
-                              {isExpiryBeforeMfg(
-                                line.manufacturingDate,
-                                line.expiryDate,
-                              ) && (
-                                <p
-                                  role="alert"
-                                  className="text-xs text-destructive"
-                                >
-                                  Expiry date cannot be earlier than
-                                  manufacturing date.
-                                </p>
-                              )}
+                        {showPcPicker && cpcContext && (
+                          <div className="flex min-w-0 max-w-xs items-center gap-1.5">
+                            <span className="shrink-0 text-muted-foreground">
+                              Profit centre
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <ProfitCentrePicker
+                                size="xs"
+                                profitCentres={cpcContext.profitCentres}
+                                value={line.profitCentreId}
+                                aiSuggested={Boolean(line.profitCentreAiFilled)}
+                                suggested={pcSuggestions[0] ?? null}
+                                suggestions={pcSuggestions}
+                                onChange={(nextPcId) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? {
+                                            ...x,
+                                            profitCentreId: nextPcId,
+                                            profitCentreAiFilled: false,
+                                            profitCentreManual:
+                                              Boolean(nextPcId),
+                                            profitCentreSourceLabel: nextPcId
+                                              ? "Manual"
+                                              : null,
+                                            pendingItemProfitCentreId: null,
+                                          }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                postingDate={grnDate}
+                                allowClear
+                                disabled={isReadOnly}
+                                placeholder="Profit centre…"
+                                ariaLabel={`Row ${idx + 1} profit centre`}
+                                onCreated={cpcContext.onCreateProfitCentre}
+                              />
                             </div>
-                          ) : (
-                            !isReadOnly && (
+                            {line.profitCentreId &&
+                              line.profitCentreSourceLabel && (
+                                <span className="shrink-0 text-2xs text-muted-foreground">
+                                  {line.profitCentreSourceLabel}
+                                </span>
+                              )}
+                            {line.pendingItemProfitCentreId && pendingPcName && (
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="tertiary"
-                                onClick={() =>
+                                className="h-auto shrink-0 px-1.5 py-0.5 text-2xs text-ai"
+                                onClick={() => {
+                                  setIsDirty(true);
                                   setLines((p) =>
                                     p.map((x, i) =>
                                       i === idx
-                                        ? { ...x, showTrackingOverride: true }
+                                        ? {
+                                            ...x,
+                                            profitCentreId:
+                                              x.pendingItemProfitCentreId ??
+                                              null,
+                                            profitCentreAiFilled: false,
+                                            profitCentreManual: false,
+                                            profitCentreSourceLabel:
+                                              "From item master",
+                                            pendingItemProfitCentreId: null,
+                                          }
                                         : x,
                                     ),
-                                  )
-                                }
-                                className="w-fit px-1.5 text-xs text-muted-foreground"
+                                  );
+                                }}
                               >
-                                + Batch / Serial
+                                Update to {pendingPcName}
                               </Button>
-                            )
+                            )}
+                          </div>
+                        )}
+
+                        {showCcPicker && cpcContext && (
+                          <div className="flex min-w-0 max-w-xs items-center gap-1.5">
+                            <span className="shrink-0 text-muted-foreground">
+                              Cost centre
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <CostCentrePicker
+                                size="xs"
+                                costCentres={cpcContext.costCentres}
+                                value={line.costCentreId}
+                                aiSuggested={Boolean(line.costCentreAiFilled)}
+                                suggested={ccSuggestions[0] ?? null}
+                                suggestions={ccSuggestions}
+                                naState={ccNaState}
+                                onChange={(nextCcId, ccItem) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? {
+                                            ...x,
+                                            costCentreId: nextCcId,
+                                            costCentreAiFilled: false,
+                                            costCentreManual: Boolean(nextCcId),
+                                            costCentreOverride: nextCcId
+                                              ? x.costCentreOverride
+                                              : false,
+                                            allocationsJson: nextCcId
+                                              ? [
+                                                  {
+                                                    costCentreId: nextCcId,
+                                                    costCentreName:
+                                                      ccItem?.name ?? null,
+                                                    percent: "100.00",
+                                                    shareBasis: "derived",
+                                                  },
+                                                ]
+                                              : null,
+                                          }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                postingDate={grnDate}
+                                allowClear
+                                disabled={isReadOnly}
+                                placeholder="Cost centre…"
+                                ariaLabel={`Row ${idx + 1} cost centre`}
+                                onCreated={cpcContext.onCreateCostCentre}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {!showTracking && !isReadOnly && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="tertiary"
+                            onClick={() =>
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, showTrackingOverride: true }
+                                    : x,
+                                ),
+                              )
+                            }
+                            className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground"
+                          >
+                            + Batch / Serial
+                          </Button>
+                        )}
+                      </div>
+
+                      {hasMetaBadges && (
+                        <div className="ms-auto flex shrink-0 flex-wrap items-center gap-1.5 text-muted-foreground">
+                          {line.poNumber && (
+                            <Badge variant="info-light" size="xs">
+                              {line.poNumber}
+                            </Badge>
+                          )}
+                          {line.unitSymbol && <span>Unit: {line.unitSymbol}</span>}
+                          {line.pendingQty && (
+                            <Badge
+                              variant={
+                                diag.overReceipt ? "warning-light" : "neutral"
+                              }
+                              size="xs"
+                            >
+                              PO pending: {line.pendingQty}
+                            </Badge>
                           )}
                         </div>
-                      </td>
-
-                      <td className="min-w-32 px-2 py-2">
-                        <Input
-                          aria-label={`Row ${idx + 1} rate`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.rate}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx ? { ...x, rate: e.target.value } : x,
-                              ),
-                            );
-                          }}
-                          disabled={isReadOnly}
-                        />
-                      </td>
-
-                      <td className="min-w-32 whitespace-nowrap px-2 py-2.5 text-right font-medium tabular-nums">
-                        <Money value={diag.acceptedValue.toFixed(2)} tabular />
-                      </td>
-
-                      {!isReadOnly && (
-                        <td className="min-w-14 whitespace-nowrap px-2 py-2 text-right">
-                          {lines.length > 1 && (
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="tertiary"
-                              aria-label={`Remove row ${idx + 1}`}
-                              onClick={() => {
-                                setIsDirty(true);
-                                setLines((p) => p.filter((_, i) => i !== idx));
-                              }}
-                            >
-                              <TrashIcon
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                            </Button>
-                          )}
-                        </td>
                       )}
-                      </tr>
-                      {hasSubRow && (
-                        <tr className="border-b border-border/50 bg-surface-subdued/45">
-                          <td colSpan={grnColCount} className="px-2 py-1.5">
-                            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-                              {(showPcPicker || showCcPicker) && cpcContext && (
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                                  {showPcPicker && (
-                                    <div className="flex min-w-0 max-w-xs items-center gap-1.5">
-                                      <span className="shrink-0 text-xs text-muted-foreground">
-                                        Profit centre
-                                      </span>
-                                      <div className="min-w-0 flex-1">
-                                        <ProfitCentrePicker
-                                          size="xs"
-                                          profitCentres={
-                                            cpcContext.profitCentres
-                                          }
-                                          value={line.profitCentreId}
-                                          aiSuggested={Boolean(
-                                            line.profitCentreAiFilled,
-                                          )}
-                                          suggested={pcSuggestions[0] ?? null}
-                                          suggestions={pcSuggestions}
-                                          onChange={(nextPcId) => {
-                                            setIsDirty(true);
-                                            setLines((p) =>
-                                              p.map((x, i) =>
-                                                i === idx
-                                                  ? {
-                                                      ...x,
-                                                      profitCentreId: nextPcId,
-                                                      profitCentreAiFilled: false,
-                                                    }
-                                                  : x,
-                                              ),
-                                            );
-                                          }}
-                                          postingDate={grnDate}
-                                          allowClear
-                                          disabled={isReadOnly}
-                                          placeholder="Profit centre…"
-                                          ariaLabel={`Row ${idx + 1} profit centre`}
-                                          onCreated={
-                                            cpcContext.onCreateProfitCentre
-                                          }
-                                        />
-                                      </div>
-                                    </div>
-                                  )}
-                                  {showCcPicker && (
-                                    <div className="flex min-w-0 max-w-xs items-center gap-1.5">
-                                      <span className="shrink-0 text-xs text-muted-foreground">
-                                        Cost centre
-                                      </span>
-                                      <div className="min-w-0 flex-1">
-                                        <CostCentrePicker
-                                          size="xs"
-                                          costCentres={cpcContext.costCentres}
-                                          value={line.costCentreId}
-                                          aiSuggested={Boolean(
-                                            line.costCentreAiFilled,
-                                          )}
-                                          suggested={ccSuggestions[0] ?? null}
-                                          suggestions={ccSuggestions}
-                                          naState={ccNaState}
-                                          onChange={(nextCcId, ccItem) => {
-                                            setIsDirty(true);
-                                            setLines((p) =>
-                                              p.map((x, i) =>
-                                                i === idx
-                                                  ? {
-                                                      ...x,
-                                                      costCentreId: nextCcId,
-                                                      costCentreAiFilled: false,
-                                                      costCentreOverride:
-                                                        nextCcId
-                                                          ? x.costCentreOverride
-                                                          : false,
-                                                      allocationsJson: nextCcId
-                                                        ? [
-                                                            {
-                                                              costCentreId:
-                                                                nextCcId,
-                                                              costCentreName:
-                                                                ccItem?.name ??
-                                                                null,
-                                                              percent: "100.00",
-                                                              shareBasis:
-                                                                "derived",
-                                                            },
-                                                          ]
-                                                        : null,
-                                                    }
-                                                  : x,
-                                              ),
-                                            );
-                                          }}
-                                          postingDate={grnDate}
-                                          allowClear
-                                          disabled={isReadOnly}
-                                          placeholder="Cost centre…"
-                                          ariaLabel={`Row ${idx + 1} cost centre`}
-                                          onCreated={
-                                            cpcContext.onCreateCostCentre
-                                          }
-                                        />
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                              {hasMetaBadges && (
-                                <div className="ms-auto flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                                  {line.poNumber && (
-                                    <Badge variant="info-light" size="xs">
-                                      {line.poNumber}
-                                    </Badge>
-                                  )}
-                                  {line.unitSymbol && (
-                                    <span>Unit: {line.unitSymbol}</span>
-                                  )}
-                                  {line.pendingQty && (
-                                    <Badge
-                                      variant={
-                                        diag.overReceipt
-                                          ? "warning-light"
-                                          : "neutral"
-                                      }
-                                      size="xs"
-                                    >
-                                      PO pending: {line.pendingQty}
-                                    </Badge>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </Table>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 border-t border-border pt-4 md:grid-cols-12">

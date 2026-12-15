@@ -8,7 +8,6 @@ import {
   type InputSize,
   type InputVariant,
 } from "@coridawn/ui/components/ui/input";
-import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
 import {
   CheckIcon,
   ChevronsUpDownIcon,
@@ -653,21 +652,14 @@ export function ComboboxList({
   ...props
 }: ComboboxPrimitive.List.Props): React.ReactElement {
   return (
-    <ScrollArea
-      className="min-h-0 flex-1"
-      overscrollContain
-      scrollbarGutter
-      scrollFade
-    >
-      <ComboboxPrimitive.List
-        className={cn(
-          "space-y-0.5 not-empty:scroll-py-1 in-data-has-overflow-y:pe-3",
-          className,
-        )}
-        data-slot="combobox-list"
-        {...props}
-      />
-    </ScrollArea>
+    <ComboboxPrimitive.List
+      className={cn(
+        "cd-combobox-list min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-0.5 scroll-py-1 pb-1.5",
+        className,
+      )}
+      data-slot="combobox-list"
+      {...props}
+    />
   );
 }
 
@@ -877,8 +869,8 @@ export interface UnifiedComboboxProps<TMeta = unknown> {
 }
 
 const UNIFIED_RECENTS_LIMIT = 3;
-const UNIFIED_WINDOW_THRESHOLD = 100;
-const UNIFIED_WINDOW_SIZE = 80;
+const UNIFIED_WINDOW_THRESHOLD = 500;
+const UNIFIED_WINDOW_SIZE = 500;
 
 function readUnifiedRecents(key: string | undefined): string[] {
   if (!key || typeof window === "undefined") return [];
@@ -1272,15 +1264,23 @@ export function UnifiedCombobox<TMeta = unknown>({
           )}
         </ComboboxList>
 
-        {sections.truncated && (
-          <ComboboxStatus>
+        {sections.truncated ? (
+          <ComboboxStatus className="-mx-1 shrink-0 border-t border-border bg-popover px-3 py-1.5">
             Showing {UNIFIED_WINDOW_SIZE} of {sections.totalMatches} — type to
             narrow
           </ComboboxStatus>
-        )}
+        ) : trimmedSearch && sections.totalMatches > 0 ? (
+          <ComboboxStatus className="-mx-1 shrink-0 border-t border-border bg-popover px-3 py-1.5">
+            {sections.totalMatches}{" "}
+            {sections.totalMatches === 1 ? "match" : "matches"}
+          </ComboboxStatus>
+        ) : null}
 
         {(creatable && onCreate) || footerAction ? (
-          <div className="-mx-1 -mb-1 mt-1 border-t border-border p-1">
+          <div
+            data-combobox-footer=""
+            className="relative z-10 -mx-1 -mb-1 mt-0 shrink-0 border-t border-border bg-popover p-1.5"
+          >
             {creatable && onCreate ? (
               <ComboboxActionRow
                 icon={<PlusIcon className="size-3.5" />}

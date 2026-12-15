@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Decimal from "decimal.js";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { QuickCreateItemDialog } from "@/modules/transactions/components/entry-flow/v3/dialogs/QuickCreateItemDialog";
 import { EntityCombobox, type ComboboxOption } from "./entity-combobox";
@@ -19,6 +20,40 @@ export interface PickerStockItem {
   trackExpiry?: boolean;
   shelfLifeDays?: number | null;
   defaultGodownId?: string | null;
+  stockGroupId?: string | null;
+  stockGroupName?: string | null;
+  stockCategoryId?: string | null;
+  stockCategoryName?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
+  resolvedGroupCostCentreId?: string | null;
+  resolvedGroupCostCentreName?: string | null;
+  resolvedGroupProfitCentreId?: string | null;
+  resolvedGroupProfitCentreName?: string | null;
+  isActive?: boolean;
+}
+
+/**
+ * Formats stored numeric(18,6) item rates cleanly to 2-decimal INR with
+ * Indian comma grouping via Decimal.js (zero JS float arithmetic).
+ */
+export function formatPickerInr(
+  rawRate: string | null | undefined,
+): string | null {
+  if (!rawRate || rawRate.trim() === "") return null;
+  try {
+    const fixed = new Decimal(rawRate.trim()).toFixed(2);
+    const negative = fixed.startsWith("-");
+    const unsigned = negative ? fixed.slice(1) : fixed;
+    const [intPart = "0", decPart = "00"] = unsigned.split(".");
+    const grouped =
+      intPart.length <= 3
+        ? intPart
+        : `${intPart.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${intPart.slice(-3)}`;
+    return `${negative ? "-" : ""}₹${grouped}.${decPart}`;
+  } catch {
+    return null;
+  }
 }
 
 export interface ItemPickerProps {
@@ -61,27 +96,38 @@ export function ItemPicker({
   const mergedItems = React.useMemo(() => {
     const seen = new Set(items.map((i) => i.id));
     const extras = optimisticItems.filter((i) => !seen.has(i.id));
-    return extras.length > 0 ? [...extras, ...items] : items;
-  }, [items, optimisticItems]);
+    const combined = extras.length > 0 ? [...extras, ...items] : items;
+    return combined.filter((it) => it.isActive !== false || it.id === value);
+  }, [items, optimisticItems, value]);
 
   const options = React.useMemo<ComboboxOption<PickerStockItem>[]>(
     () =>
       mergedItems.map((it) => {
         const rate = context === "sale" ? it.sellingPrice : it.buyingPrice;
+        const formattedPrice = formatPickerInr(rate);
         const parts: string[] = [];
         if (it.hsnSac) parts.push(`HSN ${it.hsnSac}`);
         if (it.unitSymbol) parts.push(it.unitSymbol);
-        if (rate) parts.push(`₹${rate}`);
+        if (formattedPrice) parts.push(formattedPrice);
         if (it.isBatchWise) parts.push("Batch");
         if (it.isSerialWise) parts.push("Serial");
+
+        let gstBadge: string | null = null;
+        if (it.gstRate && it.gstRate.trim() !== "") {
+          try {
+            gstBadge = `${new Decimal(it.gstRate).toDecimalPlaces(2).toString()}% GST`;
+          } catch {
+            gstBadge = null;
+          }
+        }
 
         return {
           id: it.id,
           label: it.name,
           subtitle: parts.length > 0 ? parts.join(" · ") : null,
-          badge: it.gstRate ? `${Number(it.gstRate)}% GST` : null,
+          badge: gstBadge,
           badgeVariant: "info-light",
-          keywords: `${it.hsnSac ?? ""} ${it.unitSymbol ?? ""} ${it.itemType ?? ""}`,
+          keywords: `${it.hsnSac ?? ""} ${it.unitSymbol ?? ""} ${it.itemType ?? ""} ${it.stockGroupName ?? ""} ${it.stockCategoryName ?? ""}`,
           meta: it,
         };
       }),
@@ -98,8 +144,23 @@ export function ItemPicker({
       buyingPrice: created.standardCost,
       sellingPrice: created.standardSellingPrice,
       itemType: created.itemType,
-      isBatchWise: false,
-      isSerialWise: false,
+      isBatchWise: Boolean(created.isBatchWise),
+      isSerialWise: Boolean(created.isSerialWise),
+      trackExpiry: Boolean(created.trackExpiry),
+      shelfLifeDays: created.shelfLifeDays ?? null,
+      defaultGodownId: created.defaultGodownId ?? null,
+      stockGroupId: created.stockGroupId ?? null,
+      stockGroupName: created.stockGroupName ?? null,
+      stockCategoryId: created.stockCategoryId ?? null,
+      stockCategoryName: created.stockCategoryName ?? null,
+      defaultCostCentreId: created.defaultCostCentreId ?? null,
+      defaultProfitCentreId: created.defaultProfitCentreId ?? null,
+      resolvedGroupCostCentreId: created.resolvedGroupCostCentreId ?? null,
+      resolvedGroupCostCentreName: created.resolvedGroupCostCentreName ?? null,
+      resolvedGroupProfitCentreId: created.resolvedGroupProfitCentreId ?? null,
+      resolvedGroupProfitCentreName:
+        created.resolvedGroupProfitCentreName ?? null,
+      isActive: true,
     };
     setOptimisticItems((prev) => [mapped, ...prev]);
     onItemCreated?.(mapped);

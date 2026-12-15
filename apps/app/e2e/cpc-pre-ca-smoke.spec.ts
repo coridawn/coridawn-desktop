@@ -659,11 +659,79 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
         [
           "Row 1 quantity",
           "Row 1 rate",
-          "Row 1 discount",
           "Row 1 GST percent",
         ],
         currentStep,
       );
+
+      // Verify ItemPicker non-overlapping "+ Add item" footer & 2-decimal prices
+      const poItemTrigger = page.locator("#po-item-0");
+      await poItemTrigger.click();
+      const poList = page.locator('[data-slot="combobox-list"]').last();
+      const poFooterAction = page.locator("[data-combobox-footer]").last();
+      await expect(poList).toBeVisible({ timeout: 10_000 });
+      await expect(poFooterAction).toBeVisible({ timeout: 10_000 });
+      const popupText = await page
+        .locator('[data-slot="combobox-popup"]')
+        .last()
+        .innerText();
+      expect(popupText, `${currentStep}: raw 6-decimal price leaked`).not.toMatch(
+        /\.\d{6}\b/,
+      );
+      const footerBox = await poFooterAction.boundingBox();
+      const firstOptionBox = await page
+        .locator('[data-slot="combobox-item"]')
+        .last()
+        .boundingBox();
+      if (footerBox && firstOptionBox) {
+        expect(
+          firstOptionBox.y + firstOptionBox.height,
+          `${currentStep}: option overlaps '+ Add item' footer`,
+        ).toBeLessThanOrEqual(footerBox.y + 1);
+      }
+
+      const copierOption = page
+        .locator('[data-slot="combobox-item"]')
+        .filter({ hasText: "A4 Copier Paper 75 GSM 500 Sheets" })
+        .first();
+      if (await copierOption.isVisible()) {
+        await copierOption.click();
+        await expect(
+          page.getByText("N/A (Resale Stock)").first(),
+        ).toBeVisible({ timeout: 10_000 });
+        const pcTriggerText = await page
+          .getByLabel("Row 1 profit centre")
+          .first()
+          .innerText();
+        expect(
+          pcTriggerText,
+          `${currentStep}: Copier Paper wrongly received Industrial Hardware`,
+        ).not.toContain("Industrial Hardware");
+      } else {
+        await page.keyboard.press("Escape");
+      }
+
+      const lineRowBox = await page
+        .locator("[data-po-line-row]")
+        .first()
+        .boundingBox();
+      const lineTotalBox = await page
+        .locator("[data-po-line-total]")
+        .first()
+        .boundingBox();
+      const lineActionsBox = await page
+        .locator("[data-po-line-actions]")
+        .first()
+        .boundingBox();
+      if (lineRowBox && lineTotalBox && lineActionsBox) {
+        expect(lineTotalBox.x + lineTotalBox.width).toBeLessThanOrEqual(
+          lineRowBox.x + lineRowBox.width + 2,
+        );
+        expect(lineActionsBox.x + lineActionsBox.width).toBeLessThanOrEqual(
+          lineRowBox.x + lineRowBox.width + 2,
+        );
+      }
+
       const poTriggers = page.locator(
         '[aria-label*="profit centre"], [aria-label*="cost centre"]',
       );

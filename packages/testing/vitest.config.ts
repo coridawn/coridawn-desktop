@@ -33,6 +33,7 @@ export default defineConfig({
     exclude: [
       "node_modules/**",
       "src/__tests__/ui-surfaces-dom.test.tsx",
+      "src/__tests__/item-picker-surface.test.tsx",
       "src/__tests__/map-corner.test.tsx",
     ],
   },

@@ -78,8 +78,17 @@ export type ProcurementMastersBundle = {
     trackExpiry: boolean;
     shelfLifeDays: number | null;
     defaultGodownId: string | null;
+    stockGroupId?: string | null;
+    stockGroupName?: string | null;
+    stockCategoryId?: string | null;
+    stockCategoryName?: string | null;
     defaultCostCentreId?: string | null;
     defaultProfitCentreId?: string | null;
+    resolvedGroupCostCentreId?: string | null;
+    resolvedGroupCostCentreName?: string | null;
+    resolvedGroupProfitCentreId?: string | null;
+    resolvedGroupProfitCentreName?: string | null;
+    isActive?: boolean;
   }>;
   godowns: Array<{
     id: string;
@@ -138,8 +147,17 @@ export async function getProcurementMastersAction(): Promise<
         trackExpiry: Boolean(i.trackExpiry),
         shelfLifeDays: i.shelfLifeDays ?? null,
         defaultGodownId: i.defaultGodownId ?? null,
+        stockGroupId: i.stockGroupId ?? null,
+        stockGroupName: i.stockGroupName ?? null,
+        stockCategoryId: i.stockCategoryId ?? null,
+        stockCategoryName: i.stockCategoryName ?? null,
         defaultCostCentreId: i.defaultCostCentreId ?? null,
         defaultProfitCentreId: i.defaultProfitCentreId ?? null,
+        resolvedGroupCostCentreId: i.resolvedGroupCostCentreId ?? null,
+        resolvedGroupCostCentreName: i.resolvedGroupCostCentreName ?? null,
+        resolvedGroupProfitCentreId: i.resolvedGroupProfitCentreId ?? null,
+        resolvedGroupProfitCentreName: i.resolvedGroupProfitCentreName ?? null,
+        isActive: i.isActive !== false,
       })),
       godowns: godowns.map((g) => ({
         id: g.id,

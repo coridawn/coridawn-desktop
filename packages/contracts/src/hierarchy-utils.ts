@@ -304,10 +304,68 @@ export interface StockGroupTaxLike {
   id: string;
   name: string;
   parentId: string | null;
-  defaultHsnSac: string | null;
-  defaultGstTaxability: string | null;
-  defaultGstRate: string | null;
-  defaultValuationMethod: string | null;
+  defaultHsnSac?: string | null;
+  defaultGstTaxability?: string | null;
+  defaultGstRate?: string | null;
+  defaultValuationMethod?: string | null;
+  defaultCostCentreId?: string | null;
+  defaultProfitCentreId?: string | null;
+}
+
+export interface InheritedGroupCpcDefaults {
+  defaultProfitCentreId: string | null;
+  profitCentreSourceGroupName: string | null;
+  defaultCostCentreId: string | null;
+  costCentreSourceGroupName: string | null;
+}
+
+/**
+ * Walks the stock group parent chain (leaf -> ancestor) to find the nearest
+ * inherited Cost Centre and Profit Centre defaults.
+ */
+export function resolveInheritedGroupCpcDefaults(
+  groups: readonly Pick<
+    StockGroupTaxLike,
+    "id" | "name" | "parentId" | "defaultCostCentreId" | "defaultProfitCentreId"
+  >[],
+  groupId: string | null | undefined,
+): InheritedGroupCpcDefaults {
+  if (!groupId || groups.length === 0) {
+    return {
+      defaultProfitCentreId: null,
+      profitCentreSourceGroupName: null,
+      defaultCostCentreId: null,
+      costCentreSourceGroupName: null,
+    };
+  }
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  let defaultProfitCentreId: string | null = null;
+  let profitCentreSourceGroupName: string | null = null;
+  let defaultCostCentreId: string | null = null;
+  let costCentreSourceGroupName: string | null = null;
+
+  let cur = byId.get(groupId);
+  const seen = new Set<string>();
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    if (defaultProfitCentreId === null && cur.defaultProfitCentreId) {
+      defaultProfitCentreId = cur.defaultProfitCentreId;
+      profitCentreSourceGroupName = cur.name;
+    }
+    if (defaultCostCentreId === null && cur.defaultCostCentreId) {
+      defaultCostCentreId = cur.defaultCostCentreId;
+      costCentreSourceGroupName = cur.name;
+    }
+    if (defaultProfitCentreId && defaultCostCentreId) break;
+    cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+  }
+
+  return {
+    defaultProfitCentreId,
+    profitCentreSourceGroupName,
+    defaultCostCentreId,
+    costCentreSourceGroupName,
+  };
 }
 
 export function resolveInheritedGroupDefaults(

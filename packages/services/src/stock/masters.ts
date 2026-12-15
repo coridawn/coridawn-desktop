@@ -41,6 +41,7 @@ import {
   assertNoHierarchyCycleAndDepth,
   buildFullPathMap,
   buildHierarchyTree,
+  resolveInheritedGroupCpcDefaults,
   validateCompoundUnitGraph,
   validateItemUnitConversions,
   type ItemUnitConversionCandidate,
@@ -161,6 +162,10 @@ export type StockItemRow = {
   openingGrnId?: string | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  resolvedGroupCostCentreId?: string | null;
+  resolvedGroupCostCentreName?: string | null;
+  resolvedGroupProfitCentreId?: string | null;
+  resolvedGroupProfitCentreName?: string | null;
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
@@ -219,6 +224,10 @@ export type GodownRow = {
   isActive: boolean;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  resolvedGroupCostCentreId?: string | null;
+  resolvedGroupCostCentreName?: string | null;
+  resolvedGroupProfitCentreId?: string | null;
+  resolvedGroupProfitCentreName?: string | null;
   usageCount: number;
   childCount?: number;
 };
@@ -261,6 +270,10 @@ export type StockGroupRow = {
   isActive: boolean;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  resolvedGroupCostCentreId?: string | null;
+  resolvedGroupCostCentreName?: string | null;
+  resolvedGroupProfitCentreId?: string | null;
+  resolvedGroupProfitCentreName?: string | null;
   defaultProfitCentreName?: string | null;
   defaultCostCentreName?: string | null;
   defaultGodownId?: string | null;
@@ -373,6 +386,10 @@ export type ItemInput = {
   openingGrnId?: string | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  resolvedGroupCostCentreId?: string | null;
+  resolvedGroupCostCentreName?: string | null;
+  resolvedGroupProfitCentreId?: string | null;
+  resolvedGroupProfitCentreName?: string | null;
   variants?: ItemVariantRow[];
   bomComponents?: ItemBomLineRow[];
   suppliers?: ItemSupplierRow[];
@@ -1522,6 +1539,30 @@ export function createStockMasters(): StockMasters {
 
     base.unitConversions = unitConversions;
 
+    if (base.stockGroupId) {
+      const groupRows = await tx.execute<{
+        id: string;
+        name: string;
+        parentId: string | null;
+        defaultCostCentreId: string | null;
+        defaultProfitCentreId: string | null;
+      }>(sql`
+        SELECT id::text, name, parent_id::text AS "parentId",
+               default_cost_centre_id::text AS "defaultCostCentreId",
+               default_profit_centre_id::text AS "defaultProfitCentreId"
+        FROM stock_group
+        WHERE company_id = ${companyId}::uuid
+      `);
+      const grp = resolveInheritedGroupCpcDefaults(
+        groupRows,
+        base.stockGroupId,
+      );
+      base.resolvedGroupCostCentreId = grp.defaultCostCentreId;
+      base.resolvedGroupCostCentreName = grp.costCentreSourceGroupName;
+      base.resolvedGroupProfitCentreId = grp.defaultProfitCentreId;
+      base.resolvedGroupProfitCentreName = grp.profitCentreSourceGroupName;
+    }
+
     return base;
   }
 
@@ -1868,26 +1909,56 @@ export function createStockMasters(): StockMasters {
         typeof opts.offset === "number" && opts.offset > 0
           ? sql`OFFSET ${opts.offset}`
           : sql``;
-      const rows = await withTenantTx(
+      const result = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
           const caps = await getCpcSchemaCapsInTx(tx);
-          return tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
-            WHERE i.company_id = ${scope.companyId}::uuid
-              ${
-                search
-                  ? sql`AND (LOWER(i.name) LIKE ${`%${search.toLowerCase()}%`} OR LOWER(COALESCE(i.alias, '')) LIKE ${`%${search.toLowerCase()}%`})`
-                  : sql``
-              }
-            ORDER BY i.name
-            ${limitClause}
-            ${offsetClause}
-          `);
+          const [itemRows, groupRows] = await Promise.all([
+            tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
+              WHERE i.company_id = ${scope.companyId}::uuid
+                ${
+                  search
+                    ? sql`AND (LOWER(i.name) LIKE ${`%${search.toLowerCase()}%`} OR LOWER(COALESCE(i.alias, '')) LIKE ${`%${search.toLowerCase()}%`})`
+                    : sql``
+                }
+              ORDER BY i.name
+              ${limitClause}
+              ${offsetClause}
+            `),
+            tx.execute<{
+              id: string;
+              name: string;
+              parentId: string | null;
+              defaultCostCentreId: string | null;
+              defaultProfitCentreId: string | null;
+            }>(sql`
+              SELECT id::text, name, parent_id::text AS "parentId",
+                     default_cost_centre_id::text AS "defaultCostCentreId",
+                     default_profit_centre_id::text AS "defaultProfitCentreId"
+              FROM stock_group
+              WHERE company_id = ${scope.companyId}::uuid
+            `),
+          ]);
+          return { itemRows, groupRows };
         },
       );
-      return rows.map(mapItem);
+      return result.itemRows.map((row) => {
+        const mapped = mapItem(row);
+        if (mapped.stockGroupId) {
+          const grp = resolveInheritedGroupCpcDefaults(
+            result.groupRows,
+            mapped.stockGroupId,
+          );
+          mapped.resolvedGroupCostCentreId = grp.defaultCostCentreId;
+          mapped.resolvedGroupCostCentreName = grp.costCentreSourceGroupName;
+          mapped.resolvedGroupProfitCentreId = grp.defaultProfitCentreId;
+          mapped.resolvedGroupProfitCentreName =
+            grp.profitCentreSourceGroupName;
+        }
+        return mapped;
+      });
     },
 
     async searchItemsForPicker(scope, query, limit = 50) {
