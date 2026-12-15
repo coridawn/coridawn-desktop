@@ -73,6 +73,10 @@ export function getStockItemSelection(
     ? item.defaultSalesUnit
     : item.defaultPurchaseUnit;
 
+  const isManualPc = line.profitCentreSource === "user";
+  const derivedPcId =
+    item.defaultProfitCentreId ?? item.resolvedGroupProfitCentreId ?? null;
+
   return {
     line: {
       stockItemId: item.id,
@@ -82,6 +86,9 @@ export function getStockItemSelection(
       taxRateId: matchedTaxRate?.id ?? line.taxRateId,
       ...(!line.godownOverridden && item.defaultGodownId
         ? { godownId: item.defaultGodownId }
+        : {}),
+      ...(!isManualPc && derivedPcId
+        ? { profitCentreId: derivedPcId, profitCentreSource: "rule" }
         : {}),
     },
     meta: {

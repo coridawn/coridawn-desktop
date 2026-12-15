@@ -7,6 +7,7 @@ import {
   convertAltToBaseQty,
   convertBaseToAltQty,
   parseHierarchyPathSegments,
+  resolveInheritedGroupCpcDefaults,
   validateDefaultTransactionUnits,
   validateItemUnitConversions,
 } from "../index";
@@ -141,5 +142,62 @@ describe("M3 pure hierarchy depth, full_path, and alternate-unit conversion math
     expect(invalidDefaults.valid).toBe(false);
     expect(invalidDefaults.errors.defaultPurchaseUnitId).toMatch(/restricted/i);
     expect(invalidDefaults.errors.defaultSalesUnitId).toMatch(/restricted/i);
+  });
+
+  it("walks stock group parent chain to inherit Profit Centre and Cost Centre defaults without cycling", () => {
+    const groups = [
+      {
+        id: "root",
+        name: "Office & Packaging",
+        parentId: null,
+        defaultProfitCentreId: "pc-office",
+        defaultCostCentreId: null,
+      },
+      {
+        id: "child",
+        name: "Stationery",
+        parentId: "root",
+        defaultProfitCentreId: null,
+        defaultCostCentreId: "cc-admin",
+      },
+      {
+        id: "leaf",
+        name: "Copier Paper",
+        parentId: "child",
+        defaultProfitCentreId: null,
+        defaultCostCentreId: null,
+      },
+    ];
+
+    expect(resolveInheritedGroupCpcDefaults(groups, "leaf")).toEqual({
+      defaultProfitCentreId: "pc-office",
+      profitCentreSourceGroupName: "Office & Packaging",
+      defaultCostCentreId: "cc-admin",
+      costCentreSourceGroupName: "Stationery",
+    });
+
+    // Cycle protection
+    const cyclic = [
+      {
+        id: "a",
+        name: "A",
+        parentId: "b",
+        defaultProfitCentreId: null,
+        defaultCostCentreId: null,
+      },
+      {
+        id: "b",
+        name: "B",
+        parentId: "a",
+        defaultProfitCentreId: "pc-b",
+        defaultCostCentreId: null,
+      },
+    ];
+    expect(resolveInheritedGroupCpcDefaults(cyclic, "a")).toEqual({
+      defaultProfitCentreId: "pc-b",
+      profitCentreSourceGroupName: "B",
+      defaultCostCentreId: null,
+      costCentreSourceGroupName: null,
+    });
   });
 });

@@ -45,6 +45,18 @@ export interface SmartItemContext {
   defaultGodownId?: string | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  stockGroupId?: string | null;
+  stockGroupName?: string | null;
+  stockCategoryId?: string | null;
+  stockCategoryName?: string | null;
+  resolvedGroupCostCentreId?: string | null;
+  resolvedGroupCostCentreName?: string | null;
+  resolvedGroupProfitCentreId?: string | null;
+  resolvedGroupProfitCentreName?: string | null;
+  resolvedCategoryCostCentreId?: string | null;
+  resolvedCategoryCostCentreName?: string | null;
+  resolvedCategoryProfitCentreId?: string | null;
+  resolvedCategoryProfitCentreName?: string | null;
   incomeAccountId?: string | null;
   expenseAccountId?: string | null;
 }
@@ -69,6 +81,7 @@ export interface SmartLedgerContext {
 export type SmartCpcSource =
   | "item"
   | "stock_group"
+  | "stock_category"
   | "godown"
   | "party"
   | "party_group"
@@ -99,8 +112,12 @@ export interface SuggestCpcInput {
   godown?: SmartGodownCandidate | null;
   stockItem?: SmartItemContext | null;
   stockGroup?: SmartStockGroupContext | null;
+  stockCategory?: SmartStockGroupContext | null;
   ledger?: SmartLedgerContext | null;
   lineDescription?: string | null;
+  upstreamCostCentreId?: string | null;
+  upstreamProfitCentreId?: string | null;
+  upstreamDocumentLabel?: string | null;
   documentDefaultCostCentreId?: string | null;
   documentDefaultProfitCentreId?: string | null;
   companyDefaultProfitCentreId?: string | null;
@@ -184,6 +201,7 @@ function formatConfidenceLabel(
   if (
     source === "item" ||
     source === "stock_group" ||
+    source === "stock_category" ||
     source === "godown" ||
     source === "party" ||
     source === "party_group" ||
@@ -366,72 +384,91 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     }
   };
 
-  if (isPurchaseStockLedger && !input.stockItem?.defaultCostCentreId) {
+  // Purchase of resale/tracked stock items -> Real Cost Centre is N/A (excluded from P&L expense centres)
+  if (isInventoryPurchase) {
     recommendedCostCentreNa = true;
     naReason = "Inventory stock-in-trade purchases default to Cost Centre N/A";
   }
 
-  tryCc(
-    input.stockItem?.defaultCostCentreId,
-    0.96,
-    input.stockItem?.name
-      ? `Default for item "${input.stockItem.name}"`
-      : "From item master default",
-    "item",
-  );
-  tryCc(
-    input.stockGroup?.defaultCostCentreId,
-    0.92,
-    input.stockGroup?.name
-      ? `From stock group "${input.stockGroup.name}"`
-      : "From stock group default",
-    "stock_group",
-  );
-  tryCc(
-    input.godown?.defaultCostCentreId,
-    0.94,
-    `Linked to godown "${input.godown?.name ?? "selected"}"`,
-    "godown",
-  );
-  tryCc(
-    input.party?.defaultCostCentreId,
-    0.92,
-    input.party?.name
-      ? `Default for party "${input.party.name}"`
-      : "From party master",
-    "party",
-  );
-  tryCc(
-    input.party?.groupDefaultCostCentreId,
-    0.87,
-    "Inherited from party group",
-    "party_group",
-  );
-  tryCc(
-    input.ledger?.defaultCostCentreId,
-    0.93,
-    input.ledger?.name
-      ? `Default for ledger "${input.ledger.name}"`
-      : "From ledger master",
-    "ledger",
-  );
-  tryCc(
-    input.ledger?.groupDefaultCostCentreId,
-    0.88,
-    "Inherited from account group",
-    "ledger_group",
-  );
-  tryCc(
-    input.documentDefaultCostCentreId,
-    0.89,
-    "From document header default",
-    "document",
-  );
-
-  // Purchase of resale stock without explicit CC defaults explicitly to Cost Centre N/A
-  if (!costCentre && isInventoryPurchase) {
-    recommendedCostCentreNa = true;
-    naReason = "Inventory stock-in-trade purchases default to Cost Centre N/A";
+  if (!recommendedCostCentreNa) {
+    tryCc(
+      input.stockItem?.defaultCostCentreId,
+      0.98,
+      "From item master",
+      "item",
+    );
+    const groupCcId =
+      input.stockGroup?.defaultCostCentreId ??
+      input.stockItem?.resolvedGroupCostCentreId;
+    const groupCcName =
+      input.stockGroup?.name ??
+      input.stockItem?.resolvedGroupCostCentreName ??
+      input.stockItem?.stockGroupName;
+    tryCc(
+      groupCcId,
+      0.95,
+      groupCcName ? `From stock group: ${groupCcName}` : "From stock group",
+      "stock_group",
+    );
+    const catCcId =
+      input.stockCategory?.defaultCostCentreId ??
+      input.stockItem?.resolvedCategoryCostCentreId;
+    const catCcName =
+      input.stockCategory?.name ??
+      input.stockItem?.resolvedCategoryCostCentreName ??
+      input.stockItem?.stockCategoryName;
+    tryCc(
+      catCcId,
+      0.94,
+      catCcName ? `From category: ${catCcName}` : "From category",
+      "stock_category",
+    );
+    tryCc(
+      input.upstreamCostCentreId,
+      0.93,
+      `From ${input.upstreamDocumentLabel ?? "linked document"}`,
+      "document",
+    );
+    tryCc(
+      input.ledger?.defaultCostCentreId,
+      0.92,
+      input.ledger?.name
+        ? `Default for ledger "${input.ledger.name}"`
+        : "From ledger master",
+      "ledger",
+    );
+    tryCc(
+      input.ledger?.groupDefaultCostCentreId,
+      0.88,
+      "Inherited from account group",
+      "ledger_group",
+    );
+    tryCc(
+      input.documentDefaultCostCentreId,
+      0.89,
+      "From header default",
+      "document",
+    );
+    tryCc(
+      input.godown?.defaultCostCentreId,
+      0.87,
+      `Linked to godown "${input.godown?.name ?? "selected"}"`,
+      "godown",
+    );
+    tryCc(
+      input.party?.defaultCostCentreId,
+      0.86,
+      input.party?.name
+        ? `Default for party "${input.party.name}"`
+        : "From party master",
+      "party",
+    );
+    tryCc(
+      input.party?.groupDefaultCostCentreId,
+      0.84,
+      "Inherited from party group",
+      "party_group",
+    );
   }
 
   // Semantic keyword match across godown / party / item / ledger / description
@@ -479,7 +516,8 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     }
   }
 
-  // 2. Resolve Profit Centre recommendation
+  // 2. Deterministic Profit Centre Resolution:
+  //    Item -> Stock Group hierarchy -> Stock Category -> Upstream Doc -> Explicit Header -> AI/Fallback
   let profitCentre: SmartSuggestion | null = null;
 
   const tryPc = (
@@ -497,43 +535,51 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
 
   tryPc(
     input.stockItem?.defaultProfitCentreId,
-    0.96,
-    input.stockItem?.name
-      ? `Default for item "${input.stockItem.name}"`
-      : "From item master default",
+    0.99,
+    "From item master",
     "item",
   );
+  const groupPcId =
+    input.stockGroup?.defaultProfitCentreId ??
+    input.stockItem?.resolvedGroupProfitCentreId;
+  const groupPcName =
+    input.stockGroup?.name ??
+    input.stockItem?.resolvedGroupProfitCentreName ??
+    input.stockItem?.stockGroupName;
   tryPc(
-    input.stockGroup?.defaultProfitCentreId,
-    0.92,
-    input.stockGroup?.name
-      ? `From stock group "${input.stockGroup.name}"`
-      : "From stock group default",
+    groupPcId,
+    0.97,
+    groupPcName ? `From stock group: ${groupPcName}` : "From stock group",
     "stock_group",
   );
+  const catPcId =
+    input.stockCategory?.defaultProfitCentreId ??
+    input.stockItem?.resolvedCategoryProfitCentreId;
+  const catPcName =
+    input.stockCategory?.name ??
+    input.stockItem?.resolvedCategoryProfitCentreName ??
+    input.stockItem?.stockCategoryName;
   tryPc(
-    input.godown?.defaultProfitCentreId,
-    0.94,
-    `Linked to godown "${input.godown?.name ?? "selected"}"`,
-    "godown",
+    catPcId,
+    0.96,
+    catPcName ? `From category: ${catPcName}` : "From category",
+    "stock_category",
   );
   tryPc(
-    input.party?.defaultProfitCentreId,
-    0.91,
-    input.party?.name
-      ? `Default for party "${input.party.name}"`
-      : "From party master",
-    "party",
+    input.upstreamProfitCentreId,
+    0.95,
+    `From ${input.upstreamDocumentLabel ?? "linked document"}`,
+    "document",
   );
   tryPc(
-    input.party?.groupDefaultProfitCentreId,
-    0.86,
-    "Inherited from party group",
-    "party_group",
+    input.documentDefaultProfitCentreId,
+    0.93,
+    "From header default",
+    "document",
   );
   tryPc(
     input.ledger?.defaultProfitCentreId,
-    0.92,
+    0.91,
     input.ledger?.name
       ? `Default for ledger "${input.ledger.name}"`
       : "From ledger master",
@@ -541,9 +587,29 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
   );
   tryPc(
     input.ledger?.groupDefaultProfitCentreId,
-    0.87,
+    0.88,
     "Inherited from account group",
     "ledger_group",
+  );
+  tryPc(
+    input.godown?.defaultProfitCentreId,
+    0.87,
+    `Linked to godown "${input.godown?.name ?? "selected"}"`,
+    "godown",
+  );
+  tryPc(
+    input.party?.defaultProfitCentreId,
+    0.86,
+    input.party?.name
+      ? `Default for party "${input.party.name}"`
+      : "From party master",
+    "party",
+  );
+  tryPc(
+    input.party?.groupDefaultProfitCentreId,
+    0.84,
+    "Inherited from party group",
+    "party_group",
   );
 
   // Cascade from the resolved AI cost centre if it links to a profit centre
@@ -559,14 +625,7 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     }
   }
 
-  tryPc(
-    input.documentDefaultProfitCentreId,
-    0.88,
-    "From document header default",
-    "document",
-  );
-
-  // Semantic match for Profit Centre (e.g. "Pune Depot" -> "Pune Branch" or "West Zone")
+  // Semantic match for Profit Centre (ONLY when deterministic item/group/category/doc masters didn't match)
   if (!profitCentre && validPc.length > 0) {
     const sem = findSemanticCentreMatch(validPc, [
       { text: input.godown?.name, label: `godown "${input.godown?.name}"` },

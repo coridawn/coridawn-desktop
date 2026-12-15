@@ -22,6 +22,7 @@ import {
 import {
   VALUATION_METHODS,
   normalizeItemUnitRole,
+  resolveInheritedGroupCpcDefaults,
   validateDefaultTransactionUnits,
   validateItemUnitConversions,
   type ItemGstApplicability,
@@ -95,8 +96,15 @@ export type StockItemOption = {
   shelfLifeDays?: number | null;
   defaultGodownId?: string | null;
   stockGroupId?: string | null;
+  stockGroupName?: string | null;
+  stockCategoryId?: string | null;
+  stockCategoryName?: string | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  resolvedGroupCostCentreId?: string | null;
+  resolvedGroupCostCentreName?: string | null;
+  resolvedGroupProfitCentreId?: string | null;
+  resolvedGroupProfitCentreName?: string | null;
   isSerialWise?: boolean;
   currentStock: string;
   isActive: boolean;
@@ -672,6 +680,9 @@ export async function getInventoryMastersAction(
         shelfLifeDays: number | null;
         defaultGodownId: string | null;
         stockGroupId: string | null;
+        stockGroupName: string | null;
+        stockCategoryId: string | null;
+        stockCategoryName: string | null;
         defaultCostCentreId: string | null;
         defaultProfitCentreId: string | null;
         isSerialWise: boolean;
@@ -701,6 +712,9 @@ export async function getInventoryMastersAction(
           i.shelf_life_days AS "shelfLifeDays",
           i.default_godown_id::text AS "defaultGodownId",
           i.stock_group_id::text AS "stockGroupId",
+          COALESCE(sg.name, i.stock_group_name) AS "stockGroupName",
+          i.stock_category_id::text AS "stockCategoryId",
+          COALESCE(sc.name, i.stock_category_name) AS "stockCategoryName",
           i.default_cost_centre_id::text AS "defaultCostCentreId",
           i.default_profit_centre_id::text AS "defaultProfitCentreId",
           COALESCE(i.is_serial_wise, false) AS "isSerialWise",
@@ -717,10 +731,12 @@ export async function getInventoryMastersAction(
         LEFT JOIN unit u ON u.id = i.unit_id
         LEFT JOIN unit dpu ON dpu.id = i.default_purchase_unit_id
         LEFT JOIN unit dsu ON dsu.id = i.default_sales_unit_id
+        LEFT JOIN stock_group sg ON sg.id = i.stock_group_id
+        LEFT JOIN stock_category sc ON sc.id = i.stock_category_id
         LEFT JOIN stock_movement m ON m.stock_item_id = i.id AND m.company_id = i.company_id
         WHERE i.company_id = ${companyId}::uuid
           AND (${options.includeInactive ?? false}::boolean OR i.is_active = true)
-        GROUP BY i.id, u.symbol, dpu.symbol, dsu.symbol
+        GROUP BY i.id, u.symbol, dpu.symbol, dsu.symbol, sg.name, sc.name
         ORDER BY i.name
       `);
 
@@ -747,6 +763,9 @@ export async function getInventoryMastersAction(
         shelfLifeDays: r.shelfLifeDays ?? null,
         defaultGodownId: r.defaultGodownId ?? null,
         stockGroupId: r.stockGroupId ?? null,
+        stockGroupName: r.stockGroupName ?? null,
+        stockCategoryId: r.stockCategoryId ?? null,
+        stockCategoryName: r.stockCategoryName ?? null,
         defaultCostCentreId: r.defaultCostCentreId ?? null,
         defaultProfitCentreId: r.defaultProfitCentreId ?? null,
         isSerialWise: r.isSerialWise,
@@ -857,8 +876,23 @@ export async function getInventoryMastersAction(
           .limit(1),
       ]);
 
+      const enrichedItems = items.map((item) => {
+        if (!item.stockGroupId) return item;
+        const grp = resolveInheritedGroupCpcDefaults(
+          stockGroups,
+          item.stockGroupId,
+        );
+        return {
+          ...item,
+          resolvedGroupCostCentreId: grp.defaultCostCentreId,
+          resolvedGroupCostCentreName: grp.costCentreSourceGroupName,
+          resolvedGroupProfitCentreId: grp.defaultProfitCentreId,
+          resolvedGroupProfitCentreName: grp.profitCentreSourceGroupName,
+        };
+      });
+
       return {
-        stockItems: items,
+        stockItems: enrichedItems,
         godowns,
         units,
         stockGroups,
