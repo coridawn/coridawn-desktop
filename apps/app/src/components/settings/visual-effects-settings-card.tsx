@@ -63,9 +63,10 @@ export function VisualEffectsSettingsCard() {
             <Toggle
               key={opt.value}
               pressed={active}
+              style={{ height: "auto" }}
               onPressedChange={() => shell?.setEffectsMode(opt.value)}
               className={cn(
-                "flex h-auto w-full flex-col items-start justify-start gap-2 whitespace-normal rounded-card border p-3.5 text-left transition-colors",
+                "flex w-full flex-col items-start justify-start gap-2 whitespace-normal rounded-card border p-3.5 text-left transition-colors",
                 active
                   ? "border-primary bg-surface-selected ring-1 ring-primary/30"
                   : "border-border bg-surface-subdued hover:bg-surface-hover",

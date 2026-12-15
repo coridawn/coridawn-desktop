@@ -953,9 +953,6 @@
   --font-heading:
     "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono:
-    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular,
-    Menlo, Consolas, monospace;
 
   /* Core progressive type scale (3xs -> 9xl) */
   --text-3xs: 0.5625rem; /* 9px */
@@ -1122,6 +1119,10 @@
 /*    (`.dark`, `.voucher-a4-sheet`) resolve immediately without indirection. */
 /* -------------------------------------------------------------------------- */
 @theme inline {
+  --font-mono:
+    var(--font-jetbrains-mono), "JetBrains Mono Variable", "JetBrains Mono",
+    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
   /* Brand & Polaris surface aliases */
   --color-brand-accent: var(--brand);
   --color-bg-primary: var(--color-polaris-surface);
@@ -4152,6 +4153,21 @@
   .cd-combobox-popup {
     max-height: min(var(--available-height, 22.5rem), 22.5rem);
     min-width: max(var(--anchor-width, 15rem), 15rem);
+  }
+
+  .cd-hierarchical-popup {
+    min-width: max(var(--anchor-width, 18rem), 18rem);
+    max-width: min(var(--available-width, 24rem), 24rem);
+  }
+
+  .cd-hierarchy-leaf {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .cd-hierarchy-parent {
+    min-width: 0;
+    flex-shrink: 3;
   }
 
   [data-effects-mode="balanced"] .cd-skeleton,

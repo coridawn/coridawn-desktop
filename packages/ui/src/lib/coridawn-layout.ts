@@ -207,7 +207,7 @@ export interface ParsedResponsiveRule {
 }
 
 /**
- * Parses Polaris v2.0 responsive container-query syntax:
+ * Parses Coridawn UI responsive container-query syntax:
  * Example: "@container (inline-size > 400px) 1fr 1fr 1fr, 1fr"
  */
 export function parseResponsiveValue(

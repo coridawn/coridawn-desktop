@@ -378,6 +378,7 @@ export function LiveBusinessOverviewStrip({
                 pressed={selected}
                 role="tab"
                 aria-selected={selected}
+                style={{ height: "auto" }}
                 onPressedChange={() => {
                   if (hasLiveActivity && metric.series.length >= 2) {
                     setActiveMetricId(metric.id);
@@ -386,7 +387,7 @@ export function LiveBusinessOverviewStrip({
                   }
                 }}
                 className={cn(
-                  "group relative flex h-auto min-w-42 shrink-0 snap-start flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors lg:min-w-0",
+                  "group relative flex min-h-22 min-w-42 shrink-0 snap-start flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors lg:min-w-0",
                   selected
                     ? "bg-surface-subdued"
                     : "bg-card hover:bg-surface-hover",
