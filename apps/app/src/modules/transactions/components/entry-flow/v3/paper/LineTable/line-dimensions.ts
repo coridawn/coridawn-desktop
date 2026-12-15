@@ -16,8 +16,35 @@ import type {
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import type { CpcEntryContext } from "@/components/patterns/allocation-editor-popover";
 import type { GodownOption } from "@/components/patterns/godown-picker";
+import type {
+  SmartDimensionSuggestion,
+  SmartLineBundleResult,
+} from "@coridawn/services/cpc";
 
 ensureMoneyDecimalConfig();
+
+export type ExtendedSmartLineBundleResult = SmartLineBundleResult & {
+  costCentreCandidates?: SmartDimensionSuggestion[];
+  profitCentreCandidates?: SmartDimensionSuggestion[];
+};
+
+export interface CentrePickerSuggestionItem {
+  id: string;
+  confidenceLabel: string;
+  reason?: string;
+}
+
+export function safeDecimal(
+  val: string | number | null | undefined,
+): Decimal {
+  try {
+    if (val === null || val === undefined || val === "") return D(0);
+    const d = D(val);
+    return d.isFinite() ? d : D(0);
+  } catch {
+    return D(0);
+  }
+}
 
 export const ITC_ELIGIBILITY_OPTIONS: ReadonlyArray<{
   value: ItcEligibilityKind;
@@ -389,5 +416,162 @@ export function formatLineDimensionPill(params: {
     isResaleNa,
     hasAnyExplicit,
     isStatistical,
+  };
+}
+
+/**
+ * Extracts up to 2 deduplicated candidate suggestions for inline CostCentrePicker / ProfitCentrePicker.
+ */
+export function buildCentrePickerSuggestions(
+  bundle: ExtendedSmartLineBundleResult | null | undefined,
+  dimension: "cost_centre" | "profit_centre",
+  fallback?: { id?: string | null; reason?: string | null } | null,
+): CentrePickerSuggestionItem[] {
+  const out: CentrePickerSuggestionItem[] = [];
+  const seen = new Set<string>();
+
+  const pushCandidate = (
+    id: string | null | undefined,
+    confidenceLabel: string,
+    reason?: string | null,
+  ) => {
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    out.push({
+      id,
+      confidenceLabel,
+      ...(reason ? { reason } : {}),
+    });
+  };
+
+  if (dimension === "cost_centre") {
+    for (const c of bundle?.costCentreCandidates ?? []) {
+      pushCandidate(c.id, c.confidenceLabel, c.reason);
+      if (out.length >= 2) return out;
+    }
+    if (bundle?.costCentre) {
+      pushCandidate(
+        bundle.costCentre.id,
+        bundle.costCentre.confidenceLabel,
+        bundle.costCentre.reason,
+      );
+    }
+  } else {
+    for (const p of bundle?.profitCentreCandidates ?? []) {
+      pushCandidate(p.id, p.confidenceLabel, p.reason);
+      if (out.length >= 2) return out;
+    }
+    if (bundle?.profitCentre) {
+      pushCandidate(
+        bundle.profitCentre.id,
+        bundle.profitCentre.confidenceLabel,
+        bundle.profitCentre.reason,
+      );
+    }
+  }
+
+  if (out.length < 2 && fallback?.id) {
+    pushCandidate(fallback.id, "Rule", fallback.reason ?? "Suggested default");
+  }
+
+  return out.slice(0, 2);
+}
+
+/**
+ * Human-readable breakdown lines for multi-CC split hover tooltips (never emits raw UUIDs).
+ */
+export function formatAllocationBreakdownLines(
+  allocations: readonly FlowCostCentreAllocationInput[] | undefined,
+  costCentresById: ReadonlyMap<string, { name: string }>,
+): string[] {
+  if (!allocations || allocations.length === 0) return [];
+  return allocations.map((a) => {
+    const name =
+      costCentresById.get(a.costCentreId)?.name ??
+      a.costCentreName ??
+      "Cost Centre";
+    let pctStr: string | null = null;
+    if (a.percent !== null && a.percent !== undefined && a.percent !== "") {
+      const p = safeDecimal(a.percent);
+      pctStr = `${roundTo(p, 2).toString()}%`;
+    }
+    let amtStr: string | null = null;
+    if (a.amount !== null && a.amount !== undefined && a.amount !== "") {
+      amtStr = `₹${formatMoney(safeDecimal(a.amount))}`;
+    } else if (typeof a.amountPaise === "number" && a.amountPaise > 0) {
+      amtStr = `₹${paiseToRupees(a.amountPaise)}`;
+    }
+    const details = [pctStr, amtStr].filter(Boolean).join(" · ");
+    return details ? `${name}: ${details}` : name;
+  });
+}
+
+export function buildInlineBundleSummary(params: {
+  bundle: ExtendedSmartLineBundleResult;
+  needsPc: boolean;
+  needsCc: boolean;
+  needsLedger: boolean;
+  needsGodown: boolean;
+  profitCentresById: ReadonlyMap<string, { name: string }>;
+  costCentresById: ReadonlyMap<string, { name: string }>;
+  accountsById: ReadonlyMap<string, { name: string }>;
+  godownsById: ReadonlyMap<string, { name: string }>;
+}): {
+  parts: string[];
+  hasActionable: boolean;
+  canRemember: boolean;
+} {
+  const {
+    bundle,
+    needsPc,
+    needsCc,
+    needsLedger,
+    needsGodown,
+    profitCentresById,
+    costCentresById,
+    accountsById,
+    godownsById,
+  } = params;
+  const parts: string[] = [];
+
+  if (needsPc && bundle.profitCentre) {
+    const pcName =
+      profitCentresById.get(bundle.profitCentre.id)?.name ??
+      bundle.profitCentre.name;
+    if (pcName) parts.push(`PC: ${pcName}`);
+  }
+  if (needsCc && !bundle.recommendedCostCentreNa) {
+    if (bundle.suggestedSplitTemplate) {
+      parts.push(`Split: ${bundle.suggestedSplitTemplate.name}`);
+    } else if (bundle.costCentre) {
+      const ccName =
+        costCentresById.get(bundle.costCentre.id)?.name ??
+        bundle.costCentre.name;
+      if (ccName) parts.push(`CC: ${ccName}`);
+    }
+  }
+  if (needsLedger && bundle.suggestedLedger) {
+    const acctName =
+      accountsById.get(bundle.suggestedLedger.id)?.name ??
+      bundle.suggestedLedger.name;
+    if (acctName) parts.push(`Ledger: ${acctName}`);
+  }
+  if (needsGodown && bundle.suggestedGodown) {
+    const gdName =
+      godownsById.get(bundle.suggestedGodown.id)?.name ??
+      bundle.suggestedGodown.name;
+    if (gdName) parts.push(`WH: ${gdName}`);
+  }
+
+  const canRemember = Boolean(
+    (needsCc && !bundle.recommendedCostCentreNa && bundle.costCentre) ||
+      (needsPc && bundle.profitCentre) ||
+      (needsLedger && bundle.suggestedLedger),
+  );
+
+  return {
+    parts,
+    hasActionable: parts.length > 0,
+    canRemember,
   };
 }

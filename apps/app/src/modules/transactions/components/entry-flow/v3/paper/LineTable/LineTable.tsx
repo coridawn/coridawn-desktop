@@ -45,6 +45,7 @@ import {
   TooltipTrigger,
 } from "@coridawn/ui/components/ui/tooltip";
 import {
+  CheckIcon,
   ColumnsIcon,
   CopyIcon,
   FileTextIcon,
@@ -78,7 +79,10 @@ import {
   EMPTY_COST_ALLOCATIONS,
   type CpcEntryContext,
 } from "@/components/patterns/allocation-editor-popover";
-import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
+import {
+  CostCentrePicker,
+  ProfitCentrePicker,
+} from "@/components/patterns/centre-picker";
 import {
   getTablePreferenceAction,
   saveTablePreferenceAction,
@@ -104,10 +108,15 @@ import {
 } from "./LineAccountingDrawer";
 import {
   ITC_ELIGIBILITY_OPTIONS,
+  buildCentrePickerSuggestions,
+  buildInlineBundleSummary,
   computeDiscountFromPercent,
   decimalToPaise,
+  formatAllocationBreakdownLines,
   formatLineDimensionPill,
   isLineCostCentreNotApplicable,
+  paiseToRupees,
+  type ExtendedSmartLineBundleResult,
 } from "./line-dimensions";
 
 export type OptionalLineColumnId =
@@ -166,6 +175,19 @@ export interface LineTableProps {
   selectedGodownId?: string | null;
   multiGodownEnabled?: boolean;
   onCopyDimensionsToAll?: (sourceLine: FlowLine) => void;
+  smartLineBundlesByKey?: Record<string, ExtendedSmartLineBundleResult>;
+  dismissedLineSuggestionKeys?: Record<string, boolean>;
+  onSmartFillUnassigned?: () => void;
+  smartFillLoading?: boolean;
+  onAcceptLineSuggestion?: (
+    lineKey: string,
+    bundle: ExtendedSmartLineBundleResult,
+  ) => void;
+  onAcceptAndRememberLineRule?: (
+    lineKey: string,
+    bundle: ExtendedSmartLineBundleResult,
+  ) => void;
+  onDismissLineSuggestion?: (lineKey: string) => void;
   className?: string;
 }
 
@@ -243,16 +265,26 @@ export function LineTable({
   cpcTier = "essentials",
   statisticalTrackingEnabled = false,
   internalOrders = [],
-  splitByLine = true,
+  splitByLine: _splitByLine = true,
   godowns = [],
   selectedGodownId = null,
   multiGodownEnabled = false,
   onCopyDimensionsToAll,
+  smartLineBundlesByKey = {},
+  dismissedLineSuggestionKeys = {},
+  onSmartFillUnassigned,
+  smartFillLoading = false,
+  onAcceptLineSuggestion,
+  onAcceptAndRememberLineRule,
+  onDismissLineSuggestion,
   className,
 }: LineTableProps) {
   const [drawerLineIndex, setDrawerLineIndex] = React.useState<number | null>(
     null,
   );
+  const [ccNaOverriddenKeys, setCcNaOverriddenKeys] = React.useState<
+    Record<string, boolean>
+  >({});
   const [visibleOptionalCols, setVisibleOptionalCols] = React.useState<
     OptionalLineColumnId[]
   >(() => {
@@ -323,6 +355,18 @@ export function LineTable({
     () => new Map(stockItems.map((s) => [s.id, s])),
     [stockItems],
   );
+  const profitCentresById = React.useMemo(
+    () => new Map((cpcContext?.profitCentres ?? []).map((p) => [p.id, p])),
+    [cpcContext?.profitCentres],
+  );
+  const costCentresById = React.useMemo(
+    () => new Map((cpcContext?.costCentres ?? []).map((c) => [c.id, c])),
+    [cpcContext?.costCentres],
+  );
+  const godownsById = React.useMemo(
+    () => new Map(godowns.map((g) => [g.id, g])),
+    [godowns],
+  );
   const eligibleLedgers = React.useMemo(
     () =>
       accounts.filter(
@@ -353,10 +397,10 @@ export function LineTable({
   const showColItc = visibleOptionalCols.includes("itcEligibility");
   const showColTds = visibleOptionalCols.includes("tds");
   const showColDiscountPct = visibleOptionalCols.includes("discountPct");
-  const showCpcColumn =
-    Boolean(cpcContext?.enabled && splitByLine) &&
-    !showColPc &&
-    !showColCc;
+  const trackProfitCentres = cpcContext?.settings?.trackProfitCentres !== false;
+  const trackCostCentres = cpcContext?.settings?.trackCostCentres !== false;
+  const allowMultiSplits = cpcContext?.settings?.allowMultiCentreSplits !== false;
+  const showCpcColumn = false;
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
       ? document.documentElement.lang
@@ -719,6 +763,22 @@ export function LineTable({
       className={cn("flex flex-col gap-3 w-full", className)}
     >
       <div className="flex items-center justify-end gap-2 voucher-no-print">
+        {cpcContext?.enabled && onSmartFillUnassigned && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            loading={smartFillLoading}
+            disabled={smartFillLoading}
+            onClick={onSmartFillUnassigned}
+            data-testid="smart-fill-unassigned-btn"
+          >
+            <SparklesIcon className="size-3.5" aria-hidden="true" />
+            <span>
+              {smartFillLoading ? "Smart filling…" : "Smart Fill Unassigned"}
+            </span>
+          </Button>
+        )}
         <Popover>
           <PopoverTrigger
             render={
@@ -930,6 +990,230 @@ export function LineTable({
                       line.description,
                       meta.unit || selectedItem?.baseUnit,
                     )
+                  : null;
+
+              const lineBundle = smartLineBundlesByKey[line.key];
+              const isResaleNa = isLineCostCentreNotApplicable({
+                flowId,
+                account: accountsById.get(line.accountId),
+                stockItem: selectedItem,
+              });
+              const lineAllocs =
+                line.costCentreAllocations ?? EMPTY_COST_ALLOCATIONS;
+              const effectiveCcNa =
+                (isResaleNa || Boolean(lineBundle?.recommendedCostCentreNa)) &&
+                !ccNaOverriddenKeys[line.key] &&
+                lineAllocs.length === 0;
+              const isMultiSplit = lineAllocs.length > 1 && !effectiveCcNa;
+
+              const pcSuggestions = buildCentrePickerSuggestions(
+                lineBundle,
+                "profit_centre",
+                {
+                  id: cpcContext?.lineSuggestions?.[line.key]
+                    ?.suggestedProfitCentreId,
+                  reason:
+                    cpcContext?.lineSuggestions?.[line.key]?.suggestionLabel,
+                },
+              );
+              const ccSuggestions = buildCentrePickerSuggestions(
+                lineBundle,
+                "cost_centre",
+                {
+                  id: cpcContext?.lineSuggestions?.[line.key]
+                    ?.suggestedCostCentreId,
+                  reason:
+                    cpcContext?.lineSuggestions?.[line.key]?.suggestionLabel,
+                },
+              );
+              const defaultPcLabel = defaultProfitCentreId
+                ? (profitCentresById.get(defaultProfitCentreId)?.name ?? null)
+                : null;
+              const defaultCcLabel = defaultCostCentreId
+                ? (costCentresById.get(defaultCostCentreId)?.name ?? null)
+                : null;
+
+              const ccNaState = effectiveCcNa
+                ? {
+                    isNa: true,
+                    label: "N/A (Resale Stock)",
+                    reason:
+                      lineBundle?.naReason ??
+                      "Resale inventory posts to Balance Sheet stock; Cost Centres apply to P&L lines.",
+                    onAllowOverride: () =>
+                      setCcNaOverriddenKeys((prev) => ({
+                        ...prev,
+                        [line.key]: true,
+                      })),
+                  }
+                : null;
+
+              const inlinePcControl =
+                cpcContext?.enabled && trackProfitCentres ? (
+                  <ProfitCentrePicker
+                    size="xs"
+                    profitCentres={cpcContext.profitCentres}
+                    value={line.profitCentreId ?? null}
+                    suggestions={pcSuggestions}
+                    suggested={pcSuggestions[0] ?? null}
+                    aiSuggested={line.profitCentreSource === "suggestion"}
+                    onChange={(pcId) =>
+                      handleUpdateLine(idx, {
+                        profitCentreId: pcId,
+                        profitCentreSource: pcId ? "user" : null,
+                      })
+                    }
+                    postingDate={cpcContext.postingDate}
+                    allowClear
+                    ariaLabel={`Line ${idx + 1} profit centre`}
+                    placeholder={
+                      defaultPcLabel ? `PC: ${defaultPcLabel}` : "Profit centre…"
+                    }
+                    onCreated={cpcContext.onCreateProfitCentre}
+                  />
+                ) : null;
+
+              const splitBreakdownLines = isMultiSplit
+                ? formatAllocationBreakdownLines(lineAllocs, costCentresById)
+                : [];
+
+              const inlineCcControl =
+                cpcContext?.enabled && trackCostCentres ? (
+                  isMultiSplit ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setDrawerLineIndex(idx)}
+                            data-testid={`line-${idx}-cc-split-pill`}
+                            aria-label={`Edit ${lineAllocs.length} cost centre splits for line ${idx + 1}`}
+                            className="rounded-full"
+                          >
+                            <SlidersIcon
+                              className="size-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="tabular-nums">
+                              Split ({lineAllocs.length} CCs)
+                            </span>
+                          </Button>
+                        }
+                      />
+                      <TooltipPopup>
+                        <div className="flex flex-col gap-0.5">
+                          {splitBreakdownLines.map((tip, sIdx) => (
+                            <span key={sIdx}>{tip}</span>
+                          ))}
+                        </div>
+                      </TooltipPopup>
+                    </Tooltip>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-1">
+                      <div className="min-w-0 flex-1">
+                        <CostCentrePicker
+                          size="xs"
+                          costCentres={cpcContext.costCentres}
+                          value={
+                            effectiveCcNa
+                              ? null
+                              : (lineAllocs[0]?.costCentreId ?? null)
+                          }
+                          suggestions={ccSuggestions}
+                          suggested={ccSuggestions[0] ?? null}
+                          naState={ccNaState}
+                          aiSuggested={Boolean(
+                            lineAllocs.length === 1 &&
+                              lineAllocs[0]?.shareBasis === "derived" &&
+                              lineBundle?.costCentreCandidates?.some(
+                                (c) =>
+                                  c.id === lineAllocs[0]?.costCentreId &&
+                                  c.tier >= 1,
+                              ),
+                          )}
+                          onChange={(ccId, picked) => {
+                            if (ccId) {
+                              setCcNaOverriddenKeys((prev) => ({
+                                ...prev,
+                                [line.key]: true,
+                              }));
+                            }
+                            const linePaise = decimalToPaise(lineTotal);
+                            handleUpdateLine(idx, {
+                              costCentreAllocations: ccId
+                                ? [
+                                    {
+                                      costCentreId: ccId,
+                                      costCentreName: picked?.name ?? null,
+                                      amountPaise: linePaise,
+                                      amount: paiseToRupees(linePaise),
+                                      percent: "100.00",
+                                      shareBasis: "derived",
+                                      source: "user",
+                                    },
+                                  ]
+                                : undefined,
+                            });
+                          }}
+                          postingDate={cpcContext.postingDate}
+                          allowClear
+                          ariaLabel={`Line ${idx + 1} cost centre`}
+                          placeholder={
+                            defaultCcLabel
+                              ? `CC: ${defaultCcLabel}`
+                              : "Cost centre…"
+                          }
+                          onCreated={cpcContext.onCreateCostCentre}
+                        />
+                      </div>
+                      {!effectiveCcNa && allowMultiSplits && (
+                        <Button
+                          type="button"
+                          variant="tertiary"
+                          size="sm"
+                          onClick={() => setDrawerLineIndex(idx)}
+                          aria-label={`Split cost centre for line ${idx + 1}`}
+                          data-testid={`line-${idx}-split-btn`}
+                        >
+                          Split
+                        </Button>
+                      )}
+                    </div>
+                  )
+                ) : null;
+
+              const showSubStrip =
+                Boolean(cpcContext?.enabled) &&
+                ((!showColPc && trackProfitCentres) ||
+                  (!showColCc && trackCostCentres));
+
+              const isDismissedSuggestion = Boolean(
+                dismissedLineSuggestionKeys[line.key],
+              );
+              const needsPc = trackProfitCentres && !line.profitCentreId;
+              const needsCc =
+                trackCostCentres && !effectiveCcNa && lineAllocs.length === 0;
+              const needsLedger =
+                !line.accountId || line.accountId === defaultLedgerId;
+              const needsGodown =
+                showLineGodown &&
+                selectedItem?.itemType !== "service" &&
+                !line.godownId;
+              const inlineSummary =
+                lineBundle && !isDismissedSuggestion
+                  ? buildInlineBundleSummary({
+                      bundle: lineBundle,
+                      needsPc,
+                      needsCc,
+                      needsLedger,
+                      needsGodown,
+                      profitCentresById,
+                      costCentresById,
+                      accountsById,
+                      godownsById,
+                    })
                   : null;
 
               return (
@@ -1172,6 +1456,153 @@ export function LineTable({
                                   {m.addBatchTracking}
                                 </Button>
                               )}
+                          </div>
+                        )}
+
+                      {/* Inline Profit Centre & Cost Centre Sub-Strip (when not toggled as standalone columns) */}
+                      {showSubStrip && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 voucher-no-print">
+                          {!showColPc && inlinePcControl && (
+                            <div className="min-w-36 max-w-44 flex-1">
+                              {inlinePcControl}
+                            </div>
+                          )}
+                          {!showColCc && inlineCcControl && (
+                            <div className="min-w-40 max-w-52 flex-1">
+                              {inlineCcControl}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Subtle, non-layout-shifting AI / Rule Suggestion Chips */}
+                      {cpcContext?.enabled &&
+                        lineBundle &&
+                        !isDismissedSuggestion &&
+                        (inlineSummary?.hasActionable ||
+                          lineBundle.warnings.length > 0 ||
+                          Boolean(lineBundle.sharedOverheadNote)) && (
+                          <div
+                            data-testid={`line-${idx}-suggestion-chip`}
+                            className="mt-1 flex flex-col gap-1 voucher-no-print"
+                          >
+                            {inlineSummary?.hasActionable && (
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                <Badge variant="ai-light">Suggest</Badge>
+                                <span className="truncate font-medium text-foreground">
+                                  {inlineSummary.parts.join(" · ")}
+                                </span>
+                                {onAcceptLineSuggestion && (
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() =>
+                                      onAcceptLineSuggestion(
+                                        line.key,
+                                        lineBundle,
+                                      )
+                                    }
+                                  >
+                                    <CheckIcon
+                                      className="size-3"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Accept</span>
+                                  </Button>
+                                )}
+                                {inlineSummary.canRemember &&
+                                  onAcceptAndRememberLineRule && (
+                                    <Button
+                                      type="button"
+                                      variant="tertiary"
+                                      size="sm"
+                                      onClick={() =>
+                                        onAcceptAndRememberLineRule(
+                                          line.key,
+                                          lineBundle,
+                                        )
+                                      }
+                                    >
+                                      Remember
+                                    </Button>
+                                  )}
+                                {onDismissLineSuggestion && (
+                                  <Button
+                                    type="button"
+                                    variant="tertiary"
+                                    size="sm"
+                                    aria-label={`Dismiss suggestion for line ${idx + 1}`}
+                                    onClick={() =>
+                                      onDismissLineSuggestion(line.key)
+                                    }
+                                  >
+                                    Dismiss
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                            {lineBundle.warnings.map((w) => (
+                              <div
+                                key={`${w.dimension}:${w.code}:${w.suggestedId}`}
+                                className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+                              >
+                                <Badge variant="warning-light">Check</Badge>
+                                <span>{w.message}</span>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (w.dimension === "profit_centre") {
+                                      handleUpdateLine(idx, {
+                                        profitCentreId: w.suggestedId,
+                                        profitCentreSource: "user",
+                                      });
+                                    } else {
+                                      setCcNaOverriddenKeys((prev) => ({
+                                        ...prev,
+                                        [line.key]: true,
+                                      }));
+                                      const linePaise =
+                                        decimalToPaise(lineTotal);
+                                      handleUpdateLine(idx, {
+                                        costCentreAllocations: [
+                                          {
+                                            costCentreId: w.suggestedId,
+                                            costCentreName: w.suggestedName,
+                                            amountPaise: linePaise,
+                                            amount: paiseToRupees(linePaise),
+                                            percent: "100.00",
+                                            shareBasis: "derived",
+                                            source: "user",
+                                          },
+                                        ],
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Switch to {w.suggestedName}
+                                </Button>
+                                {onDismissLineSuggestion && (
+                                  <Button
+                                    type="button"
+                                    variant="tertiary"
+                                    size="sm"
+                                    onClick={() =>
+                                      onDismissLineSuggestion(line.key)
+                                    }
+                                  >
+                                    Dismiss
+                                  </Button>
+                                )}
+                              </div>
+                            ))}
+                            {lineBundle.sharedOverheadNote && (
+                              <span className="text-xs text-muted-foreground">
+                                {lineBundle.sharedOverheadNote}
+                              </span>
+                            )}
                           </div>
                         )}
 
@@ -1464,57 +1895,13 @@ export function LineTable({
 
                   {showColPc && cpcContext && (
                     <TableCell className="align-top py-2.5 voucher-no-print">
-                      <ProfitCentrePicker
-                        profitCentres={cpcContext.profitCentres}
-                        value={line.profitCentreId ?? null}
-                        onChange={(pcId) =>
-                          handleUpdateLine(idx, {
-                            profitCentreId: pcId,
-                            profitCentreSource: pcId ? "user" : null,
-                          })
-                        }
-                        postingDate={cpcContext.postingDate}
-                        allowClear
-                        placeholder="Profit Centre"
-                        onCreated={cpcContext.onCreateProfitCentre}
-                      />
+                      {inlinePcControl}
                     </TableCell>
                   )}
 
                   {showColCc && cpcContext && (
                     <TableCell className="align-top py-2.5 voucher-no-print">
-                      {isLineCostCentreNotApplicable({
-                        flowId,
-                        account: accountsById.get(line.accountId),
-                        stockItem: selectedItem,
-                      }) ? (
-                        <Badge variant="secondary">N/A (Inventory)</Badge>
-                      ) : (
-                        <AllocationEditorPopover
-                          lineAmountPaise={decimalToPaise(lineTotal)}
-                          postingDate={cpcContext.postingDate}
-                          costCategories={cpcContext.costCategories}
-                          costCentres={cpcContext.costCentres}
-                          profitCentres={cpcContext.profitCentres}
-                          allowMultiCentreSplits={
-                            cpcContext.settings?.allowMultiCentreSplits ?? true
-                          }
-                          trackCostCentres={
-                            cpcContext.settings?.trackCostCentres ?? true
-                          }
-                          trackProfitCentres={false}
-                          profitCentreId={line.profitCentreId ?? null}
-                          allocations={
-                            line.costCentreAllocations ?? EMPTY_COST_ALLOCATIONS
-                          }
-                          onApply={({ allocations }) =>
-                            handleUpdateLine(idx, {
-                              costCentreAllocations: allocations,
-                            })
-                          }
-                          onCreateCostCentre={cpcContext.onCreateCostCentre}
-                        />
-                      )}
+                      {inlineCcControl}
                     </TableCell>
                   )}
 
@@ -1726,6 +2113,13 @@ export function LineTable({
         internalOrders={internalOrders}
         defaultProfitCentreId={defaultProfitCentreId}
         defaultCostCentreId={defaultCostCentreId}
+        lineBundle={
+          drawerTargetLines[drawerGlobalIndex]
+            ? smartLineBundlesByKey[drawerTargetLines[drawerGlobalIndex]!.key] ??
+              null
+            : null
+        }
+        onAcceptAndRememberRule={onAcceptAndRememberLineRule}
         onSaveLine={(globalIdx, nextLine, nextMetaPatch) => {
           const localIdx = globalIdx - pageStartIndex;
           if (localIdx >= 0 && localIdx < lines.length) {

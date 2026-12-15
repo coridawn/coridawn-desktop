@@ -33,13 +33,19 @@ import {
   type GodownOption,
 } from "@/components/patterns/godown-picker";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
-import { Alert, AlertDescription, AlertTitle } from "@coridawn/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   CopyIcon,
   PlusIcon,
+  SparklesIcon,
   TrashIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
@@ -70,6 +76,7 @@ import type { LineExtraMeta } from "../../../sections/items-section";
 import { rescaleFlowLineAllocations } from "@/modules/transactions/hydrate-initial-flow";
 import {
   ITC_ELIGIBILITY_OPTIONS,
+  buildCentrePickerSuggestions,
   computeDecimalSplitPaise,
   computeDiscountFromPercent,
   computeDiscountPercentFromAmount,
@@ -78,6 +85,7 @@ import {
   isLineCostCentreNotApplicable,
   paiseToRupees,
   resolveProfitCentreSourceLabel,
+  type ExtendedSmartLineBundleResult,
 } from "./line-dimensions";
 
 ensureMoneyDecimalConfig();
@@ -116,6 +124,11 @@ export interface LineAccountingDrawerProps {
   internalOrders?: InternalOrderOption[];
   defaultProfitCentreId?: string | null;
   defaultCostCentreId?: string | null;
+  lineBundle?: ExtendedSmartLineBundleResult | null;
+  onAcceptAndRememberRule?: (
+    lineKey: string,
+    bundle: ExtendedSmartLineBundleResult,
+  ) => void;
   onSaveLine: (
     index: number,
     nextLine: FlowLine,
@@ -143,6 +156,8 @@ export function LineAccountingDrawer({
   internalOrders = [],
   defaultProfitCentreId = null,
   defaultCostCentreId = null,
+  lineBundle = null,
+  onAcceptAndRememberRule,
   onSaveLine,
   onCopyDimensionsToAll,
 }: LineAccountingDrawerProps) {
@@ -211,6 +226,7 @@ export function LineAccountingDrawer({
   const [templates, setTemplates] = React.useState<AllocationTemplateDto[]>([]);
   const [templatesLoaded, setTemplatesLoaded] = React.useState(false);
   const [splitError, setSplitError] = React.useState<string | null>(null);
+  const [ccNaOverridden, setCcNaOverridden] = React.useState(false);
   const rowSeqRef = React.useRef(1);
 
   const seedDraftFromLine = React.useCallback(
@@ -291,6 +307,7 @@ export function LineAccountingDrawer({
 
   React.useEffect(() => {
     if (open && line) {
+      setCcNaOverridden(false);
       seedDraftFromLine(line, meta);
       if (
         cpcContext?.enabled &&
@@ -324,6 +341,40 @@ export function LineAccountingDrawer({
         stockItem: lineItem,
       })
     : false;
+  const hasExplicitSplit = splitRows.some((r) => Boolean(r.costCentreId));
+  const effectiveCcNa =
+    (isResaleNa || Boolean(lineBundle?.recommendedCostCentreNa)) &&
+    !ccNaOverridden &&
+    !hasExplicitSplit;
+
+  const pcSuggestions = React.useMemo(
+    () =>
+      buildCentrePickerSuggestions(
+        lineBundle,
+        "profit_centre",
+        line
+          ? {
+              id: cpcContext?.lineSuggestions?.[line.key]?.suggestedProfitCentreId,
+              reason: cpcContext?.lineSuggestions?.[line.key]?.suggestionLabel,
+            }
+          : null,
+      ),
+    [cpcContext?.lineSuggestions, line, lineBundle],
+  );
+  const ccSuggestions = React.useMemo(
+    () =>
+      buildCentrePickerSuggestions(
+        lineBundle,
+        "cost_centre",
+        line
+          ? {
+              id: cpcContext?.lineSuggestions?.[line.key]?.suggestedCostCentreId,
+              reason: cpcContext?.lineSuggestions?.[line.key]?.suggestionLabel,
+            }
+          : null,
+      ),
+    [cpcContext?.lineSuggestions, line, lineBundle],
+  );
 
   const lineNetDec = activeDraft
     ? computeLineNetDecimal(activeDraft)
@@ -383,7 +434,7 @@ export function LineAccountingDrawer({
   const buildValidatedAllocations = ():
     | FlowCostCentreAllocationInput[]
     | null => {
-    if (isResaleNa || !cpcContext?.enabled) return [];
+    if (effectiveCcNa || !cpcContext?.enabled) return [];
     const valid = splitRows.filter((r) => r.costCentreId);
     if (valid.length === 0) return [];
 
@@ -495,7 +546,7 @@ export function LineAccountingDrawer({
     const finalLine: FlowLine = {
       ...activeDraft,
       hsnSac: draftHsnSac.trim() || null,
-      costCentreAllocations: isResaleNa
+      costCentreAllocations: effectiveCcNa
         ? undefined
         : validatedAllocs.length > 0
           ? validatedAllocs
@@ -515,7 +566,7 @@ export function LineAccountingDrawer({
     const above = lines[lineIndex - 1];
     if (!above) return;
     const rescaledAllocs =
-      !isResaleNa &&
+      !effectiveCcNa &&
       above.costCentreAllocations &&
       above.costCentreAllocations.length > 0
         ? lineAmountPaise > 0
@@ -562,7 +613,7 @@ export function LineAccountingDrawer({
     const prepared: FlowLine = {
       ...activeDraft,
       hsnSac: draftHsnSac.trim() || null,
-      costCentreAllocations: isResaleNa
+      costCentreAllocations: effectiveCcNa
         ? undefined
         : validatedAllocs.length > 0
           ? validatedAllocs
@@ -654,6 +705,94 @@ export function LineAccountingDrawer({
         </SheetHeader>
 
         <SheetPanel className="flex flex-col gap-5">
+          {lineBundle?.warnings && lineBundle.warnings.length > 0 && (
+            <div className="flex flex-col gap-2">
+              {lineBundle.warnings.map((w) => (
+                <Alert
+                  key={`${w.dimension}:${w.code}:${w.suggestedId}`}
+                  variant="warning"
+                >
+                  <AlertTitle>Pattern mismatch</AlertTitle>
+                  <AlertDescription>{w.message}</AlertDescription>
+                  <AlertAction>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        if (w.dimension === "profit_centre") {
+                          setDraftLine((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  profitCentreId: w.suggestedId,
+                                  profitCentreSource: "user",
+                                }
+                              : prev,
+                          );
+                        } else {
+                          setCcNaOverridden(true);
+                          setSplitMode("single");
+                          setSplitError(null);
+                          setSplitRows([
+                            {
+                              rowKey: `warn-${rowSeqRef.current++}`,
+                              costCentreId: w.suggestedId,
+                              percent: "100",
+                              amountRupees: paiseToRupees(lineAmountPaise),
+                            },
+                          ]);
+                        }
+                      }}
+                    >
+                      Switch to {w.suggestedName}
+                    </Button>
+                  </AlertAction>
+                </Alert>
+              ))}
+            </div>
+          )}
+
+          {lineBundle?.sharedOverheadNote && (
+            <Alert variant="info">
+              <AlertTitle>Shared overhead</AlertTitle>
+              <AlertDescription>{lineBundle.sharedOverheadNote}</AlertDescription>
+            </Alert>
+          )}
+
+          {lineBundle?.suggestedSplitTemplate && !effectiveCcNa && (
+            <Alert variant="info">
+              <AlertTitle>Suggested split template</AlertTitle>
+              <AlertDescription>
+                {lineBundle.suggestedSplitTemplate.name} —{" "}
+                {lineBundle.suggestedSplitTemplate.reason}
+              </AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const tpl = lineBundle.suggestedSplitTemplate!;
+                    setSplitMode("percent");
+                    setSplitError(null);
+                    setSplitRows(
+                      tpl.rows.map((r) => ({
+                        rowKey: `sug-tpl-${rowSeqRef.current++}`,
+                        costCentreId: r.costCentreId,
+                        percent: r.percent,
+                        amountRupees: "",
+                      })),
+                    );
+                  }}
+                >
+                  <SparklesIcon className="size-3.5" aria-hidden="true" />
+                  <span>Apply {lineBundle.suggestedSplitTemplate.name}</span>
+                </Button>
+              </AlertAction>
+            </Alert>
+          )}
+
           {/* 1. Profit & Cost Centres */}
           {cpcContext?.enabled && (
             <section className="flex flex-col gap-3">
@@ -661,13 +800,30 @@ export function LineAccountingDrawer({
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Profit &amp; Cost Centres
                 </h3>
-                {activeDraft.profitCentreId && (
-                  <Badge variant="outline">
-                    {resolveProfitCentreSourceLabel(
-                      activeDraft.profitCentreSource,
+                <div className="flex items-center gap-1.5">
+                  {activeDraft.profitCentreId && (
+                    <Badge variant="outline">
+                      {resolveProfitCentreSourceLabel(
+                        activeDraft.profitCentreSource,
+                      )}
+                    </Badge>
+                  )}
+                  {lineBundle?.canSaveAsRule &&
+                    onAcceptAndRememberRule &&
+                    line && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        onClick={() =>
+                          onAcceptAndRememberRule(line.key, lineBundle)
+                        }
+                      >
+                        <SparklesIcon className="size-3.5" aria-hidden="true" />
+                        <span>Remember rule</span>
+                      </Button>
                     )}
-                  </Badge>
-                )}
+                </div>
               </div>
 
               {cpcContext.settings?.trackProfitCentres !== false && (
@@ -700,6 +856,8 @@ export function LineAccountingDrawer({
                   <ProfitCentrePicker
                     profitCentres={cpcContext.profitCentres}
                     value={activeDraft.profitCentreId ?? null}
+                    suggestions={pcSuggestions}
+                    suggested={pcSuggestions[0] ?? null}
                     onChange={(pcId) =>
                       setDraftLine((prev) =>
                         prev
@@ -727,8 +885,8 @@ export function LineAccountingDrawer({
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label className="text-xs font-medium">Cost Centre</Label>
-                    {isResaleNa ? (
-                      <Badge variant="secondary">CC: N/A (Inventory)</Badge>
+                    {effectiveCcNa ? (
+                      <Badge variant="secondary">N/A (Resale Stock)</Badge>
                     ) : (
                       templates.length > 0 &&
                       allowMultiSplits && (
@@ -753,13 +911,23 @@ export function LineAccountingDrawer({
                     )}
                   </div>
 
-                  {isResaleNa ? (
+                  {effectiveCcNa ? (
                     <Alert variant="info">
                       <AlertTitle>Cost Centre not applicable</AlertTitle>
                       <AlertDescription>
-                        Resale inventory purchases post to Balance Sheet stock;
-                        Cost Centres apply to P&amp;L expense and revenue lines.
+                        {lineBundle?.naReason ??
+                          "Resale inventory purchases post to Balance Sheet stock; Cost Centres apply to P&L expense and revenue lines."}
                       </AlertDescription>
+                      <AlertAction>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setCcNaOverridden(true)}
+                        >
+                          Override
+                        </Button>
+                      </AlertAction>
                     </Alert>
                   ) : (
                     <div className="flex flex-col gap-2.5">
@@ -805,6 +973,8 @@ export function LineAccountingDrawer({
                         <CostCentrePicker
                           costCentres={cpcContext.costCentres}
                           value={splitRows[0]?.costCentreId || null}
+                          suggestions={ccSuggestions}
+                          suggested={ccSuggestions[0] ?? null}
                           onChange={(ccId) => {
                             setSplitError(null);
                             setSplitRows([
