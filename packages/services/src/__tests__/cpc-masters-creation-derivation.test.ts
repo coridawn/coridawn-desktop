@@ -151,7 +151,7 @@ beforeAll(async () => {
 
   const tpl = await saveAllocationTemplate(scope, {
     name: "HQ 70/30 Overhead Split",
-    lines: [
+    rows: [
       { costCentreId: ccAdminId, percent: "70" },
       { costCentreId: ccSalesId, percent: "30" },
     ],
@@ -172,8 +172,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await client`DELETE FROM period_lock WHERE company_id = ${companyId}::uuid`;
-  await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  if (companyId) {
+    await client`DELETE FROM period_lock WHERE company_id = ${companyId}::uuid`;
+    await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  }
   await client.end();
 });
 

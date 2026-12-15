@@ -63,12 +63,12 @@ let taxRate18Id: string | null = null;
 beforeAll(async () => {
   const [c] = (await client`
     INSERT INTO company (
-      legal_name, owner_user_id, books_begin_date, state_code, is_demo,
-      multi_godown_enabled, gst_enabled, created_at, updated_at
+      legal_name, owner_user_id, books_begin_date, state_code, gstin, is_demo,
+      multi_godown_enabled, created_at, updated_at
     )
     VALUES (
-      ${`CPC Line Granularity Co ${stamp}`}, ${userId}, '2026-04-01', '07', true,
-      true, true, NOW(), NOW()
+      ${`CPC Line Granularity Co ${stamp}`}, ${userId}, '2026-04-01', '07', '07SYNTH0000A1Z5', true,
+      true, NOW(), NOW()
     )
     RETURNING id
   `) as { id: string }[];
@@ -302,8 +302,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await client`DELETE FROM period_lock WHERE company_id = ${companyId}::uuid`;
-  await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  if (companyId) {
+    await client`DELETE FROM period_lock WHERE company_id = ${companyId}::uuid`;
+    await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  }
   await client.end();
 });
 
