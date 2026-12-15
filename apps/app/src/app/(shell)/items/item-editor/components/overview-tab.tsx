@@ -4,6 +4,7 @@ import * as React from "react";
 import Decimal from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
 import { getMessages, isLocale } from "@coridawn/i18n";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import {
   FormCard,
   FormCardBody,
@@ -554,17 +555,17 @@ export function OverviewTab() {
       <FormCard id="card-units">
         <FormCardHeader
           title="Units & alternate conversions"
-          description="Stock-keeping Base Unit, role-scoped Alternate Units, and default transaction units."
+          info="Stock-keeping Base Unit, role-scoped Alternate Units, and default transaction units."
         />
         <FormCardBody className="@container/card">
           {/* Base Unit with Combobox + Dialog */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label htmlFor="item-unit" className="text-foreground">
-                Base unit (stock-keeping){" "}
-                <span className="text-destructive">*</span>
-              </Label>
-            </div>
+          <FormField
+            id="item-unit"
+            label="Base unit"
+            required
+            info="All stock counts and inventory values are tracked in this unit."
+            error={errors.unitId}
+          >
             <MasterPickerCombobox
               id="item-unit"
               label="Unit"
@@ -579,7 +580,7 @@ export function OverviewTab() {
                 symbol: u.symbol,
               }))}
               placeholder="Select base unit"
-              searchPlaceholder="Search for units"
+              searchPlaceholder="Search units…"
               onSelect={(id) =>
                 dispatch({
                   type: "SET_FIELD",
@@ -592,13 +593,13 @@ export function OverviewTab() {
               createExtraFields={[
                 {
                   key: "symbol",
-                  label: "Unit Symbol (e.g. Nos, kg, ltr)",
+                  label: "Unit symbol",
                   type: "text",
-                  placeholder: "e.g. Nos",
+                  placeholder: "e.g. Nos, kg, ltr",
                 },
                 {
                   key: "decimalPlaces",
-                  label: "Decimal Places",
+                  label: "Decimal places",
                   type: "number",
                   defaultValue: 0,
                   placeholder: "0 to 4",
@@ -607,15 +608,7 @@ export function OverviewTab() {
               required
               error={errors.unitId}
             />
-            <p className="text-xs text-muted-foreground">
-              All stock counts and inventory values are tracked in this unit.
-            </p>
-            {errors.unitId && (
-              <span className="text-xs font-medium text-destructive">
-                {errors.unitId}
-              </span>
-            )}
-          </div>
+          </FormField>
 
           {/* Alternate Unit Conversions InlineTable (M3 Normalized Conversions) */}
           <div className="flex flex-col gap-2">
@@ -918,7 +911,7 @@ export function OverviewTab() {
       <FormCard id="card-pricing">
         <FormCardHeader
           title="Pricing, MRP & default location"
-          description="Selling price, purchase cost, MRP, and default storage location."
+          info="Selling price, purchase cost, MRP, and default storage location."
         />
         <FormCardBody className="@container/card">
           <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-3">
@@ -995,7 +988,7 @@ export function OverviewTab() {
       <FormCard id="card-gst">
         <FormCardHeader
           title="Indian GST intelligence"
-          description="HSN/SAC classification, taxability, CGST/SGST/IGST rate, and statutory flags."
+          info="HSN/SAC classification, taxability, CGST/SGST/IGST rate, and statutory flags."
           badge={
             isHsnAi || isGstAi ? (
               <Badge variant="ai-light">

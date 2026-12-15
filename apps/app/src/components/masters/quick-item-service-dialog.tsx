@@ -23,11 +23,16 @@ import { TDS_TCS_RULES } from "@coridawn/tax";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { UnifiedCombobox } from "@coridawn/ui/components/ui/combobox";
+import { Divider } from "@coridawn/ui/components/ui/divider";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import {
   FormCard,
   FormCardBody,
   FormCardHeader,
 } from "@coridawn/ui/components/ui/form-card";
+import { Grid } from "@coridawn/ui/components/ui/grid";
+import { QueryContainer } from "@coridawn/ui/components/ui/query-container";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
   Dialog,
@@ -1740,272 +1745,261 @@ export function QuickItemServiceDialog({
               </FormCard>
             )}
 
-            {/* 5. Accounting & Controlling (Cost & Profit Centres) */}
+            {/* 5. Accounting & Controlling */}
             <FormCard>
               <FormCardHeader
-                title="Accounting & Controlling (Cost & Profit Centres)"
-                description="Product vertical profit centre, cost allocation, default warehouse, nominal ledgers, and GST/TDS defaults."
-                badge={
-                  !defaultProfitCentreId && inheritedGroupProfitCentre ? (
-                    <Badge variant="info-light">
-                      Inheriting: {inheritedGroupProfitCentre.name} (from{" "}
-                      {inheritedGroupProfitCentre.sourceGroupName})
-                    </Badge>
-                  ) : undefined
-                }
+                title="Accounting & Controlling"
+                info="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
               />
-              <FormCardBody className="gap-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <Label>Default Profit Centre (Product Vertical)</Label>
-                    <ProfitCentrePicker
-                      allowClear
-                      ariaLabel="Default Profit Centre (Product Vertical)"
-                      onChange={(id) => setDefaultProfitCentreId(id)}
-                      placeholder={
-                        inheritedGroupProfitCentre
-                          ? `Inheriting: ${inheritedGroupProfitCentre.name}`
-                          : "None (derive from Stock Group)"
+              <FormCardBody className="gap-4">
+                <QueryContainer>
+                  <Grid
+                    gridTemplateColumns="@container (inline-size > 520px) 1fr 1fr, 1fr"
+                    gap="base"
+                  >
+                    <FormField
+                      label="Profit centre"
+                      optional
+                      info="Drives product-vertical revenue and COGS profitability reports. Leave blank to inherit from the Stock Group."
+                      hint={
+                        !defaultProfitCentreId && inheritedGroupProfitCentre
+                          ? `Inherits ${inheritedGroupProfitCentre.name} from ${inheritedGroupProfitCentre.sourceGroupName}`
+                          : undefined
                       }
-                      profitCentres={cpcCentres.profitCentres}
-                      suggested={
-                        smartPc
-                          ? {
-                              id: smartPc.id,
-                              confidenceLabel: smartPc.confidenceLabel,
-                              reason: smartPc.reason,
-                            }
-                          : null
-                      }
-                      value={defaultProfitCentreId}
-                    />
-                    {smartPc && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="ai-light">
-                          <SparklesIcon className="size-3" />
-                          <span>Suggested: {smartPc.name}</span>
-                        </Badge>
-                        <Button
-                          size="sm"
-                          type="button"
-                          variant="secondary"
-                          onClick={() => {
-                            setDefaultProfitCentreId(smartPc.id);
-                            if (
-                              smartDefaultsSuggestion?.stockGroup &&
-                              stockGroupId === NONE_VALUE
-                            ) {
-                              setStockGroupId(
-                                smartDefaultsSuggestion.stockGroup.id,
-                              );
-                            }
-                          }}
-                        >
-                          Apply suggestion
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <Label>
-                      Default Cost Centre (Optional — usually empty for Stock Items)
-                    </Label>
-                    <CostCentrePicker
-                      allowClear
-                      ariaLabel="Default Cost Centre"
-                      costCentres={cpcCentres.costCentres}
-                      onChange={(id) => setDefaultCostCentreId(id)}
-                      placeholder={
-                        itemType === "service"
-                          ? "Select delivery / department cost centre..."
-                          : "Leave empty (derive per invoice team)"
-                      }
-                      value={defaultCostCentreId}
-                    />
-                    <span className="text-xs text-muted-foreground">
-                      Goods inherit Cost Centre per invoice (Sales Team / Dept).
-                      Set only for Service or Direct Expense items.
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {itemType === "stock" && (
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="quick-item-def-godown">
-                        Default Warehouse / Godown
-                      </Label>
-                      <Select
-                        value={defaultGodownId}
-                        onValueChange={(v) =>
-                          setDefaultGodownId(v ?? NONE_VALUE)
+                    >
+                      <ProfitCentrePicker
+                        allowClear
+                        ariaLabel="Profit centre"
+                        onChange={(id) => setDefaultProfitCentreId(id)}
+                        placeholder={
+                          inheritedGroupProfitCentre
+                            ? `Inherit: ${inheritedGroupProfitCentre.name}`
+                            : "Inherit from Stock Group"
                         }
+                        profitCentres={cpcCentres.profitCentres}
+                        suggested={
+                          smartPc
+                            ? {
+                                id: smartPc.id,
+                                confidenceLabel: smartPc.confidenceLabel,
+                                reason: smartPc.reason,
+                              }
+                            : null
+                        }
+                        value={defaultProfitCentreId}
+                      />
+                      {smartPc && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <Badge variant="ai-light">
+                            <SparklesIcon className="size-3" />
+                            <span>Suggested: {smartPc.name}</span>
+                          </Badge>
+                          <Button
+                            size="sm"
+                            type="button"
+                            variant="secondary"
+                            onClick={() => {
+                              setDefaultProfitCentreId(smartPc.id);
+                              if (
+                                smartDefaultsSuggestion?.stockGroup &&
+                                stockGroupId === NONE_VALUE
+                              ) {
+                                setStockGroupId(
+                                  smartDefaultsSuggestion.stockGroup.id,
+                                );
+                              }
+                            }}
+                          >
+                            Apply
+                          </Button>
+                        </div>
+                      )}
+                    </FormField>
+
+                    <FormField
+                      label="Cost centre"
+                      optional
+                      info="Resale goods usually inherit Cost Centre per invoice. Set a default only for services or direct expenses."
+                    >
+                      <CostCentrePicker
+                        allowClear
+                        ariaLabel="Cost centre"
+                        costCentres={cpcCentres.costCentres}
+                        onChange={(id) => setDefaultCostCentreId(id)}
+                        placeholder={
+                          itemType === "service"
+                            ? "Select cost centre"
+                            : "Inherit per invoice"
+                        }
+                        value={defaultCostCentreId}
+                      />
+                    </FormField>
+                  </Grid>
+
+                  <Divider />
+
+                  <Grid
+                    gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+                    gap="base"
+                  >
+                    {itemType === "stock" && (
+                      <FormField
+                        id="quick-item-def-godown"
+                        label="Default warehouse"
+                        info="Storage godown pre-selected on stock vouchers for this item."
                       >
-                        <SelectTrigger id="quick-item-def-godown" size="sm">
-                          <SelectValue>
-                            {defaultGodownId === NONE_VALUE
-                              ? "Company default"
-                              : directGodowns.find(
-                                  (g) => g.id === defaultGodownId,
-                                )?.name ?? "Company default"}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectPopup>
-                          <SelectItem value={NONE_VALUE}>
-                            Company default
-                          </SelectItem>
-                          {directGodowns.map((g) => (
-                            <SelectItem key={g.id} value={g.id}>
-                              {g.name}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </div>
-                  )}
+                        <UnifiedCombobox
+                          id="quick-item-def-godown"
+                          ariaLabel="Default warehouse"
+                          clearable
+                          emptyOption={{
+                            label: "Company default",
+                            value: NONE_VALUE,
+                          }}
+                          options={directGodowns.map((g) => ({
+                            value: g.id,
+                            label: g.name,
+                          }))}
+                          value={defaultGodownId}
+                          onValueChange={(v) =>
+                            setDefaultGodownId(
+                              typeof v === "string" && v ? v : NONE_VALUE,
+                            )
+                          }
+                        />
+                      </FormField>
+                    )}
 
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="quick-item-itc">
-                      Default GST ITC Eligibility
-                    </Label>
-                    <Select
-                      items={ITEM_ITC_OPTIONS}
-                      value={itcEligibility}
-                      onValueChange={(v) => {
-                        if (v) {
-                          setItcEligibility(v as ExtendedItemItcEligibility);
+                    <FormField
+                      id="quick-item-itc"
+                      label="GST ITC eligibility"
+                      info="Controls whether Input Tax Credit can be claimed on purchases of this item under Section 17(5)."
+                    >
+                      <UnifiedCombobox
+                        id="quick-item-itc"
+                        ariaLabel="GST ITC eligibility"
+                        searchable={false}
+                        options={ITEM_ITC_OPTIONS}
+                        value={itcEligibility}
+                        onValueChange={(v) => {
+                          if (typeof v === "string" && v) {
+                            setItcEligibility(v as ExtendedItemItcEligibility);
+                          }
+                        }}
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="TDS section"
+                      optional
+                      info="Auto-applies TDS deduction section on purchase bills for this item."
+                    >
+                      <EntityCombobox
+                        allowClear
+                        ariaLabel="TDS section"
+                        clearLabel="No default TDS"
+                        entityNoun="TDS section"
+                        entityPlural="TDS sections"
+                        options={QUICK_TDS_SECTIONS.map((r) => ({
+                          id: r.code,
+                          label: r.label,
+                          keywords: `${r.code} ${r.label}`,
+                        }))}
+                        placeholder="No default TDS"
+                        searchPlaceholder="Search TDS section…"
+                        value={defaultTdsSection ?? ""}
+                        onValueChange={(val) =>
+                          setDefaultTdsSection(val || null)
                         }
-                      }}
-                    >
-                      <SelectTrigger id="quick-item-itc" size="sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {ITEM_ITC_OPTIONS.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </div>
+                      />
+                    </FormField>
+                  </Grid>
 
-                  <div className="flex flex-col gap-1.5">
-                    <Label>Default TDS Section (optional)</Label>
-                    <EntityCombobox
-                      allowClear
-                      ariaLabel="Default TDS section"
-                      clearLabel="None (no default TDS)"
-                      entityNoun="TDS section"
-                      entityPlural="TDS sections"
-                      options={QUICK_TDS_SECTIONS.map((r) => ({
-                        id: r.code,
-                        label: r.label,
-                        keywords: `${r.code} ${r.label}`,
-                      }))}
-                      placeholder="None (no default TDS)"
-                      searchPlaceholder="Search TDS section..."
-                      value={defaultTdsSection ?? ""}
-                      onValueChange={(val) =>
-                        setDefaultTdsSection(val || null)
-                      }
-                    />
-                  </div>
-                </div>
+                  <Divider />
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="quick-income-ledger">
-                      Default Sales Ledger
-                    </Label>
-                    <Select
-                      value={incomeAccountId}
-                      onValueChange={(v) => setIncomeAccountId(v ?? NONE_VALUE)}
+                  <Grid
+                    gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+                    gap="base"
+                  >
+                    <FormField
+                      id="quick-income-ledger"
+                      label="Sales ledger"
+                      info="Nominal income ledger credited when this item is billed."
                     >
-                      <SelectTrigger id="quick-income-ledger" size="sm">
-                        <SelectValue>
-                          {incomeAccountId === NONE_VALUE
-                            ? "Default Sales account"
-                            : incomeLedgers.find(
-                                (l) => l.id === incomeAccountId,
-                              )?.name ?? "Default Sales account"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value={NONE_VALUE}>
-                          Default Sales account
-                        </SelectItem>
-                        {incomeLedgers.map((l) => (
-                          <SelectItem key={l.id} value={l.id}>
-                            {l.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </div>
+                      <UnifiedCombobox
+                        id="quick-income-ledger"
+                        ariaLabel="Sales ledger"
+                        clearable
+                        emptyOption={{
+                          label: "Sales Accounts (default)",
+                          value: NONE_VALUE,
+                        }}
+                        options={incomeLedgers.map((l) => ({
+                          value: l.id,
+                          label: l.name,
+                        }))}
+                        value={incomeAccountId}
+                        onValueChange={(v) =>
+                          setIncomeAccountId(
+                            typeof v === "string" && v ? v : NONE_VALUE,
+                          )
+                        }
+                      />
+                    </FormField>
 
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="quick-expense-ledger">
-                      Default Purchase Ledger
-                    </Label>
-                    <Select
-                      value={expenseAccountId}
-                      onValueChange={(v) =>
-                        setExpenseAccountId(v ?? NONE_VALUE)
-                      }
+                    <FormField
+                      id="quick-expense-ledger"
+                      label="Purchase ledger"
+                      info="Nominal purchase or expense ledger debited on bills."
                     >
-                      <SelectTrigger id="quick-expense-ledger" size="sm">
-                        <SelectValue>
-                          {expenseAccountId === NONE_VALUE
-                            ? "Default Purchase account"
-                            : expenseLedgers.find(
-                                (l) => l.id === expenseAccountId,
-                              )?.name ?? "Default Purchase account"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value={NONE_VALUE}>
-                          Default Purchase account
-                        </SelectItem>
-                        {expenseLedgers.map((l) => (
-                          <SelectItem key={l.id} value={l.id}>
-                            {l.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </div>
+                      <UnifiedCombobox
+                        id="quick-expense-ledger"
+                        ariaLabel="Purchase ledger"
+                        clearable
+                        emptyOption={{
+                          label: "Purchase Accounts (default)",
+                          value: NONE_VALUE,
+                        }}
+                        options={expenseLedgers.map((l) => ({
+                          value: l.id,
+                          label: l.name,
+                        }))}
+                        value={expenseAccountId}
+                        onValueChange={(v) =>
+                          setExpenseAccountId(
+                            typeof v === "string" && v ? v : NONE_VALUE,
+                          )
+                        }
+                      />
+                    </FormField>
 
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="quick-cogs-ledger">
-                      Default COGS Ledger
-                    </Label>
-                    <Select
-                      value={cogsAccountId}
-                      onValueChange={(v) => setCogsAccountId(v ?? NONE_VALUE)}
+                    <FormField
+                      id="quick-cogs-ledger"
+                      label="COGS ledger"
+                      info="Expense ledger debited when inventory is consumed or sold."
                     >
-                      <SelectTrigger id="quick-cogs-ledger" size="sm">
-                        <SelectValue>
-                          {cogsAccountId === NONE_VALUE
-                            ? "Default COGS account"
-                            : expenseLedgers.find((l) => l.id === cogsAccountId)
-                                ?.name ?? "Default COGS account"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value={NONE_VALUE}>
-                          Default COGS account
-                        </SelectItem>
-                        {expenseLedgers.map((l) => (
-                          <SelectItem key={l.id} value={l.id}>
-                            {l.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </div>
-                </div>
+                      <UnifiedCombobox
+                        id="quick-cogs-ledger"
+                        ariaLabel="COGS ledger"
+                        clearable
+                        emptyOption={{
+                          label: "Cost of Goods Sold (default)",
+                          value: NONE_VALUE,
+                        }}
+                        options={expenseLedgers.map((l) => ({
+                          value: l.id,
+                          label: l.name,
+                        }))}
+                        value={cogsAccountId}
+                        onValueChange={(v) =>
+                          setCogsAccountId(
+                            typeof v === "string" && v ? v : NONE_VALUE,
+                          )
+                        }
+                      />
+                    </FormField>
+                  </Grid>
+                </QueryContainer>
               </FormCardBody>
             </FormCard>
 

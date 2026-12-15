@@ -5,13 +5,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import {
-  AnalyticsMetricStrip,
-  formatIndianMetric,
-  type SparklinePoint,
-} from "@coridawn/ui/components/analytics";
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { formatIndianMetric } from "@coridawn/ui/components/analytics";
+import { Toggle } from "@coridawn/ui/components/ui/toggle";
+import { cn } from "@coridawn/ui/lib/utils";
+import { useEffectsMode } from "@/hooks/use-effects-mode";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
@@ -106,12 +116,12 @@ export function RenameCompanyTitle({
       </span>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup className="max-w-md p-6 space-y-4">
-          <DialogTitle className="text-base font-semibold">
-            Rename company
-          </DialogTitle>
-          <form onSubmit={handleSave} className="space-y-4">
-            <div className="space-y-1.5">
+        <DialogPopup size="sm">
+          <DialogHeader>
+            <DialogTitle>Rename company</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
+            <DialogPanel className="flex flex-col gap-1.5">
               <Label htmlFor="home-rename-company">Business legal name</Label>
               <Input
                 id="home-rename-company"
@@ -120,8 +130,8 @@ export function RenameCompanyTitle({
                 disabled={saving}
                 autoFocus
               />
-            </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            </DialogPanel>
+            <DialogFooter>
               <Button
                 type="button"
                 variant="secondary"
@@ -140,7 +150,7 @@ export function RenameCompanyTitle({
               >
                 Save name
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogPopup>
       </Dialog>
@@ -150,11 +160,15 @@ export function RenameCompanyTitle({
 
 export function LiveBusinessOverviewStrip({
   dashboardData,
+  hasLiveActivity = true,
 }: {
   dashboardData: DashboardData;
+  hasLiveActivity?: boolean;
 }) {
   const router = useRouter();
   const hrefFor = useCompanyHref();
+  const effects = useEffectsMode();
+  const chartGradId = React.useId();
   const initialPeriod =
     dashboardData.period.key === "this_quarter" ||
     dashboardData.period.key === "this_fy"
@@ -163,6 +177,7 @@ export function LiveBusinessOverviewStrip({
   const [periodTab, setPeriodTab] = React.useState<
     "this_month" | "this_quarter" | "this_fy"
   >(initialPeriod);
+  const [activeMetricId, setActiveMetricId] = React.useState<string>("sales");
 
   React.useEffect(() => {
     setPeriodTab(initialPeriod);
@@ -194,95 +209,124 @@ export function LiveBusinessOverviewStrip({
     dashboardData.gstLiability[dashboardData.gstLiability.length - 1];
   const netGstPayable = latestGst?.netPayable ?? "0.00";
 
-  const salesSpark: SparklinePoint[] = dashboardData.trend
-    .slice(-6)
-    .map((p) => ({
-      label: p.label,
-      current: Number(p.sales || 0),
-    }));
-  const cashSpark: SparklinePoint[] = dashboardData.cashFlow
-    .slice(-6)
-    .map((p) => ({
-      label: p.label,
-      current: Number(p.net || 0),
-    }));
-  const gstSpark: SparklinePoint[] = dashboardData.gstLiability
-    .slice(-6)
-    .map((g) => ({
-      label: g.label,
-      current: Number(g.netPayable || 0),
-    }));
+  const metrics = React.useMemo(
+    () => [
+      {
+        id: "sales",
+        title: "Total Sales",
+        value: salesKpi?.value ?? "0.00",
+        changePercent: salesKpi?.changePercent ?? null,
+        subtitle:
+          dashboardData.recent.length > 0
+            ? `${dashboardData.recent.length} recent entries`
+            : "No invoices yet",
+        href: "/sales/invoices",
+        color: "var(--chart-1)",
+        series: dashboardData.trend.map((p) => ({
+          label: p.label,
+          value: new Decimal(p.sales || "0").toDecimalPlaces(2).toNumber(),
+          compare: new Decimal(p.purchases || "0").toDecimalPlaces(2).toNumber(),
+        })),
+        primaryLabel: "Sales",
+        compareLabel: "Purchases",
+      },
+      {
+        id: "cash",
+        title: "Cash & Bank",
+        value: netCash,
+        changePercent: cashKpi?.changePercent ?? null,
+        subtitle: "Closing cash & bank",
+        href: "/banking",
+        color: "var(--chart-7)",
+        series: dashboardData.cashFlow.map((p) => ({
+          label: p.label,
+          value: new Decimal(p.inflow || "0").toDecimalPlaces(2).toNumber(),
+          compare: new Decimal(p.outflow || "0").toDecimalPlaces(2).toNumber(),
+        })),
+        primaryLabel: "Inflow",
+        compareLabel: "Outflow",
+      },
+      {
+        id: "receivables",
+        title: "Receivables Due",
+        value: dashboardData.receivablesSummary.total || "0.00",
+        changePercent: null,
+        subtitle: new Decimal(overdueTotal).gt(0)
+          ? `${dashboardData.overdue.length} overdue`
+          : "All within terms",
+        href: "/reports/receivables",
+        color: "var(--chart-3)",
+        series: [] as Array<{ label: string; value: number; compare: number }>,
+        primaryLabel: "Receivables",
+        compareLabel: null,
+      },
+      {
+        id: "payables",
+        title: "Payables Due",
+        value: dashboardData.payablesSummary.total || "0.00",
+        changePercent: null,
+        subtitle: new Decimal(
+          dashboardData.catchUpMetrics?.overduePayablesTotal ?? "0",
+        ).gt(0)
+          ? "Includes overdue bills"
+          : "Open supplier balance",
+        href: "/reports/payables",
+        color: "var(--chart-9)",
+        series: [] as Array<{ label: string; value: number; compare: number }>,
+        primaryLabel: "Payables",
+        compareLabel: null,
+      },
+      {
+        id: "gst",
+        title: "Net GST Payable",
+        value: netGstPayable,
+        changePercent: null,
+        subtitle: latestGst?.label
+          ? `${latestGst.label} return`
+          : "Current period",
+        href: "/gst",
+        color: "var(--chart-2)",
+        series: dashboardData.gstLiability.map((g) => ({
+          label: g.label,
+          value: new Decimal(g.outputTax || "0").toDecimalPlaces(2).toNumber(),
+          compare: new Decimal(g.inputItc || "0").toDecimalPlaces(2).toNumber(),
+        })),
+        primaryLabel: "Output GST",
+        compareLabel: "Input ITC",
+      },
+    ],
+    [
+      salesKpi,
+      cashKpi,
+      netCash,
+      overdueTotal,
+      netGstPayable,
+      latestGst,
+      dashboardData,
+    ],
+  );
 
-  const cards = [
-    {
-      title: "Total Sales",
-      value: salesKpi?.value ?? "0.00",
-      previousValue: salesKpi?.previousValue ?? null,
-      changePercent: salesKpi?.changePercent ?? null,
-      subtitle:
-        dashboardData.recent.length > 0
-          ? `${dashboardData.recent.length} recent entries`
-          : "No invoices yet",
-      href: "/sales/invoices",
-      sparkline: salesSpark,
-    },
-    {
-      title: "Cash & Bank",
-      value: netCash,
-      previousValue: cashKpi?.previousValue ?? null,
-      changePercent: cashKpi?.changePercent ?? null,
-      subtitle: "Closing cash & bank",
-      href: "/banking",
-      sparkline: cashSpark,
-    },
-    {
-      title: "Receivables Due",
-      value: dashboardData.receivablesSummary.total || "0.00",
-      previousValue: null,
-      changePercent: null,
-      subtitle: new Decimal(overdueTotal).gt(0)
-        ? `${dashboardData.overdue.length} overdue`
-        : "All within terms",
-      href: "/reports/receivables",
-      sparkline: [] as SparklinePoint[],
-    },
-    {
-      title: "Payables Due",
-      value: dashboardData.payablesSummary.total || "0.00",
-      previousValue: null,
-      changePercent: null,
-      subtitle: new Decimal(
-        dashboardData.catchUpMetrics?.overduePayablesTotal ?? "0",
-      ).gt(0)
-        ? "Includes overdue bills"
-        : "Open supplier balance",
-      href: "/reports/payables",
-      sparkline: [] as SparklinePoint[],
-    },
-    {
-      title: "Net GST Payable",
-      value: netGstPayable,
-      previousValue: null,
-      changePercent: null,
-      subtitle: latestGst?.label
-        ? `${latestGst.label} return`
-        : "Current period",
-      href: "/gst",
-      sparkline: gstSpark,
-    },
-  ];
+  const activeMetric =
+    metrics.find((m) => m.id === activeMetricId) ?? metrics[0]!;
+  const showInteractiveChart =
+    hasLiveActivity && activeMetric.series.length >= 2;
 
   return (
-    <section aria-label="Live business overview" className="w-full space-y-3">
+    <section
+      aria-label="Business pulse"
+      className="flex w-full flex-col gap-3"
+    >
+      {/* Header Row: Period Selector & Range */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold text-foreground">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-heading-sm font-semibold text-foreground">
             Business pulse
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <span className="hidden text-caption text-muted-foreground sm:inline tabular-nums">
             {dashboardData.period.from} to {dashboardData.period.to}
-          </p>
+          </span>
         </div>
+
         <Tabs
           value={periodTab}
           onValueChange={(v) => {
@@ -300,21 +344,191 @@ export function LiveBusinessOverviewStrip({
         </Tabs>
       </div>
 
-      <AnalyticsMetricStrip
-        aria-label="Business pulse metrics"
-        columns={5}
-        compact
-        items={cards.map((card) => ({
-          id: card.title,
-          title: card.title,
-          value: card.value,
-          previousValue: card.previousValue,
-          changePercent: card.changePercent,
-          subtitle: card.subtitle,
-          sparkline: card.sparkline,
-          href: hrefFor(card.href),
-        }))}
-      />
+      {/* Unified Coridawn Single-Container Metric Strip + Integrated Chart */}
+      <div className="cd-card overflow-hidden">
+        {/* 5-Segment Horizontal Strip (scroll-snap on mobile, 5-col grid on lg+) */}
+        <div
+          role="tablist"
+          aria-label="Key business metrics"
+          className="flex snap-x snap-mandatory overflow-x-auto divide-x divide-border-subdued lg:grid lg:grid-cols-5 lg:overflow-visible"
+        >
+          {metrics.map((metric) => {
+            const selected = hasLiveActivity && activeMetric.id === metric.id;
+            const formatted = formatIndianMetric(metric.value, {
+              compact: true,
+              kind: "money",
+            });
+            let changeDec: Decimal | null = null;
+            if (
+              metric.changePercent !== null &&
+              metric.changePercent !== undefined &&
+              metric.changePercent !== ""
+            ) {
+              try {
+                const parsed = new Decimal(metric.changePercent);
+                if (parsed.isFinite()) changeDec = parsed;
+              } catch {
+                changeDec = null;
+              }
+            }
+
+            return (
+              <Toggle
+                key={metric.id}
+                pressed={selected}
+                role="tab"
+                aria-selected={selected}
+                style={{ height: "auto" }}
+                onPressedChange={() => {
+                  if (hasLiveActivity && metric.series.length >= 2) {
+                    setActiveMetricId(metric.id);
+                  } else {
+                    router.push(hrefFor(metric.href));
+                  }
+                }}
+                className={cn(
+                  "group relative flex min-h-22 min-w-42 shrink-0 snap-start flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors lg:min-w-0",
+                  selected
+                    ? "bg-surface-subdued"
+                    : "bg-card hover:bg-surface-hover",
+                )}
+              >
+                {/* Calm top active hairline indicator */}
+                {selected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-0.5 bg-primary"
+                  />
+                )}
+
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="truncate text-caption font-medium text-muted-foreground">
+                    {metric.title}
+                  </span>
+                  <ArrowRightIcon
+                    className="size-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div className="flex items-baseline gap-1.5">
+                  <span className="whitespace-nowrap text-heading font-semibold tracking-tight text-foreground tabular-nums">
+                    {formatted}
+                  </span>
+                  {changeDec !== null && (
+                    <span
+                      className={cn(
+                        "whitespace-nowrap text-2xs font-semibold tabular-nums",
+                        changeDec.gte(0) ? "text-success" : "text-critical",
+                      )}
+                    >
+                      {changeDec.gte(0) ? "+" : ""}
+                      {changeDec.toDecimalPlaces(1).toFixed(1)}%
+                    </span>
+                  )}
+                </div>
+
+                <span className="truncate text-2xs text-muted-foreground">
+                  {metric.subtitle}
+                </span>
+              </Toggle>
+            );
+          })}
+        </div>
+
+        {/* Integrated Shopify-Style Clean Trend Chart (renders on active workspaces) */}
+        {showInteractiveChart && (
+          <div className="border-t border-border-subdued px-5 pt-4 pb-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3 text-caption">
+                <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: activeMetric.color }}
+                  />
+                  {activeMetric.primaryLabel}
+                </span>
+                {activeMetric.compareLabel && (
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="size-2 rounded-full bg-chart-7" />
+                    {activeMetric.compareLabel}
+                  </span>
+                )}
+              </div>
+
+              <Link
+                href={hrefFor(activeMetric.href)}
+                className="inline-flex items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
+              >
+                Open {activeMetric.title.toLowerCase()}
+                <ArrowRightIcon className="size-3" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={activeMetric.series}
+                  margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id={chartGradId} x1="0" y1="0" x2="0" y2="1">
+                      <stop
+                        offset="0%"
+                        stopColor={activeMetric.color}
+                        stopOpacity={0.14}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={activeMetric.color}
+                        stopOpacity={0}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="3 3"
+                    stroke="var(--border-subdued)"
+                  />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
+                    tickMargin={8}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    width={48}
+                    tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke={activeMetric.color}
+                    strokeWidth={2}
+                    fill={`url(#${chartGradId})`}
+                    isAnimationActive={effects.chartAnimations}
+                    animationDuration={300}
+                  />
+                  {activeMetric.compareLabel && (
+                    <Area
+                      type="monotone"
+                      dataKey="compare"
+                      stroke="var(--chart-7)"
+                      strokeWidth={1.75}
+                      fill="transparent"
+                      isAnimationActive={effects.chartAnimations}
+                      animationDuration={300}
+                    />
+                  )}
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

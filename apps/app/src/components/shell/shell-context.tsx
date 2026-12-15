@@ -7,7 +7,9 @@ import {
   DEFAULT_SHELL_PREFS,
   SHELL_LAST_ROUTE_KEY,
   SHELL_PREFS_STORAGE_KEY,
+  parseEffectsMode,
   writeShellPrefsClient,
+  type EffectsMode,
   type ShellPrefs,
 } from "@/lib/shell-preferences";
 import {
@@ -65,6 +67,9 @@ export interface ShellContextValue {
   toggleGroup: (group: "business" | "books") => void;
   setMobileDrawerOpen: (open: boolean) => void;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setEffectsMode: (mode: EffectsMode) => void;
+  homeHeroComposerVisible: boolean;
+  setHomeHeroComposerVisible: (visible: boolean) => void;
   leaveSettings: () => void;
   leaveSection: () => void;
   /** Optimistic pending navigation href & thin progress bar (>150ms) */
@@ -142,6 +147,8 @@ export function ShellProvider({
   const isFocusLayout = isFocusLayoutRoute(pathname);
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
+  const [homeHeroComposerVisible, setHomeHeroComposerVisible] =
+    React.useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
   const [drilldownSectionId, setDrilldownSectionId] = React.useState<
@@ -254,6 +261,7 @@ export function ShellProvider({
           },
           secondaryCollapsed:
             parsed.secondaryCollapsed ?? prev.secondaryCollapsed,
+          effectsMode: parseEffectsMode(parsed.effectsMode ?? prev.effectsMode),
         }));
       }
     } catch {
@@ -314,6 +322,16 @@ export function ShellProvider({
           [group]: !prev.openGroups[group],
         },
       }));
+    },
+    [updatePrefs],
+  );
+
+  const setEffectsMode = React.useCallback(
+    (mode: EffectsMode) => {
+      updatePrefs((prev) => ({ ...prev, effectsMode: mode }));
+      if (typeof document !== "undefined") {
+        document.documentElement.dataset.effectsMode = mode;
+      }
     },
     [updatePrefs],
   );
@@ -499,6 +517,9 @@ export function ShellProvider({
       toggleGroup,
       setMobileDrawerOpen,
       setCommandOpen,
+      setEffectsMode,
+      homeHeroComposerVisible,
+      setHomeHeroComposerVisible,
       leaveSettings,
       leaveSection,
       pendingHref,
@@ -538,6 +559,8 @@ export function ShellProvider({
       toggleGroup,
       setMobileDrawerOpen,
       setCommandOpen,
+      setEffectsMode,
+      homeHeroComposerVisible,
       leaveSettings,
       leaveSection,
       pendingHref,

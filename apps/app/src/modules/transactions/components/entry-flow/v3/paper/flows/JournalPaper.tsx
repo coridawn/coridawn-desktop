@@ -233,6 +233,42 @@ export function JournalPaper({
   const diff = totalDebit.minus(totalCredit).abs();
   const isBalanced = diff.isZero() && totalDebit.gt(0);
 
+  const handleBalanceRemaining = () => {
+    const netDiff = totalDebit.minus(totalCredit);
+    if (netDiff.isZero()) return;
+    const defaultAcc = accounts[0]?.id ?? "";
+    const lastIdx = journal.length - 1;
+    const lastLine = journal[lastIdx];
+
+    if (netDiff.gt(0)) {
+      if (!lastLine || safeDecimal(lastLine.debit).gt(0)) {
+        onJournalChange([
+          ...journal,
+          { accountId: defaultAcc, debit: "0.00", credit: netDiff.toFixed(2) },
+        ]);
+      } else {
+        handleUpdateLine(lastIdx, {
+          debit: "0.00",
+          credit: safeDecimal(lastLine.credit).plus(netDiff).toFixed(2),
+        });
+      }
+      return;
+    }
+
+    const absDiff = netDiff.abs();
+    if (!lastLine || safeDecimal(lastLine.credit).gt(0)) {
+      onJournalChange([
+        ...journal,
+        { accountId: defaultAcc, debit: absDiff.toFixed(2), credit: "0.00" },
+      ]);
+    } else {
+      handleUpdateLine(lastIdx, {
+        debit: safeDecimal(lastLine.debit).plus(absDiff).toFixed(2),
+        credit: "0.00",
+      });
+    }
+  };
+
   // Format DD/MM/YYYY
   const formatDisplayDate = (isoStr: string) => {
     if (!isoStr) return "";
@@ -296,27 +332,50 @@ export function JournalPaper({
               <span>Balanced (Total: {formatInr(totalDebit.toFixed(2))})</span>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 rounded-full bg-warning/10 border border-warning/20 px-3 py-1 text-xs font-medium text-warning-foreground">
-              <AlertTriangleIcon className="size-3.5" />
-              <span>Unbalanced: Difference of {formatInr(diff.toFixed(2))}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 rounded-full bg-warning/10 border border-warning/20 px-3 py-1 text-xs font-medium text-warning-foreground">
+                <AlertTriangleIcon className="size-3.5" />
+                <span>Unbalanced: Difference of {formatInr(diff.toFixed(2))}</span>
+              </div>
+              {diff.gt(0) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={handleBalanceRemaining}
+                  className="voucher-no-print tabular-nums"
+                  data-testid="journal-balance-btn"
+                >
+                  Balance {formatInr(diff.toFixed(2))}
+                </Button>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* 3. Monday-grade Double-Entry Grid */}
-      <div className="flex flex-col gap-1 w-full rounded-lg bg-paper p-3 shadow-xs">
-        {/* Header */}
-        <div className="grid grid-cols-12 gap-2 border-b border-paper-border/90 pb-2 text-caption font-medium text-paper-muted uppercase tracking-wider select-none">
-          <div className="col-span-1 text-center">Type</div>
-          <div className="col-span-6 text-left">Ledger Account</div>
-          <div className="col-span-2 text-right">Debit (₹)</div>
-          <div className="col-span-2 text-right">Credit (₹)</div>
-          <div className="col-span-1 text-center"></div>
-        </div>
+      {/* 3. Zero-clip Double-Entry Grid */}
+      <div className="w-full overflow-x-auto rounded-lg bg-paper p-3 shadow-xs">
+        <div className="flex min-w-max flex-col gap-1 sm:min-w-full">
+          {/* Header */}
+          <div className="flex items-center gap-2 border-b border-paper-border/90 pb-2 text-caption font-medium text-paper-muted uppercase tracking-wider select-none">
+            <div className="w-14 shrink-0 whitespace-nowrap text-center">
+              Type
+            </div>
+            <div className="min-w-64 flex-1 whitespace-nowrap text-left">
+              Ledger Account
+            </div>
+            <div className="w-32 shrink-0 whitespace-nowrap text-right">
+              Debit (₹)
+            </div>
+            <div className="w-32 shrink-0 whitespace-nowrap text-right">
+              Credit (₹)
+            </div>
+            <div className="w-10 shrink-0 text-center" />
+          </div>
 
-        {/* Rows */}
-        <div className="flex flex-col gap-1">
+          {/* Rows */}
+          <div className="flex flex-col gap-1">
           {journal.map((line, idx) => {
             const lineKey = `journal-${idx}`;
             const currentAcc = accounts.find((a) => a.id === line.accountId);
@@ -402,10 +461,10 @@ export function JournalPaper({
             return (
               <div
                 key={idx}
-                className="group grid grid-cols-12 gap-2 items-start rounded-md py-1.5 transition-colors hover:bg-paper-accent/70"
+                className="group flex items-start gap-2 rounded-md py-1.5 transition-colors hover:bg-paper-accent/70"
               >
                 {/* Dr / Cr Pill */}
-                <div className="col-span-1 flex justify-center pt-1.5">
+                <div className="flex w-14 shrink-0 justify-center pt-1.5">
                   <span
                     className={cn(
                       "rounded px-1.5 py-0.5 text-caption font-bold uppercase",
@@ -419,7 +478,7 @@ export function JournalPaper({
                 </div>
 
                 {/* Account Picker + Inline CPC & Row Dimensions */}
-                <div className="col-span-6 flex flex-col gap-1.5 min-w-0">
+                <div className="flex min-w-64 flex-1 flex-col gap-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <div className="min-w-0 flex-1">
                       <Combobox
@@ -660,7 +719,7 @@ export function JournalPaper({
                   {cpcContext?.enabled && (
                     <div className="flex flex-wrap items-center gap-1.5 voucher-no-print">
                       {trackProfitCentres && (
-                        <div className="min-w-36 max-w-44 flex-1">
+                        <div className="min-w-40 max-w-64 flex-1">
                           <ProfitCentrePicker
                             size="xs"
                             profitCentres={cpcContext.profitCentres}
@@ -684,7 +743,7 @@ export function JournalPaper({
                       )}
 
                       {trackCostCentres && (
-                        <div className="flex min-w-40 max-w-56 flex-1 items-center gap-1">
+                        <div className="flex min-w-44 max-w-72 flex-1 items-center gap-1">
                           {isMultiSplit ? (
                             <Tooltip>
                               <TooltipTrigger
@@ -954,9 +1013,10 @@ export function JournalPaper({
                 </div>
 
                 {/* Debit Input */}
-                <div className="col-span-2">
+                <div className="w-32 shrink-0">
                   <Input
                     type="text"
+                    aria-label={`Journal line ${idx + 1} debit amount`}
                     value={line.debit}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -973,9 +1033,10 @@ export function JournalPaper({
                 </div>
 
                 {/* Credit Input */}
-                <div className="col-span-2">
+                <div className="w-32 shrink-0">
                   <Input
                     type="text"
+                    aria-label={`Journal line ${idx + 1} credit amount`}
                     value={line.credit}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -992,11 +1053,12 @@ export function JournalPaper({
                 </div>
 
                 {/* Trash */}
-                <div className="col-span-1 flex justify-center">
+                <div className="flex w-10 shrink-0 justify-center pt-0.5">
                   <Button
                     type="button"
                     variant="tertiary"
                     size="icon"
+                    aria-label={`Remove journal line ${idx + 1}`}
                     onClick={() => handleRemoveLine(idx)}
                     disabled={journal.length <= 2}
                     className="h-6 w-6 p-0 text-paper-muted opacity-0 group-hover:opacity-100 hover:text-destructive disabled:opacity-0 voucher-no-print"
@@ -1007,42 +1069,44 @@ export function JournalPaper({
               </div>
             );
           })}
-        </div>
-
-        {/* Add Row Button */}
-        <div className="mt-2 flex items-center gap-2 border-t border-paper-border pt-2 voucher-no-print">
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={() => handleAddRow("dr")}
-            className="h-7 gap-1 text-caption text-info-foreground hover:text-info"
-          >
-            <PlusIcon className="size-3" />
-            <span>＋ Add Debit (Dr) line</span>
-          </Button>
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={() => handleAddRow("cr")}
-            className="h-7 gap-1 text-caption text-success-foreground hover:text-success"
-          >
-            <PlusIcon className="size-3" />
-            <span>＋ Add Credit (Cr) line</span>
-          </Button>
-        </div>
-
-        {/* Totals Summary Row */}
-        <div className="grid grid-cols-12 gap-2 border-t border-paper-border/90 pt-2 tabular-nums text-xs font-semibold text-paper-foreground">
-          <div className="col-span-7 text-right">Totals:</div>
-          <div className="col-span-2 text-right text-info-foreground">
-            {formatInr(totalDebit.toFixed(2))}
           </div>
-          <div className="col-span-2 text-right text-success-foreground">
-            {formatInr(totalCredit.toFixed(2))}
+
+          {/* Add Row Button */}
+          <div className="mt-2 flex items-center gap-2 border-t border-paper-border pt-2 voucher-no-print">
+            <Button
+              type="button"
+              variant="tertiary"
+              size="sm"
+              onClick={() => handleAddRow("dr")}
+              className="h-7 gap-1 text-caption text-info-foreground hover:text-info"
+            >
+              <PlusIcon className="size-3" />
+              <span>＋ Add Debit (Dr) line</span>
+            </Button>
+            <Button
+              type="button"
+              variant="tertiary"
+              size="sm"
+              onClick={() => handleAddRow("cr")}
+              className="h-7 gap-1 text-caption text-success-foreground hover:text-success"
+            >
+              <PlusIcon className="size-3" />
+              <span>＋ Add Credit (Cr) line</span>
+            </Button>
           </div>
-          <div className="col-span-1" />
+
+          {/* Totals Summary Row */}
+          <div className="flex items-center gap-2 border-t border-paper-border/90 pt-2 tabular-nums text-xs font-semibold text-paper-foreground">
+            <div className="w-14 shrink-0" />
+            <div className="min-w-64 flex-1 text-right">Totals:</div>
+            <div className="w-32 shrink-0 text-right text-info-foreground">
+              {formatInr(totalDebit.toFixed(2))}
+            </div>
+            <div className="w-32 shrink-0 text-right text-success-foreground">
+              {formatInr(totalCredit.toFixed(2))}
+            </div>
+            <div className="w-10 shrink-0" />
+          </div>
         </div>
       </div>
 

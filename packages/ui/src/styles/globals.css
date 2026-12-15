@@ -953,9 +953,6 @@
   --font-heading:
     "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono:
-    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular,
-    Menlo, Consolas, monospace;
 
   /* Core progressive type scale (3xs -> 9xl) */
   --text-3xs: 0.5625rem; /* 9px */
@@ -1068,6 +1065,7 @@
 
   /* Base 4px spacing unit & containers/breakpoints */
   --spacing: 0.25rem;
+  --container-home: 75rem; /* 1200px */
   --container-page: 90rem;
   --container-detail-split: 60rem; /* 960px container breakpoint for DetailPage rail reflow */
   --container-reading: 72ch;
@@ -1121,6 +1119,10 @@
 /*    (`.dark`, `.voucher-a4-sheet`) resolve immediately without indirection. */
 /* -------------------------------------------------------------------------- */
 @theme inline {
+  --font-mono:
+    var(--font-jetbrains-mono), "JetBrains Mono Variable", "JetBrains Mono",
+    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
   /* Brand & Polaris surface aliases */
   --color-brand-accent: var(--brand);
   --color-bg-primary: var(--color-polaris-surface);
@@ -2626,6 +2628,66 @@
   --isp-radius-control: var(--radius-control);
   --isp-radius-card: var(--radius-card);
   --isp-radius-frame: var(--radius-frame);
+
+  /* Fluid home spring curves & Coridawn surface tokens (OKLCH-only) */
+  --ease-spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Subtle ambient wash inside the idle Scout composer */
+  --scout-idle-wash:
+    radial-gradient(
+      52% 110% at 88% 20%,
+      color-mix(in oklch, var(--color-iris-200) 42%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      46% 100% at 62% 95%,
+      color-mix(in oklch, var(--color-sky-200) 38%, transparent) 0%,
+      transparent 72%
+    );
+  /* Coridawn Design System Layout Scale (spacing, radii, border widths, modal/page tokens) */
+  --p-space-none: 0rem;
+  --p-space-small-500: var(--p-space-050); /* 2px */
+  --p-space-small-400: var(--p-space-100); /* 4px */
+  --p-space-small-300: var(--p-space-150); /* 6px */
+  --p-space-small-200: var(--p-space-200); /* 8px */
+  --p-space-small-100: var(--p-space-300); /* 12px */
+  --p-space-small: var(--p-space-300); /* 12px */
+  --p-space-base: var(--p-space-400); /* 16px */
+  --p-space-large: var(--p-space-500); /* 20px */
+  --p-space-large-100: var(--p-space-500); /* 20px */
+  --p-space-large-200: var(--p-space-600); /* 24px */
+  --p-space-large-300: var(--p-space-800); /* 32px */
+  --p-space-large-400: 2.5rem; /* 40px */
+  --p-space-large-500: var(--p-space-1200); /* 48px */
+
+  --p-radius-none: 0rem;
+  --p-radius-small-200: var(--radius-xs); /* 2px */
+  --p-radius-small-100: var(--radius-sm); /* 4px */
+  --p-radius-small: var(--radius-md); /* 6px */
+  --p-radius-base: var(--radius-lg); /* 8px */
+  --p-radius-large: var(--radius-xl); /* 12px */
+  --p-radius-large-100: var(--radius-2xl); /* 16px */
+  --p-radius-large-200: var(--radius-3xl); /* 20px */
+
+  --p-bw-none: 0px;
+  --p-bw-small-100: 0.5px;
+  --p-bw-small: 1px;
+  --p-bw-base: 1px;
+  --p-bw-large: 2px;
+  --p-bw-large-100: 3px;
+
+  --cd-modal-header-bg: var(--color-stone-50);
+  --cd-modal-footer-bg: var(--color-stone-50);
+  --cd-page-inline-small: 42rem; /* 672px */
+  --cd-page-inline-base: 64rem; /* 1024px */
+  --cd-page-inline-large: var(--container-page); /* 90rem / 1440px */
+
+  /* Subtle dot-matrix header pattern for Business Health / Insights */
+  --insights-dot-pattern: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in oklch, var(--color-iris-400) 22%, transparent) 1px,
+    transparent 0
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -4161,6 +4223,278 @@
     .cd-ref-jump {
       opacity: 0.85;
     }
+  /* ── Home Redesign: Calm Coridawn Design System Surfaces & Motion ── */
+  .cd-card {
+    border-radius: var(--radius-frame);
+    background-color: var(--card);
+    box-shadow: var(--p-shadow-container);
+    transition:
+      box-shadow var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard),
+      border-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .cd-card-interactive:hover {
+    box-shadow: var(--p-shadow-200);
+  }
+
+  /* Pill-shaped prism shell support for Hero Scout Composer */
+  .scout-prism-shell-pill {
+    border-radius: var(--radius-4xl);
+  }
+
+  .scout-prism-shell-pill .scout-prism-halo {
+    border-radius: calc(var(--radius-4xl) + 3px);
+  }
+
+  .scout-prism-shell-pill .scout-prism-rim {
+    border-radius: calc(var(--radius-4xl) + 1.5px);
+  }
+
+  /* Soft ambient idle composer wash */
+  .scout-hero-surface {
+    background-color: var(--card);
+    background-image: var(--scout-idle-wash);
+    box-shadow: var(--p-shadow-200);
+    transition:
+      box-shadow var(--motion-base) var(--ease-spring-snappy),
+      background-color var(--motion-base) var(--ease-standard);
+  }
+
+  .scout-hero-surface:hover {
+    box-shadow: var(--p-shadow-300);
+  }
+
+  /* Insights subtle dotted header wash */
+  .cd-insights-wash {
+    background-image:
+      linear-gradient(to bottom, transparent 40%, var(--card) 100%),
+      var(--insights-dot-pattern);
+    background-size:
+      100% 100%,
+      10px 10px;
+  }
+
+  /* Bottom scroll clearance above floating Copilot dock */
+  .cd-scroll-pb {
+    padding-bottom: calc(var(--copilot-bar-clearance) + 2rem);
+  }
+
+  /* Subtle GPU-only entrance (fade + 6px glide) */
+  @keyframes cd-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .cd-stagger {
+    animation: cd-enter var(--motion-slow) var(--ease-spring-snappy) both;
+    animation-delay: calc(var(--stagger-index, 0) * 35ms);
+  }
+
+  /* Smooth SVG radial ring & horizontal bar fills */
+  .cd-ring-arc {
+    transition: stroke-dashoffset var(--motion-slow) var(--ease-spring-snappy);
+  }
+
+  .cd-bar-fill {
+    transform-origin: left center;
+    transition: transform var(--motion-slow) var(--ease-spring-snappy);
+  }
+
+  @keyframes cd-check-pop {
+    0% {
+      transform: scale(0.82);
+    }
+    55% {
+      transform: scale(1.12);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .cd-check-pop {
+    animation: cd-check-pop var(--motion-base) var(--ease-spring-bouncy);
+  }
+
+  /* Coridawn Skeleton shimmer without arbitrary Tailwind classes */
+  .cd-skeleton {
+    --skeleton-highlight: color-mix(in oklch, var(--color-white) 64%, transparent);
+    background:
+      linear-gradient(
+        120deg,
+        transparent 40%,
+        var(--skeleton-highlight),
+        transparent 60%
+      )
+      var(--color-muted) 0 0 / 200% 100% fixed;
+  }
+
+  /* InfoTooltip dark surface & Combobox popup sizing without arbitrary bracket classes */
+  .cd-info-tooltip-popup {
+    max-width: 18rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-popover);
+    background-color: var(--tooltip-background);
+    color: var(--tooltip-foreground);
+    box-shadow: var(--p-shadow-tooltip);
+  }
+
+  .cd-combobox-popup {
+    max-height: min(var(--available-height, 22.5rem), 22.5rem);
+    min-width: max(var(--anchor-width, 15rem), 15rem);
+  }
+
+  .cd-hierarchical-popup {
+    min-width: max(var(--anchor-width, 18rem), 18rem);
+    max-width: min(var(--available-width, 24rem), 24rem);
+  }
+
+  .cd-hierarchy-leaf {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .cd-hierarchy-parent {
+    min-width: 0;
+    flex-shrink: 3;
+  }
+
+  [data-effects-mode="balanced"] .cd-skeleton,
+  [data-effects-mode="low"] .cd-skeleton {
+    animation: none !important;
+    background: var(--color-muted) !important;
+  }
+
+  /* Coridawn Dialog, Sheet, Frame & Card automatic padding harmony (zero arbitrary selector bloat in JSX) */
+  [data-slot="dialog-popup"]:has([data-slot="dialog-close"])
+    [data-slot="dialog-header"],
+  [data-slot="sheet-popup"]:has([data-slot="sheet-close"])
+    [data-slot="sheet-header"],
+  [data-slot="drawer-popup"]:has([data-slot="drawer-close"])
+    [data-slot="drawer-header"] {
+    padding-inline-end: 3.5rem;
+  }
+
+  /* Belt-and-suspenders padding for dialogs that place bare content or <form> directly without <DialogPanel> */
+  [data-slot="dialog-popup"][data-padding="base"]:not(
+      :has([data-slot="dialog-panel"])
+    )
+    > :not([data-slot]):not(:has([data-slot="dialog-panel"])) {
+    padding-inline: var(--space-card-pad);
+    padding-block: var(--p-space-base);
+  }
+
+  [data-slot="dialog-popup"][data-padding="base"]:not(
+      :has([data-slot="dialog-panel"])
+    )
+    > form:has(> [data-slot="dialog-footer"]):not(
+      :has([data-slot="dialog-panel"])
+    ) {
+    padding-inline: 0;
+    padding-block: 0;
+  }
+
+  [data-slot="dialog-popup"][data-padding="base"]:not(
+      :has([data-slot="dialog-panel"])
+    )
+    > form:has(> [data-slot="dialog-footer"])
+    > :not([data-slot]) {
+    padding-inline: var(--space-card-pad);
+    padding-block: var(--p-space-base);
+  }
+
+  [data-slot="frame"][data-variant="section"]:has([data-slot="frame-header"])
+    > [data-slot="frame-panel"][data-padding="base"] {
+    padding-top: var(--p-space-small-200);
+  }
+
+  [data-slot="card-header"] + [data-slot="card-panel"][data-padding="base"] {
+    padding-top: var(--p-space-small-200);
+  }
+
+  /* ── GPU Saver ("balanced") Mode: kills blurs, orbiting shaders & infinite loops ── */
+  [data-effects-mode="balanced"] {
+    --scout-idle-wash: none;
+    --insights-dot-pattern: none;
+    --ease-spring-snappy: var(--ease-standard);
+    --ease-spring-bouncy: var(--ease-standard);
+    --motion-fast: 100ms;
+    --motion-base: 140ms;
+    --motion-slow: 180ms;
+  }
+
+  [data-effects-mode="balanced"] .scout-prism-halo,
+  [data-effects-mode="balanced"] .scout-todo-fluid-stage,
+  [data-effects-mode="balanced"] .scout-voice-horizon {
+    display: none !important;
+  }
+
+  [data-effects-mode="balanced"] .scout-prism-rim::before,
+  [data-effects-mode="balanced"] .scout-working-glow,
+  [data-effects-mode="balanced"] .scout-shimmer-text,
+  [data-effects-mode="balanced"] .scout-todo-mesh,
+  [data-effects-mode="balanced"] .map-corner-ring-outer {
+    animation: none !important;
+  }
+
+  /* ── Low-Effects ("low") Mode: zero motion, zero GPU blur/filter layers ── */
+  [data-effects-mode="low"] {
+    --scout-idle-wash: none;
+    --insights-dot-pattern: none;
+    --motion-instant: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+
+  [data-effects-mode="low"] *,
+  [data-effects-mode="low"] *::before,
+  [data-effects-mode="low"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  [data-effects-mode="low"] .cd-card-interactive:hover,
+  [data-effects-mode="low"] .scout-hero-surface:hover {
+    box-shadow: var(--p-shadow-container);
+  }
+
+  [data-effects-mode="low"]
+    :where(button, a, summary, [role="button"], [data-interactive="true"]):active {
+    transform: none !important;
+    scale: 1 !important;
+  }
+
+  [data-effects-mode="low"] .scout-prism-halo,
+  [data-effects-mode="low"] .scout-todo-fluid-stage,
+  [data-effects-mode="low"] .scout-voice-horizon {
+    display: none !important;
+  }
+
+  [data-effects-mode="low"] .scout-shimmer-text {
+    background-image: none !important;
+    color: var(--muted-foreground) !important;
+  }
+
+  [data-effects-mode="low"] .scout-matrix-cell {
+    animation: none !important;
+    transform: none !important;
+    opacity: 0.55;
+  }
+
+  [data-effects-mode="low"] .scout-matrix-cell:nth-child(5) {
+    opacity: 1;
   }
 }
 

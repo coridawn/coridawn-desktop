@@ -51,6 +51,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
@@ -1717,7 +1718,7 @@ export function EditPartyDialog({
               : "Add a customer or supplier. You can link transactions immediately."}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-4 overflow-y-auto p-6 pt-2 max-h-[70vh]">
+        <DialogPanel className="flex flex-col gap-4">
           {error && (
             <Alert variant="error">
               <AlertDescription>{error}</AlertDescription>
@@ -1760,7 +1761,7 @@ export function EditPartyDialog({
           <FormCard>
             <FormCardHeader
               title="Identity & tax"
-              description="Party type, ledger classification, GSTIN, and primary contact."
+              info="Party type, ledger classification, GSTIN, and primary contact."
             />
             <FormCardBody>
               {!party && (
@@ -1992,7 +1993,7 @@ export function EditPartyDialog({
           <FormCard>
             <FormCardHeader
               title="Billing address"
-              description="Appears on invoices and bills. Optionally look up exact coordinates."
+              info="Appears on invoices and bills. Optionally look up exact coordinates."
               action={
                 placesFillActive ? (
                   <div className="flex items-center gap-1.5">
@@ -2194,7 +2195,7 @@ export function EditPartyDialog({
           <FormCard>
             <FormCardHeader
               title="Commercial terms"
-              description="Opening balance, credit limit, and payment due window."
+              info="Opening balance, credit limit, and payment due window."
             />
             <FormCardBody>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -2629,7 +2630,7 @@ export function EditPartyDialog({
             }
           />
           </FormCardCollapsible>
-        </div>
+        </DialogPanel>
         <DialogFooter>
           <Button
             size="sm"

@@ -54,7 +54,7 @@ export function ProgressRing({
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
           className={cn(
-            "transition-[stroke-dashoffset] duration-300 ease-standard motion-reduce:transition-none",
+            "cd-ring-arc motion-reduce:transition-none",
             score === null ? "text-muted-foreground" : "text-primary",
           )}
         />
@@ -107,10 +107,10 @@ export function XpBar({
         aria-valuenow={xpIntoLevel}
         aria-valuemin={0}
         aria-valuemax={Math.max(1, xpForNextLevel)}
-        className="h-2 w-full overflow-hidden rounded-full bg-bar-stale"
+        className="h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary"
       >
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-300 ease-standard motion-reduce:transition-none"
+          className="h-full rounded-full bg-primary transition-[transform,opacity] duration-300 ease-standard motion-reduce:transition-none"
           style={{ width: `${pct}%` }}
         />
       </div>

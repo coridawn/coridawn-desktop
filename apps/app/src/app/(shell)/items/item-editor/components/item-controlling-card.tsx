@@ -5,20 +5,17 @@ import { TDS_TCS_RULES } from "@coridawn/tax";
 import type { StockGroupRow } from "@coridawn/services/stock";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { UnifiedCombobox } from "@coridawn/ui/components/ui/combobox";
+import { Divider } from "@coridawn/ui/components/ui/divider";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import {
   FormCard,
   FormCardBody,
   FormCardHeader,
 } from "@coridawn/ui/components/ui/form-card";
+import { Grid } from "@coridawn/ui/components/ui/grid";
 import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
-import { Label } from "@coridawn/ui/components/ui/label";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "@coridawn/ui/components/ui/select";
+import { QueryContainer } from "@coridawn/ui/components/ui/query-container";
 import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
 import {
   CostCentrePicker,
@@ -35,14 +32,28 @@ const DEFAULT_LEDGER_VALUE = "__default__";
 export const ITEM_ITC_OPTIONS: Array<{
   value: ExtendedItemItcEligibility;
   label: string;
+  description: string;
 }> = [
-  { value: "eligible", label: "Eligible (Standard Input Tax Credit)" },
+  {
+    value: "eligible",
+    label: "Eligible ITC",
+    description: "Standard Input Tax Credit claimable on business purchases",
+  },
   {
     value: "ineligible_17_5",
-    label: "Ineligible — Blocked Credit (Sec 17(5))",
+    label: "Ineligible (Sec 17(5))",
+    description: "Blocked credit under Section 17(5) of the CGST Act",
   },
-  { value: "capital_goods", label: "Capital Goods ITC" },
-  { value: "input_services", label: "Input Services ITC" },
+  {
+    value: "capital_goods",
+    label: "Capital Goods ITC",
+    description: "Machinery, equipment, or asset purchases claimed over useful life",
+  },
+  {
+    value: "input_services",
+    label: "Input Services ITC",
+    description: "Business services consumed in the course or furtherance of supply",
+  },
 ];
 
 export function resolveStockGroupControllingInheritance(
@@ -205,367 +216,330 @@ export function ItemControllingCard({
     [bundle.tdsSections],
   );
 
-  const incomeItems = React.useMemo(
-    () => [
-      { value: DEFAULT_LEDGER_VALUE, label: "(Default: Sales Accounts)" },
-      ...bundle.ledgers.income.map((acc) => ({
+  const incomeOptions = React.useMemo(
+    () =>
+      bundle.ledgers.income.map((acc) => ({
         value: acc.id,
-        label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
+        label: acc.name,
+        badge: acc.code ?? undefined,
+        keywords: [acc.name, acc.code ?? ""].filter(Boolean),
       })),
-    ],
     [bundle.ledgers.income],
   );
-  const expenseItems = React.useMemo(
-    () => [
-      { value: DEFAULT_LEDGER_VALUE, label: "(Default: Purchase / Expense)" },
-      ...bundle.ledgers.expense.map((acc) => ({
+  const expenseOptions = React.useMemo(
+    () =>
+      bundle.ledgers.expense.map((acc) => ({
         value: acc.id,
-        label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
+        label: acc.name,
+        badge: acc.code ?? undefined,
+        keywords: [acc.name, acc.code ?? ""].filter(Boolean),
       })),
-    ],
-    [bundle.ledgers.expense],
-  );
-  const cogsItems = React.useMemo(
-    () => [
-      {
-        value: DEFAULT_LEDGER_VALUE,
-        label: "(Default: Cost of Goods Sold)",
-      },
-      ...bundle.ledgers.expense.map((acc) => ({
-        value: acc.id,
-        label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
-      })),
-    ],
     [bundle.ledgers.expense],
   );
 
   return (
     <FormCard id="card-controlling">
       <FormCardHeader
-        title="Accounting & Controlling (Cost & Profit Centres)"
-        description="Configure product vertical reporting, cost allocation, default warehouse, nominal ledgers, and GST/TDS defaults."
-        badge={
-          !data.defaultProfitCentreId &&
-          inheritedPcLabel &&
-          inherited.profitCentreSourceGroup ? (
-            <Badge variant="info-light">
-              Inheriting: {inheritedPcLabel} (from{" "}
-              {inherited.profitCentreSourceGroup})
-            </Badge>
-          ) : undefined
-        }
+        title="Accounting & Controlling"
+        info="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
       />
       <FormCardBody>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-foreground">
-                Default Profit Centre (Product Vertical)
-              </Label>
-              {!data.defaultProfitCentreId &&
+        <QueryContainer>
+          <Grid
+            gridTemplateColumns="@container (inline-size > 520px) 1fr 1fr, 1fr"
+            gap="base"
+          >
+            <FormField
+              label="Profit centre"
+              optional
+              info="Drives product-vertical revenue and COGS profitability reports. Leave blank to inherit from the Stock Group."
+              hint={
+                !data.defaultProfitCentreId &&
                 inheritedPcLabel &&
-                inherited.profitCentreSourceGroup && (
-                  <Badge variant="info-light">
-                    Inheriting: {inheritedPcLabel} (from{" "}
-                    {inherited.profitCentreSourceGroup})
-                  </Badge>
-                )}
-            </div>
-            <ProfitCentrePicker
-              allowClear
-              ariaLabel="Default Profit Centre (Product Vertical)"
-              onChange={(id) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "defaultProfitCentreId",
-                  value: id,
-                })
+                inherited.profitCentreSourceGroup
+                  ? `Inherits ${inheritedPcLabel} from ${inherited.profitCentreSourceGroup}`
+                  : undefined
               }
-              placeholder={
-                inheritedPcLabel
-                  ? `Inheriting: ${inheritedPcLabel}`
-                  : "None (derive from Stock Group)"
-              }
-              profitCentres={profitCentres}
-              suggested={
-                smartPc
-                  ? {
-                      id: smartPc.id,
-                      confidenceLabel: smartPc.confidenceLabel,
-                      reason: smartPc.reason,
-                    }
-                  : null
-              }
-              value={data.defaultProfitCentreId ?? null}
-            />
-            {smartPc && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="ai-light">
-                  <SparklesIcon className="size-3" />
-                  <span>Suggested: {smartPc.name}</span>
-                </Badge>
-                <Button
-                  size="sm"
-                  type="button"
-                  variant="secondary"
-                  onClick={() => {
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "defaultProfitCentreId",
-                      value: smartPc.id,
-                    });
-                    if (
-                      smartDefaultsSuggestion?.stockGroup &&
-                      !data.stockGroupId
-                    ) {
-                      dispatch({
-                        type: "SET_FIELD",
-                        field: "stockGroupId",
-                        value: smartDefaultsSuggestion.stockGroup.id,
-                      });
-                    }
-                  }}
-                >
-                  Apply suggestion
-                </Button>
-              </div>
-            )}
-            <span className="text-xs text-muted-foreground">
-              Drives Product Vertical revenue and COGS profitability reports.
-              Automatically inherits from Stock Group when left blank.
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-foreground">
-              Default Cost Centre (Optional — usually empty for Stock Items)
-            </Label>
-            <CostCentrePicker
-              allowClear
-              ariaLabel="Default Cost Centre"
-              costCentres={costCentres}
-              onChange={(id) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "defaultCostCentreId",
-                  value: id,
-                })
-              }
-              placeholder={
-                isService
-                  ? "Select delivery / department cost centre..."
-                  : "Leave empty (derive per invoice team)"
-              }
-              value={data.defaultCostCentreId ?? null}
-            />
-            <span className="text-xs text-muted-foreground">
-              Goods and resale items normally inherit Cost Centre dynamically
-              per invoice (Sales Team / Department). Set this only for Service
-              or Direct Expense items (e.g., Installation Service, AMC Support).
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {!isService && (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="item-default-godown" className="text-foreground">
-                  Default Warehouse / Godown
-                </Label>
-                {!data.defaultGodownId &&
-                  inheritedGodownLabel &&
-                  inherited.godownSourceGroup && (
-                    <Badge variant="outline">
-                      Inherits: {inheritedGodownLabel}
-                    </Badge>
-                  )}
-              </div>
-              <MasterPickerCombobox
-                id="item-default-godown"
-                label="Default Godown"
-                options={activeDirectGodowns}
-                placeholder={
-                  inheritedGodownLabel
-                    ? `Inheriting: ${inheritedGodownLabel}`
-                    : "Select default storage godown..."
-                }
-                searchPlaceholder="Search godowns..."
-                value={data.defaultGodownId ?? null}
-                onSelect={(id) =>
+            >
+              <ProfitCentrePicker
+                allowClear
+                ariaLabel="Profit centre"
+                onChange={(id) =>
                   dispatch({
                     type: "SET_FIELD",
-                    field: "defaultGodownId",
+                    field: "defaultProfitCentreId",
                     value: id,
                   })
                 }
+                placeholder={
+                  inheritedPcLabel
+                    ? `Inherit: ${inheritedPcLabel}`
+                    : "Inherit from Stock Group"
+                }
+                profitCentres={profitCentres}
+                suggested={
+                  smartPc
+                    ? {
+                        id: smartPc.id,
+                        confidenceLabel: smartPc.confidenceLabel,
+                        reason: smartPc.reason,
+                      }
+                    : null
+                }
+                value={data.defaultProfitCentreId ?? null}
               />
-            </div>
-          )}
+              {smartPc && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Badge variant="ai-light">
+                    <SparklesIcon className="size-3" />
+                    <span>Suggested: {smartPc.name}</span>
+                  </Badge>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "defaultProfitCentreId",
+                        value: smartPc.id,
+                      });
+                      if (
+                        smartDefaultsSuggestion?.stockGroup &&
+                        !data.stockGroupId
+                      ) {
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "stockGroupId",
+                          value: smartDefaultsSuggestion.stockGroup.id,
+                        });
+                      }
+                    }}
+                  >
+                    Apply
+                  </Button>
+                </div>
+              )}
+            </FormField>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-controlling-itc" className="text-foreground">
-              Default GST ITC Eligibility
-            </Label>
-            <Select
-              items={ITEM_ITC_OPTIONS}
-              value={extendedControlling.itcEligibility}
-              onValueChange={(next) => {
-                if (!next) return;
-                dispatch({
-                  type: "SET_EXTENDED_CONTROLLING",
-                  patch: {
-                    itcEligibility: next as ExtendedItemItcEligibility,
-                  },
-                });
-              }}
+            <FormField
+              label="Cost centre"
+              optional
+              info="Resale goods usually inherit Cost Centre per invoice (sales team or department). Set a default only for services or direct expenses like installation or AMC."
             >
-              <SelectTrigger id="item-controlling-itc">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {ITEM_ITC_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-foreground">
-              Default TDS Section (optional)
-            </Label>
-            <EntityCombobox
-              allowClear
-              ariaLabel="Default TDS section"
-              clearLabel="None (no default TDS)"
-              entityNoun="TDS section"
-              entityPlural="TDS sections"
-              options={tdsOptions.map((r) => ({
-                id: r.code,
-                label: r.label,
-                keywords: `${r.code} ${r.label}`,
-              }))}
-              placeholder="None (no default TDS)"
-              searchPlaceholder="Search TDS section (e.g. 194C, 194J)..."
-              value={extendedControlling.defaultTdsSection ?? ""}
-              onValueChange={(val) =>
-                dispatch({
-                  type: "SET_EXTENDED_CONTROLLING",
-                  patch: { defaultTdsSection: val || null },
-                })
-              }
-            />
-          </div>
-        </div>
-
-        {variant === "overview" && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="item-controlling-income"
-                className="text-foreground"
-              >
-                Default Sales Ledger
-              </Label>
-              <Select
-                items={incomeItems}
-                value={data.incomeAccountId || DEFAULT_LEDGER_VALUE}
-                onValueChange={(next) =>
+              <CostCentrePicker
+                allowClear
+                ariaLabel="Cost centre"
+                costCentres={costCentres}
+                onChange={(id) =>
                   dispatch({
                     type: "SET_FIELD",
-                    field: "incomeAccountId",
-                    value:
-                      !next || next === DEFAULT_LEDGER_VALUE
-                        ? null
-                        : String(next),
+                    field: "defaultCostCentreId",
+                    value: id,
                   })
                 }
-              >
-                <SelectTrigger id="item-controlling-income">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  {incomeItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
+                placeholder={
+                  isService ? "Select cost centre" : "Inherit per invoice"
+                }
+                value={data.defaultCostCentreId ?? null}
+              />
+            </FormField>
+          </Grid>
 
-            <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="item-controlling-expense"
-                className="text-foreground"
-              >
-                Default Purchase / Expense Ledger
-              </Label>
-              <Select
-                items={expenseItems}
-                value={data.expenseAccountId || DEFAULT_LEDGER_VALUE}
-                onValueChange={(next) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "expenseAccountId",
-                    value:
-                      !next || next === DEFAULT_LEDGER_VALUE
-                        ? null
-                        : String(next),
-                  })
-                }
-              >
-                <SelectTrigger id="item-controlling-expense">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  {expenseItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
+          <Divider />
 
-            <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="item-controlling-cogs"
-                className="text-foreground"
-              >
-                Default COGS Ledger
-              </Label>
-              <Select
-                items={cogsItems}
-                value={data.cogsAccountId || DEFAULT_LEDGER_VALUE}
-                onValueChange={(next) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "cogsAccountId",
-                    value:
-                      !next || next === DEFAULT_LEDGER_VALUE
-                        ? null
-                        : String(next),
-                  })
+          <Grid
+            gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+            gap="base"
+          >
+            {!isService && (
+              <FormField
+                id="item-default-godown"
+                label="Default warehouse"
+                info="Storage godown pre-selected on stock vouchers for this item."
+                hint={
+                  !data.defaultGodownId &&
+                  inheritedGodownLabel &&
+                  inherited.godownSourceGroup
+                    ? `Inherits ${inheritedGodownLabel} from ${inherited.godownSourceGroup}`
+                    : undefined
                 }
               >
-                <SelectTrigger id="item-controlling-cogs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  {cogsItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
-          </div>
-        )}
+                <MasterPickerCombobox
+                  id="item-default-godown"
+                  label="Warehouse"
+                  options={activeDirectGodowns}
+                  placeholder={
+                    inheritedGodownLabel
+                      ? `Inherit: ${inheritedGodownLabel}`
+                      : "Select warehouse"
+                  }
+                  searchPlaceholder="Search warehouses…"
+                  value={data.defaultGodownId ?? null}
+                  onSelect={(id) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "defaultGodownId",
+                      value: id,
+                    })
+                  }
+                />
+              </FormField>
+            )}
+
+            <FormField
+              id="item-controlling-itc"
+              label="GST ITC eligibility"
+              info="Controls whether Input Tax Credit can be claimed on purchases of this item under Section 17(5)."
+            >
+              <UnifiedCombobox
+                id="item-controlling-itc"
+                ariaLabel="GST ITC eligibility"
+                searchable={false}
+                value={extendedControlling.itcEligibility}
+                options={ITEM_ITC_OPTIONS}
+                onValueChange={(next) => {
+                  if (typeof next !== "string" || !next) return;
+                  dispatch({
+                    type: "SET_EXTENDED_CONTROLLING",
+                    patch: {
+                      itcEligibility: next as ExtendedItemItcEligibility,
+                    },
+                  });
+                }}
+              />
+            </FormField>
+
+            <FormField
+              label="TDS section"
+              optional
+              info="Auto-applies TDS deduction section on purchase bills for this service or item."
+            >
+              <EntityCombobox
+                allowClear
+                ariaLabel="TDS section"
+                clearLabel="No default TDS"
+                entityNoun="TDS section"
+                entityPlural="TDS sections"
+                options={tdsOptions.map((r) => ({
+                  id: r.code,
+                  label: r.label,
+                  keywords: `${r.code} ${r.label}`,
+                }))}
+                placeholder="No default TDS"
+                searchPlaceholder="Search TDS section (e.g. 194C, 194J)…"
+                value={extendedControlling.defaultTdsSection ?? ""}
+                onValueChange={(val) =>
+                  dispatch({
+                    type: "SET_EXTENDED_CONTROLLING",
+                    patch: { defaultTdsSection: val || null },
+                  })
+                }
+              />
+            </FormField>
+          </Grid>
+
+          {variant === "overview" && (
+            <>
+              <Divider />
+
+              <Grid
+                gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+                gap="base"
+              >
+                <FormField
+                  id="item-controlling-income"
+                  label="Sales ledger"
+                  info="Nominal income ledger credited when this item is billed."
+                >
+                  <UnifiedCombobox
+                    id="item-controlling-income"
+                    ariaLabel="Sales ledger"
+                    clearable
+                    emptyOption={{
+                      label: "Sales Accounts (default)",
+                      value: DEFAULT_LEDGER_VALUE,
+                    }}
+                    options={incomeOptions}
+                    value={data.incomeAccountId || DEFAULT_LEDGER_VALUE}
+                    onValueChange={(next) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "incomeAccountId",
+                        value:
+                          typeof next !== "string" ||
+                          !next ||
+                          next === DEFAULT_LEDGER_VALUE
+                            ? null
+                            : next,
+                      })
+                    }
+                  />
+                </FormField>
+
+                <FormField
+                  id="item-controlling-expense"
+                  label="Purchase ledger"
+                  info="Nominal purchase or expense ledger debited on bills."
+                >
+                  <UnifiedCombobox
+                    id="item-controlling-expense"
+                    ariaLabel="Purchase ledger"
+                    clearable
+                    emptyOption={{
+                      label: "Purchase Accounts (default)",
+                      value: DEFAULT_LEDGER_VALUE,
+                    }}
+                    options={expenseOptions}
+                    value={data.expenseAccountId || DEFAULT_LEDGER_VALUE}
+                    onValueChange={(next) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "expenseAccountId",
+                        value:
+                          typeof next !== "string" ||
+                          !next ||
+                          next === DEFAULT_LEDGER_VALUE
+                            ? null
+                            : next,
+                      })
+                    }
+                  />
+                </FormField>
+
+                <FormField
+                  id="item-controlling-cogs"
+                  label="COGS ledger"
+                  info="Expense ledger debited when inventory is consumed or sold."
+                >
+                  <UnifiedCombobox
+                    id="item-controlling-cogs"
+                    ariaLabel="COGS ledger"
+                    clearable
+                    emptyOption={{
+                      label: "Cost of Goods Sold (default)",
+                      value: DEFAULT_LEDGER_VALUE,
+                    }}
+                    options={expenseOptions}
+                    value={data.cogsAccountId || DEFAULT_LEDGER_VALUE}
+                    onValueChange={(next) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "cogsAccountId",
+                        value:
+                          typeof next !== "string" ||
+                          !next ||
+                          next === DEFAULT_LEDGER_VALUE
+                            ? null
+                            : next,
+                      })
+                    }
+                  />
+                </FormField>
+              </Grid>
+            </>
+          )}
+        </QueryContainer>
       </FormCardBody>
     </FormCard>
   );

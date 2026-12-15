@@ -310,6 +310,39 @@ export function findHierarchicalPath<T>(
   return buildIndex(options).get(id)?.path ?? [];
 }
 
+export interface HierarchicalClosedParts {
+  leaf: string;
+  parent: string | null;
+  fullPath: string;
+}
+
+const UUID_EXACT_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Formats a hierarchical path for closed combobox triggers as `"<Leaf> in <ImmediateParent>"`
+ * (never multi-segment `>` chains), preserving `fullPath` for tooltips and dropdowns.
+ */
+export function formatHierarchicalClosedParts(
+  path: ReadonlyArray<{ label: string }>,
+  pathSeparator = " › ",
+): HierarchicalClosedParts {
+  const cleaned = path
+    .map((node) => node.label.trim())
+    .filter((label) => label.length > 0 && !UUID_EXACT_RE.test(label));
+  if (cleaned.length === 0) {
+    return { leaf: "", parent: null, fullPath: "" };
+  }
+  const leaf = cleaned[cleaned.length - 1]!;
+  const parent =
+    cleaned.length >= 2 ? (cleaned[cleaned.length - 2] ?? null) : null;
+  return {
+    leaf,
+    parent,
+    fullPath: cleaned.join(pathSeparator),
+  };
+}
+
 const hasChildren = <T,>(option: HierarchicalOption<T>) =>
   Boolean(option.children && option.children.length > 0);
 
@@ -849,17 +882,20 @@ export function HierarchicalCombobox<T = unknown>({
     )
       ? fallbackLabel.trim()
       : "Selected item (inactive)";
-  const triggerText = selected
-    ? showPathInTrigger
-      ? selected.path.map((o) => o.label).join(pathSeparator)
-      : selected.option.label
+  const closedParts = selected
+    ? formatHierarchicalClosedParts(selected.path, pathSeparator)
+    : null;
+  const triggerText = closedParts
+    ? showPathInTrigger && closedParts.parent
+      ? `${closedParts.leaf} in ${closedParts.parent}`
+      : closedParts.leaf
     : allOption?.selected
       ? allOption.label
       : hasMissingSelection
         ? safeFallbackLabel
         : null;
   const fullPathText =
-    selected?.path.map((o) => o.label).join(pathSeparator) ??
+    closedParts?.fullPath ||
     (hasMissingSelection ? safeFallbackLabel : undefined);
   const iconMode: SelectIconMode =
     icon ?? (variant === "ghost" || variant === "inline" ? "hover" : "always");
@@ -878,7 +914,7 @@ export function HierarchicalCombobox<T = unknown>({
   return (
     <span
       className={cn(
-        "relative inline-flex min-w-0",
+        "relative inline-flex min-w-0 max-w-full",
         (variant === undefined ||
           variant === "default" ||
           variant === "outline") &&
@@ -893,7 +929,11 @@ export function HierarchicalCombobox<T = unknown>({
           aria-invalid={invalid || undefined}
           aria-label={aria["aria-label"]}
           aria-labelledby={aria["aria-labelledby"]}
-          className={cn(selectTriggerVariants({ size, variant }), className)}
+          className={cn(
+            selectTriggerVariants({ size, variant }),
+            "min-w-0 max-w-full overflow-hidden",
+            className,
+          )}
           data-ai={ai ? "true" : undefined}
           data-disabled={disabled ? "" : undefined}
           data-slot="hierarchical-combobox-trigger"
@@ -914,13 +954,28 @@ export function HierarchicalCombobox<T = unknown>({
               {leadingTriggerAddon}
             </span>
           )}
-          <span
-            className={cn(
-              "flex-1 truncate text-left",
-              !triggerText && "text-muted-foreground",
+          <span className="flex min-w-0 flex-1 items-baseline gap-1 overflow-hidden text-left">
+            {closedParts ? (
+              <>
+                <span className="cd-hierarchy-leaf truncate font-medium text-foreground">
+                  {closedParts.leaf}
+                </span>
+                {showPathInTrigger && closedParts.parent ? (
+                  <span className="cd-hierarchy-parent truncate font-normal text-muted-foreground">
+                    in {closedParts.parent}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate",
+                  !triggerText && "text-muted-foreground",
+                )}
+              >
+                {triggerText ?? placeholder}
+              </span>
             )}
-          >
-            {triggerText ?? placeholder}
           </span>
           {showClearButton && (
             <span
@@ -945,6 +1000,7 @@ export function HierarchicalCombobox<T = unknown>({
               aria-hidden="true"
               className={cn(
                 selectTriggerIconClassName,
+                "shrink-0",
                 selectIconVisibilityClassName(iconMode),
               )}
             />
@@ -954,7 +1010,7 @@ export function HierarchicalCombobox<T = unknown>({
         <PopoverContent
           align="start"
           className={cn(
-            "max-w-(--available-width) min-w-[max(var(--anchor-width),18rem)] gap-0 overflow-hidden rounded-popover border-0 bg-popover p-0 text-popover-foreground shadow-popover",
+            "cd-hierarchical-popup gap-0 overflow-hidden rounded-popover border-0 bg-popover p-0 text-popover-foreground shadow-popover",
             popupClassName,
           )}
           initialFocus={inputRef}

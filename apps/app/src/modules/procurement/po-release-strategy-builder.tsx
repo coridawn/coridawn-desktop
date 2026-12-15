@@ -477,7 +477,7 @@ export function PoReleaseStrategyBuilder({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/30 p-3 text-xs">
             {!isActive ? (
               <Badge variant="neutral" size="xs">
                 Strategy disabled — all POs auto-approve

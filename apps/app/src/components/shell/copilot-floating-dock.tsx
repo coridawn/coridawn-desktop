@@ -10,13 +10,18 @@ import {
   SparklesIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { useCompanyPathname } from "@/lib/company-urls";
+import { cn } from "@coridawn/ui/lib/utils";
 import { useAiPanel } from "./ai-panel-context";
 
 /**
  * Floating bottom pill dock ("Work with Coridawn Scout").
  * Visible whenever the right-hand Scout side panel is collapsed and not on /assistant.
  */
-export function CopilotFloatingDock() {
+export function CopilotFloatingDock({
+  hiddenByHero = false,
+}: {
+  hiddenByHero?: boolean;
+}) {
   const { open, setOpen, ask, draftInput, setDraftInput } = useAiPanel();
   const companyPathname = useCompanyPathname();
   const [draft, setDraft] = React.useState(draftInput ?? "");
@@ -50,14 +55,24 @@ export function CopilotFloatingDock() {
   return (
     <div
       data-testid="copilot-floating-dock"
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 print:hidden"
+      aria-hidden={hiddenByHero || undefined}
+      inert={hiddenByHero || undefined}
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none print:hidden",
+        hiddenByHero
+          ? "translate-y-8 opacity-0"
+          : "translate-y-0 opacity-100",
+      )}
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
           submitDraft();
         }}
-        className="pointer-events-auto flex w-full max-w-md items-center gap-1.5 rounded-full bg-card px-2 py-1.5 shadow-floating-pill transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className={cn(
+          "flex w-full max-w-md items-center gap-1.5 rounded-full bg-card px-2 py-1.5 shadow-floating-pill transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          hiddenByHero ? "pointer-events-none" : "pointer-events-auto",
+        )}
       >
         <Button
           type="button"

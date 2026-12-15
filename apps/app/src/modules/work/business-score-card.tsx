@@ -11,13 +11,15 @@ import type {
 import { useCompanyHref } from "@/lib/company-urls";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { InfoTooltip } from "@coridawn/ui/components/ui/info-tooltip";
+import { WorkBadgeMedal } from "@coridawn/ui/components/ui/work-progress";
 import {
-  ProgressRing,
-  StreakFlame,
-  WorkBadgeMedal,
-  XpBar,
-} from "@coridawn/ui/components/ui/work-progress";
-import { RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
+  ChevronRightIcon,
+  FireIcon,
+  RefreshCwIcon,
+  SparklesIcon,
+} from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
 
 const BAND_BADGE: Record<
   HealthScoreBand,
@@ -26,19 +28,95 @@ const BAND_BADGE: Record<
     variant: "secondary" | "info-light" | "success-light" | "warning-light";
   }
 > = {
-  building: { label: "Building history", variant: "secondary" },
+  building: { label: "Calibrating", variant: "secondary" },
   getting_started: { label: "Getting started", variant: "warning-light" },
   steady: { label: "Steady", variant: "info-light" },
   strong: { label: "Strong", variant: "success-light" },
   excellent: { label: "Excellent", variant: "success-light" },
 };
 
-const PILLAR_LABELS: Record<HealthScorePillarKey, string> = {
-  gst_record: "GST record",
-  collections: "Collections",
-  books_cleanliness: "Books cleanliness",
-  expense_discipline: "Expense discipline",
+const PILLAR_META: Record<
+  HealthScorePillarKey,
+  { label: string; href: string; colorToken: string }
+> = {
+  gst_record: {
+    label: "GST record",
+    href: "/gst",
+    colorToken: "var(--color-iris-600)",
+  },
+  collections: {
+    label: "Collections",
+    href: "/reports/receivables",
+    colorToken: "var(--color-azure-500)",
+  },
+  books_cleanliness: {
+    label: "Books cleanliness",
+    href: "/vouchers",
+    colorToken: "var(--color-jade-500)",
+  },
+  expense_discipline: {
+    label: "Expense discipline",
+    href: "/reports/profit-loss",
+    colorToken: "var(--color-royal-600)",
+  },
 };
+
+function HealthRing({
+  score,
+  isBuilding,
+}: {
+  score: number | null;
+  isBuilding: boolean;
+}) {
+  const radius = 32;
+  const circumference = 2 * Math.PI * radius;
+  const ratio =
+    score === null ? 0 : Math.max(0, Math.min(1, score / 1000));
+  const dashOffset = circumference * (1 - ratio);
+
+  return (
+    <div className="relative inline-flex size-20 shrink-0 items-center justify-center">
+      <svg
+        viewBox="0 0 80 80"
+        className="size-20 -rotate-90"
+        aria-hidden="true"
+      >
+        <circle
+          cx="40"
+          cy="40"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5.5"
+          strokeDasharray={isBuilding || score === null ? "4 4" : undefined}
+          className="text-border"
+        />
+        {!isBuilding && score !== null && (
+          <circle
+            cx="40"
+            cy="40"
+            r={radius}
+            fill="none"
+            stroke="var(--color-iris-600)"
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            className="cd-ring-arc motion-reduce:transition-none"
+          />
+        )}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-sm font-bold tracking-tight text-foreground tabular-nums">
+          {isBuilding || score === null ? "Setup" : score}
+        </span>
+        <span className="text-2xs text-muted-foreground">
+          {isBuilding || score === null ? "in progress" : "/ 1000"}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
   const hrefFor = useCompanyHref();
@@ -90,13 +168,13 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
     return (
       <section
         data-testid="business-score-card"
-        className="rounded-xl bg-card p-4 shadow-container"
+        className="cd-card px-5 py-4"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-foreground">
             {m.workScore.title}
           </span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {m.workScore.loading}
           </span>
         </div>
@@ -107,25 +185,42 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
   const { score, xp, pref } = payload;
   const bandMeta = BAND_BADGE[score.band];
   const unlockedCount = xp.badges.filter((b) => b.unlocked).length;
+  const isBuilding = score.isBuildingHistory || score.score === null;
+  const xpPercent =
+    xp.xpForNextLevel > 0
+      ? Math.max(
+          4,
+          Math.min(100, Math.round((xp.xpIntoLevel / xp.xpForNextLevel) * 100)),
+        )
+      : 100;
 
   return (
     <section
       data-testid="business-score-card"
-      className="flex flex-col gap-4 rounded-card bg-card p-4 shadow-container"
+      className="cd-card flex flex-col overflow-hidden"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Subtle dotted wash header */}
+      <div className="cd-insights-wash flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
         <div className="flex flex-wrap items-center gap-2">
+          <SparklesIcon className="size-4 text-ai" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-foreground">
             {m.workScore.title}
           </h3>
+          <InfoTooltip
+            content={score.explainer}
+            label={`About ${m.workScore.title}`}
+          />
+          <span data-testid="business-score-explainer" className="sr-only">
+            {score.explainer}
+          </span>
           <Badge variant={bandMeta.variant} data-testid="business-score-band">
-            {bandMeta.label}
+            {isBuilding ? bandMeta.label : `${score.score}/1000`}
           </Badge>
           {!score.isGstRegistered && (
             <Badge variant="outline">{m.workScore.gstExcluded}</Badge>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Button
             type="button"
             size="sm"
@@ -135,7 +230,7 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
             aria-label={m.workScore.refreshScore}
           >
             <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-            <span>Refresh</span>
+            <span className="sr-only sm:not-sr-only">Refresh</span>
           </Button>
           {compact && (
             <Button
@@ -149,81 +244,122 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <ProgressRing
-          score={score.score}
-          label={score.isBuildingHistory ? "Building" : "/ 1000"}
-        />
+      {/* Radial Ring + 4 Clean Horizontal Capsule Bars (Shopify Insights aesthetic) */}
+      <div className="flex flex-col gap-3 px-5 pb-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <HealthRing score={score.score} isBuilding={isBuilding} />
 
-        <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-          {(Object.keys(PILLAR_LABELS) as HealthScorePillarKey[]).map((key) => {
-            const pillar = score.pillars[key];
-            const isExcluded = pillar?.status === "not_applicable";
-            return (
-              <div
-                key={key}
-                data-testid={`score-pillar-${key}`}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-secondary/50 px-3 py-2 text-xs"
-              >
-                <span className="truncate font-medium text-foreground">
-                  {PILLAR_LABELS[key]}
-                </span>
-                <span className="shrink-0 font-semibold text-muted-foreground tabular-nums">
-                  {isExcluded
-                    ? m.workScore.notApplicable
-                    : pillar?.status === "building" ||
-                        pillar?.score0to100 === null
-                      ? m.workScore.building
-                      : `${pillar.score0to100}/100`}
-                </span>
-              </div>
-            );
-          })}
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            {(Object.keys(PILLAR_META) as HealthScorePillarKey[]).map((key) => {
+              const pillar = score.pillars[key];
+              const meta = PILLAR_META[key];
+              const isExcluded = pillar?.status === "not_applicable";
+              const isPending =
+                pillar?.status === "building" ||
+                pillar?.score0to100 === null ||
+                pillar?.score0to100 === undefined;
+              const percent =
+                isExcluded || isPending
+                  ? 0
+                  : Math.max(4, Math.min(100, pillar.score0to100 ?? 0));
+              const statusLabel = isExcluded
+                ? "Excluded"
+                : isPending
+                  ? "Pending"
+                  : `${pillar.score0to100}%`;
+
+              return (
+                <Link
+                  key={key}
+                  href={hrefFor(meta.href)}
+                  data-testid={`score-pillar-${key}`}
+                  className="group -mx-2 flex flex-col gap-1 rounded-control px-2 py-1 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="flex items-center justify-between gap-2 text-caption">
+                    <span className="font-medium text-foreground">
+                      {meta.label}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-2xs font-medium text-muted-foreground tabular-nums">
+                      <span>{statusLabel}</span>
+                      <ChevronRightIcon
+                        className="size-3 opacity-0 transition-opacity group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
+                    <div
+                      className="cd-bar-fill h-full rounded-full"
+                      style={{
+                        width: `${percent}%`,
+                        backgroundColor: meta.colorToken,
+                      }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      <p
-        data-testid="business-score-explainer"
-        className="text-xs text-muted-foreground"
-      >
-        {score.explainer}
-      </p>
-
+      {/* Refined Level & Streak Footer Strip */}
       {pref.showXpUi && (
         <div
           data-testid="work-xp-summary"
-          className="flex flex-col gap-3 border-t border-border pt-3"
+          className="flex flex-col gap-3 border-t border-border-subdued bg-surface-subdued/60 px-5 py-3 text-caption"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <XpBar
-                level={xp.level}
-                xpIntoLevel={xp.xpIntoLevel}
-                xpForNextLevel={xp.xpForNextLevel}
-                totalXp={xp.totalXp}
-              />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-44 flex-1 items-center gap-3">
+              <span className="shrink-0 font-semibold text-foreground tabular-nums">
+                Level {xp.level}
+              </span>
+              <div
+                role="progressbar"
+                aria-valuenow={xp.xpIntoLevel}
+                aria-valuemin={0}
+                aria-valuemax={Math.max(1, xp.xpForNextLevel)}
+                className="h-2 max-w-44 flex-1 overflow-hidden rounded-full bg-surface-secondary"
+              >
+                <div
+                  className="cd-bar-fill h-full rounded-full bg-primary"
+                  style={{ width: `${xpPercent}%` }}
+                />
+              </div>
+              <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
+                {xp.xpIntoLevel}/{xp.xpForNextLevel} XP
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <StreakFlame days={xp.streakDays} />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium tabular-nums",
+                  xp.streakDays > 0
+                    ? "bg-warning-tint text-warning-tint-foreground"
+                    : "bg-surface-secondary text-muted-foreground",
+                )}
+              >
+                <FireIcon className="size-3" aria-hidden="true" />
+                {xp.streakDays}d streak
+              </span>
               <Badge variant="secondary" className="tabular-nums">
                 {xp.todayXp}/{xp.dailyCap} today
               </Badge>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>
-                {m.workScore.badgesLabel} ({unlockedCount}/{xp.badges.length})
-              </span>
               <Link
                 href={hrefFor("/settings/assistant")}
-                className="underline hover:text-foreground"
+                className="text-2xs font-medium text-muted-foreground hover:text-foreground"
               >
                 {m.workScore.preferencesLink}
               </Link>
             </div>
-            {!compact && (
+          </div>
+
+          {!compact && (
+            <div className="flex flex-col gap-2">
+              <div className="text-caption text-muted-foreground">
+                {m.workScore.badgesLabel} ({unlockedCount}/{xp.badges.length})
+              </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                 {xp.badges.map((b) => (
                   <WorkBadgeMedal
@@ -234,8 +370,8 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
                   />
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </section>

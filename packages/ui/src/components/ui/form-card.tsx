@@ -16,42 +16,59 @@ import {
   CollapsibleTrigger,
 } from "@coridawn/ui/components/ui/collapsible";
 import { ChevronDownIcon } from "@coridawn/ui/components/ui/icons";
+import { InfoTooltip } from "@coridawn/ui/components/ui/info-tooltip";
 import { cn } from "@coridawn/ui/lib/utils";
+
+export type FormCardVariant = "card" | "labeled";
+
+const FormCardVariantContext = React.createContext<FormCardVariant>("card");
 
 export interface FormCardProps {
   children: React.ReactNode;
   id?: string;
   highlighted?: boolean;
+  variant?: FormCardVariant;
   className?: string;
 }
 
 /**
- * Semantic Polaris v2 section card built directly on Card primitives.
+ * Semantic Coridawn UI section card built directly on Card primitives.
+ * - `variant="card"` (default): single unified rounded-frame white container with shadow-container.
+ * - `variant="labeled"`: transparent wrapper where header sits cleanly above shadowed FormCardBody.
  */
 export function FormCard({
   children,
   id,
   highlighted = false,
+  variant = "card",
   className,
 }: FormCardProps): React.ReactElement {
   return (
-    <Card
-      id={id}
-      data-slot="form-card"
-      className={cn(
-        "min-w-0 gap-y-3 bg-card shadow-none",
-        highlighted && "ring-2 ring-ring",
-        className,
-      )}
-    >
-      {children}
-    </Card>
+    <FormCardVariantContext.Provider value={variant}>
+      <Card
+        id={id}
+        data-slot="form-card"
+        data-variant={variant}
+        className={cn(
+          "min-w-0",
+          variant === "card"
+            ? "overflow-hidden rounded-frame bg-card shadow-container"
+            : "gap-y-2.5 bg-transparent shadow-none",
+          highlighted && "ring-2 ring-ring",
+          className,
+        )}
+      >
+        {children}
+      </Card>
+    </FormCardVariantContext.Provider>
   );
 }
 
 export interface FormCardHeaderProps {
   title: React.ReactNode;
   description?: React.ReactNode;
+  info?: React.ReactNode;
+  infoTitle?: string;
   action?: React.ReactNode;
   badge?: React.ReactNode;
   className?: string;
@@ -60,21 +77,43 @@ export interface FormCardHeaderProps {
 export function FormCardHeader({
   title,
   description,
+  info,
+  infoTitle,
   action,
   badge,
   className,
 }: FormCardHeaderProps): React.ReactElement {
+  const variant = React.useContext(FormCardVariantContext);
+
   return (
-    <CardHeader className={cn("p-0!", className)}>
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="text-lg font-medium text-foreground">
+    <CardHeader
+      className={cn(
+        variant === "card"
+          ? "border-b border-border-subdued bg-surface-subdued px-card-pad py-3.5"
+          : "p-0",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <CardTitle className="font-heading text-heading-sm font-semibold text-foreground">
             {title}
           </CardTitle>
+          {info ? (
+            <InfoTooltip
+              content={info}
+              title={infoTitle}
+              label={
+                typeof title === "string"
+                  ? `About ${title}`
+                  : "Section information"
+              }
+            />
+          ) : null}
           {badge}
         </div>
         {description ? (
-          <CardDescription className="text-xs text-muted-foreground">
+          <CardDescription className="text-caption text-muted-foreground">
             {description}
           </CardDescription>
         ) : null}
@@ -93,10 +132,13 @@ export function FormCardBody({
   children,
   className,
 }: FormCardBodyProps): React.ReactElement {
+  const variant = React.useContext(FormCardVariantContext);
+
   return (
     <CardPanel
       className={cn(
-        "flex flex-col gap-4 rounded-frame shadow-container",
+        "flex flex-col gap-4",
+        variant === "labeled" && "rounded-frame bg-card shadow-container",
         className,
       )}
     >
@@ -112,7 +154,7 @@ export function FormCardFooter({
   return (
     <CardFooter
       className={cn(
-        "justify-between gap-3 border-t border-border bg-muted/30 pt-3",
+        "justify-between gap-3 border-t border-border-subdued bg-surface-subdued py-3",
         className,
       )}
     >
@@ -161,18 +203,18 @@ export function FormCardCollapsible({
   );
 
   return (
-    <FormCard id={id} className={className}>
+    <FormCard id={id} variant="card" className={className}>
       <Collapsible open={open} onOpenChange={handleOpenChange}>
-        <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 p-card-pad-sm text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 bg-surface-subdued px-card-pad py-3.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-medium text-foreground">
+              <span className="font-heading text-heading-sm font-semibold text-foreground">
                 {title}
               </span>
               {badge}
             </div>
             {description ? (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {description}
               </span>
             ) : null}
@@ -180,13 +222,13 @@ export function FormCardCollapsible({
           <ChevronDownIcon
             aria-hidden="true"
             className={cn(
-              "size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "size-4 shrink-0 text-muted-foreground transition-transform duration-normal ease-standard motion-reduce:transition-none",
               open && "rotate-180",
             )}
           />
         </CollapsibleTrigger>
         <CollapsiblePanel>
-          <CardPanel className="flex flex-col gap-4 border-t border-border pt-4">
+          <CardPanel className="flex flex-col gap-4 border-t border-border-subdued pt-4">
             {children}
           </CardPanel>
         </CollapsiblePanel>

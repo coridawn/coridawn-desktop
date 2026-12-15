@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { InfoTooltip } from "@coridawn/ui/components/ui/info-tooltip";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
@@ -163,13 +164,16 @@ export function CpcAnalysisDefaultsSection({
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
-      <div className="flex flex-col gap-0.5">
+      <div className="flex items-center gap-1.5">
         <span className="text-xs font-medium text-foreground">
           Cost &amp; profit analysis
         </span>
-        {helperText && (
-          <p className="text-xs text-muted-foreground">{helperText}</p>
-        )}
+        {helperText ? (
+          <InfoTooltip
+            content={helperText}
+            label="About cost and profit analysis"
+          />
+        ) : null}
       </div>
 
       {showModes && (

@@ -1,43 +1,28 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@coridawn/ui/lib/utils";
 import {
-  ChevronsUpDownIcon,
-  CheckIcon,
-  SearchAIIcon,
-  PlusCircleIcon,
-  CancelCircleIcon,
-} from "@coridawn/ui/components/ui/icons";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@coridawn/ui/components/ui/popover";
+  UnifiedCombobox,
+  type UnifiedComboboxOption,
+} from "@coridawn/ui/components/ui/combobox";
 import {
   Dialog,
-  DialogPopup,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
   DialogClose,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@coridawn/ui/components/ui/input-group";
-import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
-  selectTriggerIconClassName,
-  selectTriggerVariants,
 } from "@coridawn/ui/components/ui/select";
 
 export interface MasterOption {
@@ -78,13 +63,17 @@ export interface MasterPickerComboboxProps {
   className?: string;
 }
 
+/**
+ * Master record picker delegating dropdown UI to canonical `@coridawn/ui` UnifiedCombobox,
+ * paired with an optional quick-create modal dialog.
+ */
 export function MasterPickerCombobox({
   id,
   label,
   value,
   options = [],
   placeholder = "Select",
-  searchPlaceholder = "Search options",
+  searchPlaceholder = "Search options…",
   onSelect,
   createTitle,
   onCreate,
@@ -97,10 +86,6 @@ export function MasterPickerCombobox({
   ai = false,
   className,
 }: MasterPickerComboboxProps) {
-  const [open, setOpen] = React.useState(false);
-  const [search, setSearch] = React.useState("");
-
-  // Dialog state
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [createName, setCreateName] = React.useState("");
   const [extraValues, setExtraValues] = React.useState<
@@ -109,18 +94,20 @@ export function MasterPickerCombobox({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [dialogError, setDialogError] = React.useState<string | null>(null);
 
-  const selectedOption = options.find((opt) => opt.id === value);
-
-  const filteredOptions = React.useMemo(() => {
-    if (!search.trim()) return options;
-    const query = search.toLowerCase();
-    return options.filter(
-      (opt) =>
-        opt.name.toLowerCase().includes(query) ||
-        (opt.symbol && opt.symbol.toLowerCase().includes(query)) ||
-        (opt.meta && opt.meta.toLowerCase().includes(query)),
-    );
-  }, [options, search]);
+  const unifiedOptions = React.useMemo<UnifiedComboboxOption<MasterOption>[]>(
+    () =>
+      options.map((opt) => ({
+        value: opt.id,
+        label:
+          variant === "pill"
+            ? opt.name
+            : `${opt.name}${opt.symbol ? ` (${opt.symbol})` : ""}`,
+        badge: opt.meta ?? undefined,
+        keywords: [opt.name, opt.symbol ?? "", opt.meta ?? ""].filter(Boolean),
+        meta: opt,
+      })),
+    [options, variant],
+  );
 
   const openCreateDialog = (initialName: string = "") => {
     setCreateName(initialName);
@@ -130,7 +117,6 @@ export function MasterPickerCombobox({
     }
     setExtraValues(defaults);
     setDialogError(null);
-    setOpen(false);
     setDialogOpen(true);
   };
 
@@ -147,7 +133,6 @@ export function MasterPickerCombobox({
         onSelect(createdId);
       }
       setDialogOpen(false);
-      setSearch("");
     } catch (err: unknown) {
       setDialogError(
         err instanceof Error ? err.message : "Failed to create master record",
@@ -159,171 +144,42 @@ export function MasterPickerCombobox({
 
   return (
     <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          id={id}
-          disabled={disabled}
-          aria-invalid={error ? true : undefined}
-          data-ai={ai ? "true" : undefined}
-          className={selectTriggerVariants({
-            variant: variant === "pill" ? "soft" : "outline",
-            className: cn(
-              variant === "pill" ? "w-fit rounded-full" : "w-full",
-              ai && "bg-ai-field-bg shadow-input-ai",
-              error && "border-destructive",
-              className,
-            ),
-          })}
-        >
-          <span
-            className={cn(
-              "truncate font-normal",
-              variant === "pill" ? "max-w-45" : "flex-1",
-              !selectedOption && "text-muted-foreground",
-            )}
-          >
-            {selectedOption
-              ? variant === "pill"
-                ? selectedOption.name
-                : `${selectedOption.name}${selectedOption.symbol ? ` (${selectedOption.symbol})` : ""}`
-              : placeholder}
-          </span>
-          <ChevronsUpDownIcon
-            className={cn(
-              selectTriggerIconClassName,
-              "text-muted-foreground shrink-0",
-            )}
-          />
-        </PopoverTrigger>
+      <UnifiedCombobox<MasterOption>
+        id={id}
+        ariaLabel={label ?? placeholder}
+        options={unifiedOptions}
+        value={value ?? null}
+        onValueChange={(nextId) => {
+          onSelect(typeof nextId === "string" && nextId ? nextId : null);
+        }}
+        placeholder={placeholder}
+        searchPlaceholder={searchPlaceholder}
+        clearable={!required}
+        emptyOption={
+          !required
+            ? {
+                label: placeholder,
+                value: "",
+              }
+            : undefined
+        }
+        creatable={Boolean(onCreate)}
+        createLabel={(q) =>
+          q
+            ? `Add "${q}"`
+            : `Add new ${label?.toLowerCase() || "record"}`
+        }
+        onCreate={onCreate ? (q) => openCreateDialog(q) : undefined}
+        variant={variant === "pill" ? "soft" : "default"}
+        invalid={Boolean(error)}
+        ai={ai}
+        disabled={disabled}
+        className={className}
+      />
 
-        <PopoverContent
-          align="start"
-          sideOffset={4}
-          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-popover p-0 shadow-popover overflow-hidden z-50"
-        >
-          {/* Search Bar */}
-          <div className="border-b border-border">
-            <InputGroup className="border-transparent bg-transparent shadow-none! border-0">
-              <InputGroupAddon align="inline-start">
-                <SearchAIIcon className="size-4 text-muted-foreground shrink-0" />
-              </InputGroupAddon>
-              <InputGroupInput
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={searchPlaceholder}
-                size="sm"
-                autoFocus
-              />
-              {search && (
-                <InputGroupAddon align="inline-end">
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="icon"
-                    onClick={() => setSearch("")}
-                    aria-label="Clear search"
-                  >
-                    <CancelCircleIcon className="size-4 text-muted-foreground shrink-0" />
-                  </Button>
-                </InputGroupAddon>
-              )}
-            </InputGroup>
-          </div>
-
-          {/* Options List */}
-          <div className="flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1">
-            {/* Optional None selection */}
-            {!required && (
-              <Button
-                size="sm"
-                variant="tertiary"
-                onClick={() => {
-                  onSelect(null);
-                  setOpen(false);
-                  setSearch("");
-                }}
-                className={cn(
-                  "w-full select-none justify-between rounded-lg text-left",
-                  !value && "bg-muted font-medium",
-                )}
-              >
-                <span>(None / Unassigned)</span>
-                {!value && (
-                  <CheckIcon className="size-3.5 shrink-0 text-foreground" />
-                )}
-              </Button>
-            )}
-
-            {filteredOptions.length === 0 ? (
-              <div className="px-3 text-center text-xs text-muted-foreground">
-                No results
-              </div>
-            ) : (
-              filteredOptions.map((opt) => {
-                const isSelected = opt.id === value;
-                return (
-                  <Button
-                    key={opt.id}
-                    size="sm"
-                    variant="tertiary"
-                    onClick={() => {
-                      onSelect(opt.id);
-                      setOpen(false);
-                      setSearch("");
-                    }}
-                    className={cn(
-                      "w-full [&>span]:w-full select-none justify-between rounded-lg text-left",
-                      isSelected && "bg-muted font-medium",
-                    )}
-                  >
-                    <div className="flex flex-1 min-w-0 w-full items-center justify-between gap-2 truncate">
-                      <span className="truncate">{opt.name}</span>
-                      {opt.symbol && (
-                        <span className="text-xs text-muted-foreground">
-                          {opt.symbol}
-                        </span>
-                      )}
-                    </div>
-                    {opt.meta && (
-                      <span className="text-xs text-muted-foreground tabular-nums shrink-0">
-                        {opt.meta}
-                      </span>
-                    )}
-                    {isSelected && (
-                      <CheckIcon className="size-3.5 shrink-0 text-foreground ml-auto" />
-                    )}
-                  </Button>
-                );
-              })
-            )}
-          </div>
-
-          {/* Add "{query}" Row matching Image 3 */}
-          {onCreate && (
-            <div className="border-t border-border p-1 bg-muted/10">
-              <Button
-                size="sm"
-                variant="tertiary"
-                onClick={() => openCreateDialog(search.trim())}
-                className="rounded-lg w-full justify-start"
-              >
-                <PlusCircleIcon className="size-4 text-muted-foreground shrink-0" />
-                <span className="truncate">
-                  {search.trim()
-                    ? `Add "${search.trim()}"`
-                    : `Add new ${label?.toLowerCase() || "item"}`}
-                </span>
-              </Button>
-            </div>
-          )}
-        </PopoverContent>
-      </Popover>
-
-      {/* Creation Dialog Modal */}
       {onCreate && (
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogPopup className="max-w-md">
+          <DialogPopup size="sm">
             <DialogHeader>
               <DialogTitle>
                 {createTitle || `Add ${label || "Item"}`}
@@ -332,89 +188,83 @@ export function MasterPickerCombobox({
 
             <form
               onSubmit={handleCreateSubmit}
-              className="flex flex-col gap-4 p-6 pt-2"
+              className="flex min-h-0 flex-1 flex-col"
             >
-              {dialogError && (
-                <div className="rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
-                  {dialogError}
-                </div>
-              )}
+              <DialogPanel className="flex flex-col gap-4">
+                {dialogError && (
+                  <div className="rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive">
+                    {dialogError}
+                  </div>
+                )}
 
-              <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="master-create-name"
-                  className="text-xs font-medium"
-                >
-                  Name <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="master-create-name"
-                  value={createName}
-                  onChange={(e) => setCreateName(e.target.value)}
-                  placeholder={`Enter ${label?.toLowerCase() || "name"}...`}
-                  required
-                  autoFocus
-                />
-              </div>
+                <FormField id="master-create-name" label="Name" required>
+                  <Input
+                    id="master-create-name"
+                    value={createName}
+                    onChange={(e) => setCreateName(e.target.value)}
+                    placeholder={`Enter ${label?.toLowerCase() || "name"}`}
+                    required
+                    autoFocus
+                  />
+                </FormField>
 
-              {createExtraFields.map((field) => (
-                <div key={field.key} className="flex flex-col gap-1.5">
-                  <Label
-                    htmlFor={`extra-${field.key}`}
-                    className="text-xs font-medium"
+                {createExtraFields.map((field) => (
+                  <FormField
+                    key={field.key}
+                    id={`extra-${field.key}`}
+                    label={field.label}
                   >
-                    {field.label}
-                  </Label>
-                  {field.type === "select" ? (
-                    <Select
-                      value={
-                        extraValues[field.key] !== undefined &&
-                        extraValues[field.key] !== ""
-                          ? String(extraValues[field.key])
-                          : "__none__"
-                      }
-                      items={[
-                        { value: "__none__", label: "(None)" },
-                        ...(field.options ?? []),
-                      ]}
-                      onValueChange={(next) =>
-                        setExtraValues({
-                          ...extraValues,
-                          [field.key]:
-                            !next || next === "__none__" ? "" : String(next),
-                        })
-                      }
-                    >
-                      <SelectTrigger id={`extra-${field.key}`} size="sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value="__none__">(None)</SelectItem>
-                        {field.options?.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  ) : (
-                    <Input
-                      id={`extra-${field.key}`}
-                      type={field.type}
-                      value={extraValues[field.key] ?? ""}
-                      onChange={(e) =>
-                        setExtraValues({
-                          ...extraValues,
-                          [field.key]: e.target.value,
-                        })
-                      }
-                      placeholder={field.placeholder}
-                    />
-                  )}
-                </div>
-              ))}
+                    {field.type === "select" ? (
+                      <Select
+                        value={
+                          extraValues[field.key] !== undefined &&
+                          extraValues[field.key] !== ""
+                            ? String(extraValues[field.key])
+                            : "__none__"
+                        }
+                        items={[
+                          { value: "__none__", label: "None" },
+                          ...(field.options ?? []),
+                        ]}
+                        onValueChange={(next) =>
+                          setExtraValues({
+                            ...extraValues,
+                            [field.key]:
+                              !next || next === "__none__" ? "" : String(next),
+                          })
+                        }
+                      >
+                        <SelectTrigger id={`extra-${field.key}`} size="sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          <SelectItem value="__none__">None</SelectItem>
+                          {field.options?.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    ) : (
+                      <Input
+                        id={`extra-${field.key}`}
+                        type={field.type}
+                        value={extraValues[field.key] ?? ""}
+                        onChange={(e) =>
+                          setExtraValues({
+                            ...extraValues,
+                            [field.key]: e.target.value,
+                          })
+                        }
+                        placeholder={field.placeholder}
+                      />
+                    )}
+                  </FormField>
+                ))}
+              </DialogPanel>
 
-              <DialogFooter className="px-0 pb-0 pt-3">
+              <DialogFooter>
                 <DialogClose render={<Button variant="secondary" size="sm" />}>
                   Cancel
                 </DialogClose>

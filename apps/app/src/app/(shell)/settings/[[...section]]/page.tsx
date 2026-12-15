@@ -26,6 +26,7 @@ import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-setti
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { AiSettings } from "@/modules/settings/ai-settings";
 import { AppearanceSettingsPanel } from "@/modules/settings/appearance-settings";
+import { VisualEffectsSettingsCard } from "@/components/settings/visual-effects-settings-card";
 import {
   getAiSettingsAction,
   getBooksHealthAction,
@@ -214,7 +215,12 @@ export default async function SettingsPage({
           </div>
         )}
 
-        {item.id === "appearance" && <AppearanceSettingsPanel />}
+        {item.id === "appearance" && (
+          <div className="flex flex-col gap-6">
+            <VisualEffectsSettingsCard />
+            <AppearanceSettingsPanel />
+          </div>
+        )}
 
         {item.id === "backup" && bundle && (
           <BackupSettingsPanel bundle={bundle} />

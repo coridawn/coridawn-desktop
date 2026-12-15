@@ -867,22 +867,22 @@ export function LineTable({
           className="w-full border-collapse"
         >
           <colgroup>
-            <col className="w-8" />
-            <col />
-            {!isMinimal && <col className="w-20" />}
-            <col className="w-16" />
-            <col className="w-24" />
-            {showColDiscountPct && <col className="w-20 voucher-no-print" />}
-            <col className="w-20 print:w-24" />
-            <col className="w-24" />
-            {showColLedger && <col className="w-40 voucher-no-print" />}
-            {showColGodown && <col className="w-36 voucher-no-print" />}
-            {showColPc && <col className="w-36 voucher-no-print" />}
-            {showColCc && <col className="w-36 voucher-no-print" />}
-            {showColItc && <col className="w-32 voucher-no-print" />}
-            {showColTds && <col className="w-36 voucher-no-print" />}
-            {showCpcColumn && <col className="w-36 voucher-no-print" />}
-            <col className="w-20 voucher-no-print" />
+            <col className="w-10" />
+            <col className="min-w-64" />
+            {!isMinimal && <col className="min-w-28" />}
+            <col className="min-w-24" />
+            <col className="min-w-32" />
+            {showColDiscountPct && <col className="min-w-24 voucher-no-print" />}
+            <col className="min-w-24 print:w-24" />
+            <col className="min-w-32" />
+            {showColLedger && <col className="min-w-44 voucher-no-print" />}
+            {showColGodown && <col className="min-w-40 voucher-no-print" />}
+            {showColPc && <col className="min-w-40 voucher-no-print" />}
+            {showColCc && <col className="min-w-40 voucher-no-print" />}
+            {showColItc && <col className="min-w-36 voucher-no-print" />}
+            {showColTds && <col className="min-w-36 voucher-no-print" />}
+            {showCpcColumn && <col className="min-w-36 voucher-no-print" />}
+            <col className="min-w-20 voucher-no-print" />
           </colgroup>
           <TableHeader>
             <TableRow
@@ -893,70 +893,70 @@ export function LineTable({
                   : "border-b border-paper-border",
               )}
             >
-              <TableHead className="w-10 text-center text-th text-paper-label">
+              <TableHead className="w-10 whitespace-nowrap text-center text-th text-paper-label">
                 #
               </TableHead>
-              <TableHead className="text-left text-th text-paper-label">
+              <TableHead className="min-w-64 whitespace-nowrap text-left text-th text-paper-label">
                 {isMinimal ? "Deliverable & Scope" : "Item & Description"}
               </TableHead>
               {!isMinimal && (
-                <TableHead className="w-20 whitespace-nowrap text-left text-th text-paper-label">
+                <TableHead className="min-w-28 whitespace-nowrap text-left text-th text-paper-label">
                   HSN / SAC
                 </TableHead>
               )}
-              <TableHead className="w-16 text-right text-th text-paper-label">
+              <TableHead className="min-w-24 whitespace-nowrap text-right text-th text-paper-label">
                 {isMinimal ? "Qty / Hrs" : "Qty"}
               </TableHead>
-              <TableHead className="w-24 text-right text-th text-paper-label">
+              <TableHead className="min-w-32 whitespace-nowrap text-right text-th text-paper-label">
                 Rate
               </TableHead>
               {showColDiscountPct && (
-                <TableHead className="w-20 text-right text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-24 whitespace-nowrap text-right text-th text-paper-label voucher-no-print">
                   Disc %
                 </TableHead>
               )}
-              <TableHead className="w-20 text-center text-th text-paper-label">
+              <TableHead className="min-w-24 whitespace-nowrap text-center text-th text-paper-label">
                 GST %
               </TableHead>
-              <TableHead className="w-24 text-right text-th text-paper-label">
+              <TableHead className="min-w-32 whitespace-nowrap text-right text-th text-paper-label">
                 Amount
               </TableHead>
               {showColLedger && (
-                <TableHead className="w-40 text-left text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-44 whitespace-nowrap text-left text-th text-paper-label voucher-no-print">
                   Ledger
                 </TableHead>
               )}
               {showColGodown && (
-                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-40 whitespace-nowrap text-left text-th text-paper-label voucher-no-print">
                   Warehouse
                 </TableHead>
               )}
               {showColPc && (
-                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-40 whitespace-nowrap text-left text-th text-paper-label voucher-no-print">
                   Profit Centre
                 </TableHead>
               )}
               {showColCc && (
-                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-40 whitespace-nowrap text-left text-th text-paper-label voucher-no-print">
                   Cost Centre
                 </TableHead>
               )}
               {showColItc && (
-                <TableHead className="w-32 text-left text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-36 whitespace-nowrap text-left text-th text-paper-label voucher-no-print">
                   ITC
                 </TableHead>
               )}
               {showColTds && (
-                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-36 whitespace-nowrap text-left text-th text-paper-label voucher-no-print">
                   TDS
                 </TableHead>
               )}
               {showCpcColumn && (
-                <TableHead className="w-36 text-left text-th text-paper-label voucher-no-print">
+                <TableHead className="min-w-36 whitespace-nowrap text-left text-th text-paper-label voucher-no-print">
                   Cost / Profit
                 </TableHead>
               )}
-              <TableHead className="w-20 text-right text-th text-paper-label voucher-no-print" />
+              <TableHead className="min-w-20 whitespace-nowrap text-right text-th text-paper-label voucher-no-print" />
             </TableRow>
           </TableHeader>
 
@@ -1715,7 +1715,7 @@ export function LineTable({
                           onSelectEntry={(entry) =>
                             handleSelectHsnEntry(idx, line, entry)
                           }
-                          className="w-20 text-caption text-paper-muted"
+                          className="w-full min-w-24 text-caption text-paper-muted"
                         />
                       </div>
                       <span className="hidden print:inline text-caption tabular-nums text-paper-foreground">
@@ -1807,7 +1807,7 @@ export function LineTable({
                             discountPercent: disc.discountPercent,
                           });
                         }}
-                        className="w-16 text-right text-xs tabular-nums"
+                        className="w-full min-w-20 text-right text-xs tabular-nums"
                       />
                     </TableCell>
                   )}

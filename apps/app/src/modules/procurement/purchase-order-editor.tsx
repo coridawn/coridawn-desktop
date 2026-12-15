@@ -696,7 +696,7 @@ export function PurchaseOrderEditor({
 
   return (
     <div
-      className="flex flex-col gap-6 pb-20"
+      className="flex flex-col gap-6 cd-scroll-pb"
       onKeyDown={(e) => {
         if (!isLockedForEdit && (e.ctrlKey || e.metaKey) && e.key === "Enter") {
           e.preventDefault();
@@ -965,10 +965,32 @@ export function PurchaseOrderEditor({
             />
           </div>
 
+          <div className="flex flex-col gap-1.5 md:col-span-4">
+            <Label htmlFor="po-terms" className="text-xs font-medium">
+              Payment terms
+            </Label>
+            <Input
+              id="po-terms"
+              size="sm"
+              value={paymentTerms}
+              onChange={(e) => {
+                setIsDirty(true);
+                setPaymentTerms(e.target.value);
+              }}
+              placeholder="e.g. Net 30 days"
+              disabled={isLockedForEdit}
+            />
+          </div>
+
           {cpcContext?.enabled && (
             <>
-              <div className="flex flex-col gap-1.5 md:col-span-4">
-                <Label className="text-xs font-medium">Cost centre</Label>
+              <div className="flex flex-col gap-1.5 md:col-span-6">
+                <Label className="text-xs font-medium">
+                  Default Cost Centre{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (for new lines)
+                  </span>
+                </Label>
                 <CostCentrePicker
                   costCentres={cpcContext.costCentres}
                   value={costCentreId}
@@ -994,9 +1016,17 @@ export function PurchaseOrderEditor({
                   disabled={isLockedForEdit}
                   onCreated={cpcContext.onCreateCostCentre}
                 />
+                <p className="text-caption text-muted-foreground">
+                  Applied to new expense or service rows; each line can override.
+                </p>
               </div>
-              <div className="flex flex-col gap-1.5 md:col-span-4">
-                <Label className="text-xs font-medium">Profit centre</Label>
+              <div className="flex flex-col gap-1.5 md:col-span-6">
+                <Label className="text-xs font-medium">
+                  Default Profit Centre{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (for new lines)
+                  </span>
+                </Label>
                 <ProfitCentrePicker
                   profitCentres={cpcContext.profitCentres}
                   value={profitCentreId}
@@ -1034,26 +1064,12 @@ export function PurchaseOrderEditor({
                   disabled={isLockedForEdit}
                   onCreated={cpcContext.onCreateProfitCentre}
                 />
+                <p className="text-caption text-muted-foreground">
+                  Auto-inherited by new lines unless an item specifies its own.
+                </p>
               </div>
             </>
           )}
-
-          <div className="flex flex-col gap-1.5 md:col-span-4">
-            <Label htmlFor="po-terms" className="text-xs font-medium">
-              Payment terms
-            </Label>
-            <Input
-              id="po-terms"
-              size="sm"
-              value={paymentTerms}
-              onChange={(e) => {
-                setIsDirty(true);
-                setPaymentTerms(e.target.value);
-              }}
-              placeholder="e.g. Net 30 days"
-              disabled={isLockedForEdit}
-            />
-          </div>
         </CardContent>
       </Card>
 
@@ -1083,41 +1099,41 @@ export function PurchaseOrderEditor({
             <Table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="px-2 py-2.5 text-left font-medium min-w-64">
+                  <th className="min-w-64 whitespace-nowrap px-2 py-2.5 text-left font-medium">
                     Item
                   </th>
                   {(isMultiGodown || masters.godowns.length > 1) && (
-                    <th className="px-2 py-2.5 text-left font-medium min-w-44">
+                    <th className="min-w-40 whitespace-nowrap px-2 py-2.5 text-left font-medium">
                       Godown
                     </th>
                   )}
-                  <th className="px-2 py-2.5 text-left font-medium w-28">
+                  <th className="min-w-28 whitespace-nowrap px-2 py-2.5 text-left font-medium">
                     HSN / SAC
                   </th>
-                  <th className="px-2 py-2.5 text-right font-medium w-28">
+                  <th className="min-w-24 whitespace-nowrap px-2 py-2.5 text-right font-medium">
                     Qty
                   </th>
-                  <th className="px-2 py-2.5 text-right font-medium w-32">
+                  <th className="min-w-32 whitespace-nowrap px-2 py-2.5 text-right font-medium">
                     Rate (₹)
                   </th>
-                  <th className="px-2 py-2.5 text-right font-medium w-28">
+                  <th className="min-w-28 whitespace-nowrap px-2 py-2.5 text-right font-medium">
                     Disc (₹)
                   </th>
-                  <th className="px-2 py-2.5 text-right font-medium w-24">
+                  <th className="min-w-24 whitespace-nowrap px-2 py-2.5 text-right font-medium">
                     GST %
                   </th>
-                  <th className="px-2 py-2.5 text-right font-medium w-32">
+                  <th className="min-w-32 whitespace-nowrap px-2 py-2.5 text-right font-medium">
                     Line total
                   </th>
                   {!isLockedForEdit && (
                     <th
-                      className="px-2 py-2.5 text-right font-medium w-16"
+                      className="min-w-20 whitespace-nowrap px-2 py-2.5 text-right font-medium"
                       aria-label="Row actions"
                     />
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/50">
+              <tbody>
                 {lines.map((line, idx) => {
                   let qty = new Decimal(0);
                   let rate = new Decimal(0);
@@ -1237,330 +1253,363 @@ export function PurchaseOrderEditor({
                   const showCcPicker =
                     Boolean(cpcContext?.enabled) &&
                     cpcContext?.settings?.trackCostCentres !== false;
+                  const hasSubRow =
+                    Boolean(line.stockItemId) ||
+                    ((showPcPicker || showCcPicker) && Boolean(cpcContext));
+                  const poColCount =
+                    7 +
+                    (isMultiGodown || masters.godowns.length > 1 ? 1 : 0) +
+                    (!isLockedForEdit ? 1 : 0);
 
                   return (
-                    <tr key={line.key} className="align-top">
-                      <td className="px-2 py-2 min-w-64">
-                        <div className="flex flex-col gap-1">
-                          <ItemPicker
-                            id={`po-item-${idx}`}
-                            context="purchase"
-                            items={itemsList}
-                            value={line.stockItemId}
-                            onValueChange={(id, item) =>
-                              handleSelectItem(idx, id, item)
-                            }
-                            onItemCreated={(created) =>
-                              setItemsList((prev) =>
-                                prev.some((i) => i.id === created.id)
-                                  ? prev
-                                  : [created, ...prev],
-                              )
-                            }
-                            placeholder={line.itemName || "Select or add item…"}
-                            disabled={isLockedForEdit}
-                          />
-                          {line.stockItemId && (
-                            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                              <span>
-                                {line.autofilledFromMaster
-                                  ? `From item master · ${line.unitSymbol}`
-                                  : `Unit: ${line.unitSymbol}`}
-                              </span>
-                              {!isLockedForEdit && (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="tertiary"
-                                  onClick={() => handleResetLineToMaster(idx)}
-                                  className="text-xs text-muted-foreground"
-                                >
-                                  <RefreshCwIcon
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                  Reset
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                          {(showPcPicker || showCcPicker) && cpcContext && (
-                            <div className="flex flex-col gap-1 pt-1">
-                              {showPcPicker && (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="w-20 shrink-0 truncate text-xs text-muted-foreground">
-                                    Profit centre
-                                  </span>
-                                  <div className="min-w-0 flex-1">
-                                    <ProfitCentrePicker
-                                      size="xs"
-                                      profitCentres={cpcContext.profitCentres}
-                                      value={line.profitCentreId}
-                                      aiSuggested={Boolean(
-                                        line.profitCentreAiFilled,
-                                      )}
-                                      suggested={pcSuggestions[0] ?? null}
-                                      suggestions={pcSuggestions}
-                                      onChange={(nextPcId) => {
-                                        setIsDirty(true);
-                                        setLines((p) =>
-                                          p.map((x, i) =>
-                                            i === idx
-                                              ? {
-                                                  ...x,
-                                                  profitCentreId: nextPcId,
-                                                  profitCentreAiFilled: false,
-                                                }
-                                              : x,
-                                          ),
-                                        );
-                                      }}
-                                      postingDate={poDate}
-                                      allowClear
-                                      disabled={isLockedForEdit}
-                                      placeholder="Profit centre…"
-                                      ariaLabel={`Row ${idx + 1} profit centre`}
-                                      onCreated={
-                                        cpcContext.onCreateProfitCentre
-                                      }
-                                    />
-                                  </div>
-                                </div>
-                              )}
-                              {showCcPicker && (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="w-20 shrink-0 truncate text-xs text-muted-foreground">
-                                    Cost centre
-                                  </span>
-                                  <div className="min-w-0 flex-1">
-                                    <CostCentrePicker
-                                      size="xs"
-                                      costCentres={cpcContext.costCentres}
-                                      value={line.costCentreId}
-                                      aiSuggested={Boolean(
-                                        line.costCentreAiFilled,
-                                      )}
-                                      suggested={ccSuggestions[0] ?? null}
-                                      suggestions={ccSuggestions}
-                                      naState={ccNaState}
-                                      onChange={(nextCcId, ccItem) => {
-                                        setIsDirty(true);
-                                        setLines((p) =>
-                                          p.map((x, i) =>
-                                            i === idx
-                                              ? {
-                                                  ...x,
-                                                  costCentreId: nextCcId,
-                                                  costCentreAiFilled: false,
-                                                  costCentreOverride: nextCcId
-                                                    ? x.costCentreOverride
-                                                    : false,
-                                                  allocationsJson: nextCcId
-                                                    ? [
-                                                        {
-                                                          costCentreId:
-                                                            nextCcId,
-                                                          costCentreName:
-                                                            ccItem?.name ??
-                                                            null,
-                                                          percent: "100.00",
-                                                          shareBasis: "derived",
-                                                        },
-                                                      ]
-                                                    : null,
-                                                }
-                                              : x,
-                                          ),
-                                        );
-                                      }}
-                                      postingDate={poDate}
-                                      allowClear
-                                      disabled={isLockedForEdit}
-                                      placeholder="Cost centre…"
-                                      ariaLabel={`Row ${idx + 1} cost centre`}
-                                      onCreated={cpcContext.onCreateCostCentre}
-                                    />
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      {(isMultiGodown || masters.godowns.length > 1) && (
-                        <td className="px-2 py-2 min-w-44">
-                          <GodownPicker
-                            id={`po-line-godown-${idx}`}
-                            godowns={masters.godowns}
-                            value={line.godownId || deliveryGodownId}
-                            onValueChange={(nextGodownId) => {
+                    <React.Fragment key={line.key}>
+                      <tr
+                        className={
+                          hasSubRow
+                            ? "align-middle"
+                            : "border-b border-border/50 align-middle"
+                        }
+                      >
+                        <td className="min-w-64 px-2 py-2">
+                          <div className="min-w-0 max-w-full">
+                            <ItemPicker
+                              id={`po-item-${idx}`}
+                              context="purchase"
+                              items={itemsList}
+                              value={line.stockItemId}
+                              onValueChange={(id, item) =>
+                                handleSelectItem(idx, id, item)
+                              }
+                              onItemCreated={(created) =>
+                                setItemsList((prev) =>
+                                  prev.some((i) => i.id === created.id)
+                                    ? prev
+                                    : [created, ...prev],
+                                )
+                              }
+                              placeholder={
+                                line.itemName || "Select or add item…"
+                              }
+                              disabled={isLockedForEdit}
+                            />
+                          </div>
+                        </td>
+                        {(isMultiGodown || masters.godowns.length > 1) && (
+                          <td className="min-w-40 px-2 py-2">
+                            <GodownPicker
+                              id={`po-line-godown-${idx}`}
+                              godowns={masters.godowns}
+                              value={line.godownId || deliveryGodownId}
+                              onValueChange={(nextGodownId) => {
+                                setIsDirty(true);
+                                setLines((p) =>
+                                  p.map((x, i) =>
+                                    i === idx
+                                      ? { ...x, godownId: nextGodownId }
+                                      : x,
+                                  ),
+                                );
+                              }}
+                              placeholder="Select godown"
+                              allowClear={false}
+                              disabled={isLockedForEdit}
+                            />
+                          </td>
+                        )}
+                        <td className="min-w-28 px-2 py-2">
+                          <Input
+                            aria-label={`Row ${idx + 1} HSN`}
+                            size="sm"
+                            placeholder="HSN"
+                            value={line.hsnSac}
+                            onChange={(e) => {
                               setIsDirty(true);
                               setLines((p) =>
                                 p.map((x, i) =>
                                   i === idx
-                                    ? { ...x, godownId: nextGodownId }
+                                    ? {
+                                        ...x,
+                                        hsnSac: e.target.value,
+                                        autofilledFromMaster: false,
+                                      }
                                     : x,
                                 ),
                               );
                             }}
-                            placeholder="Select godown"
-                            allowClear={false}
                             disabled={isLockedForEdit}
                           />
                         </td>
-                      )}
-                      <td className="px-2 py-2 w-28">
-                        <Input
-                          aria-label={`Row ${idx + 1} HSN`}
-                          size="sm"
-                          placeholder="HSN"
-                          value={line.hsnSac}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? {
-                                      ...x,
-                                      hsnSac: e.target.value,
-                                      autofilledFromMaster: false,
-                                    }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </td>
-                      <td className="px-2 py-2 w-28">
-                        <Input
-                          aria-label={`Row ${idx + 1} quantity`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.orderedQty}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? { ...x, orderedQty: e.target.value }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </td>
-                      <td className="px-2 py-2 w-32">
-                        <Input
-                          aria-label={`Row ${idx + 1} rate`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.rate}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? {
-                                      ...x,
-                                      rate: e.target.value,
-                                      autofilledFromMaster: false,
-                                    }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </td>
-                      <td className="px-2 py-2 w-28">
-                        <Input
-                          aria-label={`Row ${idx + 1} discount`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.discount}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? { ...x, discount: e.target.value }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </td>
-                      <td className="px-2 py-2 w-24">
-                        <Input
-                          aria-label={`Row ${idx + 1} GST percent`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.gstRate}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? {
-                                      ...x,
-                                      gstRate: e.target.value,
-                                      autofilledFromMaster: false,
-                                    }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </td>
-                      <td className="px-2 py-2.5 w-32 text-right font-medium tabular-nums">
-                        <Money value={total.toFixed(2)} tabular />
-                      </td>
-                      {!isLockedForEdit && (
-                        <td className="px-2 py-2 text-right">
-                          <div className="flex items-center justify-end gap-0.5">
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="tertiary"
-                              aria-label={`Duplicate row ${idx + 1}`}
-                              onClick={() => duplicateLine(idx)}
-                            >
-                              <CopyIcon
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                            </Button>
-                            {lines.length > 1 && (
+                        <td className="min-w-24 px-2 py-2">
+                          <Input
+                            aria-label={`Row ${idx + 1} quantity`}
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            value={line.orderedQty}
+                            onChange={(e) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, orderedQty: e.target.value }
+                                    : x,
+                                ),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </td>
+                        <td className="min-w-32 px-2 py-2">
+                          <Input
+                            aria-label={`Row ${idx + 1} rate`}
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            value={line.rate}
+                            onChange={(e) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? {
+                                        ...x,
+                                        rate: e.target.value,
+                                        autofilledFromMaster: false,
+                                      }
+                                    : x,
+                                ),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </td>
+                        <td className="min-w-28 px-2 py-2">
+                          <Input
+                            aria-label={`Row ${idx + 1} discount`}
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            value={line.discount}
+                            onChange={(e) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? { ...x, discount: e.target.value }
+                                    : x,
+                                ),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </td>
+                        <td className="min-w-24 px-2 py-2">
+                          <Input
+                            aria-label={`Row ${idx + 1} GST percent`}
+                            size="sm"
+                            inputMode="decimal"
+                            className="text-right tabular-nums"
+                            value={line.gstRate}
+                            onChange={(e) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? {
+                                        ...x,
+                                        gstRate: e.target.value,
+                                        autofilledFromMaster: false,
+                                      }
+                                    : x,
+                                ),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </td>
+                        <td className="min-w-32 whitespace-nowrap px-2 py-2.5 text-right font-medium tabular-nums">
+                          <Money value={total.toFixed(2)} tabular />
+                        </td>
+                        {!isLockedForEdit && (
+                          <td className="min-w-20 whitespace-nowrap px-2 py-2 text-right">
+                            <div className="flex items-center justify-end gap-0.5">
                               <Button
                                 type="button"
                                 size="icon"
                                 variant="tertiary"
-                                aria-label={`Remove row ${idx + 1}`}
-                                onClick={() => {
-                                  setIsDirty(true);
-                                  setLines((p) =>
-                                    p.filter((_, i) => i !== idx),
-                                  );
-                                }}
+                                aria-label={`Duplicate row ${idx + 1}`}
+                                onClick={() => duplicateLine(idx)}
                               >
-                                <TrashIcon
+                                <CopyIcon
                                   className="size-3.5"
                                   aria-hidden="true"
                                 />
                               </Button>
-                            )}
-                          </div>
-                        </td>
+                              {lines.length > 1 && (
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="tertiary"
+                                  aria-label={`Remove row ${idx + 1}`}
+                                  onClick={() => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.filter((_, i) => i !== idx),
+                                    );
+                                  }}
+                                >
+                                  <TrashIcon
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                      {hasSubRow && (
+                        <tr className="border-b border-border/50 bg-surface-subdued/45">
+                          <td colSpan={poColCount} className="px-2 py-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+                              {(showPcPicker || showCcPicker) && cpcContext && (
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                                  {showPcPicker && (
+                                    <div className="flex min-w-0 max-w-xs items-center gap-1.5">
+                                      <span className="shrink-0 text-xs text-muted-foreground">
+                                        Profit centre
+                                      </span>
+                                      <div className="min-w-0 flex-1">
+                                        <ProfitCentrePicker
+                                          size="xs"
+                                          profitCentres={
+                                            cpcContext.profitCentres
+                                          }
+                                          value={line.profitCentreId}
+                                          aiSuggested={Boolean(
+                                            line.profitCentreAiFilled,
+                                          )}
+                                          suggested={pcSuggestions[0] ?? null}
+                                          suggestions={pcSuggestions}
+                                          onChange={(nextPcId) => {
+                                            setIsDirty(true);
+                                            setLines((p) =>
+                                              p.map((x, i) =>
+                                                i === idx
+                                                  ? {
+                                                      ...x,
+                                                      profitCentreId: nextPcId,
+                                                      profitCentreAiFilled: false,
+                                                    }
+                                                  : x,
+                                              ),
+                                            );
+                                          }}
+                                          postingDate={poDate}
+                                          allowClear
+                                          disabled={isLockedForEdit}
+                                          placeholder="Profit centre…"
+                                          ariaLabel={`Row ${idx + 1} profit centre`}
+                                          onCreated={
+                                            cpcContext.onCreateProfitCentre
+                                          }
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+                                  {showCcPicker && (
+                                    <div className="flex min-w-0 max-w-xs items-center gap-1.5">
+                                      <span className="shrink-0 text-xs text-muted-foreground">
+                                        Cost centre
+                                      </span>
+                                      <div className="min-w-0 flex-1">
+                                        <CostCentrePicker
+                                          size="xs"
+                                          costCentres={cpcContext.costCentres}
+                                          value={line.costCentreId}
+                                          aiSuggested={Boolean(
+                                            line.costCentreAiFilled,
+                                          )}
+                                          suggested={ccSuggestions[0] ?? null}
+                                          suggestions={ccSuggestions}
+                                          naState={ccNaState}
+                                          onChange={(nextCcId, ccItem) => {
+                                            setIsDirty(true);
+                                            setLines((p) =>
+                                              p.map((x, i) =>
+                                                i === idx
+                                                  ? {
+                                                      ...x,
+                                                      costCentreId: nextCcId,
+                                                      costCentreAiFilled: false,
+                                                      costCentreOverride:
+                                                        nextCcId
+                                                          ? x.costCentreOverride
+                                                          : false,
+                                                      allocationsJson: nextCcId
+                                                        ? [
+                                                            {
+                                                              costCentreId:
+                                                                nextCcId,
+                                                              costCentreName:
+                                                                ccItem?.name ??
+                                                                null,
+                                                              percent: "100.00",
+                                                              shareBasis:
+                                                                "derived",
+                                                            },
+                                                          ]
+                                                        : null,
+                                                    }
+                                                  : x,
+                                              ),
+                                            );
+                                          }}
+                                          postingDate={poDate}
+                                          allowClear
+                                          disabled={isLockedForEdit}
+                                          placeholder="Cost centre…"
+                                          ariaLabel={`Row ${idx + 1} cost centre`}
+                                          onCreated={
+                                            cpcContext.onCreateCostCentre
+                                          }
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              {line.stockItemId && (
+                                <div className="ms-auto flex items-center gap-2 text-xs text-muted-foreground">
+                                  <span>
+                                    {line.autofilledFromMaster
+                                      ? `From item master · ${line.unitSymbol}`
+                                      : `Unit: ${line.unitSymbol}`}
+                                  </span>
+                                  {!isLockedForEdit && (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="tertiary"
+                                      onClick={() =>
+                                        handleResetLineToMaster(idx)
+                                      }
+                                      className="text-xs text-muted-foreground"
+                                    >
+                                      <RefreshCwIcon
+                                        className="size-3"
+                                        aria-hidden="true"
+                                      />
+                                      Reset
+                                    </Button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
                       )}
-                    </tr>
+                    </React.Fragment>
                   );
                 })}
               </tbody>
@@ -1692,9 +1741,12 @@ export function PurchaseOrderEditor({
           </div>
         )}
 
-      {/* Sticky totals & action bar */}
+      {/* Grounded totals & action bar (clears Notes/Totals and floating Scout dock) */}
       {!isLockedForEdit && (
-        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface/95 px-4 py-3 shadow-sm backdrop-blur print:hidden">
+        <div
+          data-form-footer=""
+          className="flex flex-wrap items-center justify-between gap-3 rounded-frame bg-card px-card-pad py-3.5 shadow-container print:hidden"
+        >
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <span>Total:</span>
