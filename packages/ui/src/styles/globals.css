@@ -4223,6 +4223,7 @@
     .cd-ref-jump {
       opacity: 0.85;
     }
+  }
   /* ── Home Redesign: Calm Coridawn Design System Surfaces & Motion ── */
   .cd-card {
     border-radius: var(--radius-frame);
