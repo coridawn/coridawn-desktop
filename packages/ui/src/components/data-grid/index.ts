@@ -4,12 +4,31 @@
  */
 
 // Main component
-export { default as DataGrid } from "../ui/data-grid";
+export {
+  default as DataGrid,
+  getPinnedColumnStyles,
+} from "../ui/data-grid";
+
+// TanStack v9 Feature Bundle
+export {
+  unifiedDataGridFeatures,
+  type UnifiedTableFeatures,
+  type UnifiedTableInstance,
+} from "./features";
 
 // Types
 export type {
   DataGridProps,
+  DataGridRef,
+  DataGridFeatures,
+  DataGridCacheConfig,
   DataGridColumnDef,
+  UnifiedColumnMeta,
+  EntityReferenceKind,
+  ColumnReferenceConfig,
+  EntityRouteResolver,
+  SavedGridView,
+  DataGridBulkAction,
   TableDensity,
   CellType,
   CellRendererProps,
@@ -72,6 +91,11 @@ export {
 export { useInlineEdit, type InlineEditState } from "./hooks/useInlineEdit";
 export { useUndoRedo, type EditAction } from "./hooks/useUndoRedo";
 export { useServerSide, useInfiniteScroll } from "./hooks/useServerSide";
+export {
+  useGridQueryCache,
+  invalidateGridResource,
+  prefetchGridQuery,
+} from "./hooks/useGridQueryCache";
 
 // Utils
 export { parseExpression } from "./utils/expressionParser";
@@ -88,4 +112,9 @@ export { toCsv, downloadCsv, copyAsTsv, sanitizeCsvCell } from "./export";
 export {
   KeyboardShortcutsOverlay,
   DEFAULT_DATAGRID_SHORTCUTS,
-} from "./components/KeyboardShortcutsOverlay";
+  EntityReferenceCell,
+  type EntityReferenceCellProps,
+  EntityRouteProvider,
+  useEntityRouteResolver,
+  type EntityRouteContextValue,
+} from "./components";

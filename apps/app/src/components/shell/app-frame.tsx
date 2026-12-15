@@ -57,6 +57,7 @@ import { FrameHeader } from "./frame-header";
 import { PageTransitionShell } from "./page-transition-shell";
 import { getClientAccountsUrl } from "@coridawn/config/urls";
 import { CaptureProvider } from "@/modules/capture/capture-provider";
+import { EntityRouteProvider } from "@/components/providers/entity-route-provider";
 
 const DEFAULT_ACCOUNTS_URL = getClientAccountsUrl();
 
@@ -91,14 +92,16 @@ export function AppFrame({
       companyHandle={initialTenant?.handle ?? null}
     >
       <DashboardDrawerProvider>
-        <AuthSessionSyncGuard signInUrl={`${accountsUrl}/sign-in`} />
-        <AppFrameContent
-          initialTenant={initialTenant}
-          initialNavFavorites={initialNavFavorites}
-          initialBillingSummary={initialBillingSummary}
-        >
-          {children}
-        </AppFrameContent>
+        <EntityRouteProvider companyHandle={initialTenant?.handle}>
+          <AuthSessionSyncGuard signInUrl={`${accountsUrl}/sign-in`} />
+          <AppFrameContent
+            initialTenant={initialTenant}
+            initialNavFavorites={initialNavFavorites}
+            initialBillingSummary={initialBillingSummary}
+          >
+            {children}
+          </AppFrameContent>
+        </EntityRouteProvider>
       </DashboardDrawerProvider>
     </ShellProvider>
   );

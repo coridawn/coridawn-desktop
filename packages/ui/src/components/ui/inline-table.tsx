@@ -2,15 +2,11 @@
 
 import * as React from "react";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@coridawn/ui/components/ui/table";
+  DataGrid,
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface InlineTableColumn<T> {
@@ -36,9 +32,15 @@ export interface InlineTableProps<T> {
   className?: string;
 }
 
+type InlineGridRow<T> = {
+  __key: string;
+  __index: number;
+  __raw: T;
+};
+
 /**
  * Editable inline line-items / alternate-unit-conversion table built on top of
- * installed @coridawn/ui Table primitives. Scrolls safely within its container
+ * the unified @coridawn/ui DataGrid engine. Scrolls safely within its container
  * at mobile widths (390px) and shows an actionable empty state when zero rows exist.
  */
 export function InlineTable<T>({
@@ -55,6 +57,76 @@ export function InlineTable<T>({
   disabled = false,
   className,
 }: InlineTableProps<T>): React.ReactElement {
+  const wrappedRows = React.useMemo<InlineGridRow<T>[]>(
+    () =>
+      rows.map((row, idx) => ({
+        __key: getRowKey(row, idx),
+        __index: idx,
+        __raw: row,
+      })),
+    [rows, getRowKey],
+  );
+
+  const gridColumns = React.useMemo<DataGridColumnDef<InlineGridRow<T>>[]>(() => {
+    const mapped: DataGridColumnDef<InlineGridRow<T>>[] = columns.map((col) => ({
+      id: col.key,
+      label: typeof col.header === "string" ? col.header : col.key,
+      header: () => col.header,
+      cell: ({ row }) => col.renderCell(row.original.__raw, row.original.__index),
+      enableSorting: false,
+      resizable: true,
+      meta: {
+        rightAlign: col.align === "right",
+        headerClassName: cn(
+          "text-xs font-medium text-muted-foreground",
+          col.align === "right" && "text-right",
+          col.className,
+        ),
+        cellClassName: cn(
+          "align-middle tabular-nums whitespace-normal",
+          col.align === "right" && "text-right",
+          col.className,
+        ),
+      },
+    }));
+
+    if (onRemoveRow) {
+      mapped.push({
+        id: "__inline_remove",
+        label: "Actions",
+        header: () => <span className="sr-only">Actions</span>,
+        size: 48,
+        minSize: 44,
+        maxSize: 56,
+        enableSorting: false,
+        resizable: false,
+        meta: {
+          rightAlign: true,
+          headerClassName: "w-10 text-right",
+          cellClassName: "w-10 text-right align-middle",
+        },
+        cell: ({ row }) => (
+          <Button
+            type="button"
+            variant="tertiary"
+            tone="critical"
+            size="icon"
+            disabled={disabled}
+            aria-label={`${removeRowLabel} ${row.original.__index + 1}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemoveRow(row.original.__index);
+            }}
+          >
+            <TrashIcon aria-hidden="true" />
+          </Button>
+        ),
+      });
+    }
+
+    return mapped;
+  }, [columns, disabled, onRemoveRow, removeRowLabel]);
+
   if (rows.length === 0) {
     return (
       <div
@@ -89,63 +161,33 @@ export function InlineTable<T>({
       data-slot="inline-table"
       className={cn("flex min-w-0 flex-col gap-3", className)}
     >
-      <div className="min-w-0 overflow-x-auto rounded-xl border border-border bg-card">
-        <Table className="remove-shadow">
-          <TableHeader>
-            <TableRow>
-              {columns.map((col) => (
-                <TableHead
-                  key={col.key}
-                  className={cn(
-                    "text-xs font-medium text-muted-foreground",
-                    col.align === "right" && "text-right",
-                    col.className,
-                  )}
-                >
-                  {col.header}
-                </TableHead>
-              ))}
-              {onRemoveRow ? (
-                <TableHead className="w-10 text-right">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              ) : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row, idx) => (
-              <TableRow key={getRowKey(row, idx)}>
-                {columns.map((col) => (
-                  <TableCell
-                    key={col.key}
-                    className={cn(
-                      "align-middle tabular-nums whitespace-normal",
-                      col.align === "right" && "text-right",
-                      col.className,
-                    )}
-                  >
-                    {col.renderCell(row, idx)}
-                  </TableCell>
-                ))}
-                {onRemoveRow ? (
-                  <TableCell className="w-10 text-right align-middle">
-                    <Button
-                      type="button"
-                      variant="tertiary"
-                      tone="critical"
-                      size="icon"
-                      disabled={disabled}
-                      aria-label={`${removeRowLabel} ${idx + 1}`}
-                      onClick={() => onRemoveRow(idx)}
-                    >
-                      <TrashIcon aria-hidden="true" />
-                    </Button>
-                  </TableCell>
-                ) : null}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+        <DataGrid
+          data={wrappedRows}
+          columns={gridColumns}
+          getRowId={(row) => row.__key}
+          embedded
+          showToolbar={false}
+          showPagination={false}
+          density="compact"
+          features={{
+            sorting: false,
+            multiSort: false,
+            columnResizing: true,
+            columnPinning: false,
+            columnReordering: false,
+            columnVisibility: false,
+            stickyHeader: false,
+            densityControl: false,
+            globalSearch: false,
+            columnFilters: false,
+            inlineEdit: true,
+            pagination: false,
+            contextMenu: false,
+            mobileCardView: false,
+            virtualize: false,
+          }}
+        />
       </div>
 
       {onAddRow ? (

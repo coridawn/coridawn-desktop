@@ -1,0 +1,258 @@
+"use client";
+
+import * as React from "react";
+import Decimal from "decimal.js";
+import type { Column } from "@tanstack/react-table";
+import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
+import type { UnifiedTableFeatures } from "../features";
+import type { AggregateFunction, DataGridColumnDef } from "../types";
+
+const AGGREGATE_OPTIONS: Array<{ fn: AggregateFunction; label: string }> = [
+  { fn: "sum", label: "Sum" },
+  { fn: "average", label: "Average" },
+  { fn: "count", label: "Count" },
+  { fn: "min", label: "Min" },
+  { fn: "max", label: "Max" },
+  { fn: "distinct", label: "Distinct" },
+  { fn: "none", label: "None" },
+];
+
+const AGGREGATE_SHORT_LABEL: Record<AggregateFunction, string> = {
+  sum: "Sum",
+  average: "Avg",
+  count: "Count",
+  min: "Min",
+  max: "Max",
+  distinct: "Distinct",
+  none: "Calc",
+};
+
+function parseDecimal(raw: unknown): Decimal | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  if (raw instanceof Decimal) return raw.isFinite() ? raw : null;
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw)) return null;
+    return new Decimal(raw);
+  }
+  const cleaned = String(raw).replace(/,/g, "").replace(/[₹\s]/g, "").trim();
+  if (!cleaned) return null;
+  try {
+    const d = new Decimal(cleaned);
+    return d.isFinite() ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+export function formatIndianDecimal(
+  value: Decimal,
+  decimals = 2,
+  currencySymbol?: string,
+): string {
+  const fixed = value.toFixed(decimals);
+  const [intPart = "0", fracPart] = fixed.split(".");
+  const isNeg = intPart.startsWith("-");
+  const digits = isNeg ? intPart.slice(1) : intPart;
+  const lastThree = digits.slice(-3);
+  const rest = digits.slice(0, -3);
+  const grouped = rest
+    ? `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${lastThree}`
+    : lastThree;
+  const formatted = fracPart !== undefined ? `${grouped}.${fracPart}` : grouped;
+  const signed = isNeg ? `-${formatted}` : formatted;
+  return currencySymbol ? `${currencySymbol}${signed}` : signed;
+}
+
+export function computeColumnAggregate(
+  fn: AggregateFunction,
+  values: unknown[],
+  currencySymbol?: string,
+): string {
+  if (fn === "none") return "";
+  if (fn === "count") {
+    const nonEmpty = values.filter(
+      (v) => v !== null && v !== undefined && v !== "",
+    ).length;
+    return `${nonEmpty.toLocaleString("en-IN")}`;
+  }
+  if (fn === "distinct") {
+    const unique = new Set(
+      values.filter((v) => v !== null && v !== undefined && v !== "").map(String),
+    ).size;
+    return `${unique.toLocaleString("en-IN")}`;
+  }
+
+  const decimals = values
+    .map(parseDecimal)
+    .filter((d): d is Decimal => d !== null);
+  if (decimals.length === 0) return "—";
+
+  if (fn === "sum") {
+    const total = decimals.reduce((acc, d) => acc.plus(d), new Decimal(0));
+    return formatIndianDecimal(total, 2, currencySymbol);
+  }
+  if (fn === "average") {
+    const total = decimals.reduce((acc, d) => acc.plus(d), new Decimal(0));
+    return formatIndianDecimal(
+      total.div(decimals.length),
+      2,
+      currencySymbol,
+    );
+  }
+  if (fn === "min") {
+    let minVal = decimals[0]!;
+    for (const d of decimals) {
+      if (d.lt(minVal)) minVal = d;
+    }
+    return formatIndianDecimal(minVal, 2, currencySymbol);
+  }
+  if (fn === "max") {
+    let maxVal = decimals[0]!;
+    for (const d of decimals) {
+      if (d.gt(maxVal)) maxVal = d;
+    }
+    return formatIndianDecimal(maxVal, 2, currencySymbol);
+  }
+  return "";
+}
+
+export interface AggregateFooterProps<TData extends object> {
+  visibleColumns: Column<UnifiedTableFeatures, TData, unknown>[];
+  rows: TData[];
+  overrides: Record<string, AggregateFunction>;
+  onOverrideChange: (colId: string, fn: AggregateFunction) => void;
+  showGridlines: boolean;
+  getPinnedStyle: (
+    column: Column<UnifiedTableFeatures, TData, unknown>,
+  ) => { style: React.CSSProperties; edgeClass?: string; pinnedSide?: "left" | "right" };
+  getRowValue: (row: TData, colId: string) => unknown;
+}
+
+export function AggregateFooter<TData extends object>({
+  visibleColumns,
+  rows,
+  overrides,
+  onOverrideChange,
+  showGridlines,
+  getPinnedStyle,
+  getRowValue,
+}: AggregateFooterProps<TData>): React.ReactElement | null {
+  if (visibleColumns.length === 0 || rows.length === 0) return null;
+
+  return (
+    <tfoot
+      data-slot="table-footer"
+      className="sticky bottom-0 z-20 border-t border-grid-border bg-grid-header-bg font-medium"
+    >
+      <tr className="border-b-0">
+        {visibleColumns.map((column, colIdx) => {
+          const def = column.columnDef as unknown as DataGridColumnDef<TData>;
+          const meta = def.meta;
+          const activeFn: AggregateFunction =
+            overrides[column.id] ?? meta?.aggregate ?? def.aggregate ?? "none";
+          const isNumeric =
+            meta?.dataType === "currency" ||
+            meta?.dataType === "number" ||
+            meta?.dataType === "quantity" ||
+            meta?.dataType === "percent" ||
+            meta?.rightAlign;
+          const currencySymbol =
+            meta?.currencySymbol ??
+            def.currencySymbol ??
+            (meta?.dataType === "currency" ? "₹" : undefined);
+
+          const pinned = getPinnedStyle(column);
+          const isUtilityCol =
+            column.id === "__select" ||
+            column.id === "__row_number" ||
+            column.id === "__expand" ||
+            column.id === "actions";
+
+          const computedText =
+            activeFn !== "none"
+              ? computeColumnAggregate(
+                  activeFn,
+                  rows.map((r) => getRowValue(r, column.id)),
+                  currencySymbol,
+                )
+              : null;
+
+          return (
+            <td
+              key={column.id}
+              data-pinned={pinned.pinnedSide || undefined}
+              style={pinned.style}
+              className={cn(
+                "bg-grid-header-bg px-3 py-2 text-xs align-middle whitespace-nowrap",
+                (meta?.rightAlign || isNumeric) && "text-right",
+                "tabular-nums",
+                showGridlines && "border-e border-grid-border last:border-e-0",
+                pinned.edgeClass,
+              )}
+            >
+              {colIdx === 0 && activeFn === "none" ? (
+                <span className="font-medium text-muted-foreground">
+                  {rows.length.toLocaleString("en-IN")}{" "}
+                  {rows.length === 1 ? "row" : "rows"}
+                </span>
+              ) : isUtilityCol ? null : (
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <button
+                        type="button"
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-xs hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          activeFn === "none"
+                            ? "text-muted-foreground/70"
+                            : "font-semibold text-foreground",
+                        )}
+                        title="Change footer aggregate"
+                      >
+                        {activeFn !== "none" ? (
+                          <>
+                            <span className="text-muted-foreground font-normal">
+                              {AGGREGATE_SHORT_LABEL[activeFn]}
+                            </span>
+                            <span>{computedText}</span>
+                          </>
+                        ) : isNumeric ? (
+                          <span>Calc</span>
+                        ) : (
+                          <span>—</span>
+                        )}
+                      </button>
+                    }
+                  />
+                  <PopoverPopup
+                    align={isNumeric ? "end" : "start"}
+                    className="w-36 p-1 flex flex-col gap-0.5"
+                  >
+                    {AGGREGATE_OPTIONS.map((opt) => (
+                      <Button
+                        key={opt.fn}
+                        type="button"
+                        size="sm"
+                        variant={activeFn === opt.fn ? "secondary" : "tertiary"}
+                        className="w-full justify-start"
+                        onClick={() => onOverrideChange(column.id, opt.fn)}
+                      >
+                        {opt.label}
+                      </Button>
+                    ))}
+                  </PopoverPopup>
+                </Popover>
+              )}
+            </td>
+          );
+        })}
+      </tr>
+    </tfoot>
+  );
+}
