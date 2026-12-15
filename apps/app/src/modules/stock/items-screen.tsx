@@ -633,7 +633,7 @@ export function ItemsScreen({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 cd-scroll-pb">
       <SceneHeader
         description="Goods and services you buy and sell, with their units, groups and godowns."
         icon={
@@ -730,7 +730,7 @@ export function ItemsScreen({
             bulkActions: true,
             inlineEdit: canWrite,
             footerAggregates: true,
-            export: true,
+            export: false,
             pagination: true,
             virtualize: "auto",
             contextMenu: true,

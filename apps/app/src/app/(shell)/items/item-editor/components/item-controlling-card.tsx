@@ -15,6 +15,7 @@ import {
 } from "@coridawn/ui/components/ui/form-card";
 import { Grid } from "@coridawn/ui/components/ui/grid";
 import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
+import { InfoTooltip } from "@coridawn/ui/components/ui/info-tooltip";
 import { QueryContainer } from "@coridawn/ui/components/ui/query-container";
 import { getCpcBootstrapAction } from "@/app/(shell)/accounting/cpc-actions";
 import {
@@ -243,10 +244,10 @@ export function ItemControllingCard({
         title="Accounting & Controlling"
         info="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
       />
-      <FormCardBody>
+      <FormCardBody className="gap-5">
         <QueryContainer>
           <Grid
-            gridTemplateColumns="@container (inline-size > 520px) 1fr 1fr, 1fr"
+            gridTemplateColumns="@container (inline-size > 480px) 1fr 1fr, 1fr"
             gap="base"
           >
             <FormField
@@ -349,14 +350,13 @@ export function ItemControllingCard({
           <Divider />
 
           <Grid
-            gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+            gridTemplateColumns="@container (inline-size > 600px) repeat(3, minmax(0, 1fr)), @container (inline-size > 380px) 1fr 1fr, 1fr"
             gap="base"
           >
             {!isService && (
               <FormField
                 id="item-default-godown"
                 label="Default warehouse"
-                info="Storage godown pre-selected on stock vouchers for this item."
                 hint={
                   !data.defaultGodownId &&
                   inheritedGodownLabel &&
@@ -443,100 +443,109 @@ export function ItemControllingCard({
             <>
               <Divider />
 
-              <Grid
-                gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
-                gap="base"
-              >
-                <FormField
-                  id="item-controlling-income"
-                  label="Sales ledger"
-                  info="Nominal income ledger credited when this item is billed."
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-label font-medium text-foreground">
+                    Nominal ledgers
+                  </span>
+                  <InfoTooltip
+                    label="About Nominal ledgers"
+                    content="Override default Sales, Purchase, and COGS posting accounts for this item."
+                  />
+                </div>
+
+                <Grid
+                  gridTemplateColumns="@container (inline-size > 600px) repeat(3, minmax(0, 1fr)), @container (inline-size > 380px) 1fr 1fr, 1fr"
+                  gap="base"
                 >
-                  <UnifiedCombobox
+                  <FormField
                     id="item-controlling-income"
-                    ariaLabel="Sales ledger"
-                    clearable
-                    emptyOption={{
-                      label: "Sales Accounts (default)",
-                      value: DEFAULT_LEDGER_VALUE,
-                    }}
-                    options={incomeOptions}
-                    value={data.incomeAccountId || DEFAULT_LEDGER_VALUE}
-                    onValueChange={(next) =>
-                      dispatch({
-                        type: "SET_FIELD",
-                        field: "incomeAccountId",
-                        value:
-                          typeof next !== "string" ||
-                          !next ||
-                          next === DEFAULT_LEDGER_VALUE
-                            ? null
-                            : next,
-                      })
-                    }
-                  />
-                </FormField>
+                    label="Sales ledger"
+                  >
+                    <UnifiedCombobox
+                      id="item-controlling-income"
+                      ariaLabel="Sales ledger"
+                      clearable
+                      emptyOption={{
+                        label: "Sales Accounts (default)",
+                        value: DEFAULT_LEDGER_VALUE,
+                      }}
+                      options={incomeOptions}
+                      value={data.incomeAccountId || DEFAULT_LEDGER_VALUE}
+                      onValueChange={(next) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "incomeAccountId",
+                          value:
+                            typeof next !== "string" ||
+                            !next ||
+                            next === DEFAULT_LEDGER_VALUE
+                              ? null
+                              : next,
+                        })
+                      }
+                    />
+                  </FormField>
 
-                <FormField
-                  id="item-controlling-expense"
-                  label="Purchase ledger"
-                  info="Nominal purchase or expense ledger debited on bills."
-                >
-                  <UnifiedCombobox
+                  <FormField
                     id="item-controlling-expense"
-                    ariaLabel="Purchase ledger"
-                    clearable
-                    emptyOption={{
-                      label: "Purchase Accounts (default)",
-                      value: DEFAULT_LEDGER_VALUE,
-                    }}
-                    options={expenseOptions}
-                    value={data.expenseAccountId || DEFAULT_LEDGER_VALUE}
-                    onValueChange={(next) =>
-                      dispatch({
-                        type: "SET_FIELD",
-                        field: "expenseAccountId",
-                        value:
-                          typeof next !== "string" ||
-                          !next ||
-                          next === DEFAULT_LEDGER_VALUE
-                            ? null
-                            : next,
-                      })
-                    }
-                  />
-                </FormField>
+                    label="Purchase ledger"
+                  >
+                    <UnifiedCombobox
+                      id="item-controlling-expense"
+                      ariaLabel="Purchase ledger"
+                      clearable
+                      emptyOption={{
+                        label: "Purchase Accounts (default)",
+                        value: DEFAULT_LEDGER_VALUE,
+                      }}
+                      options={expenseOptions}
+                      value={data.expenseAccountId || DEFAULT_LEDGER_VALUE}
+                      onValueChange={(next) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "expenseAccountId",
+                          value:
+                            typeof next !== "string" ||
+                            !next ||
+                            next === DEFAULT_LEDGER_VALUE
+                              ? null
+                              : next,
+                        })
+                      }
+                    />
+                  </FormField>
 
-                <FormField
-                  id="item-controlling-cogs"
-                  label="COGS ledger"
-                  info="Expense ledger debited when inventory is consumed or sold."
-                >
-                  <UnifiedCombobox
+                  <FormField
                     id="item-controlling-cogs"
-                    ariaLabel="COGS ledger"
-                    clearable
-                    emptyOption={{
-                      label: "Cost of Goods Sold (default)",
-                      value: DEFAULT_LEDGER_VALUE,
-                    }}
-                    options={expenseOptions}
-                    value={data.cogsAccountId || DEFAULT_LEDGER_VALUE}
-                    onValueChange={(next) =>
-                      dispatch({
-                        type: "SET_FIELD",
-                        field: "cogsAccountId",
-                        value:
-                          typeof next !== "string" ||
-                          !next ||
-                          next === DEFAULT_LEDGER_VALUE
-                            ? null
-                            : next,
-                      })
-                    }
-                  />
-                </FormField>
-              </Grid>
+                    label="COGS ledger"
+                  >
+                    <UnifiedCombobox
+                      id="item-controlling-cogs"
+                      ariaLabel="COGS ledger"
+                      clearable
+                      emptyOption={{
+                        label: "Cost of Goods Sold (default)",
+                        value: DEFAULT_LEDGER_VALUE,
+                      }}
+                      options={expenseOptions}
+                      value={data.cogsAccountId || DEFAULT_LEDGER_VALUE}
+                      onValueChange={(next) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "cogsAccountId",
+                          value:
+                            typeof next !== "string" ||
+                            !next ||
+                            next === DEFAULT_LEDGER_VALUE
+                              ? null
+                              : next,
+                        })
+                      }
+                    />
+                  </FormField>
+                </Grid>
+              </div>
             </>
           )}
         </QueryContainer>

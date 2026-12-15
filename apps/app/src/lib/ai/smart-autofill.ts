@@ -488,7 +488,7 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
       costCentre = buildSuggestion(
         sem.centre,
         sem.score >= 2 ? 0.86 : 0.79,
-        `Matched with ${sem.matchedHint}`,
+        "Auto-matched",
         "semantic",
       );
     }
@@ -641,7 +641,7 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
       profitCentre = buildSuggestion(
         sem.centre,
         sem.score >= 2 ? 0.85 : 0.78,
-        `Matched with ${sem.matchedHint}`,
+        "Auto-matched",
         "semantic",
       );
     }
