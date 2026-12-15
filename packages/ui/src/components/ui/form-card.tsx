@@ -136,6 +136,7 @@ export function FormCardBody({
 
   return (
     <CardPanel
+      style={{ containerType: "inline-size" }}
       className={cn(
         "flex flex-col gap-4",
         variant === "labeled" && "rounded-frame bg-card shadow-container",

@@ -72,6 +72,7 @@ export function Section({
           className,
         )}
         style={{
+          containerType: "inline-size",
           padding: surfacePadding,
           gap: "var(--p-space-base)",
           ...style,

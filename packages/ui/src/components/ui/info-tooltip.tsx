@@ -41,7 +41,7 @@ export function InfoTooltip({
             aria-label={label}
             onClick={() => setOpen((prev) => !prev)}
             className={cn(
-              "inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-fast ease-standard hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/75 transition-colors duration-fast ease-standard hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               className,
             )}
           />
@@ -50,13 +50,13 @@ export function InfoTooltip({
         <InfoIcon className="size-3.5" aria-hidden="true" />
       </TooltipTrigger>
       <TooltipPopup side={side} className="cd-info-tooltip-popup">
-        <div className="flex flex-col gap-1 text-left">
+        <div className="flex flex-col gap-0.5 text-left">
           {title ? (
             <span className="text-caption font-semibold text-tooltip-foreground">
               {title}
             </span>
           ) : null}
-          <span className="text-caption leading-relaxed text-tooltip-foreground">
+          <span className="text-caption leading-snug text-tooltip-foreground">
             {content}
           </span>
         </div>

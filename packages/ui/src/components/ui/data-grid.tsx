@@ -201,7 +201,7 @@ export function getPinnedColumnStyles<TData extends object>(
       position: "sticky",
       left: isStart ? `${column.getStart("start")}px` : undefined,
       right: !isStart ? `${column.getAfter("end")}px` : undefined,
-      zIndex: isHeader ? 25 : 15,
+      zIndex: isHeader ? 30 : 15,
     },
     edgeClass:
       isLastLeftPinned && isScrolledLeft
@@ -240,6 +240,73 @@ function resolveColId<TData extends RowData>(
 function getRowFieldValue(row: Record<string, unknown>, colId: string): unknown {
   if (colId in row) return row[colId];
   return undefined;
+}
+
+function getDefaultColumnSizing<TData extends RowData>(
+  col: DataGridColumnDef<TData>,
+): { size: number; minSize: number } {
+  const dataType = col.dataType ?? col.meta?.dataType;
+  switch (dataType) {
+    case "status":
+    case "boolean":
+    case "enum":
+      return { size: 110, minSize: 80 };
+    case "currency":
+    case "number":
+    case "quantity":
+    case "percent":
+    case "gstRate":
+      return { size: 136, minSize: 112 };
+    case "date":
+    case "dateTime":
+      return { size: 120, minSize: 96 };
+    case "text":
+    case "party":
+      return { size: 240, minSize: 160 };
+    default:
+      return { size: DEFAULT_COLUMN_WIDTH, minSize: MIN_COLUMN_WIDTH };
+  }
+}
+
+function normalizeColumnPinning(
+  pinning: ColumnPinningState,
+  leadingUtilityIds: string[],
+  hasActions: boolean,
+): ColumnPinningState {
+  const rawStart = pinning.start ?? [];
+  const rawEnd = pinning.end ?? [];
+  const utilitySet = new Set(leadingUtilityIds);
+  const userStart = rawStart.filter((id) => !utilitySet.has(id) && id !== "actions");
+  const start =
+    userStart.length > 0
+      ? [...leadingUtilityIds, ...userStart]
+      : rawStart.filter((id) => utilitySet.has(id));
+  const end = rawEnd.filter((id) => !utilitySet.has(id));
+  if (hasActions && !end.includes("actions")) {
+    // Keep right-pinned actions only if user/default pinned it or other end pins exist
+    if (rawEnd.length > 0) end.push("actions");
+  }
+  return { start, end };
+}
+
+function normalizeColumnOrder(
+  persistedOrder: string[] | undefined,
+  defaultOrder: string[],
+  leadingUtilityIds: string[],
+): string[] {
+  if (!persistedOrder || persistedOrder.length === 0) return defaultOrder;
+  const validSet = new Set(defaultOrder);
+  const leadingSet = new Set(leadingUtilityIds);
+  const middle = persistedOrder.filter(
+    (id) => validSet.has(id) && !leadingSet.has(id) && id !== "actions",
+  );
+  for (const id of defaultOrder) {
+    if (!leadingSet.has(id) && id !== "actions" && !middle.includes(id)) {
+      middle.push(id);
+    }
+  }
+  const hasActions = defaultOrder.includes("actions");
+  return [...leadingUtilityIds, ...middle, ...(hasActions ? ["actions"] : [])];
 }
 
 // ============================================================================
@@ -946,6 +1013,26 @@ const DataGridImpl = forwardRef<
     [],
   );
 
+  const leadingUtilityIds = useMemo<string[]>(() => {
+    const ids: string[] = [];
+    if (features.rowNumbers) ids.push("__row_number");
+    if (features.rowSelection) ids.push("__select");
+    if (features.rowExpansion && renderRowExpansion) ids.push("__expand");
+    return ids;
+  }, [
+    features.rowNumbers,
+    features.rowSelection,
+    features.rowExpansion,
+    renderRowExpansion,
+  ]);
+
+  const hasActionsColumn = useMemo(
+    () =>
+      Boolean(renderRowActions) ||
+      initialColumns.some((c, i) => resolveColId(c, i) === "actions"),
+    [renderRowActions, initialColumns],
+  );
+
   const defaultPinning = useMemo<ColumnPinningState>(() => {
     const start: string[] = [];
     const end: string[] = [];
@@ -955,8 +1042,15 @@ const DataGridImpl = forwardRef<
       if (pin === "left" || pin === "start") start.push(id);
       if (pin === "right" || pin === "end") end.push(id);
     });
-    return { start, end };
-  }, [initialColumns]);
+    if (renderRowActions && !end.includes("actions")) {
+      end.push("actions");
+    }
+    return normalizeColumnPinning(
+      { start, end },
+      leadingUtilityIds,
+      hasActionsColumn,
+    );
+  }, [initialColumns, leadingUtilityIds, renderRowActions, hasActionsColumn]);
 
   const defaultVisibility = useMemo<ColumnVisibilityState>(() => {
     const vis: ColumnVisibilityState = {};
@@ -1014,11 +1108,19 @@ const DataGridImpl = forwardRef<
       isResizingColumn: false,
       columnSizingStart: [],
     });
-  const [columnOrder, setColumnOrder] = useState<string[]>(
-    () => initialPersisted?.columnOrder ?? defaultOrder,
+  const [columnOrder, setColumnOrder] = useState<string[]>(() =>
+    normalizeColumnOrder(
+      initialPersisted?.columnOrder,
+      defaultOrder,
+      leadingUtilityIds,
+    ),
   );
-  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(
-    () => initialPersisted?.columnPinning ?? defaultPinning,
+  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(() =>
+    normalizeColumnPinning(
+      initialPersisted?.columnPinning ?? defaultPinning,
+      leadingUtilityIds,
+      hasActionsColumn,
+    ),
   );
   const [internalRowSelection, setInternalRowSelection] =
     useState<RowSelectionState>({});
@@ -1332,10 +1434,11 @@ const DataGridImpl = forwardRef<
         enableSorting: false,
         enableHiding: false,
         enableResizing: false,
+        enableColumnFilter: false,
         enablePinning: features.columnPinning,
-        size: 44,
-        minSize: 44,
-        maxSize: 44,
+        size: 42,
+        minSize: 42,
+        maxSize: 42,
       });
     }
 
@@ -1378,8 +1481,9 @@ const DataGridImpl = forwardRef<
         col.label ??
         col.meta?.headerTitle ??
         (typeof col.header === "string" ? col.header : id);
-      const size = col.defaultSize ?? col.size ?? DEFAULT_COLUMN_WIDTH;
-      const minSize = col.minSize ?? MIN_COLUMN_WIDTH;
+      const defaults = getDefaultColumnSizing(col);
+      const size = col.defaultSize ?? col.size ?? defaults.size;
+      const minSize = col.minSize ?? defaults.minSize;
       const maxSize = col.maxSize ?? MAX_COLUMN_WIDTH;
       const reference = col.reference ?? col.meta?.reference;
 
@@ -1438,9 +1542,9 @@ const DataGridImpl = forwardRef<
         enableHiding: false,
         enableResizing: false,
         enablePinning: features.columnPinning,
-        size: 84,
-        minSize: 56,
-        maxSize: 160,
+        size: 48,
+        minSize: 48,
+        maxSize: 48,
         meta: { rightAlign: true },
       });
     }
@@ -2070,11 +2174,15 @@ const DataGridImpl = forwardRef<
         const end = (prev.end ?? []).filter((id) => id !== colId);
         if (pin === "left") start.push(colId);
         if (pin === "right") end.push(colId);
-        return { start, end };
+        return normalizeColumnPinning(
+          { start, end },
+          leadingUtilityIds,
+          hasActionsColumn,
+        );
       });
       announce(pin === false ? `Unpinned ${colId}` : `Pinned ${colId} ${pin}`);
     },
-    [announce],
+    [announce, leadingUtilityIds, hasActionsColumn],
   );
 
   const handleMoveColumn = useCallback(
@@ -2628,9 +2736,23 @@ const DataGridImpl = forwardRef<
               aria-rowcount={effectiveTotal}
               aria-colcount={visibleColumns.length}
               data-density={densityState}
-              style={columnSizeVars}
+              style={{
+                ...columnSizeVars,
+                width: table.getTotalSize(),
+                minWidth: "100%",
+              }}
               className={cn("cd-grid-table text-table", tableClassName)}
             >
+              <colgroup>
+                {visibleColumns.map((col) => (
+                  <col
+                    key={col.id}
+                    style={{
+                      width: `calc(var(--col-${col.id}-size) * 1px)`,
+                    }}
+                  />
+                ))}
+              </colgroup>
               <thead
                 className={cn(
                   "bg-grid-header-bg",
@@ -3113,7 +3235,8 @@ const DataGridImpl = forwardRef<
                             isRowSelected && "bg-grid-row-selected",
                           )}
                         >
-                          {visibleColumns.map((col, colIndex) => {
+                          {row.getVisibleCells().map((cell, colIndex) => {
+                            const col = cell.column;
                             const def =
                               col.columnDef as unknown as DataGridColumnDef<
                                 Record<string, unknown>
@@ -3292,6 +3415,18 @@ const DataGridImpl = forwardRef<
                     getPinnedColumnStyles(col, isScrolledLeft, isScrolledRight)
                   }
                   getRowValue={getRowFieldValue}
+                  getRowValueAt={(rowIdx, colId) => {
+                    const row = leafRows[rowIdx];
+                    if (!row) return undefined;
+                    const col = table.getColumn(colId);
+                    const def = col?.columnDef as unknown as
+                      | DataGridColumnDef<Record<string, unknown>>
+                      | undefined;
+                    const aggExtractor =
+                      def?.aggregateValue ?? def?.meta?.aggregateValue;
+                    if (aggExtractor) return aggExtractor(row.original);
+                    return row.getValue(colId);
+                  }}
                 />
               )}
             </table>
