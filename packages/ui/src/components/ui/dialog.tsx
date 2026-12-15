@@ -63,10 +63,15 @@ export function DialogViewport({
 
 const DIALOG_SIZE_CLASSES = {
   sm: "max-w-md",
+  small: "max-w-md",
   md: "max-w-xl",
+  base: "max-w-xl",
   lg: "max-w-3xl",
+  large: "max-w-3xl",
   xl: "max-w-5xl",
+  "large-100": "max-w-5xl",
   full: "max-w-7xl",
+  max: "max-w-7xl",
 } as const;
 
 export type DialogSize = keyof typeof DIALOG_SIZE_CLASSES;
@@ -75,6 +80,7 @@ export function DialogPopup({
   className,
   children,
   size = "md",
+  padding = "base",
   showCloseButton = true,
   bottomStickOnMobile = true,
   closeProps,
@@ -82,6 +88,7 @@ export function DialogPopup({
   ...props
 }: DialogPrimitive.Popup.Props & {
   size?: DialogSize;
+  padding?: "base" | "none";
   showCloseButton?: boolean;
   bottomStickOnMobile?: boolean;
   closeProps?: DialogPrimitive.Close.Props;
@@ -101,9 +108,10 @@ export function DialogPopup({
             "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 origin-center flex-col overflow-hidden rounded-modal bg-card text-foreground opacity-100 shadow-dialog outline-none transition-[scale,opacity,translate] duration-normal ease-standard will-change-transform data-nested-dialog-open:opacity-95 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-opacity sm:scale-[calc(1-0.1*var(--nested-dialogs,0))] motion-safe:sm:data-ending-style:scale-98 motion-safe:sm:data-starting-style:scale-98",
             DIALOG_SIZE_CLASSES[size],
             bottomStickOnMobile &&
-              "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-t-modal max-sm:rounded-b-none max-sm:border-t max-sm:border-border motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4",
+              "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-t-modal max-sm:rounded-b-none motion-safe:max-sm:data-ending-style:translate-y-4 motion-safe:max-sm:data-starting-style:translate-y-4",
             className,
           )}
+          data-padding={padding}
           data-slot="dialog-popup"
           {...props}
         >
@@ -132,7 +140,7 @@ export function DialogHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-card px-card-pad pt-card-pad pb-3 in-[[data-slot=dialog-popup]:has([data-slot=dialog-close])]:pe-14",
+      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface-subdued px-card-pad py-4",
       className,
     ),
     "data-slot": "dialog-header",
@@ -189,11 +197,11 @@ export function DialogFooter({
 
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end sm:rounded-b-[calc(var(--radius-modal)-1px)]",
+      "flex shrink-0 flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end",
       variant === "default" &&
-        "border-t border-border-subdued bg-surface py-3 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3",
+        "border-t border-border-subdued bg-surface-subdued py-3",
       variant === "divided" &&
-        "border-t border-border-subdued bg-surface-secondary/60 py-3",
+        "border-t border-border-subdued bg-surface-secondary py-3",
       className,
     ),
     "data-slot": "dialog-footer",
@@ -238,17 +246,21 @@ export function DialogDescription({
 
 export function DialogPanel({
   className,
+  padding = "base",
   scrollFade = true,
   render,
   ...props
 }: useRender.ComponentProps<"div"> & {
+  padding?: "base" | "none";
   scrollFade?: boolean;
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "px-card-pad py-3 text-body text-foreground in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))]:pb-1",
+      "text-body text-foreground",
+      padding === "base" && "px-card-pad py-4",
       className,
     ),
+    "data-padding": padding,
     "data-slot": "dialog-panel",
   };
 

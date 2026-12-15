@@ -621,6 +621,121 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
     ).toBeVisible();
     await assertNoVisibleRawUuids(page, currentStep);
 
+    // =========================================================================
+    // 5. PO, GRN & Journal (JRN) Geometry, "XYZ in ABC" Pickers & Zero-Clip
+    // =========================================================================
+    const assertNumericInputsWidth = async (
+      labels: string[],
+      stepLabel: string,
+    ) => {
+      for (const label of labels) {
+        const input = page.getByLabel(label).first();
+        if (await input.isVisible()) {
+          const box = await input.boundingBox();
+          expect(box, `${stepLabel}: missing bbox for "${label}"`).not.toBeNull();
+          expect(
+            box!.width,
+            `${stepLabel}: clipped width (${box!.width}px) for "${label}"`,
+          ).toBeGreaterThanOrEqual(64);
+        }
+      }
+    };
+
+    for (const vp of [
+      { width: 1440, height: 900 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(vp);
+
+      // 5a. Purchase Order (/purchases/orders/new)
+      currentStep = `po-new-${vp.width}`;
+      await page.goto(`${app}/purchases/orders/new`, {
+        waitUntil: "networkidle",
+      });
+      await expect(page.getByText("Order line items").first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await assertNumericInputsWidth(
+        [
+          "Row 1 quantity",
+          "Row 1 rate",
+          "Row 1 discount",
+          "Row 1 GST percent",
+        ],
+        currentStep,
+      );
+      const poTriggers = page.locator(
+        '[aria-label*="profit centre"], [aria-label*="cost centre"]',
+      );
+      const poTriggerCount = await poTriggers.count();
+      for (let i = 0; i < poTriggerCount; i++) {
+        const txt = (await poTriggers.nth(i).innerText()).trim();
+        expect(
+          txt,
+          `${currentStep}: trigger contains breadcrumb '>' (${txt})`,
+        ).not.toContain(" > ");
+      }
+      const poOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2,
+      );
+      expect(poOverflow, `${currentStep}: horizontal overflow`).toBe(false);
+
+      // Verify footer clears totals card and Scout launcher
+      const poFooter = page.locator("[data-form-footer]").first();
+      await poFooter.scrollIntoViewIfNeeded();
+      await expect(poFooter).toBeVisible();
+      const poTotals = page.getByText("Order grand total").first();
+      const poFooterBox = await poFooter.boundingBox();
+      const poTotalsBox = await poTotals.boundingBox();
+      if (poFooterBox && poTotalsBox) {
+        expect(poFooterBox.y).toBeGreaterThanOrEqual(
+          poTotalsBox.y + poTotalsBox.height - 2,
+        );
+      }
+      await assertNoVisibleRawUuids(page, currentStep);
+
+      // 5b. Goods Receipt Note (/purchases/grn/new)
+      currentStep = `grn-new-${vp.width}`;
+      await page.goto(`${app}/purchases/grn/new`, { waitUntil: "networkidle" });
+      await expect(
+        page.getByText("Received quantities & inspection").first(),
+      ).toBeVisible({ timeout: 15_000 });
+      await assertNumericInputsWidth(
+        [
+          "Row 1 received quantity",
+          "Row 1 accepted quantity",
+          "Row 1 rejected quantity",
+          "Row 1 rate",
+        ],
+        currentStep,
+      );
+      const grnOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2,
+      );
+      expect(grnOverflow, `${currentStep}: horizontal overflow`).toBe(false);
+      await assertNoVisibleRawUuids(page, currentStep);
+
+      // 5c. Journal Voucher (/vouchers/new?flow=journal)
+      currentStep = `journal-new-${vp.width}`;
+      await page.goto(`${app}/vouchers/new?flow=journal`, {
+        waitUntil: "networkidle",
+      });
+      await expect(page.getByText("Ledger Account").first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await assertNumericInputsWidth(
+        ["Journal line 1 debit amount", "Journal line 1 credit amount"],
+        currentStep,
+      );
+      const jrnOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2,
+      );
+      expect(jrnOverflow, `${currentStep}: horizontal overflow`).toBe(false);
+      await assertNoVisibleRawUuids(page, currentStep);
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     expect(http500s, `HTTP 500s: ${http500s.join("; ")}`).toEqual([]);
     expect(pageErrors, `Page errors: ${pageErrors.join("; ")}`).toEqual([]);
     expect(

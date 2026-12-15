@@ -49,6 +49,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import {
@@ -84,6 +85,7 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { cn } from "@coridawn/ui/lib/utils";
+import { useEffectsMode } from "@/hooks/use-effects-mode";
 
 const ALLOWED_COL_SPANS = [3, 4, 6, 12] as const;
 
@@ -141,6 +143,7 @@ function CustomCardContent({
 }: {
   card: CustomCardRecord;
 }): React.ReactElement {
+  const effects = useEffectsMode();
   const chartData = React.useMemo(
     () =>
       card.series.map((row) => ({
@@ -232,7 +235,7 @@ function CustomCardContent({
             stroke="var(--chart-1)"
             strokeWidth={2}
             dot={{ r: 3 }}
-            isAnimationActive={false}
+            isAnimationActive={effects.chartAnimations}
           />
           {card.comparisonMode === "prior_period" && (
             <Line
@@ -242,7 +245,7 @@ function CustomCardContent({
               strokeWidth={1.5}
               strokeDasharray="4 4"
               dot={false}
-              isAnimationActive={false}
+              isAnimationActive={effects.chartAnimations}
             />
           )}
         </LineChart>
@@ -263,7 +266,7 @@ function CustomCardContent({
             stroke="var(--background)"
             strokeWidth={1}
             radius={[4, 4, 0, 0]}
-            isAnimationActive={false}
+            isAnimationActive={effects.chartAnimations}
           />
           {card.comparisonMode === "prior_period" && (
             <Bar
@@ -272,7 +275,7 @@ function CustomCardContent({
               stroke="var(--background)"
               strokeWidth={1}
               radius={[4, 4, 0, 0]}
-              isAnimationActive={false}
+              isAnimationActive={effects.chartAnimations}
             />
           )}
         </BarChart>
@@ -350,19 +353,46 @@ export function HomeCanvasWorkspace({
   const canUndo = historyIdx > 0;
   const canRedo = historyIdx < history.length - 1;
 
-  const handleUndo = () => {
+  const handleUndo = React.useCallback(() => {
     if (!canUndo) return;
     const targetIdx = historyIdx - 1;
     setHistoryIdx(targetIdx);
     setCards(history[targetIdx]!);
-  };
+  }, [canUndo, history, historyIdx]);
 
-  const handleRedo = () => {
+  const handleRedo = React.useCallback(() => {
     if (!canRedo) return;
     const targetIdx = historyIdx + 1;
     setHistoryIdx(targetIdx);
     setCards(history[targetIdx]!);
-  };
+  }, [canRedo, history, historyIdx]);
+
+  React.useEffect(() => {
+    if (!editMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editMode, handleUndo, handleRedo]);
 
   const handlePresetChange = (nextPreset: CanvasPresetKey) => {
     setPresetKey(nextPreset);
@@ -692,14 +722,13 @@ export function HomeCanvasWorkspace({
       className="mt-8 flex w-full flex-col gap-5"
     >
       {/* Canvas Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-heading-sm font-semibold text-foreground">
             Financial workspace canvas
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Drag, resize, or add reconciled KPIs &amp; custom cards for{" "}
-            {companyName}.
+          <p className="text-caption text-muted-foreground">
+            Reconciled analytics and custom cards for {companyName}
           </p>
         </div>
 
@@ -710,7 +739,11 @@ export function HomeCanvasWorkspace({
               if (val) handlePresetChange(val as CanvasPresetKey);
             }}
           >
-            <SelectTrigger aria-label="Canvas role preset" size="sm">
+            <SelectTrigger
+              aria-label="Canvas role preset"
+              size="sm"
+              className="w-auto min-w-40"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -728,9 +761,18 @@ export function HomeCanvasWorkspace({
             type="button"
             size="sm"
             variant="secondary"
-            render={<Link href={hrefFor("/reports/studio")} />}
+            render={<Link href={hrefFor("/analytics")} />}
           >
             <BarChart3Icon className="size-3.5" aria-hidden="true" />
+            Analytics
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            render={<Link href={hrefFor("/reports/studio")} />}
+          >
             Report Studio
           </Button>
 
@@ -885,6 +927,7 @@ export function HomeCanvasWorkspace({
                 computeColGridClass(placement.colSpan, placement.rowSpan),
                 editMode &&
                   "rounded-card ring-1 ring-primary/30 focus-visible:ring-2 focus-visible:ring-primary",
+                dragId === placement.id && "opacity-75 ring-2 ring-primary/50",
               )}
             >
               {editMode && (
@@ -1016,41 +1059,43 @@ export function HomeCanvasWorkspace({
               cards for {companyName}.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid max-h-96 grid-cols-1 gap-2.5 overflow-y-auto sm:grid-cols-2">
-            {BUILTIN_CARD_CATALOG.map((def) => {
-              const placed = activeKeys.has(def.key);
-              return (
-                <div
-                  key={def.key}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-border p-3"
-                >
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-sm font-medium text-foreground">
-                      {def.title}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {def.description}
-                    </span>
+          <DialogPanel className="max-h-96">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {BUILTIN_CARD_CATALOG.map((def) => {
+                const placed = activeKeys.has(def.key);
+                return (
+                  <div
+                    key={def.key}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-border p-3"
+                  >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-sm font-medium text-foreground">
+                        {def.title}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {def.description}
+                      </span>
+                    </div>
+                    {placed ? (
+                      <Badge variant="success-light">
+                        <CheckIcon className="size-3" aria-hidden="true" />
+                        Active
+                      </Badge>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => addBuiltinCard(def.key)}
+                      >
+                        Add
+                      </Button>
+                    )}
                   </div>
-                  {placed ? (
-                    <Badge variant="success-light">
-                      <CheckIcon className="size-3" aria-hidden="true" />
-                      Active
-                    </Badge>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => addBuiltinCard(def.key)}
-                    >
-                      Add
-                    </Button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </DialogPanel>
           <DialogFooter>
             <Button type="button" onClick={() => setGalleryOpen(false)}>
               Done
@@ -1069,144 +1114,146 @@ export function HomeCanvasWorkspace({
             </DialogDescription>
           </DialogHeader>
           <form
-            className="flex flex-col gap-4"
+            className="flex min-h-0 flex-1 flex-col"
             onSubmit={(e) => void handleCreateCustomCard(e)}
           >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="custom-card-title">Card title</Label>
-              <Input
-                id="custom-card-title"
-                value={wizTitle}
-                onChange={(e) => setWizTitle(e.target.value)}
-                placeholder="e.g. Monthly Sales by Customer"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+            <DialogPanel className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-card-metric">Metric</Label>
-                <Select
-                  value={wizMetric}
-                  onValueChange={(val) => {
-                    if (val) setWizMetric(val as CustomCardMetricKey);
-                  }}
-                >
-                  <SelectTrigger id="custom-card-metric" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {METRIC_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
+                <Label htmlFor="custom-card-title">Card title</Label>
+                <Input
+                  id="custom-card-title"
+                  value={wizTitle}
+                  onChange={(e) => setWizTitle(e.target.value)}
+                  placeholder="e.g. Monthly Sales by Customer"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="custom-card-metric">Metric</Label>
+                  <Select
+                    value={wizMetric}
+                    onValueChange={(val) => {
+                      if (val) setWizMetric(val as CustomCardMetricKey);
+                    }}
+                  >
+                    <SelectTrigger id="custom-card-metric" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {METRIC_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="custom-card-agg">Aggregation</Label>
+                  <Select
+                    value={wizAgg}
+                    onValueChange={(val) => {
+                      if (val) setWizAgg(val as CustomCardAggregation);
+                    }}
+                  >
+                    <SelectTrigger id="custom-card-agg" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {AGGREGATION_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="custom-card-group">Group by</Label>
+                  <Select
+                    value={wizGroup}
+                    onValueChange={(val) => {
+                      if (val) setWizGroup(val as CustomCardGroupBy);
+                    }}
+                  >
+                    <SelectTrigger id="custom-card-group" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {GROUP_BY_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="custom-card-chart">Visualization</Label>
+                  <Select
+                    value={wizChart}
+                    onValueChange={(val) => {
+                      if (val) setWizChart(val as CustomCardChartType);
+                    }}
+                  >
+                    <SelectTrigger id="custom-card-chart" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="bar">Bar chart</SelectItem>
+                      <SelectItem value="line">Line chart</SelectItem>
+                      <SelectItem value="table">Ranked list</SelectItem>
+                      <SelectItem value="kpi">KPI figure</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="custom-card-compare">Comparison</Label>
+                  <Select
+                    value={wizCompare}
+                    onValueChange={(val) => {
+                      if (val) setWizCompare(val as CustomCardComparisonMode);
+                    }}
+                  >
+                    <SelectTrigger id="custom-card-compare" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Current period only</SelectItem>
+                      <SelectItem value="prior_period">
+                        Compare prior period
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-card-agg">Aggregation</Label>
-                <Select
-                  value={wizAgg}
-                  onValueChange={(val) => {
-                    if (val) setWizAgg(val as CustomCardAggregation);
-                  }}
-                >
-                  <SelectTrigger id="custom-card-agg" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {AGGREGATION_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="custom-card-span">Width (columns)</Label>
+                  <Select
+                    value={wizSpan}
+                    onValueChange={(val) => {
+                      if (val) setWizSpan(val);
+                    }}
+                  >
+                    <SelectTrigger id="custom-card-span" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="3">Quarter (3 cols)</SelectItem>
+                      <SelectItem value="4">Third (4 cols)</SelectItem>
+                      <SelectItem value="6">Half (6 cols)</SelectItem>
+                      <SelectItem value="12">Full width (12 cols)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-card-group">Group by</Label>
-                <Select
-                  value={wizGroup}
-                  onValueChange={(val) => {
-                    if (val) setWizGroup(val as CustomCardGroupBy);
-                  }}
-                >
-                  <SelectTrigger id="custom-card-group" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GROUP_BY_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-card-chart">Visualization</Label>
-                <Select
-                  value={wizChart}
-                  onValueChange={(val) => {
-                    if (val) setWizChart(val as CustomCardChartType);
-                  }}
-                >
-                  <SelectTrigger id="custom-card-chart" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="bar">Bar chart</SelectItem>
-                    <SelectItem value="line">Line chart</SelectItem>
-                    <SelectItem value="table">Ranked list</SelectItem>
-                    <SelectItem value="kpi">KPI figure</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-card-compare">Comparison</Label>
-                <Select
-                  value={wizCompare}
-                  onValueChange={(val) => {
-                    if (val) setWizCompare(val as CustomCardComparisonMode);
-                  }}
-                >
-                  <SelectTrigger id="custom-card-compare" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Current period only</SelectItem>
-                    <SelectItem value="prior_period">
-                      Compare prior period
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-card-span">Width (columns)</Label>
-                <Select
-                  value={wizSpan}
-                  onValueChange={(val) => {
-                    if (val) setWizSpan(val);
-                  }}
-                >
-                  <SelectTrigger id="custom-card-span" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="3">Quarter (3 cols)</SelectItem>
-                    <SelectItem value="4">Third (4 cols)</SelectItem>
-                    <SelectItem value="6">Half (6 cols)</SelectItem>
-                    <SelectItem value="12">Full width (12 cols)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            </DialogPanel>
 
             <DialogFooter>
               <Button

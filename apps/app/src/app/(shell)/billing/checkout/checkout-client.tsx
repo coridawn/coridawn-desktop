@@ -9,6 +9,9 @@ import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
@@ -389,11 +392,11 @@ export function CheckoutClient({
       </div>
 
       <Dialog open={gstDialogOpen} onOpenChange={setGstDialogOpen}>
-        <DialogPopup className="max-w-md p-6 space-y-4">
-          <DialogTitle className="text-base font-semibold">
-            SAC 998313 GST Tax Invoice &amp; ITC
-          </DialogTitle>
-          <div className="space-y-2.5 text-xs text-muted-foreground leading-relaxed">
+        <DialogPopup size="sm">
+          <DialogHeader>
+            <DialogTitle>SAC 998313 GST Tax Invoice &amp; ITC</DialogTitle>
+          </DialogHeader>
+          <DialogPanel className="space-y-2.5 text-xs text-muted-foreground leading-relaxed">
             <p>
               Every subscription payment generates a GST-compliant B2B/B2C tax
               invoice under{" "}
@@ -415,8 +418,8 @@ export function CheckoutClient({
               </span>
               .
             </p>
-          </div>
-          <div className="flex justify-end pt-2 border-t border-border">
+          </DialogPanel>
+          <DialogFooter>
             <Button
               type="button"
               variant="secondary"
@@ -425,7 +428,7 @@ export function CheckoutClient({
             >
               Close
             </Button>
-          </div>
+          </DialogFooter>
         </DialogPopup>
       </Dialog>
     </div>

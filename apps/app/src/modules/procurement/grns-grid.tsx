@@ -346,17 +346,20 @@ export function GrnsGrid({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <nav
+          aria-label="Purchases sections"
+          className="inline-flex flex-wrap items-center gap-1 rounded-control bg-surface-secondary p-1"
+        >
           <Button
             size="sm"
-            variant="secondary"
+            variant="tertiary"
             render={<Link href="/vouchers?type=purchases" />}
           >
             Purchase bills
           </Button>
           <Button
             size="sm"
-            variant="secondary"
+            variant="tertiary"
             render={<Link href="/purchases/orders" />}
           >
             Purchase orders
@@ -364,11 +367,13 @@ export function GrnsGrid({
           <Button
             size="sm"
             variant="secondary"
+            aria-current="page"
+            className="bg-card font-semibold text-foreground shadow-100"
             render={<Link href="/purchases/grn" />}
           >
             Goods receipts (GRN)
           </Button>
-        </div>
+        </nav>
         <Button
           size="sm"
           data-primary-cta=""

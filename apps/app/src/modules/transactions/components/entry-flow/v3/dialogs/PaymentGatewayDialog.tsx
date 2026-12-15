@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogPanel,
   DialogTitle,
   DialogFooter,
 } from "@coridawn/ui/components/ui/dialog";
@@ -176,8 +177,8 @@ export function PaymentGatewayDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl p-6">
-        <DialogHeader className="pr-10">
+      <DialogContent size="md">
+        <DialogHeader>
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <div className="flex size-9 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
@@ -214,7 +215,7 @@ export function PaymentGatewayDialog({
           </div>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4 py-3 text-xs">
+        <DialogPanel className="flex flex-col gap-4 text-xs">
           {/* Regulatory Trust Callout */}
           <div className="flex items-start gap-2.5 rounded-lg border border-success/20 bg-success/10 p-3 text-success-foreground">
             <LockIcon className="size-4 shrink-0 text-success-foreground mt-0.5" />
@@ -438,9 +439,9 @@ export function PaymentGatewayDialog({
               </div>
             )}
           </div>
-        </div>
+        </DialogPanel>
 
-        <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border/80">
+        <DialogFooter>
           <Button
             type="button"
             variant="secondary"

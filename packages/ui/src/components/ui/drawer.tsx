@@ -143,7 +143,7 @@ export function DrawerPopup({
   showCloseButton = false,
   position: positionProp,
   variant = "default",
-  // showBar = false,
+  showBar = false,
   portalProps,
   viewportClassName,
   viewportStyle,
@@ -171,7 +171,7 @@ export function DrawerPopup({
       >
         <DrawerPrimitive.Popup
           className={cn(
-            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-surface text-foreground shadow-dialog outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--peek:calc(--spacing(6)-1px)] [--scale-base:calc(max(0,1-(var(--nested-drawers)*var(--stack-step))))] [--scale:clamp(0,calc(var(--scale-base)+(var(--stack-step)*var(--stack-progress))),1)] [--shrink:calc(1-var(--scale))] [--stack-peek-offset:max(0px,calc((var(--nested-drawers)-var(--stack-progress))*var(--peek)))] [--stack-progress:clamp(0,var(--drawer-swipe-progress),1)] [--stack-step:0.05] after:pointer-events-none after:absolute after:bg-surface data-swiping:select-none data-nested-drawer-open:overflow-hidden data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
+            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-card text-foreground shadow-dialog outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--peek:calc(--spacing(6)-1px)] [--scale-base:calc(max(0,1-(var(--nested-drawers)*var(--stack-step))))] [--scale:clamp(0,calc(var(--scale-base)+(var(--stack-step)*var(--stack-progress))),1)] [--shrink:calc(1-var(--scale))] [--stack-peek-offset:max(0px,calc((var(--nested-drawers)-var(--stack-progress))*var(--peek)))] [--stack-progress:clamp(0,var(--drawer-swipe-progress),1)] [--stack-step:0.05] after:pointer-events-none after:absolute after:bg-card data-swiping:select-none data-nested-drawer-open:overflow-hidden data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
             "touch-none",
             position === "bottom" &&
               "transform-[translateY(calc(var(--keyboard-snap-offset)+var(--drawer-swipe-movement-y)))] data-ending-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] data-starting-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] row-start-2 -mb-[max(0px,calc(var(--keyboard-snap-offset)+clamp(0,1,var(--keyboard-snap-offset)/1px)*var(--drawer-swipe-movement-y,0px)))] border-t pb-[max(0px,calc(max(env(safe-area-inset-bottom,0px),var(--drawer-keyboard-inset,0px))+var(--keyboard-snap-offset)+clamp(0,1,var(--keyboard-snap-offset)/1px)*var(--drawer-swipe-movement-y,0px)))] not-data-starting-style:not-data-ending-style:transition-[transform,box-shadow,height,background-color,margin,padding] [--keyboard-snap-offset:max(0px,calc(var(--drawer-snap-point-offset,0px)-var(--drawer-keyboard-inset,0px)))] after:inset-x-0 after:top-full after:h-(--bleed) has-data-[slot=drawer-bar]:pt-2 data-ending-style:mb-0 data-starting-style:mb-0 data-ending-style:pb-0 data-starting-style:pb-0",
@@ -224,19 +224,14 @@ export function DrawerPopup({
           {showCloseButton && (
             <DrawerPrimitive.Close
               aria-label="Close"
-              className="absolute end-4 top-4"
-              render={
-                <Button
-                  size="icon"
-                  variant="secondary"
-                  className="rounded-full"
-                />
-              }
+              className="absolute top-3.5 end-4 z-10 size-control-sm rounded-full bg-fill-secondary text-muted-foreground transition-colors hover:bg-fill-secondary-hover hover:text-foreground"
+              data-slot="drawer-close"
+              render={<Button size="icon" variant="tertiary" />}
             >
               <XIcon />
             </DrawerPrimitive.Close>
           )}
-          {/* {showBar && <DrawerBar />} */}
+          {showBar ? <DrawerBar position={position} /> : null}
         </DrawerPrimitive.Popup>
       </DrawerViewport>
     </DrawerPortal>
@@ -261,7 +256,7 @@ export function DrawerHeader({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col gap-1.5 p-6 in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pb-3 max-sm:pb-4",
+      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface-subdued px-card-pad py-4",
       !allowSelection && "cursor-default",
       className,
     ),
@@ -287,12 +282,12 @@ export function DrawerFooter({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col-reverse gap-2 px-6 pb-(--safe-area-inset-bottom,0px) sm:flex-row sm:justify-end",
+      "flex shrink-0 flex-col-reverse gap-2 px-card-pad pb-(--safe-area-inset-bottom,0px) sm:flex-row sm:items-center sm:justify-end",
       !allowSelection && "cursor-default",
       variant === "default" &&
-        "border-t bg-muted/72 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))]",
+        "border-t border-border-subdued bg-surface-subdued pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))]",
       variant === "bare" &&
-        "in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pt-3 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]",
+        "pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(5))]",
       className,
     ),
     "data-slot": "drawer-footer",
@@ -312,7 +307,7 @@ export function DrawerTitle({
   return (
     <DrawerPrimitive.Title
       className={cn(
-        "font-semibold font-heading text-lg leading-none",
+        "font-heading text-heading-sm font-semibold text-foreground",
         className,
       )}
       data-slot="drawer-title"
@@ -327,7 +322,7 @@ export function DrawerDescription({
 }: DrawerPrimitive.Description.Props): React.ReactElement {
   return (
     <DrawerPrimitive.Description
-      className={cn("text-muted-foreground text-xs", className)}
+      className={cn("text-sm text-muted-foreground", className)}
       data-slot="drawer-description"
       {...props}
     />
@@ -336,22 +331,26 @@ export function DrawerDescription({
 
 export function DrawerPanel({
   className,
+  padding = "base",
   scrollFade = true,
   scrollable = true,
   allowSelection = true,
   render,
   ...props
 }: useRender.ComponentProps<"div"> & {
+  padding?: "base" | "none";
   scrollFade?: boolean;
   scrollable?: boolean;
   allowSelection?: boolean;
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "p-6 in-[[data-slot=drawer-popup]:has([data-slot=drawer-header])]:pt-1 in-[[data-slot=drawer-popup]:has([data-slot=drawer-footer]:not(.border-t))]:pb-1",
+      "text-body text-foreground",
+      padding === "base" && "px-card-pad py-4",
       !allowSelection && "cursor-default",
       className,
     ),
+    "data-padding": padding,
     "data-slot": "drawer-panel",
   };
 

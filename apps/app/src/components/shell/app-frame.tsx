@@ -164,12 +164,18 @@ function AppFrameContent({
   const hrefFor = useCompanyHref(initialTenant?.handle);
   const { open: dashboardDrawerOpen } = useDashboardDrawerState();
   const {
+    prefs,
     isSettingsMode,
     isRail,
     hideAdvanced,
     mobileDrawerOpen,
     setMobileDrawerOpen,
+    homeHeroComposerVisible,
   } = useShell();
+
+  useEffect(() => {
+    document.documentElement.dataset.effectsMode = prefs.effectsMode;
+  }, [prefs.effectsMode]);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -365,6 +371,7 @@ function AppFrameContent({
                 <SidebarProvider
                   data-layer="L0"
                   data-slot="app-frame"
+                  data-effects-mode={prefs.effectsMode}
                   className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
                   open={!isRail}
                   onOpenChange={handleSidebarOpenChange}
@@ -512,7 +519,13 @@ function AppFrameContent({
                   </div>
 
                   <CommandPalette initialTenant={initialTenant} />
-                  <CopilotFloatingDock />
+                  <CopilotFloatingDock
+                    hiddenByHero={
+                      (pathname === "/" ||
+                        /^\/c\/[^/]+\/?$/.test(pathname ?? "")) &&
+                      homeHeroComposerVisible
+                    }
+                  />
                   <StaleActionRecovery />
                   {process.env.NEXT_PUBLIC_SIDEKICK_PAL_ENABLED === "true" ? (
                     <SidekickPal />

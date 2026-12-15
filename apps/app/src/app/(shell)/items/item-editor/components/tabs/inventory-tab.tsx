@@ -7,6 +7,7 @@ import {
 } from "@coridawn/contracts";
 import { getMessages, isLocale } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import {
   FormCard,
   FormCardBody,
@@ -110,7 +111,7 @@ export function InventoryTab() {
       <FormCard id="card-reorder-policy">
         <FormCardHeader
           title={m.reorderPolicyTitle}
-          description={m.reorderPolicyDesc}
+          info={m.reorderPolicyDesc}
         />
         <FormCardBody className="@container/card flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-3 @[20rem]/card:grid-cols-2">
@@ -142,13 +143,11 @@ export function InventoryTab() {
               )}
             </div>
 
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-safety-stock"
-                className="text-xs font-medium text-foreground"
-              >
-                Safety stock (minimum buffer)
-              </Label>
+            <FormField
+              id="item-safety-stock"
+              label="Safety stock"
+              info="Minimum buffer quantity kept in reserve before replenishment alerts."
+            >
               <NumericInput
                 id="item-safety-stock"
                 name="safetyStock"
@@ -163,7 +162,7 @@ export function InventoryTab() {
                   })
                 }
               />
-            </div>
+            </FormField>
 
             <div className="flex flex-col gap-1">
               <Label
@@ -345,7 +344,7 @@ export function InventoryTab() {
       <FormCard id="card-batch-expiry">
         <FormCardHeader
           title={m.batchExpiryTitle}
-          description={m.batchExpiryDesc}
+          info={m.batchExpiryDesc}
         />
         <FormCardBody className="@container/card flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
