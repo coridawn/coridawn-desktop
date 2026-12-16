@@ -1,9 +1,8 @@
 import { createSql } from "@coridawn/db";
 import {
-  ALL_PLAN_BY_ID,
   PLAN_BY_ID,
   isBillingFlagEnabled,
-  normalizeAllPlanId,
+  normalizePlanId,
   type PlanFeatureKey,
 } from "@coridawn/config/plans";
 import type { CompanyEntitlements } from "./types";
@@ -69,8 +68,8 @@ export async function getEntitlements(
   }
 
   const sub = await billing.getSubscription(companyId);
-  const planId = normalizeAllPlanId(sub.planName);
-  const catalog = ALL_PLAN_BY_ID[planId];
+  const planId = normalizePlanId(sub.planName);
+  const catalog = PLAN_BY_ID[planId];
 
   const dunning = evaluateDunningState({
     status: sub.status,

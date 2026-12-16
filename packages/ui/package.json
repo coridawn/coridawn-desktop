@@ -20,8 +20,6 @@
     "./components/patterns/*": "./src/components/patterns/*.tsx",
     "./components/*": "./src/components/*.tsx",
     "./components/ui/icons/duotone": "./src/components/ui/icons/duotone.tsx",
-    "./components/ui/icons/fill": "./src/components/ui/icons/fill.tsx",
-    "./components/ui/icons/brand": "./src/components/ui/icons/brand.tsx",
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts"
   },

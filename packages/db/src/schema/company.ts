@@ -26,10 +26,6 @@ export const company = pgTable("company", {
   // Extended onboarding fields
   businessType: text("business_type"), // 'proprietorship' | 'partnership' | 'llp' | 'pvt_ltd' | 'public_ltd' | 'opc' | 'huf' | 'others'
   constitutionOther: text("constitution_other"),
-  industryTags: jsonb("industry_tags").$type<string[]>().notNull().default([]),
-  aiPresets: jsonb("ai_presets").$type<Record<string, unknown> | null>(),
-  enableBatches: boolean("enable_batches").notNull().default(false),
-  enableSerialNumbers: boolean("enable_serial_numbers").notNull().default(false),
   multiGodownEnabled: boolean("multi_godown_enabled").notNull().default(false),
   priorFyTurnover: numeric("prior_fy_turnover", { precision: 18, scale: 2 }),
   smallPayerTdsExempt: boolean("small_payer_tds_exempt")

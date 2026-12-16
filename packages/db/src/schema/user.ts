@@ -78,8 +78,6 @@ export const user = pgTable("user", {
     "deletion_cooling_off_ends_at",
   ),
   termsAcceptedAt: safeNullableTimestamp("terms_accepted_at"),
-  primaryRole: text("primary_role"),
-  onboardingCompletedAt: safeNullableTimestamp("onboarding_completed_at"),
   autoOpenSingleCompany: boolean("auto_open_single_company")
     .notNull()
     .default(true),
