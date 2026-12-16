@@ -1,6 +1,6 @@
 import { createSql } from "@coridawn/db";
 import {
-  getPlanCatalogEntry,
+  getAnyPlanCatalogEntry,
   isBillingFlagEnabled,
   normalizePlanId,
 } from "./plans";
@@ -60,7 +60,7 @@ async function resolveUserMaxCompanies(userId: string): Promise<{
         continue;
       }
 
-      const planEntry = getPlanCatalogEntry(sub.plan_name);
+      const planEntry = getAnyPlanCatalogEntry(sub.plan_name);
       if (sub.status === "active" || sub.status === "past_due") {
         if (planEntry.limits.maxCompanies > maxCompanies) {
           maxCompanies = planEntry.limits.maxCompanies;
@@ -124,7 +124,7 @@ export async function getUserEntitlements(
   userId: string,
 ): Promise<Map<string, unknown>> {
   const { maxCompanies } = await resolveUserMaxCompanies(userId);
-  const entry = getPlanCatalogEntry(normalizePlanId("starter"));
+  const entry = getAnyPlanCatalogEntry(normalizePlanId("starter"));
   const out = new Map<string, unknown>();
   out.set("max_companies", maxCompanies);
   out.set("free_ca_seats", entry.limits.freeCaSeats);

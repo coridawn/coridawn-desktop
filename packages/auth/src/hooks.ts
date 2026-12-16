@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { isSignupEmailAllowed } from "@coridawn/config/env";
-import { schema, ensureCompanyMasters } from "@coridawn/db";
+import { schema } from "@coridawn/db";
 import type { BetterAuthOptions } from "better-auth/types";
 import { createDb } from "@coridawn/db";
 
@@ -15,46 +15,6 @@ export const authHooks: BetterAuthOptions["databaseHooks"] = {
             "Signups are invite-only during private beta. Ask an administrator to allowlist your email.",
           );
         }
-      },
-      after: async (user) => {
-        // Create a default company for new users inside a transaction-local RLS context
-        if (!user.email) return;
-
-        const emailLocal = user.email.split("@")[0];
-        if (!emailLocal) return;
-
-        await db.transaction(async (tx) => {
-          await tx.execute(
-            sql`SELECT set_config('app.user_id', ${user.id}, true)`,
-          );
-
-          const [company] = await tx
-            .insert(schema.company)
-            .values({
-              legalName: emailLocal,
-              ownerUserId: user.id,
-            })
-            .returning();
-
-          if (!company) return;
-
-          await tx.execute(
-            sql`SELECT set_config('app.company_id', ${company.id}, true)`,
-          );
-
-          await tx.insert(schema.membership).values({
-            companyId: company.id,
-            userId: user.id,
-            role: "owner",
-            isActive: true,
-          });
-
-          try {
-            await ensureCompanyMasters(company.id, { tx, userId: user.id });
-          } catch (err) {
-            console.error("[authHooks] ensureCompanyMasters failed:", err);
-          }
-        });
       },
     },
   },

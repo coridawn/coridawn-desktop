@@ -461,6 +461,99 @@ export async function revokeSessionToken(params: {
   }
 }
 
+export interface IdentifyAuthEmailResult {
+  exists: boolean;
+  hasPasskey: boolean;
+  hasGoogle: boolean;
+  hasPassword: boolean;
+  pendingInvitesCount: number;
+  preferredMethod: "passkey" | "google" | "email";
+}
+
+export async function identifyAuthEmail(params: {
+  email: string;
+  ipAddress?: string | null;
+}): Promise<IdentifyAuthEmailResult> {
+  const email = params.email.trim().toLowerCase();
+
+  if (params.ipAddress) {
+    const ipLimit = await checkAuthRateLimit({
+      bucket: `identify:ip:${params.ipAddress}`,
+      limit: 30,
+    });
+    if (!ipLimit.allowed) {
+      throw new Error(
+        "Too many requests from this network. Try again shortly.",
+      );
+    }
+  }
+
+  const emailLimit = await checkAuthRateLimit({
+    bucket: `identify:email:${email}`,
+    limit: 15,
+  });
+  if (!emailLimit.allowed) {
+    throw new Error("Too many attempts for this email. Try again shortly.");
+  }
+
+  const users = await sql<
+    { id: string; password_hash: string | null }[]
+  >`
+    SELECT id, password_hash
+    FROM "user"
+    WHERE LOWER(email) = ${email}
+    LIMIT 1
+  `;
+  const user = users[0];
+
+  const inviteRows = await sql<{ cnt: number }[]>`
+    SELECT COUNT(*)::int AS cnt
+    FROM company_invitation
+    WHERE LOWER(email) = ${email}
+      AND accepted_at IS NULL
+      AND revoked_at IS NULL
+      AND expires_at > NOW()
+  `.catch(() => [{ cnt: 0 }]);
+
+  if (!user) {
+    return {
+      exists: false,
+      hasPasskey: false,
+      hasGoogle: false,
+      hasPassword: false,
+      pendingInvitesCount: Number(inviteRows[0]?.cnt ?? 0),
+      preferredMethod: "email",
+    };
+  }
+
+  const [passkeys, accounts] = await Promise.all([
+    sql<{ id: string }[]>`
+      SELECT id FROM user_passkey WHERE user_id = ${user.id} LIMIT 1
+    `,
+    sql<{ provider_id: string }[]>`
+      SELECT provider_id FROM auth_account WHERE user_id = ${user.id}
+    `,
+  ]);
+
+  const hasPasskey = passkeys.length > 0;
+  const hasGoogle = accounts.some((a) => a.provider_id === "google");
+  const hasPassword = Boolean(user.password_hash);
+  const preferredMethod: "passkey" | "google" | "email" = hasPasskey
+    ? "passkey"
+    : hasGoogle
+      ? "google"
+      : "email";
+
+  return {
+    exists: true,
+    hasPasskey,
+    hasGoogle,
+    hasPassword,
+    pendingInvitesCount: Number(inviteRows[0]?.cnt ?? 0),
+    preferredMethod,
+  };
+}
+
 export async function sendEmailOtp(params: {
   email: string;
   purpose?: "login" | "step_up" | "recovery";

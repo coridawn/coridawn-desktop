@@ -7,12 +7,34 @@ import { getAuthRuntimeConfig, getTrustedAuthOrigins } from "./config";
 
 const db = createDb();
 
+export function isGoogleAuthConfigured(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "false") {
+    return false;
+  }
+  const clientId = env.GOOGLE_CLIENT_ID?.trim() ?? "";
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim() ?? "";
+  const hasRealCreds =
+    Boolean(clientId && clientSecret) &&
+    clientId !== "replace-before-use" &&
+    clientSecret !== "replace-before-use";
+
+  if (hasRealCreds) return true;
+  if (env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true") return true;
+  // Allow E2E/QA route tests that intercept `/api/auth/sign-in/social` when not in strict prod
+  return env.NODE_ENV !== "production" || env.QA_MODE === "1";
+}
+
 function createAuthInstance() {
   const authRuntimeConfig = getAuthRuntimeConfig(
     process.env,
     APP_URL,
     ACCOUNTS_URL,
   );
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() ?? "";
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "";
+  const hasGoogle = Boolean(googleClientId && googleClientSecret);
 
   return betterAuth({
     secret: authRuntimeConfig.secret,
@@ -34,14 +56,23 @@ function createAuthInstance() {
     },
     databaseHooks: authHooks,
     emailAndPassword: {
-      enabled: false, // We use Google + email OTP only
+      enabled: false, // We use Google + email OTP + passkeys
     },
-    socialProviders: {
-      google: {
-        clientId: process.env.GOOGLE_CLIENT_ID!,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google"],
+        allowDifferentEmails: false,
       },
     },
+    socialProviders: hasGoogle
+      ? {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        }
+      : undefined,
     session: {
       cookieCache: {
         enabled: false,
