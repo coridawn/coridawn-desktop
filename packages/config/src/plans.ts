@@ -2,9 +2,7 @@ export const FREE_SETUP_DAYS = 3;
 export const TRIAL_DAYS = 14;
 export const GRACE_DAYS = 7;
 
-export type PaidPlanId = "starter" | "growth" | "pro" | "scale";
-export type PlanId = PaidPlanId;
-export type AllPlanId = "free" | PaidPlanId;
+export type PlanId = "starter" | "growth" | "pro" | "scale";
 
 export type PlanFeatureKey =
   | "basic_accounting"
@@ -47,8 +45,8 @@ export interface PlanFeatureLine {
   highlight?: boolean;
 }
 
-export interface PlanCatalogEntry<TId extends string = PlanId> {
-  id: TId;
+export interface PlanCatalogEntry {
+  id: PlanId;
   name: string;
   displayName: string;
   badge?: string;
@@ -70,88 +68,6 @@ export interface PlanCatalogEntry<TId extends string = PlanId> {
   featuresMap: Record<PlanFeatureKey, boolean>;
   features: PlanFeatureLine[];
 }
-
-export const FREE_PLAN_ENTRY: PlanCatalogEntry<AllPlanId> = {
-  id: "free",
-  name: "Free",
-  displayName: "Free",
-  description:
-    "Core GST accounting, invoicing & stock ledger for single-company Indian businesses.",
-  tierLabel: "Free",
-  monthlyPrice: 0,
-  yearlyPrice: 0,
-  promoPriceInclGst: 0,
-  ctaText: "Continue with Free",
-  limits: {
-    maxCompanies: 1,
-    maxUsers: 1,
-    freeCaSeats: 1,
-    maxVouchersPerMonth: null,
-  },
-  limitsSummary: "1 company · 1 owner + 1 free CA · Unlimited vouchers",
-  featuresMap: {
-    basic_accounting: true,
-    gst_reports: true,
-    stock_inventory: true,
-    einvoice: false,
-    ewaybill: false,
-    reminders: false,
-    ai_assistant: false,
-    bank_matching: false,
-    cost_centres: false,
-    profit_centres: false,
-    budgets: false,
-    cost_allocation: false,
-    multi_godown: false,
-    po_approvals: false,
-    recurring: false,
-    visual_report_studio: false,
-    ca_audit_export: false,
-    sql_report_studio: false,
-    multi_company_consolidated: false,
-    priority_audit_exports: false,
-    billwise_core: true,
-    billwise_settlement: false,
-    billwise_instalments: false,
-    billwise_reminders: false,
-    billwise_msme: false,
-    sales_quotations: false,
-    sales_orders: false,
-    delivery_notes: false,
-    stock_reservations: false,
-    so_approvals: false,
-    credit_control: false,
-    custom_document_types: false,
-    voice_call: true,
-  },
-  features: [
-    {
-      name: "1 Company / GSTIN · Owner + 1 Free External CA Seat",
-      included: true,
-    },
-    {
-      name: "Unlimited Vouchers, GST Invoices & Credit/Debit Notes",
-      included: true,
-      highlight: true,
-    },
-    {
-      name: "GSTR-1, GSTR-2B, GSTR-3B & HSN Summaries + Stock Ledger",
-      included: true,
-    },
-    {
-      name: "Hands-Free Scout Voice Dictation",
-      included: true,
-    },
-    {
-      name: "AI Copilot, E-Invoicing (IRN) & Bank Reconciliation",
-      included: false,
-    },
-    {
-      name: "Cost & Profit Centres, Multi-Godown & Batch/Serial Tracking",
-      included: false,
-    },
-  ],
-};
 
 export const PLAN_CATALOG: PlanCatalogEntry[] = [
   {
@@ -483,19 +399,6 @@ export const PLAN_BY_ID: Record<PlanId, PlanCatalogEntry> = {
   scale: PLAN_CATALOG[3]!,
 };
 
-export const ALL_PLAN_BY_ID: Record<AllPlanId, PlanCatalogEntry<AllPlanId>> = {
-  free: FREE_PLAN_ENTRY,
-  starter: PLAN_CATALOG[0]!,
-  growth: PLAN_CATALOG[1]!,
-  pro: PLAN_CATALOG[2]!,
-  scale: PLAN_CATALOG[3]!,
-};
-
-export const ALL_PLAN_CATALOG: PlanCatalogEntry<AllPlanId>[] = [
-  FREE_PLAN_ENTRY,
-  ...PLAN_CATALOG,
-];
-
 export function normalizePlanId(raw: string | null | undefined): PlanId {
   const lower = (raw ?? "starter").trim().toLowerCase();
   if (lower === "growth") return "growth";
@@ -504,34 +407,10 @@ export function normalizePlanId(raw: string | null | undefined): PlanId {
   return "starter";
 }
 
-export function normalizeAllPlanId(raw: string | null | undefined): AllPlanId {
-  const lower = (raw ?? "starter").trim().toLowerCase();
-  if (lower === "free") return "free";
-  return normalizePlanId(lower);
-}
-
 export function getPlanCatalogEntry(
   planName: string | null | undefined,
 ): PlanCatalogEntry {
   return PLAN_BY_ID[normalizePlanId(planName)];
-}
-
-export function getAnyPlanCatalogEntry(
-  planName: string | null | undefined,
-): PlanCatalogEntry<AllPlanId> {
-  return ALL_PLAN_BY_ID[normalizeAllPlanId(planName)];
-}
-
-export function getOnboardingPlans(): {
-  free: PlanCatalogEntry<AllPlanId>;
-  pro: PlanCatalogEntry<AllPlanId>;
-  trialDays: number;
-} {
-  return {
-    free: FREE_PLAN_ENTRY,
-    pro: ALL_PLAN_BY_ID.pro,
-    trialDays: TRIAL_DAYS,
-  };
 }
 
 export function isBillingFlagEnabled(): boolean {

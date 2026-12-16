@@ -28,31 +28,6 @@ export const onboardingDraft = pgTable("onboarding_draft", {
 });
 
 /**
- * Resumable Onboarding v2 draft — persists split-canvas wizard state, AI tailoring,
- * and Cashfree checkout status across refreshes and payment returns.
- */
-export const onboardingDrafts = pgTable("onboarding_drafts", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  mode: text("mode").notNull().default("initial"), // 'initial' | 'new-company'
-  currentStep: integer("current_step").notNull().default(1),
-  roleIntent: text("role_intent"), // 'business_owner' | 'ca_accountant' | 'join_team'
-  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
-  aiTailorResult: jsonb("ai_tailor_result").$type<Record<string, unknown> | null>(),
-  selectedPlan: text("selected_plan"), // 'free' | 'pro_trial'
-  billingInterval: text("billing_interval").notNull().default("monthly"),
-  checkoutSubscriptionId: text("checkout_subscription_id"),
-  checkoutStatus: text("checkout_status"), // 'pending' | 'verified' | 'cancelled' | 'failed'
-  completedCompanyId: uuid("completed_company_id"),
-  completedAt: timestamp("completed_at", { withTimezone: true }),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-/**
  * Import job — tracks an in-progress data import (bridge or file).
  * User-scoped until company is created, then becomes company-scoped.
  * Auto-expires in 7 days; source file deleted after commit.

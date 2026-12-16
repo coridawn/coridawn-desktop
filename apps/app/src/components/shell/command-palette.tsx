@@ -907,7 +907,7 @@ export function CommandPalette({
         return;
       }
       if (item.actionId === "company.switch") {
-        router.push("/?switch=1");
+        router.push("/choose");
         return;
       }
       if (item.href) {

@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import {
   Area,
@@ -92,11 +92,6 @@ import {
   SetupGuide,
   type SetupTask,
 } from "@/components/onboarding/setup-guide";
-import { GettingStartedCard } from "@/components/onboarding/getting-started-card";
-import {
-  stripOnboardingParams,
-  type MigrationSource,
-} from "@/lib/getting-started";
 import {
   useAiPanel,
   useAssistantPageContext,
@@ -129,18 +124,13 @@ import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 import type { HomeQuickFixSummaryDto } from "@coridawn/services/quick-fix";
 
 interface HomeViewProps {
-  companyId?: string;
   companyName: string;
-  activeFyName?: string;
   userName: string;
   isDemo?: boolean;
   userRole?: string;
   subscriptionStatus?: string;
   subscriptionPlanName?: string;
   trialDaysLeft?: number;
-  isFreePlan?: boolean;
-  initialOnboardingComplete?: boolean;
-  initialMigrationSource?: MigrationSource;
   dashboardData: DashboardData;
   checklist?: ChecklistItem[];
   initialCanvasState?: HomeCanvasState;
@@ -1214,15 +1204,10 @@ function VouchersCommandGrid({
 }
 
 export function HomeView({
-  companyId = "default",
   companyName,
-  activeFyName = "FY 2026–27",
   userName,
   userRole,
   trialDaysLeft,
-  isFreePlan = false,
-  initialOnboardingComplete = false,
-  initialMigrationSource = "none",
   dashboardData,
   checklist = [],
   initialCanvasState,
@@ -1234,7 +1219,6 @@ export function HomeView({
   onRetry,
 }: HomeViewProps) {
   const router = useRouter();
-  const browserPathname = usePathname();
   const hrefFor = useCompanyHref();
   const { ask } = useAiPanel();
   const shell = useOptionalShell();
@@ -1252,30 +1236,6 @@ export function HomeView({
     else if (hour < 17) setTimeGreeting("Good afternoon");
     else setTimeGreeting("Good evening");
   }, []);
-
-  const onboardingToastShownRef = React.useRef(false);
-  React.useEffect(() => {
-    if (!initialOnboardingComplete || onboardingToastShownRef.current) return;
-    onboardingToastShownRef.current = true;
-    toastManager.add({
-      type: "success",
-      title: `Welcome to ${companyName}`,
-      description: `Your ${activeFyName} books are ready.`,
-    });
-    if (typeof window !== "undefined") {
-      const cleanedUrl = stripOnboardingParams(
-        browserPathname || window.location.pathname,
-        window.location.search,
-      );
-      router.replace(cleanedUrl, { scroll: false });
-    }
-  }, [
-    activeFyName,
-    browserPathname,
-    companyName,
-    initialOnboardingComplete,
-    router,
-  ]);
 
   const fallbackCanvasState = React.useMemo<HomeCanvasState>(
     () => ({
@@ -2084,17 +2044,6 @@ export function HomeView({
         onSubmitPrompt={handleSendPrompt}
         onOpenQuickFix={handleOpenQuickFix}
         onOpenSetup={handleOpenSetup}
-      />
-
-      {/* 2b. Notion-style First-Run Getting Started Checklist */}
-      <GettingStartedCard
-        companyId={companyId}
-        companyName={companyName}
-        migrationSource={initialMigrationSource}
-        initialOnboardingComplete={initialOnboardingComplete}
-        isFreePlan={isFreePlan}
-        hasItems={taskDoneById.get("item") ?? false}
-        hasSalesInvoice={taskDoneById.get("sale") ?? false}
       />
 
       {/* 3. Unified Coridawn Business Pulse */}

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   getAccountSecuritySnapshot,
-  getSafeSessionFromHeaders,
+  getActiveSessionFromHeaders,
 } from "@coridawn/auth";
 import { ACCOUNTS_URL, APP_URL } from "@coridawn/config/urls";
 import { AccountSecurityClient } from "./account-client";
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountSecurityPage() {
-  const session = await getSafeSessionFromHeaders(await headers(), "/account");
+  const session = await getActiveSessionFromHeaders(await headers());
   if (!session) {
     redirect(`/sign-in?return_to=${encodeURIComponent("/account")}`);
   }
