@@ -393,7 +393,7 @@ function ChooseCompanyHubInner({
             </h1>
             <p className="text-sm text-muted-foreground">
               Open a workspace at its isolated{" "}
-              <code className="text-xs text-foreground/80 tabular-nums">
+              <code className="font-mono text-xs text-foreground/80">
                 /c/handle
               </code>{" "}
               URL, or switch between GST entities across tabs.
@@ -659,13 +659,13 @@ function ChooseCompanyHubInner({
                         {/* Row 2: Tabular Mono Metadata Chips */}
                         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           {stateChip && (
-                            <span className="inline-flex items-center rounded-md bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
+                            <span className="inline-flex items-center rounded-md bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
                               {stateChip}
                             </span>
                           )}
 
                           {company.activeFyName && (
-                            <span className="inline-flex items-center rounded-md bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground tabular-nums">
+                            <span className="inline-flex items-center rounded-md bg-surface-secondary px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
                               {company.activeFyName}
                             </span>
                           )}
@@ -687,7 +687,7 @@ function ChooseCompanyHubInner({
                                         company.gstin!,
                                       );
                                     }}
-                                    className="h-auto gap-1 rounded-md bg-surface-secondary px-1.5 py-0.5 text-xs font-normal text-foreground tabular-nums hover:bg-surface-selected focus-visible:ring-2 focus-visible:ring-brand"
+                                    className="h-auto gap-1 rounded-md bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-normal text-foreground tabular-nums hover:bg-surface-selected focus-visible:ring-2 focus-visible:ring-brand"
                                   />
                                 }
                               >
@@ -703,7 +703,7 @@ function ChooseCompanyHubInner({
                             </Tooltip>
                           )}
 
-                          <code className="truncate text-xs text-muted-foreground tabular-nums">
+                          <code className="truncate font-mono text-xs text-muted-foreground">
                             /c/{company.handle}
                           </code>
                         </div>

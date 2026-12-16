@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getSafeSessionFromHeaders } from "@coridawn/auth";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
 import {
   APP_URL,
   getAllowedOrigins,
@@ -20,10 +20,7 @@ export default async function EnrollPasskeyPage({
 }: {
   searchParams: Promise<{ return_to?: string | string[] }>;
 }) {
-  const session = await getSafeSessionFromHeaders(
-    await headers(),
-    "/enroll-passkey",
-  );
+  const session = await getActiveSessionFromHeaders(await headers());
   if (!session) {
     redirect("/sign-in");
   }

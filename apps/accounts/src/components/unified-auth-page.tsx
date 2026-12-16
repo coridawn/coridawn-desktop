@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
-  getSafeSessionFromHeaders,
+  getActiveSessionFromHeaders,
   isDemoPersonaSwitcherEnabled,
   isGoogleAuthConfigured,
 } from "@coridawn/auth";
@@ -60,12 +60,9 @@ export async function renderUnifiedAuthPage({
     redirect(aliasPath);
   }
 
-  // Authenticated users must never see the sign-in form; transient session errors log diagnostics and degrade cleanly
+  // Authenticated users must never see the sign-in form
   const reqHeaders = await headers();
-  const existingSession = await getSafeSessionFromHeaders(
-    reqHeaders,
-    aliasPath,
-  );
+  const existingSession = await getActiveSessionFromHeaders(reqHeaders);
   if (existingSession) {
     redirect(candidate ? callbackURL : defaultAppUrl);
   }

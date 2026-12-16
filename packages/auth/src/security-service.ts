@@ -440,65 +440,6 @@ export async function getActiveSessionFromHeaders(
   };
 }
 
-function formatSessionErrorDiagnostics(err: unknown, context: string) {
-  const e = err as {
-    name?: string;
-    message?: string;
-    code?: string;
-    cause?: { code?: string; message?: string; detail?: string };
-  } | null;
-  return {
-    context,
-    name: e?.name ?? (err instanceof Error ? err.name : "UnknownError"),
-    message: e?.message ?? String(err),
-    code: e?.code ?? e?.cause?.code ?? null,
-    causeMessage: e?.cause?.message ?? null,
-  };
-}
-
-/**
- * Resilient wrapper around `getActiveSessionFromHeaders` for Server Components
- * (`/`, `/sign-in`, `/sign-up`, `/auth`) so transient DB / Better Auth schema
- * errors are logged with structured diagnostics without crashing unauthenticated renders.
- */
-export async function getSafeSessionFromHeaders(
-  reqHeaders: Headers,
-  context = "auth-page",
-) {
-  try {
-    return await getActiveSessionFromHeaders(reqHeaders);
-  } catch (err) {
-    console.error(
-      "[auth] getActiveSessionFromHeaders failed; falling back to unauthenticated render",
-      formatSessionErrorDiagnostics(err, context),
-    );
-    return null;
-  }
-}
-
-/**
- * Resilient wrapper around `auth.api.getSession` for Server Components (`/onboarding`)
- * that distinguish transient session failures from authenticated sessions.
- */
-export async function getSafeBetterAuthSession(
-  reqHeaders: Headers,
-  context = "onboarding",
-): Promise<{
-  session: Awaited<ReturnType<typeof auth.api.getSession>> | null;
-  error: boolean;
-}> {
-  try {
-    const session = await auth.api.getSession({ headers: reqHeaders });
-    return { session, error: false };
-  } catch (err) {
-    console.error(
-      "[auth] auth.api.getSession failed; treating request as unauthenticated",
-      formatSessionErrorDiagnostics(err, context),
-    );
-    return { session: null, error: true };
-  }
-}
-
 export async function revokeSessionToken(params: {
   token: string;
   userId?: string | null;

@@ -143,7 +143,7 @@ export function PendingInvitationsBanner({
                   </Badge>
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
-                  <span className="tabular-nums">/c/{inv.companyHandle}</span>
+                  <span className="font-mono">/c/{inv.companyHandle}</span>
                   {inv.invitedByLabel ? ` · Invited by ${inv.invitedByLabel}` : ""}
                 </p>
               </div>

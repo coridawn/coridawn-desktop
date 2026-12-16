@@ -89,11 +89,11 @@ export function WorkspaceSidebarPreview({
             )}
 
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <span className="rounded bg-surface-secondary px-1.5 py-0.5 text-2xs font-medium text-muted-foreground tabular-nums">
+              <span className="rounded bg-surface-secondary px-1.5 py-0.5 font-mono text-2xs font-medium text-muted-foreground">
                 FY 2026–27
               </span>
               {state.handle && (
-                <span className="truncate text-2xs text-muted-foreground tabular-nums">
+                <span className="truncate font-mono text-2xs text-muted-foreground">
                   /{state.handle}
                 </span>
               )}
@@ -191,7 +191,7 @@ export function WorkspaceSidebarPreview({
                 {presets.defaultGstRates.slice(0, 4).map((rate) => (
                   <span
                     key={rate}
-                    className="rounded bg-card px-1.5 py-0.5 text-2xs font-medium text-foreground tabular-nums"
+                    className="rounded bg-card px-1.5 py-0.5 font-mono text-2xs font-medium text-foreground"
                   >
                     {rate}% GST
                   </span>
@@ -199,7 +199,7 @@ export function WorkspaceSidebarPreview({
                 {presets.unitsOfMeasure.slice(0, 3).map((uqc) => (
                   <span
                     key={uqc}
-                    className="rounded bg-sky-50 px-1.5 py-0.5 text-2xs font-medium text-sky-800 tabular-nums"
+                    className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-2xs font-medium text-sky-800"
                   >
                     {uqc}
                   </span>

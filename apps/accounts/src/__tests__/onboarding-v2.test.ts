@@ -1,5 +1,3 @@
-import { readdirSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isValidCompanyHandle,
@@ -424,23 +422,6 @@ describe("Onboarding v2 & Unified Auth Verification", () => {
       expect(validateReturnTo("//evil.example", fallback, allowed).valid).toBe(
         false,
       );
-    });
-  });
-
-  describe("7. Lane migration filename invariant", () => {
-    it("matches <UTC yyyymmddhhmm>_<lane>_<name>.sql across packages/db/migrations", () => {
-      const migrationsDir = resolve(
-        import.meta.dirname,
-        "../../../../packages/db/migrations",
-      );
-      const sqlFiles = readdirSync(migrationsDir).filter((f) =>
-        f.endsWith(".sql"),
-      );
-      expect(sqlFiles.length).toBeGreaterThan(0);
-      for (const file of sqlFiles) {
-        expect(file).toMatch(/^\d{12}_[a-z0-9-]+_[a-z0-9-]+\.sql$/);
-      }
-      expect(sqlFiles).toContain("202612160100_auth_onboarding-v2.sql");
     });
   });
 });

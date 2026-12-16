@@ -1,13 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { auth } from "../auth";
+import { describe, expect, it } from "vitest";
 import {
   validateReturnTo,
   safeRedirect,
   getAllowedOrigins,
 } from "@coridawn/config/urls";
 import {
-  getSafeBetterAuthSession,
-  getSafeSessionFromHeaders,
   hashPassword,
   verifyPasswordHash,
   parseUserAgentSummary,
@@ -89,41 +86,5 @@ describe("Phase 1 Auth & Security Core Guards", () => {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15",
       ),
     ).toBe("Safari on macOS");
-  });
-
-  it("logs diagnostics and degrades cleanly when getSession throws transiently", async () => {
-    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const sessionSpy = vi
-      .spyOn(auth.api, "getSession")
-      .mockRejectedValue(
-        Object.assign(new Error('column "primary_role" does not exist'), {
-          code: "42703",
-        }),
-      );
-
-    try {
-      const safeHeaderSession = await getSafeSessionFromHeaders(
-        new Headers(),
-        "/sign-in",
-      );
-      expect(safeHeaderSession).toBeNull();
-
-      const safeBetterSession = await getSafeBetterAuthSession(
-        new Headers(),
-        "/onboarding",
-      );
-      expect(safeBetterSession).toEqual({ session: null, error: true });
-      expect(errSpy).toHaveBeenCalledTimes(2);
-      expect(errSpy).toHaveBeenCalledWith(
-        expect.stringContaining("auth.api.getSession failed"),
-        expect.objectContaining({
-          context: "/onboarding",
-          code: "42703",
-        }),
-      );
-    } finally {
-      sessionSpy.mockRestore();
-      errSpy.mockRestore();
-    }
   });
 });
