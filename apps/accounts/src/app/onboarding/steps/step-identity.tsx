@@ -491,7 +491,7 @@ export function StepIdentity({
               id="onb-gstin"
               size="lg"
               maxLength={15}
-              placeholder="27AABCU9603R1ZM"
+              placeholder="27SYNTH0000A1Z5"
               value={state.gstin}
               onChange={(e) => {
                 const next = e.target.value
@@ -500,7 +500,7 @@ export function StepIdentity({
                   .slice(0, 15);
                 onPatch({ gstin: next });
               }}
-              className="font-mono uppercase tracking-wider"
+              className="tabular-nums uppercase tracking-wider"
             />
 
             {gstinBusy && (
@@ -604,7 +604,7 @@ export function StepIdentity({
             ) : null}
           </div>
           <div className="flex items-center rounded-lg border border-border bg-surface px-2.5">
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
               app.coridawn.com/c/
             </span>
             <Input
@@ -618,7 +618,7 @@ export function StepIdentity({
                   .replace(/[^a-z0-9-]/g, "");
                 onPatch({ handle: clean, handleTouched: true });
               }}
-              className="border-0 bg-transparent px-1 font-mono text-xs shadow-none focus-visible:ring-0"
+              className="border-0 bg-transparent px-1 text-xs shadow-none tabular-nums focus-visible:ring-0"
               required
             />
           </div>
@@ -637,7 +637,7 @@ export function StepIdentity({
                       onClick={() =>
                         onPatch({ handle: sug, handleTouched: true })
                       }
-                      className="h-6 font-mono text-2xs"
+                      className="h-6 text-2xs tabular-nums"
                     >
                       {sug}
                     </Button>
