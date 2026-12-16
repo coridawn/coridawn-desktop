@@ -10,6 +10,11 @@ import {
 import { createSql } from "@coridawn/db";
 import { NextRequest, NextResponse } from "next/server";
 import { isBillingEnabled } from "@/lib/billing-flag";
+import {
+  LAST_WORKSPACE_COOKIE,
+  decideWorkspaceEntryRoute,
+  isSwitchModeQuery,
+} from "@/lib/workspace-routing";
 
 const sql = createSql();
 
@@ -165,11 +170,17 @@ export async function proxy(request: NextRequest) {
     requestHeaders.set("x-isp-company-id", match.company_id);
 
     const rewriteTarget = new URL(`${innerPath}${search}`, request.url);
-    return withAuthSecurityHeaders(
-      NextResponse.rewrite(rewriteTarget, {
-        request: { headers: requestHeaders },
-      }),
-    );
+    const response = NextResponse.rewrite(rewriteTarget, {
+      request: { headers: requestHeaders },
+    });
+    response.cookies.set(LAST_WORKSPACE_COOKIE, match.handle, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 90,
+    });
+    return withAuthSecurityHeaders(response);
   }
 
   // Global non-company app routes once signed in
@@ -203,22 +214,43 @@ export async function proxy(request: NextRequest) {
   ]);
 
   if (memberships.length === 0) {
+    const decision = decideWorkspaceEntryRoute({
+      workspaceCount: 0,
+      accountsUrl,
+    });
     return withAuthSecurityHeaders(
-      NextResponse.redirect(new URL("/onboarding", accountsUrl)),
+      NextResponse.redirect(new URL(decision.destination)),
     );
   }
 
   if (pathname === "/") {
     const autoOpen = userPrefRows[0]?.auto_open_single_company ?? true;
-    if (memberships.length === 1 && autoOpen && memberships[0]) {
-      return withAuthSecurityHeaders(
-        NextResponse.redirect(
-          new URL(`/c/${memberships[0].handle}${search}`, request.url),
-        ),
+    const switchMode = isSwitchModeQuery(request.nextUrl.searchParams);
+    const decision = decideWorkspaceEntryRoute({
+      workspaceCount: memberships.length,
+      firstHandle: memberships[0]?.handle ?? null,
+      autoOpenSingleCompany: autoOpen,
+      switchMode,
+      search,
+      accountsUrl,
+    });
+    if (decision.action === "redirect") {
+      const response = NextResponse.redirect(
+        new URL(decision.destination, request.url),
       );
+      if (decision.persistHandle) {
+        response.cookies.set(LAST_WORKSPACE_COOKIE, decision.persistHandle, {
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          maxAge: 60 * 60 * 24 * 90,
+        });
+      }
+      return withAuthSecurityHeaders(response);
     }
     return withAuthSecurityHeaders(
-      NextResponse.rewrite(new URL(`/choose${search}`, request.url)),
+      NextResponse.rewrite(new URL(decision.destination, request.url)),
     );
   }
 

@@ -393,7 +393,7 @@ export function CompanySwitcherPopover({
             className="h-8 w-full justify-start text-left rounded-xl"
             render={
               <a
-                href={`${ACCOUNTS_URL}/onboarding?new=1`}
+                href={`${ACCOUNTS_URL}/onboarding?mode=new-company`}
                 onClick={() => setOpen(false)}
               />
             }
@@ -404,17 +404,15 @@ export function CompanySwitcherPopover({
             />
             <span>New company</span>
           </Button>
-          {companies.length > 1 && (
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              className="h-8 w-full justify-start text-left rounded-xl text-muted-foreground"
-              render={<Link href="/choose" onClick={() => setOpen(false)} />}
-            >
-              <span>All companies…</span>
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            className="h-8 w-full justify-start text-left rounded-xl text-muted-foreground"
+            render={<Link href="/?switch=1" onClick={() => setOpen(false)} />}
+          >
+            <span>Switch company</span>
+          </Button>
         </div>
 
         <div className="my-1 h-px bg-border" />
