@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { auth } from "@coridawn/auth";
+import { getSafeBetterAuthSession } from "@coridawn/auth";
 import { getOnboardingPlans } from "@coridawn/config/plans";
 import { ACCOUNTS_URL } from "@coridawn/config/urls";
 import {
@@ -40,9 +40,10 @@ export default async function OnboardingPage({
   const mode: OnboardingMode =
     rawMode === "new-company" ? "new-company" : "initial";
 
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const { session } = await getSafeBetterAuthSession(
+    await headers(),
+    mode === "new-company" ? "/onboarding?mode=new-company" : "/onboarding",
+  );
 
   if (!session?.user) {
     const returnUrl = new URL("/onboarding", ACCOUNTS_URL);
