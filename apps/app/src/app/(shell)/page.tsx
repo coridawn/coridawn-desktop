@@ -11,7 +11,6 @@ import { createSql } from "@coridawn/db";
 import { listWorkHubWorkspace } from "@coridawn/services/work-hub";
 import { listHomeQuickFixes } from "@coridawn/services/quick-fix";
 import { reportScope } from "@/lib/tenant-context";
-import { parseMigrationSource } from "@/lib/getting-started";
 import { HomeView } from "./home-view";
 
 export const metadata: Metadata = {
@@ -24,19 +23,12 @@ const sql = createSql();
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams?: Promise<{
-    period?: string;
-    onboarding?: string;
-    migration?: string;
-  }>;
+  searchParams?: Promise<{ period?: string }>;
 }): Promise<React.ReactElement> {
   const [user, tenantRes, resolvedSearch] = await Promise.all([
     resolveUser(),
     resolveTenant(),
-    searchParams ??
-      Promise.resolve(
-        {} as { period?: string; onboarding?: string; migration?: string },
-      ),
+    searchParams ?? Promise.resolve({} as { period?: string }),
   ]);
 
   if (!tenantRes.ok) {
@@ -80,27 +72,17 @@ export default async function HomePage({
   const companyName = tenantRes.tenant.companyName;
   const userName = (user?.name ? user.name.split(" ")[0] : "there") || "there";
   const isDemo = Boolean(tenantRes.tenant.isDemo);
-  const initialOnboardingComplete = resolvedSearch?.onboarding === "complete";
-  const initialMigrationSource = parseMigrationSource(resolvedSearch?.migration);
-  const isFreePlan =
-    subRes?.planName?.toLowerCase() === "free" ||
-    String(subRes?.status ?? "").toLowerCase() === "free";
 
   return (
     <main className="flex flex-col min-h-full" lang="en">
       <HomeView
-        companyId={tenantRes.tenant.companyId}
         companyName={companyName}
-        activeFyName={tenantRes.tenant.activeFyName ?? "FY 2026–27"}
         userName={userName}
         isDemo={isDemo}
         userRole={tenantRes.tenant.role}
         subscriptionStatus={subRes?.status}
         subscriptionPlanName={subRes?.planDisplayName}
         trialDaysLeft={subRes?.trialDaysLeft}
-        isFreePlan={isFreePlan}
-        initialOnboardingComplete={initialOnboardingComplete}
-        initialMigrationSource={initialMigrationSource}
         dashboardData={dashboardData}
         checklist={checklistRes.ok ? checklistRes.data : undefined}
         initialCanvasState={canvasRes.ok ? canvasRes.data : undefined}
