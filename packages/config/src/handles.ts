@@ -12,7 +12,9 @@ export const RESERVED_COMPANY_HANDLES = new Set([
   "pay",
   "share",
   "billing",
+  "support",
   "sign-in",
+  "sign-up",
   "logout",
   "c",
 ]);

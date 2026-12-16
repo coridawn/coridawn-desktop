@@ -16,6 +16,7 @@ export * from "./transactions";
 export * from "./procurement";
 export * from "./charges";
 export * from "./accounts/onboarding";
+export * from "./accounts/onboarding-v2";
 export * from "./accounts/invitations";
 export * from "./accounts/entity-resolver";
 export * from "./cpc";

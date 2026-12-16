@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
         : "0",
   },
   transpilePackages: ["@coridawn/ui", "@coridawn/i18n"],
+  serverExternalPackages: ["@google/adk", "@a2a-js/sdk"],
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

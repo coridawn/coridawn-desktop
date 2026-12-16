@@ -7,7 +7,7 @@ import {
   getAllowedOrigins,
   validateReturnTo,
 } from "@coridawn/config/urls";
-import { WalletIcon } from "@coridawn/ui/components/ui/icons";
+import { CoridawnWordmark } from "@coridawn/ui/components/ui/icons/brand";
 import { EnrollPasskeyClient } from "./enroll-passkey-client";
 
 export const dynamic = "force-dynamic";
@@ -38,17 +38,17 @@ export default async function EnrollPasskeyPage({
   );
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-invert-foreground">
-      <header className="absolute top-6 left-6 flex items-center gap-2.5 sm:top-8 sm:left-8">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-(--p-shadow-100)">
-          <WalletIcon aria-hidden="true" className="size-4 text-brand-foreground" />
-        </div>
-        <span className="font-semibold text-xl text-invert-foreground tracking-tight">
-          Coridawn
-        </span>
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden bg-surface-subdued px-4 py-12 text-foreground">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-30 bg-linear-to-b from-sky-100/75 via-orchid-50/45 to-transparent"
+      />
+
+      <header className="relative z-10 mb-6 flex w-full max-w-md items-center justify-center">
+        <CoridawnWordmark markSize="md" />
       </header>
 
-      <div className="w-full max-w-105">
+      <div className="relative z-10 w-full max-w-105">
         <EnrollPasskeyClient returnTo={returnTo} />
       </div>
     </main>

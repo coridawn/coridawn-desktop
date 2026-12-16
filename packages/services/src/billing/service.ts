@@ -2,9 +2,10 @@ import crypto from "node:crypto";
 import Decimal from "decimal.js";
 import { createSql } from "@coridawn/db";
 import {
+  ALL_PLAN_BY_ID,
   FREE_SETUP_DAYS,
-  PLAN_BY_ID,
   TRIAL_DAYS,
+  normalizeAllPlanId,
   normalizePlanId,
 } from "@coridawn/config/plans";
 import type {
@@ -264,7 +265,7 @@ export function createBillingService() {
           id: row.id,
           companyId: row.company_id,
           planId: row.plan_id,
-          planName: normalizePlanId(row.plan_name),
+          planName: normalizeAllPlanId(row.plan_name),
           planDisplayName: row.plan_display_name,
           interval: row.interval as BillingInterval,
           status: dunning.status,
@@ -360,8 +361,60 @@ export function createBillingService() {
   async function startCheckout(
     input: CheckoutSessionInput,
   ): Promise<CheckoutSessionOutput> {
-    const planId = normalizePlanId(input.planName);
-    const catalogPlan = PLAN_BY_ID[planId];
+    const planId = normalizeAllPlanId(input.planName);
+    const catalogPlan = ALL_PLAN_BY_ID[planId];
+
+    if (planId === "free") {
+      const freeRows = (await sql`
+        SELECT id::text AS id FROM plan WHERE name = 'free' LIMIT 1
+      `) as Array<{ id: string }>;
+      const freePlanId = freeRows[0]?.id;
+      if (!freePlanId) {
+        throw new Error("Plan free not found.");
+      }
+      const freeSubId = `sub_free_${input.companyId.slice(0, 8)}_${Date.now().toString(36)}`;
+      await sql.begin(async (tx) => {
+        await tx`SELECT set_config('app.company_id', ${input.companyId}, true)`;
+        const existingSub = (await tx`
+          SELECT id::text AS id FROM subscription
+          WHERE company_id = ${input.companyId}::uuid
+          ORDER BY created_at DESC LIMIT 1
+        `) as Array<{ id: string }>;
+        if (existingSub[0]) {
+          await tx`
+            UPDATE subscription
+            SET plan_id = ${freePlanId}::uuid,
+                interval = 'monthly',
+                status = 'active',
+                grace_ends_at = NULL,
+                locked_at = NULL,
+                cancel_at_period_end = false,
+                cancelled_at = NULL,
+                promo_applied = false,
+                promo_plan_name = NULL,
+                updated_at = NOW()
+            WHERE id = ${existingSub[0].id}::uuid
+          `;
+        } else {
+          await tx`
+            INSERT INTO subscription (
+              company_id, plan_id, interval, status, current_period_start
+            )
+            VALUES (
+              ${input.companyId}::uuid, ${freePlanId}::uuid, 'monthly', 'active', NOW()
+            )
+          `;
+        }
+      });
+      return {
+        ok: true,
+        subscriptionId: freeSubId,
+        status: "active",
+        promoApplied: false,
+        chargedAmount: "0.00",
+        message: "Free plan activated.",
+      };
+    }
 
     // Load company GSTIN for promo deduplication if not supplied directly
     const companyGstin = await sql.begin(async (tx) => {
@@ -858,9 +911,107 @@ export function createBillingService() {
     });
   }
 
+  async function createOnboardingCheckoutSession(params: {
+    draftId: string;
+    userId: string;
+    userEmail?: string;
+    userPhone?: string;
+    planName?: "pro";
+    interval?: BillingInterval;
+    paymentMethod?: "upi" | "card" | "netbanking";
+    returnUrl: string;
+  }): Promise<CheckoutSessionOutput> {
+    const provider = getProvider();
+    return provider.createSubscription({
+      companyId: params.draftId,
+      userId: params.userId,
+      userEmail: params.userEmail,
+      userPhone: params.userPhone,
+      planName: params.planName ?? "pro",
+      interval: params.interval ?? "monthly",
+      paymentMethod: params.paymentMethod ?? "upi",
+      usePromo: true,
+      returnUrl: params.returnUrl,
+    });
+  }
+
+  async function verifyOnboardingCheckoutReturn(params: {
+    subscriptionId: string;
+    statusParam?: string | null;
+  }): Promise<{
+    verified: boolean;
+    cancelled: boolean;
+    remoteStatus: string;
+  }> {
+    const statusUpper = (params.statusParam ?? "").trim().toUpperCase();
+    if (
+      statusUpper === "CANCELLED" ||
+      statusUpper === "CANCELED" ||
+      statusUpper === "FAILED" ||
+      statusUpper === "ABORTED"
+    ) {
+      return {
+        verified: false,
+        cancelled: true,
+        remoteStatus: statusUpper,
+      };
+    }
+
+    if (params.subscriptionId.startsWith("sub_mock_")) {
+      return {
+        verified: true,
+        cancelled: false,
+        remoteStatus: "ACTIVE",
+      };
+    }
+
+    const provider = getProvider();
+    if (provider.mode === "cashfree") {
+      const remote = await provider.getSubscription(params.subscriptionId);
+      const remoteStatus = (remote?.status ?? "").toUpperCase();
+      if (
+        remoteStatus === "ACTIVE" ||
+        remoteStatus === "AUTHENTICATED" ||
+        remoteStatus === "AUTHORIZED" ||
+        remoteStatus === "BANK_APPROVAL_PENDING" ||
+        remoteStatus === "INITIALIZED"
+      ) {
+        return {
+          verified: true,
+          cancelled: false,
+          remoteStatus,
+        };
+      }
+      if (
+        remoteStatus === "CANCELLED" ||
+        remoteStatus === "CUSTOMER_CANCELLED" ||
+        remoteStatus === "EXPIRED"
+      ) {
+        return {
+          verified: false,
+          cancelled: true,
+          remoteStatus,
+        };
+      }
+      return {
+        verified: false,
+        cancelled: false,
+        remoteStatus: remoteStatus || "UNKNOWN",
+      };
+    }
+
+    return {
+      verified: statusUpper === "SUCCESS" || statusUpper === "ACTIVE",
+      cancelled: false,
+      remoteStatus: statusUpper || "ACTIVE",
+    };
+  }
+
   return {
     getSubscription,
     startCheckout,
+    createOnboardingCheckoutSession,
+    verifyOnboardingCheckoutReturn,
     cancelSubscription,
     manageSubscription,
     syncSubscriptionStatus,
