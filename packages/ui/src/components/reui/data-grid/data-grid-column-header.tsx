@@ -9,6 +9,7 @@ import {
   getColumnHeaderLabel,
   getDataGridHeaderSpans,
   useDataGrid,
+  useOptionalDataGrid,
 } from "@coridawn/ui/components/reui/data-grid/data-grid";
 import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
 import { Subscribe } from "@tanstack/react-table";
@@ -500,7 +501,22 @@ const DataGridColumnHeaderMemo = memo(DataGridColumnHeaderInner) as <
 function DataGridColumnHeader<TData extends object, TValue>(
   props: DataGridColumnHeaderProps<TData, TValue>,
 ) {
-  const { table } = useDataGrid();
+  const context = useOptionalDataGrid();
+  if (!context) {
+    const resolvedTitle = props.title ?? getColumnHeaderLabel(props.column);
+    return (
+      <span
+        className={cn(
+          "inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium",
+          props.className,
+        )}
+      >
+        {props.icon && props.icon}
+        <span className="min-w-0 truncate">{resolvedTitle}</span>
+      </span>
+    );
+  }
+  const { table } = context;
 
   return (
     <Subscribe

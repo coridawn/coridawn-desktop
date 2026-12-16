@@ -49,9 +49,7 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
-import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -483,20 +481,14 @@ export function NeedsAllocationScreen({
                               />
                             );
                           },
-                        } satisfies ColumnDef<
-                          DataGridFeatures,
-                          NeedsAllocationItem,
-                          unknown
-                        >,
+                        } satisfies DataGridColumnDef<NeedsAllocationItem>,
                       ]
                     : []),
                   {
                     id: "date",
                     accessorFn: (item) => item.date,
                     size: 112,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Date" />
-                    ),
+                    header: "Date",
                     cell: ({ row }) => (
                       <span className="text-xs text-muted-foreground tabular-nums">
                         {row.original.date}
@@ -506,9 +498,7 @@ export function NeedsAllocationScreen({
                   {
                     id: "voucher",
                     accessorFn: (item) => item.voucherNumber,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Voucher" />
-                    ),
+                    header: "Voucher",
                     cell: ({ row }) => {
                       const item = row.original;
                       return (
@@ -530,12 +520,7 @@ export function NeedsAllocationScreen({
                   {
                     id: "ledger",
                     accessorFn: (item) => item.ledgerName,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader
-                        column={column}
-                        title="Ledger & Missing"
-                      />
-                    ),
+                    header: "Ledger & Missing",
                     cell: ({ row }) => {
                       const item = row.original;
                       return (
@@ -567,9 +552,7 @@ export function NeedsAllocationScreen({
                   {
                     id: "amount",
                     accessorFn: (item) => item.amountPaise,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Amount" />
-                    ),
+                    header: "Amount",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right font-medium tabular-nums",
@@ -672,11 +655,7 @@ export function NeedsAllocationScreen({
                       );
                     },
                   },
-                ] satisfies ColumnDef<
-                  DataGridFeatures,
-                  NeedsAllocationItem,
-                  unknown
-                >[]
+                ] satisfies DataGridColumnDef<NeedsAllocationItem>[]
               }
             />
           )}

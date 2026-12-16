@@ -19,9 +19,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { useCompanyHref } from "@/lib/company-urls";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -109,13 +107,12 @@ function ReportTable({
   emptyLabel?: string;
 }) {
   const hrefFor = useCompanyHref();
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, ReportDefinition, unknown>[]
-  >(
+  const columns = useMemo<DataGridColumnDef<ReportDefinition>[]>(
     () => [
       {
         id: "favourite",
         header: () => <span className="sr-only">Favourite</span>,
+        label: "Favourite",
         enableSorting: false,
         size: 48,
         cell: ({ row }) => {
@@ -142,9 +139,7 @@ function ReportTable({
       {
         id: "name",
         accessorFn: (r) => r.name,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Report" />
-        ),
+        header: "Report",
         meta: { cellClassName: "whitespace-normal" },
         cell: ({ row }) => {
           const r = row.original;

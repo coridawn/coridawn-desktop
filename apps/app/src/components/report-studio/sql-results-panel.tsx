@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type { ColumnDef } from "@tanstack/react-table";
 import {
   Bar,
   BarChart,
@@ -20,8 +19,10 @@ import {
   type ResultVizType,
 } from "@coridawn/services/reports/sql-engine";
 import type { StudioQueryResult } from "@coridawn/services/reports/studio-types";
-import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import {
+  sanitizeCsvCell,
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
@@ -180,7 +181,7 @@ export function SqlResultsPanel({
   const activeViz: ResultVizType = vizOverride ?? suggestion?.type ?? "table";
 
   const tableColumns = React.useMemo<
-    Array<ColumnDef<DataGridFeatures, Record<string, unknown>, unknown>>
+    Array<DataGridColumnDef<Record<string, unknown>>>
   >(() => {
     if (!result) return [];
     return result.columns.map((colKey) => ({
