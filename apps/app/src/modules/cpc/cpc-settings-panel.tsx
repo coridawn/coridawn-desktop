@@ -33,9 +33,7 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { ProfitCentrePicker } from "@/components/patterns/centre-picker";
@@ -429,12 +427,7 @@ export function CpcSettingsPanel({
                 {
                   id: "name",
                   accessorFn: (g) => g.name,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader
-                      column={column}
-                      title="Account group"
-                    />
-                  ),
+                  header: "Account group",
                   cell: ({ row }) => (
                     <span className="font-medium text-foreground">
                       {row.original.name}
@@ -444,9 +437,7 @@ export function CpcSettingsPanel({
                 {
                   id: "nature",
                   accessorFn: (g) => g.nature,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Nature" />
-                  ),
+                  header: "Nature",
                   cell: ({ row }) => (
                     <Badge variant="secondary">{row.original.nature}</Badge>
                   ),
@@ -523,7 +514,7 @@ export function CpcSettingsPanel({
                     );
                   },
                 },
-              ] satisfies ColumnDef<DataGridFeatures, GroupWithModes, unknown>[]
+              ] satisfies DataGridColumnDef<GroupWithModes>[]
             }
           />
         </FramePanel>

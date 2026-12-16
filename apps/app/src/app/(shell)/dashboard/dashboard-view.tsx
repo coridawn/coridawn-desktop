@@ -17,9 +17,7 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SetupChecklistCard } from "./setup-checklist-card";
 import {
@@ -352,17 +350,13 @@ export function DashboardView({
                   {
                     id: "name",
                     accessorFn: (r) => r.name,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Customer" />
-                    ),
+                    header: "Customer",
                     cell: ({ row }) => row.original.name,
                   },
                   {
                     id: "revenue",
                     accessorFn: (r) => Number(r.revenue),
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Revenue" />
-                    ),
+                    header: "Revenue",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right",
@@ -372,12 +366,7 @@ export function DashboardView({
                   {
                     id: "outstanding",
                     accessorFn: (r) => Number(r.outstanding),
-                    header: ({ column }) => (
-                      <DataGridColumnHeader
-                        column={column}
-                        title="Outstanding"
-                      />
-                    ),
+                    header: "Outstanding",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right",
@@ -389,12 +378,7 @@ export function DashboardView({
                   {
                     id: "lastEntryDate",
                     accessorFn: (r) => r.lastEntryDate ?? "",
-                    header: ({ column }) => (
-                      <DataGridColumnHeader
-                        column={column}
-                        title="Last entry"
-                      />
-                    ),
+                    header: "Last entry",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right",
@@ -406,10 +390,8 @@ export function DashboardView({
                         "—"
                       ),
                   },
-                ] satisfies ColumnDef<
-                  DataGridFeatures,
-                  DashboardData["topCustomers"][number],
-                  unknown
+                ] satisfies DataGridColumnDef<
+                  DashboardData["topCustomers"][number]
                 >[]
               }
             />
@@ -436,9 +418,7 @@ export function DashboardView({
                   {
                     id: "voucherNumber",
                     accessorFn: (r) => r.voucherNumber,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Invoice" />
-                    ),
+                    header: "Invoice",
                     cell: ({ row }) => (
                       <Link
                         className="hover:underline font-medium"
@@ -451,17 +431,13 @@ export function DashboardView({
                   {
                     id: "partyName",
                     accessorFn: (r) => r.partyName,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Customer" />
-                    ),
+                    header: "Customer",
                     cell: ({ row }) => row.original.partyName,
                   },
                   {
                     id: "dueDate",
                     accessorFn: (r) => r.dueDate ?? "",
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Due" />
-                    ),
+                    header: "Due",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right",
@@ -476,12 +452,7 @@ export function DashboardView({
                   {
                     id: "outstanding",
                     accessorFn: (r) => Number(r.outstanding),
-                    header: ({ column }) => (
-                      <DataGridColumnHeader
-                        column={column}
-                        title="Outstanding"
-                      />
-                    ),
+                    header: "Outstanding",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right",
@@ -493,9 +464,7 @@ export function DashboardView({
                   {
                     id: "daysLate",
                     accessorFn: (r) => r.daysLate,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Days late" />
-                    ),
+                    header: "Days late",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right tabular-nums",
@@ -521,10 +490,8 @@ export function DashboardView({
                       </Button>
                     ),
                   },
-                ] satisfies ColumnDef<
-                  DataGridFeatures,
-                  DashboardData["overdue"][number],
-                  unknown
+                ] satisfies DataGridColumnDef<
+                  DashboardData["overdue"][number]
                 >[]
               }
             />
@@ -551,17 +518,13 @@ export function DashboardView({
                   {
                     id: "date",
                     accessorFn: (r) => r.date,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Date" />
-                    ),
+                    header: "Date",
                     cell: ({ row }) => <DateText value={row.original.date} />,
                   },
                   {
                     id: "voucherNumber",
                     accessorFn: (r) => r.voucherNumber,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Number" />
-                    ),
+                    header: "Number",
                     cell: ({ row }) => (
                       <Link
                         className="hover:underline font-medium"
@@ -574,9 +537,7 @@ export function DashboardView({
                   {
                     id: "voucherType",
                     accessorFn: (r) => r.voucherType,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Type" />
-                    ),
+                    header: "Type",
                     cell: ({ row }) =>
                       VOUCHER_TYPE_LABELS[row.original.voucherType] ??
                       row.original.voucherType.replace(/_/g, " "),
@@ -584,17 +545,13 @@ export function DashboardView({
                   {
                     id: "partyName",
                     accessorFn: (r) => r.partyName ?? "",
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Party" />
-                    ),
+                    header: "Party",
                     cell: ({ row }) => row.original.partyName ?? "—",
                   },
                   {
                     id: "amount",
                     accessorFn: (r) => Number(r.amount),
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Amount" />
-                    ),
+                    header: "Amount",
                     meta: {
                       headerClassName: "text-right",
                       cellClassName: "text-right",
@@ -604,9 +561,7 @@ export function DashboardView({
                   {
                     id: "status",
                     accessorFn: (r) => r.status,
-                    header: ({ column }) => (
-                      <DataGridColumnHeader column={column} title="Status" />
-                    ),
+                    header: "Status",
                     cell: ({ row }) => (
                       <Badge
                         variant={
@@ -625,10 +580,8 @@ export function DashboardView({
                       </Badge>
                     ),
                   },
-                ] satisfies ColumnDef<
-                  DataGridFeatures,
-                  DashboardData["recent"][number],
-                  unknown
+                ] satisfies DataGridColumnDef<
+                  DashboardData["recent"][number]
                 >[]
               }
             />

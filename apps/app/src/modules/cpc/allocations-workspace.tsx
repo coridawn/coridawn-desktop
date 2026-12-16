@@ -60,9 +60,7 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
-import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { sanitizeEntityDisplayLabel } from "@coridawn/ui/components/patterns/entity-cell";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -507,12 +505,7 @@ export function AllocationsWorkspace({
                       {
                         id: "name",
                         accessorFn: (c) => c.name,
-                        header: ({ column }) => (
-                          <DataGridColumnHeader
-                            column={column}
-                            title="Cycle Name"
-                          />
-                        ),
+                        header: "Cycle Name",
                         cell: ({ row }) => (
                           <span className="text-sm font-medium">
                             {row.original.name}{" "}
@@ -601,11 +594,7 @@ export function AllocationsWorkspace({
                           );
                         },
                       },
-                    ] satisfies ColumnDef<
-                      DataGridFeatures,
-                      AllocationCycleDto,
-                      unknown
-                    >[]
+                    ] satisfies DataGridColumnDef<AllocationCycleDto>[]
                   }
                 />
               )}
@@ -654,12 +643,7 @@ export function AllocationsWorkspace({
                           {
                             id: "fromCostCentreName",
                             accessorFn: (tr) => tr.fromCostCentreName,
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="From Sender"
-                              />
-                            ),
+                            header: "From Sender",
                             meta: { cellClassName: "text-sm" },
                             cell: ({ row }) => row.original.fromCostCentreName,
                           },
@@ -676,12 +660,7 @@ export function AllocationsWorkspace({
                           {
                             id: "toCostCentreName",
                             accessorFn: (tr) => tr.toCostCentreName,
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="To Receiver"
-                              />
-                            ),
+                            header: "To Receiver",
                             meta: { cellClassName: "text-sm font-medium" },
                             cell: ({ row }) => row.original.toCostCentreName,
                           },
@@ -698,12 +677,7 @@ export function AllocationsWorkspace({
                           {
                             id: "sharePercent",
                             accessorFn: (tr) => Number(tr.sharePercent),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Share %"
-                              />
-                            ),
+                            header: "Share %",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName: "text-right text-sm tabular-nums",
@@ -713,12 +687,7 @@ export function AllocationsWorkspace({
                           {
                             id: "amount",
                             accessorFn: (tr) => Number(tr.amount),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Allocated Amount"
-                              />
-                            ),
+                            header: "Allocated Amount",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName:
@@ -729,12 +698,7 @@ export function AllocationsWorkspace({
                           {
                             id: "afterBalance",
                             accessorFn: (tr) => Number(tr.afterBalance),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Receiver After"
-                              />
-                            ),
+                            header: "Receiver After",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName: "text-right text-sm tabular-nums",
@@ -742,10 +706,8 @@ export function AllocationsWorkspace({
                             cell: ({ row }) =>
                               formatInr(row.original.afterBalance),
                           },
-                        ] satisfies ColumnDef<
-                          DataGridFeatures,
-                          AllocationCyclePreview["transfers"][number],
-                          unknown
+                        ] satisfies DataGridColumnDef<
+                          AllocationCyclePreview["transfers"][number]
                         >[]
                       }
                     />
@@ -821,12 +783,7 @@ export function AllocationsWorkspace({
                       {
                         id: "keyFigureName",
                         accessorFn: (v) => v.keyFigureName,
-                        header: ({ column }) => (
-                          <DataGridColumnHeader
-                            column={column}
-                            title="Key Figure"
-                          />
-                        ),
+                        header: "Key Figure",
                         meta: { cellClassName: "text-sm font-medium" },
                         cell: ({ row }) =>
                           `${row.original.keyFigureName} (${row.original.keyFigureCode})`,
@@ -834,12 +791,7 @@ export function AllocationsWorkspace({
                       {
                         id: "costCentreName",
                         accessorFn: (v) => v.costCentreName,
-                        header: ({ column }) => (
-                          <DataGridColumnHeader
-                            column={column}
-                            title="Cost Centre"
-                          />
-                        ),
+                        header: "Cost Centre",
                         meta: { cellClassName: "text-sm" },
                         cell: ({ row }) =>
                           `${row.original.costCentreName} (${row.original.costCentreCode})`,
@@ -847,21 +799,14 @@ export function AllocationsWorkspace({
                       {
                         id: "periodMonth",
                         accessorFn: (v) => v.periodMonth,
-                        header: ({ column }) => (
-                          <DataGridColumnHeader
-                            column={column}
-                            title="Period"
-                          />
-                        ),
+                        header: "Period",
                         meta: { cellClassName: "text-sm tabular-nums" },
                         cell: ({ row }) => row.original.periodMonth,
                       },
                       {
                         id: "value",
                         accessorFn: (v) => Number(v.value),
-                        header: ({ column }) => (
-                          <DataGridColumnHeader column={column} title="Value" />
-                        ),
+                        header: "Value",
                         meta: {
                           headerClassName: "text-right",
                           cellClassName:
@@ -881,11 +826,7 @@ export function AllocationsWorkspace({
                         },
                         cell: ({ row }) => row.original.unit,
                       },
-                    ] satisfies ColumnDef<
-                      DataGridFeatures,
-                      StatisticalKeyValueDto,
-                      unknown
-                    >[]
+                    ] satisfies DataGridColumnDef<StatisticalKeyValueDto>[]
                   }
                 />
               )}
@@ -913,33 +854,21 @@ export function AllocationsWorkspace({
                       {
                         id: "cycleName",
                         accessorFn: (r) => r.cycleName,
-                        header: ({ column }) => (
-                          <DataGridColumnHeader column={column} title="Cycle" />
-                        ),
+                        header: "Cycle",
                         meta: { cellClassName: "text-sm font-medium" },
                         cell: ({ row }) => row.original.cycleName,
                       },
                       {
                         id: "periodMonth",
                         accessorFn: (r) => r.periodMonth,
-                        header: ({ column }) => (
-                          <DataGridColumnHeader
-                            column={column}
-                            title="Period"
-                          />
-                        ),
+                        header: "Period",
                         meta: { cellClassName: "text-sm tabular-nums" },
                         cell: ({ row }) => row.original.periodMonth,
                       },
                       {
                         id: "status",
                         accessorFn: (r) => r.status,
-                        header: ({ column }) => (
-                          <DataGridColumnHeader
-                            column={column}
-                            title="Status"
-                          />
-                        ),
+                        header: "Status",
                         cell: ({ row }) => (
                           <Badge
                             variant={RUN_STATUS_BADGE[row.original.status]}
@@ -951,12 +880,7 @@ export function AllocationsWorkspace({
                       {
                         id: "totalAllocated",
                         accessorFn: (r) => Number(r.totalAllocated),
-                        header: ({ column }) => (
-                          <DataGridColumnHeader
-                            column={column}
-                            title="Total Allocated"
-                          />
-                        ),
+                        header: "Total Allocated",
                         meta: {
                           headerClassName: "text-right",
                           cellClassName:
@@ -1004,11 +928,7 @@ export function AllocationsWorkspace({
                           ) : null;
                         },
                       },
-                    ] satisfies ColumnDef<
-                      DataGridFeatures,
-                      AllocationCycleRunDto,
-                      unknown
-                    >[]
+                    ] satisfies DataGridColumnDef<AllocationCycleRunDto>[]
                   }
                 />
               )}

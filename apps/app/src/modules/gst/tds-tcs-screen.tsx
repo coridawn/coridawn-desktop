@@ -36,9 +36,7 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { FileTextIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
 import {
@@ -219,18 +217,14 @@ export function TdsTcsScreen({
                 {
                   id: "voucherDate",
                   accessorFn: (r) => r.voucherDate,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Date" />
-                  ),
+                  header: "Date",
                   meta: { cellClassName: "text-xs tabular-nums" },
                   cell: ({ row }) => formatDate(row.original.voucherDate),
                 },
                 {
                   id: "voucherNumber",
                   accessorFn: (r) => r.voucherNumber,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Voucher #" />
-                  ),
+                  header: "Voucher #",
                   meta: { cellClassName: "text-xs font-medium" },
                   cell: ({ row }) => (
                     <Link
@@ -244,9 +238,7 @@ export function TdsTcsScreen({
                 {
                   id: "partyName",
                   accessorFn: (r) => r.partyName || "",
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Party & PAN" />
-                  ),
+                  header: "Party & PAN",
                   meta: { cellClassName: "text-xs" },
                   cell: ({ row }) => {
                     const r = row.original;
@@ -267,9 +259,7 @@ export function TdsTcsScreen({
                 {
                   id: "sectionCode",
                   accessorFn: (r) => r.sectionCode,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Section" />
-                  ),
+                  header: "Section",
                   meta: { cellClassName: "text-xs" },
                   cell: ({ row }) => (
                     <div className="flex flex-col">
@@ -285,9 +275,7 @@ export function TdsTcsScreen({
                 {
                   id: "ledgerName",
                   accessorFn: (r) => r.ledgerName,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Ledger" />
-                  ),
+                  header: "Ledger",
                   meta: { cellClassName: "text-xs" },
                   cell: ({ row }) => (
                     <Badge
@@ -304,9 +292,7 @@ export function TdsTcsScreen({
                 {
                   id: "baseAmount",
                   accessorFn: (r) => Number(r.baseAmount),
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Base" />
-                  ),
+                  header: "Base",
                   meta: {
                     headerClassName: "text-right",
                     cellClassName: "text-right text-xs tabular-nums",
@@ -316,9 +302,7 @@ export function TdsTcsScreen({
                 {
                   id: "rate",
                   accessorFn: (r) => Number(r.rate),
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Rate" />
-                  ),
+                  header: "Rate",
                   meta: {
                     headerClassName: "text-right",
                     cellClassName: "text-right text-xs tabular-nums",
@@ -328,9 +312,7 @@ export function TdsTcsScreen({
                 {
                   id: "taxAmount",
                   accessorFn: (r) => Number(r.taxAmount),
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Tax" />
-                  ),
+                  header: "Tax",
                   meta: {
                     headerClassName: "text-right",
                     cellClassName:
@@ -338,10 +320,8 @@ export function TdsTcsScreen({
                   },
                   cell: ({ row }) => formatINR(row.original.taxAmount),
                 },
-              ] satisfies ColumnDef<
-                DataGridFeatures,
-                TdsTcsRegisterSummary["rows"][number],
-                unknown
+              ] satisfies DataGridColumnDef<
+                TdsTcsRegisterSummary["rows"][number]
               >[]
             }
           />
@@ -465,30 +445,21 @@ export function TdsTcsScreen({
                 {
                   id: "name",
                   accessorFn: (ch) => ch.name,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Charge" />
-                  ),
+                  header: "Charge",
                   meta: { cellClassName: "text-xs font-medium" },
                   cell: ({ row }) => row.original.name,
                 },
                 {
                   id: "accountName",
                   accessorFn: (ch) => ch.accountName,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader
-                      column={column}
-                      title="Linked Ledger"
-                    />
-                  ),
+                  header: "Linked Ledger",
                   meta: { cellClassName: "text-xs" },
                   cell: ({ row }) => row.original.accountName,
                 },
                 {
                   id: "direction",
                   accessorFn: (ch) => ch.direction,
-                  header: ({ column }) => (
-                    <DataGridColumnHeader column={column} title="Applies To" />
-                  ),
+                  header: "Applies To",
                   meta: { cellClassName: "text-xs capitalize" },
                   cell: ({ row }) => row.original.direction,
                 },
@@ -542,11 +513,7 @@ export function TdsTcsScreen({
                     />
                   ),
                 },
-              ] satisfies ColumnDef<
-                DataGridFeatures,
-                ChargeMasterRow,
-                unknown
-              >[]
+              ] satisfies DataGridColumnDef<ChargeMasterRow>[]
             }
           />
         )}
@@ -572,21 +539,14 @@ export function TdsTcsScreen({
               {
                 id: "code",
                 accessorFn: (r) => r.code,
-                header: ({ column }) => (
-                  <DataGridColumnHeader column={column} title="Code" />
-                ),
+                header: "Code",
                 meta: { cellClassName: "text-xs font-medium" },
                 cell: ({ row }) => row.original.code,
               },
               {
                 id: "label",
                 accessorFn: (r) => r.label,
-                header: ({ column }) => (
-                  <DataGridColumnHeader
-                    column={column}
-                    title="Nature & ITA 2025 Reference"
-                  />
-                ),
+                header: "Nature & ITA 2025 Reference",
                 meta: { cellClassName: "text-xs" },
                 cell: ({ row }) => (
                   <div className="flex flex-col">
@@ -600,9 +560,7 @@ export function TdsTcsScreen({
               {
                 id: "ratePercent",
                 accessorFn: (r) => r.ratePercent,
-                header: ({ column }) => (
-                  <DataGridColumnHeader column={column} title="With PAN" />
-                ),
+                header: "With PAN",
                 meta: {
                   headerClassName: "text-right",
                   cellClassName: "text-right text-xs tabular-nums",
@@ -612,9 +570,7 @@ export function TdsTcsScreen({
               {
                 id: "noPanRatePercent",
                 accessorFn: (r) => r.noPanRatePercent,
-                header: ({ column }) => (
-                  <DataGridColumnHeader column={column} title="No PAN" />
-                ),
+                header: "No PAN",
                 meta: {
                   headerClassName: "text-right",
                   cellClassName: "text-right text-xs tabular-nums",
@@ -624,12 +580,7 @@ export function TdsTcsScreen({
               {
                 id: "annualThreshold",
                 accessorFn: (r) => Number(r.annualThreshold),
-                header: ({ column }) => (
-                  <DataGridColumnHeader
-                    column={column}
-                    title="Annual Threshold"
-                  />
-                ),
+                header: "Annual Threshold",
                 meta: {
                   headerClassName: "text-right",
                   cellClassName: "text-right text-xs tabular-nums",
@@ -653,11 +604,7 @@ export function TdsTcsScreen({
                     <Badge variant="success-light">{row.original.status}</Badge>
                   ),
               },
-            ] satisfies ColumnDef<
-              DataGridFeatures,
-              (typeof TDS_TCS_RULES)[number],
-              unknown
-            >[]
+            ] satisfies DataGridColumnDef<(typeof TDS_TCS_RULES)[number]>[]
           }
         />
       </section>

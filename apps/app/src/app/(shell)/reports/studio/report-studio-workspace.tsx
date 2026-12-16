@@ -4,7 +4,6 @@
 import * as React from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import type { ColumnDef } from "@tanstack/react-table";
 import {
   Bar,
   BarChart,
@@ -23,8 +22,10 @@ import type {
   VisualReportSpec,
 } from "@coridawn/services/reports/studio-types";
 import type { ReportingSchemaPayload } from "@coridawn/services/reports/sql-engine";
-import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import {
+  sanitizeCsvCell,
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { DateField } from "@coridawn/ui/components/ui/date-field";
 import {
@@ -428,7 +429,7 @@ export function ReportStudioWorkspace({
   }, [result]);
 
   const tableColumns = React.useMemo<
-    ColumnDef<DataGridFeatures, Record<string, unknown>, unknown>[]
+    DataGridColumnDef<Record<string, unknown>>[]
   >(() => {
     if (!result) return [];
     return result.columns.map((col) => ({

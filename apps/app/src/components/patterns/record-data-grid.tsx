@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useMemo } from "react";
-import type { ColumnDef, RowData } from "@tanstack/react-table";
-import type { DataGridFeatures as ReuiDataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
+import type { RowData } from "@tanstack/react-table";
 import {
   DataGrid,
   type DataGridColumnDef,
@@ -11,7 +10,7 @@ import {
 
 export interface RecordDataGridProps<TData extends RowData> {
   data: TData[];
-  columns: ColumnDef<ReuiDataGridFeatures, TData, unknown>[];
+  columns: DataGridColumnDef<TData>[];
   getRowId: (row: TData, index: number) => string;
   emptyMessage?: ReactNode;
   isLoading?: boolean;
@@ -37,16 +36,33 @@ export function RecordDataGrid<TData extends RowData>({
   const unifiedColumns = useMemo<DataGridColumnDef<TData>[]>(
     () =>
       columns.map((col, idx) => {
-        const anyCol = col as unknown as Record<string, unknown>;
         const id =
-          typeof anyCol.id === "string"
-            ? anyCol.id
-            : typeof anyCol.accessorKey === "string"
-              ? anyCol.accessorKey
+          typeof col.id === "string"
+            ? col.id
+            : typeof col.accessorKey === "string"
+              ? col.accessorKey
               : `col_${idx}`;
+        const headerClass = col.meta?.headerClassName ?? "";
+        const rightAlign = Boolean(
+          col.rightAlign ||
+            col.meta?.rightAlign ||
+            /\btext-right\b/.test(headerClass),
+        );
+        const label =
+          col.label ??
+          col.meta?.label ??
+          col.meta?.headerTitle ??
+          (typeof col.header === "string" ? col.header : id);
         return {
-          ...(col as unknown as DataGridColumnDef<TData>),
+          ...col,
           id,
+          label,
+          rightAlign: rightAlign || undefined,
+          meta: {
+            ...col.meta,
+            label,
+            rightAlign: rightAlign || undefined,
+          },
         };
       }),
     [columns],

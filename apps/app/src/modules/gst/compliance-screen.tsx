@@ -39,7 +39,7 @@ import {
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
@@ -683,36 +683,21 @@ export function ComplianceScreen({
                     {
                       id: "supplierGstin",
                       accessorFn: (ln) => ln.supplierGstin,
-                      header: ({ column }) => (
-                        <DataGridColumnHeader
-                          column={column}
-                          title="Supplier GSTIN"
-                        />
-                      ),
+                      header: "Supplier GSTIN",
                       meta: { cellClassName: "text-xs tabular-nums" },
                       cell: ({ row }) => row.original.supplierGstin,
                     },
                     {
                       id: "invoiceNo",
                       accessorFn: (ln) => ln.invoiceNo,
-                      header: ({ column }) => (
-                        <DataGridColumnHeader
-                          column={column}
-                          title="Invoice #"
-                        />
-                      ),
+                      header: "Invoice #",
                       meta: { cellClassName: "text-xs tabular-nums" },
                       cell: ({ row }) => row.original.invoiceNo,
                     },
                     {
                       id: "taxableValue",
                       accessorFn: (ln) => Number(ln.taxableValue),
-                      header: ({ column }) => (
-                        <DataGridColumnHeader
-                          column={column}
-                          title="2B Taxable"
-                        />
-                      ),
+                      header: "2B Taxable",
                       meta: {
                         headerClassName: "text-right",
                         cellClassName: "text-right text-xs tabular-nums",
@@ -722,9 +707,7 @@ export function ComplianceScreen({
                     {
                       id: "taxTotal2b",
                       accessorFn: (ln) => Number(ln.taxTotal2b),
-                      header: ({ column }) => (
-                        <DataGridColumnHeader column={column} title="2B Tax" />
-                      ),
+                      header: "2B Tax",
                       meta: {
                         headerClassName: "text-right",
                         cellClassName: "text-right text-xs tabular-nums",
@@ -734,12 +717,7 @@ export function ComplianceScreen({
                     {
                       id: "booksTaxTotal",
                       accessorFn: (ln) => Number(ln.booksTaxTotal ?? 0),
-                      header: ({ column }) => (
-                        <DataGridColumnHeader
-                          column={column}
-                          title="Books Tax"
-                        />
-                      ),
+                      header: "Books Tax",
                       meta: {
                         headerClassName: "text-right",
                         cellClassName: "text-right text-xs tabular-nums",
@@ -752,9 +730,7 @@ export function ComplianceScreen({
                     {
                       id: "matchStatus",
                       accessorFn: (ln) => ln.matchStatus,
-                      header: ({ column }) => (
-                        <DataGridColumnHeader column={column} title="Status" />
-                      ),
+                      header: "Status",
                       cell: ({ row }) => {
                         const ln = row.original;
                         return (
@@ -772,10 +748,8 @@ export function ComplianceScreen({
                         );
                       },
                     },
-                  ] satisfies ColumnDef<
-                    DataGridFeatures,
-                    Gstr2bReconciliationResult["lines"][number],
-                    unknown
+                  ] satisfies DataGridColumnDef<
+                    Gstr2bReconciliationResult["lines"][number]
                   >[]
                 }
               />

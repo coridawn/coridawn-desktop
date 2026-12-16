@@ -117,6 +117,7 @@ import {
 import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { EntityCell } from "@coridawn/ui/components/patterns/entity-cell";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
@@ -2699,15 +2700,11 @@ export function CentresWorkspace({
                           );
                         },
                       },
-                    ] satisfies ColumnDef<
-                      DataGridFeatures,
-                      {
-                        dim: "cost_centre" | "profit_centre";
-                        id: string;
-                        name: string;
-                      },
-                      unknown
-                    >[]
+                    ] satisfies DataGridColumnDef<{
+                      dim: "cost_centre" | "profit_centre";
+                      id: string;
+                      name: string;
+                    }>[]
                   }
                 />
               </div>
