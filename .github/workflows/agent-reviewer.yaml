@@ -32,6 +32,8 @@ jobs:
       - name: Run Adversarial Gemini Reviewer
         id: review
         uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
         with:
           google_api_key: ${{ secrets.GOOGLE_API_KEY }}
           use_vertex_ai: true
