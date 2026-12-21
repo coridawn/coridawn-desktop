@@ -35,13 +35,19 @@ jobs:
       - name: Run Staging DB Migrations
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          PROD_MIGRATE: "YES"
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "STAGING_DATABASE_URL not set — skipping staging DB migration."
+            echo "STAGING_DATABASE_URL not set - skipping staging DB migration."
             exit 0
           fi
+          TARGET_HOST=$(node -e 'console.log(new URL(process.env.DATABASE_URL).hostname)')
+          if [ "$TARGET_HOST" = "aws-0-ap-south-1.pooler.supabase.com" ]; then
+            echo "::error::STAGING_DATABASE_URL points to the production Supabase host ($TARGET_HOST). Aborting."
+            exit 1
+          fi
           pnpm install --frozen-lockfile
-          pnpm db:migrate
+          DATABASE_URL_DIRECT="$DATABASE_URL" node scripts/db-migrate-prod.mjs --confirm-host "$TARGET_HOST"
 
       - name: Deploy Auth Staging (Preview)
         id: deploy_auth
