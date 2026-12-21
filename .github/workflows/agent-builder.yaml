@@ -30,6 +30,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+      id-token: write
     services:
       postgres:
         image: postgres:17-alpine
@@ -112,7 +113,8 @@ jobs:
           TASK_OVERRIDE: ${{ github.event.inputs.task_override || '' }}
           CA_ISSUE_NUMBER: ${{ github.event.issue.number || '' }}
         with:
-          google_api_key: ${{ secrets.GOOGLE_API_KEY }}
+          gcp_workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          gcp_service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           use_vertex_ai: true
           gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
           gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
