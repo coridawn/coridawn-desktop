@@ -1,0 +1,111 @@
+name: Deploy Staging (Vercel Preview) & CA/CMA Handoff
+
+on:
+  push:
+    branches: [coridawn/integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: deploy-coridawn-staging
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  NODE_OPTIONS: "--max-old-space-size=6144"
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: npm install --global vercel@latest
+
+      - name: Deploy Auth Staging (Preview)
+        id: deploy_auth
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_AUTH }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+          if [ -f .vercel/.env.preview.local ]; then
+            set -a; source .vercel/.env.preview.local; set +a
+          fi
+          vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+          AUTH_URL=$(vercel deploy --prebuilt --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}" | tail -n 1)
+          echo "url=$AUTH_URL" >> "$GITHUB_OUTPUT"
+          if [ -n "${{ vars.STAGING_ACCOUNTS_DOMAIN }}" ]; then
+            vercel alias set "$AUTH_URL" "${{ vars.STAGING_ACCOUNTS_DOMAIN }}" --token="${{ secrets.VERCEL_TOKEN }}" || true
+          fi
+
+      - name: Deploy Desktop App Staging (Preview)
+        id: deploy_desktop
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_DESKTOP }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+          if [ -f .vercel/.env.preview.local ]; then
+            set -a; source .vercel/.env.preview.local; set +a
+          fi
+          vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+          DESKTOP_URL=$(vercel deploy --prebuilt --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}" | tail -n 1)
+          echo "url=$DESKTOP_URL" >> "$GITHUB_OUTPUT"
+          if [ -n "${{ vars.STAGING_APP_DOMAIN }}" ]; then
+            vercel alias set "$DESKTOP_URL" "${{ vars.STAGING_APP_DOMAIN }}" --token="${{ secrets.VERCEL_TOKEN }}" || true
+          fi
+
+      - name: Health Check Staging URL
+        env:
+          LIVE_APP_URL: ${{ vars.STAGING_APP_DOMAIN != '' && format('https://{0}', vars.STAGING_APP_DOMAIN) || steps.deploy_desktop.outputs.url }}
+        run: |
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "$LIVE_APP_URL")
+            echo "Attempt $i: HTTP $CODE from $LIVE_APP_URL"
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::warning::Staging URL did not return 2xx/3xx."
+
+      - name: Post Update to CA/CMA Staging Changelog Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIVE_APP_URL: ${{ vars.STAGING_APP_DOMAIN != '' && format('https://{0}', vars.STAGING_APP_DOMAIN) || steps.deploy_desktop.outputs.url }}
+          LIVE_AUTH_URL: ${{ vars.STAGING_ACCOUNTS_DOMAIN != '' && format('https://{0}', vars.STAGING_ACCOUNTS_DOMAIN) || steps.deploy_auth.outputs.url }}
+          CA_WEBHOOK_URL: ${{ secrets.CA_WEBHOOK_URL }}
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          SHA=$(git rev-parse --short HEAD)
+          BODY="### Live Staging Update (\`$SHA\`)
+          - **Staging App URL:** $LIVE_APP_URL
+          - **Staging Auth URL:** $LIVE_AUTH_URL
+          - **What changed:**
+            $COMMIT_MSG
+          - **CA/CMA Action:** Review open statutory items in \`docs/ca-signoff.md\`. Open an issue with label \`ca-feedback\` to trigger an automated agent fix."
+
+          ISSUE_NUM=$(gh issue list --label "ca-changelog" --state open --json number --jq '.[0].number')
+          if [ -z "$ISSUE_NUM" ]; then
+            gh label create ca-changelog --force
+            gh label create ca-feedback --force
+            gh label create needs-human --force
+            gh issue create --title "CA/CMA Live Staging Changelog" --label "ca-changelog" --body "$BODY"
+          else
+            gh issue comment "$ISSUE_NUM" --body "$BODY"
+          fi
+
+          if [ -n "$CA_WEBHOOK_URL" ]; then
+            jq -n --arg content "$BODY" '{content: $content}' | curl -s -X POST -H "Content-Type: application/json" -d @- "$CA_WEBHOOK_URL"
+          fi

@@ -1,0 +1,70 @@
+name: Adversarial AI Security & Accounting Review
+
+on:
+  pull_request:
+    branches: [coridawn/integration, main]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ai-security-review:
+    name: ai-security-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate PR diff file
+        run: |
+          mkdir -p .gemini
+          git diff "origin/${{ github.base_ref }}...HEAD" > .gemini/pr.diff
+          git diff --stat "origin/${{ github.base_ref }}...HEAD" > .gemini/pr.stat
+
+      - name: Run Adversarial Gemini Reviewer
+        id: review
+        uses: google-github-actions/run-gemini-cli@v0
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_cli_version: latest
+          gemini_model: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-2.5-pro' }}
+          settings: |
+            {
+              "maxSessionTurns": 15,
+              "excludeTools": ["run_shell_command", "write_file", "replace"]
+            }
+          prompt: |
+            You are an adversarial Principal Security & Indian Chartered Accounting Code Reviewer.
+            Read AGENTS.md, .gemini/pr.stat, and .gemini/pr.diff.
+            Audit the diff STRICTLY for blocking violations:
+            1. MONEY LAW: Any JS float/number arithmetic, parseFloat, toFixed, or Math.round in money/tax/qty/rate paths.
+            2. DB/RLS LAW: Any new tenant table missing FORCE RLS, tenant policy, or editing a historical migration.
+            3. KERNEL & AI LAW: Any voucher write bypassing packages/kernel, or AI auto-posting instead of creating drafts.
+            4. TAX INTEGRITY: Any invented Indian GST/TDS/MCA rate, section, or date not backed by citation or flagged UNRESOLVED in docs/ca-signoff.md.
+            5. UI LAW: Any hex/rgb literals, arbitrary -[..] Tailwind values, border+shadow on the same element, or mixed icon libraries.
+            6. SECURITY: Any exposed secret, disabled test, or weakened lint/CI check.
+
+            Output a concise Markdown review ending with EXACTLY one of these two lines on the final line:
+            VERDICT: APPROVE
+            VERDICT: BLOCK
+
+      - name: Post review & enforce gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEW_SUMMARY: ${{ steps.review.outputs.summary }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          echo "$REVIEW_SUMMARY" > review_body.md
+          gh pr comment "$PR_NUM" --body-file review_body.md
+          if echo "$REVIEW_SUMMARY" | grep -q "VERDICT: BLOCK"; then
+            echo "::error::Adversarial AI review blocked this PR. Fix flagged violations."
+            exit 1
+          fi
