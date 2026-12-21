@@ -32,38 +32,89 @@ jobs:
           cache: pnpm
       - run: npm install --global vercel@latest
 
+      - name: Run Staging DB Migrations
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "STAGING_DATABASE_URL not set — skipping staging DB migration."
+            exit 0
+          fi
+          pnpm install --frozen-lockfile
+          pnpm db:migrate
+
       - name: Deploy Auth Staging (Preview)
         id: deploy_auth
         env:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_AUTH }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          STAGING_DOMAIN: ${{ vars.STAGING_ACCOUNTS_DOMAIN }}
         run: |
           rm -rf .vercel
-          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
-          if [ -f .vercel/.env.preview.local ]; then
-            set -a; source .vercel/.env.preview.local; set +a
-          fi
-          vercel build --token="${{ secrets.VERCEL_TOKEN }}"
-          AUTH_URL=$(vercel deploy --prebuilt --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}" | tail -n 1)
-          echo "url=$AUTH_URL" >> "$GITHUB_OUTPUT"
-          if [ -n "${{ vars.STAGING_ACCOUNTS_DOMAIN }}" ]; then
-            vercel alias set "$AUTH_URL" "${{ vars.STAGING_ACCOUNTS_DOMAIN }}" --token="${{ secrets.VERCEL_TOKEN }}" || true
+          vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+            const env = { ...process.env };
+            if (fs.existsSync(".vercel/.env.preview.local")) {
+              for (const raw of fs.readFileSync(".vercel/.env.preview.local", "utf8").split(/\r?\n/)) {
+                const line = raw.trim();
+                if (!line || line.startsWith("#")) continue;
+                const eq = line.indexOf("=");
+                if (eq <= 0) continue;
+                const key = line.slice(0, eq).trim();
+                let val = line.slice(eq + 1).trim();
+                if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("\x27") && val.endsWith("\x27"))) {
+                  val = val.slice(1, -1);
+                }
+                env[key] = val;
+              }
+            }
+            execFileSync("vercel", ["build", "--token=" + process.env.VERCEL_TOKEN], { env, stdio: "inherit" });
+            const out = execFileSync("vercel", ["deploy", "--prebuilt", "--archive=tgz", "--token=" + process.env.VERCEL_TOKEN], { env, stdio: ["inherit", "pipe", "inherit"], encoding: "utf8" });
+            const lines = out.trim().split(/\r?\n/).filter(Boolean);
+            const url = [...lines].reverse().find((l) => l.startsWith("https://")) || lines[lines.length - 1];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "url=" + url + "\n");
+          '
+          if [ -n "$STAGING_DOMAIN" ]; then
+            vercel alias set "${{ steps.deploy_auth.outputs.url }}" "$STAGING_DOMAIN" --token="$VERCEL_TOKEN" || true
           fi
 
       - name: Deploy Desktop App Staging (Preview)
         id: deploy_desktop
         env:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_DESKTOP }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          STAGING_DOMAIN: ${{ vars.STAGING_APP_DOMAIN }}
         run: |
           rm -rf .vercel
-          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
-          if [ -f .vercel/.env.preview.local ]; then
-            set -a; source .vercel/.env.preview.local; set +a
-          fi
-          vercel build --token="${{ secrets.VERCEL_TOKEN }}"
-          DESKTOP_URL=$(vercel deploy --prebuilt --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}" | tail -n 1)
-          echo "url=$DESKTOP_URL" >> "$GITHUB_OUTPUT"
-          if [ -n "${{ vars.STAGING_APP_DOMAIN }}" ]; then
-            vercel alias set "$DESKTOP_URL" "${{ vars.STAGING_APP_DOMAIN }}" --token="${{ secrets.VERCEL_TOKEN }}" || true
+          vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+            const env = { ...process.env };
+            if (fs.existsSync(".vercel/.env.preview.local")) {
+              for (const raw of fs.readFileSync(".vercel/.env.preview.local", "utf8").split(/\r?\n/)) {
+                const line = raw.trim();
+                if (!line || line.startsWith("#")) continue;
+                const eq = line.indexOf("=");
+                if (eq <= 0) continue;
+                const key = line.slice(0, eq).trim();
+                let val = line.slice(eq + 1).trim();
+                if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("\x27") && val.endsWith("\x27"))) {
+                  val = val.slice(1, -1);
+                }
+                env[key] = val;
+              }
+            }
+            execFileSync("vercel", ["build", "--token=" + process.env.VERCEL_TOKEN], { env, stdio: "inherit" });
+            const out = execFileSync("vercel", ["deploy", "--prebuilt", "--archive=tgz", "--token=" + process.env.VERCEL_TOKEN], { env, stdio: ["inherit", "pipe", "inherit"], encoding: "utf8" });
+            const lines = out.trim().split(/\r?\n/).filter(Boolean);
+            const url = [...lines].reverse().find((l) => l.startsWith("https://")) || lines[lines.length - 1];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "url=" + url + "\n");
+          '
+          if [ -n "$STAGING_DOMAIN" ]; then
+            vercel alias set "${{ steps.deploy_desktop.outputs.url }}" "$STAGING_DOMAIN" --token="$VERCEL_TOKEN" || true
           fi
 
       - name: Health Check Staging URL
