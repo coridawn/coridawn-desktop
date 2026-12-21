@@ -2,13 +2,13 @@ name: Autonomous Backlog Builder
 
 on:
   schedule:
-    - cron: "0 */6 * * *" # 4 disciplined runs/day (00:00, 06:00, 12:00, 18:00 UTC)
+    - cron: '0 */6 * * *' # 4 disciplined runs/day (00:00, 06:00, 12:00, 18:00 UTC)
   workflow_dispatch:
     inputs:
       task_override:
-        description: "Optional specific task ID (e.g. P0-00 or P1-01). Leave blank for next queued task."
+        description: 'Optional specific task ID (e.g. P0-00 or P1-01). Leave blank for next queued task.'
         required: false
-        default: ""
+        default: ''
   issues:
     types: [labeled]
 
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build-next-task:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     if: >-
       github.event_name != 'issues' ||
       (
@@ -54,7 +54,7 @@ jobs:
       WWW_URL: "http://localhost:3002"
       NEXT_PUBLIC_APP_URL: "http://localhost:3300"
       NEXT_PUBLIC_ACCOUNTS_URL: "http://localhost:3301"
-      NEXT_PUBLIC_WWW_URL: "http://localhost:3302"
+      NEXT_PUBLIC_WWW_URL: "http://localhost:3002"
       TURBO_TELEMETRY_DISABLED: "1"
       NODE_OPTIONS: "--max-old-space-size=8192"
 
@@ -69,7 +69,6 @@ jobs:
       - name: Check open PR queue (cap at 2)
         id: queue
         env:
-          GEMINI_CLI_TRUST_WORKSPACE: "true"
           GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN }}
         run: |
           OPEN_COUNT=$(gh pr list --base coridawn/integration --label "agent-pr" --state open --json number --jq length)
@@ -104,8 +103,10 @@ jobs:
           git config user.name "Coridawn Autonomous Agent"
           git config user.email "agent@coridawn.com"
 
-      - name: Run Gemini CLI Builder Agent
+      - name: Run Gemini CLI Builder Agent (Hydrogen Attempt 1)
+        id: builder_1
         if: steps.queue.outputs.open_count < 2
+        continue-on-error: true
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
@@ -118,8 +119,7 @@ jobs:
           use_vertex_ai: true
           gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
           gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
-          gemini_cli_version: latest
-          gemini_model: ${{ vars.GEMINI_BUILDER_MODEL || 'gemini-2.5-pro' }}
+          gemini_model: ${{ vars.GEMINI_BUILDER_MODEL || 'gemini-4-hydrogen' }}
           use_pnpm: true
           settings: |
             {
@@ -146,3 +146,44 @@ jobs:
                `gh pr merge --auto --squash`
             9. If blocked after 3 fix attempts, add label `needs-human` instead of enabling auto-merge, log details in docs/audit/OPEN-QUESTIONS.md, and stop cleanly.
             10. NEVER modify `.github/workflows/**`, ESLint money rules, scripts/check-colors.mjs, scripts/check-privacy.mjs, or touch `main`.
+
+      - name: Backoff before Hydrogen retry
+        if: steps.queue.outputs.open_count < 2 && steps.builder_1.outcome == 'failure'
+        run: |
+          echo "::warning::Builder Attempt 1 failed (likely transient Vertex AI 429). Sleeping 90s before retrying gemini-4-hydrogen."
+          sleep 90
+
+      - name: Run Gemini CLI Builder Agent (Hydrogen Retry)
+        id: builder_2
+        if: steps.queue.outputs.open_count < 2 && steps.builder_1.outcome == 'failure'
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
+          GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN }}
+          TASK_OVERRIDE: ${{ github.event.inputs.task_override || '' }}
+          CA_ISSUE_NUMBER: ${{ github.event.issue.number || '' }}
+        with:
+          gcp_workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          gcp_service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          use_vertex_ai: true
+          gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
+          gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
+          gemini_model: ${{ vars.GEMINI_BUILDER_MODEL || 'gemini-4-hydrogen' }}
+          use_pnpm: true
+          settings: |
+            {
+              "maxSessionTurns": 45,
+              "approvalMode": "yolo"
+            }
+          prompt: |
+            You are resuming an autonomous build cycle for Coridawn after a transient runner/API interruption.
+            First check `git branch`, `git status`, `git diff --stat`, and `gh pr list --state open --base coridawn/integration` so you resume any in-progress work without duplicating a PR or losing changes.
+            Strictly follow EVERY rule in AGENTS.md (Laws 1 through 11).
+
+            1. Read AGENTS.md, docs/STATE.md, and docs/BACKLOG.md.
+            2. If already on a feature branch for a task, finish that task; otherwise pick CA_ISSUE_NUMBER, TASK_OVERRIDE, or the FIRST unchecked `- [ ]` task in docs/BACKLOG.md and branch from `coridawn/integration`.
+            3. Run verification locally against Postgres 17:
+               `pnpm typecheck && pnpm lint && pnpm db:migrate && pnpm exec turbo run test --concurrency=2 && pnpm build && node scripts/gen-modules.mjs --check && pnpm qa:bundle-check`
+            4. Update docs/STATE.md, mark the task `- [x]` in docs/BACKLOG.md (only if all checks pass), commit, push your feature branch, open/update the PR targeting `coridawn/integration` with label `agent-pr`, and run `gh pr merge --auto --squash`.
+            5. If blocked after 3 fix attempts, add label `needs-human` instead of enabling auto-merge, log details in docs/audit/OPEN-QUESTIONS.md, and stop cleanly.
+            6. NEVER modify `.github/workflows/**`, ESLint money rules, scripts/check-colors.mjs, scripts/check-privacy.mjs, or touch `main`.

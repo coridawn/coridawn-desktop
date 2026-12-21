@@ -30,8 +30,9 @@ jobs:
           git diff "origin/${{ github.base_ref }}...HEAD" > pr-review-diff.patch
           git diff --stat "origin/${{ github.base_ref }}...HEAD" > pr-review-stat.txt
 
-      - name: Run Adversarial Gemini Reviewer
+      - name: Run Adversarial Gemini Reviewer (Hydrogen Primary)
         id: review
+        continue-on-error: true
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
@@ -41,8 +42,46 @@ jobs:
           use_vertex_ai: true
           gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
           gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
-          gemini_cli_version: latest
-          gemini_model: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-2.5-pro' }}
+          gemini_model: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-4-hydrogen' }}
+          settings: |
+            {
+              "maxSessionTurns": 15,
+              "excludeTools": ["run_shell_command", "write_file", "replace"]
+            }
+          prompt: |
+            You are an adversarial Principal Security & Indian Chartered Accounting Code Reviewer.
+            Read AGENTS.md, pr-review-stat.txt, and pr-review-diff.patch.
+            Audit the diff STRICTLY for blocking violations:
+            1. MONEY LAW: Any JS float/number arithmetic, parseFloat, toFixed, or Math.round in money/tax/qty/rate paths.
+            2. DB/RLS LAW: Any new tenant table missing FORCE RLS, tenant policy, or editing a historical migration.
+            3. KERNEL & AI LAW: Any voucher write bypassing packages/kernel, or AI auto-posting instead of creating drafts.
+            4. TAX INTEGRITY: Any invented Indian GST/TDS/MCA rate, section, or date not backed by citation or flagged UNRESOLVED in docs/ca-signoff.md.
+            5. UI LAW: Any hex/rgb literals, arbitrary -[..] Tailwind values, border+shadow on the same element, or mixed icon libraries.
+            6. SECURITY: Any exposed secret, disabled test, or weakened lint/CI check.
+
+            Output a concise Markdown review ending with EXACTLY one of these two lines on the final line:
+            VERDICT: APPROVE
+            VERDICT: BLOCK
+
+      - name: Pause before Flash-Lite fallback (only if Hydrogen errored)
+        if: steps.review.outcome == 'failure'
+        run: |
+          echo "::warning::Primary reviewer (gemini-4-hydrogen) failed - likely transient 429. Falling back to gemini-3.5-flash-lite."
+          sleep 20
+
+      - name: Run Adversarial Gemini Reviewer (Flash-Lite 429 Fallback)
+        id: review_fallback
+        if: steps.review.outcome == 'failure'
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
+        with:
+          gcp_workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          gcp_service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          use_vertex_ai: true
+          gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
+          gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
+          gemini_model: ${{ vars.GEMINI_REVIEW_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
           settings: |
             {
               "maxSessionTurns": 15,
@@ -66,12 +105,31 @@ jobs:
       - name: Post review & enforce gate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REVIEW_SUMMARY: ${{ steps.review.outputs.summary }}
+          PRIMARY_OUTCOME: ${{ steps.review.outcome }}
+          PRIMARY_MODEL: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-4-hydrogen' }}
+          FALLBACK_MODEL: ${{ vars.GEMINI_REVIEW_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
+          PRIMARY_SUMMARY: ${{ steps.review.outputs.summary }}
+          FALLBACK_SUMMARY: ${{ steps.review_fallback.outputs.summary }}
           PR_NUM: ${{ github.event.pull_request.number }}
         run: |
-          echo "$REVIEW_SUMMARY" > review_body.md
+          if [ "$PRIMARY_OUTCOME" = "success" ]; then
+            REVIEW_SUMMARY="$PRIMARY_SUMMARY"
+            REVIEW_ENGINE="$PRIMARY_MODEL"
+          else
+            REVIEW_SUMMARY="$FALLBACK_SUMMARY"
+            REVIEW_ENGINE="$FALLBACK_MODEL (429 fallback)"
+          fi
+          if [ -z "$REVIEW_SUMMARY" ]; then
+            echo "::error::Both primary and fallback reviewers returned empty output."
+            exit 1
+          fi
+          {
+            echo "_Review model: \`$REVIEW_ENGINE\`_"
+            echo ""
+            printf '%s\n' "$REVIEW_SUMMARY"
+          } > review_body.md
           gh pr comment "$PR_NUM" --body-file review_body.md
-          if echo "$REVIEW_SUMMARY" | grep -q "VERDICT: BLOCK"; then
+          if printf '%s\n' "$REVIEW_SUMMARY" | grep -q "VERDICT: BLOCK"; then
             echo "::error::Adversarial AI review blocked this PR. Fix flagged violations."
             exit 1
           fi
