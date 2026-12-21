@@ -17,6 +17,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,14 +27,17 @@ jobs:
       - name: Generate PR diff file
         run: |
           mkdir -p .gemini
-          git diff "origin/${{ github.base_ref }}...HEAD" > .gemini/pr.diff
-          git diff --stat "origin/${{ github.base_ref }}...HEAD" > .gemini/pr.stat
+          git diff "origin/${{ github.base_ref }}...HEAD" > pr-review-diff.patch
+          git diff --stat "origin/${{ github.base_ref }}...HEAD" > pr-review-stat.txt
 
       - name: Run Adversarial Gemini Reviewer
         id: review
         uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
         with:
-          google_api_key: ${{ secrets.GOOGLE_API_KEY }}
+          gcp_workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          gcp_service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           use_vertex_ai: true
           gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
           gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
@@ -46,7 +50,7 @@ jobs:
             }
           prompt: |
             You are an adversarial Principal Security & Indian Chartered Accounting Code Reviewer.
-            Read AGENTS.md, .gemini/pr.stat, and .gemini/pr.diff.
+            Read AGENTS.md, pr-review-stat.txt, and pr-review-diff.patch.
             Audit the diff STRICTLY for blocking violations:
             1. MONEY LAW: Any JS float/number arithmetic, parseFloat, toFixed, or Math.round in money/tax/qty/rate paths.
             2. DB/RLS LAW: Any new tenant table missing FORCE RLS, tenant policy, or editing a historical migration.

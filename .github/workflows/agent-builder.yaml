@@ -30,6 +30,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+      id-token: write
     services:
       postgres:
         image: postgres:17-alpine
@@ -68,6 +69,7 @@ jobs:
       - name: Check open PR queue (cap at 2)
         id: queue
         env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
           GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN }}
         run: |
           OPEN_COUNT=$(gh pr list --base coridawn/integration --label "agent-pr" --state open --json number --jq length)
@@ -106,11 +108,13 @@ jobs:
         if: steps.queue.outputs.open_count < 2
         uses: google-github-actions/run-gemini-cli@v0
         env:
+          GEMINI_CLI_TRUST_WORKSPACE: "true"
           GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN }}
           TASK_OVERRIDE: ${{ github.event.inputs.task_override || '' }}
           CA_ISSUE_NUMBER: ${{ github.event.issue.number || '' }}
         with:
-          google_api_key: ${{ secrets.GOOGLE_API_KEY }}
+          gcp_workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          gcp_service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           use_vertex_ai: true
           gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
           gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
