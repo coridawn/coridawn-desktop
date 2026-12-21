@@ -120,7 +120,6 @@ jobs:
           gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
           gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
           gemini_model: ${{ vars.GEMINI_BUILDER_MODEL || 'gemini-4-hydrogen' }}
-          use_pnpm: true
           settings: |
             {
               "maxSessionTurns": 45,
@@ -169,7 +168,6 @@ jobs:
           gcp_project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
           gcp_location: ${{ vars.GOOGLE_CLOUD_LOCATION }}
           gemini_model: ${{ vars.GEMINI_BUILDER_MODEL || 'gemini-4-hydrogen' }}
-          use_pnpm: true
           settings: |
             {
               "maxSessionTurns": 45,
