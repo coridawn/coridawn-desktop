@@ -70,24 +70,24 @@
     "@coridawn/kernel": "workspace:*",
     "@coridawn/tax": "workspace:*",
     "@coridawn/validation": "workspace:*",
-    "ai": "^7.0.173",
+    "ai": "^7.1.14",
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4",
     "jsqr": "^1.4.0",
     "pdf-parse": "^2.4.5",
-    "pgsql-parser": "^18.4.9",
-    "read-excel-file": "^9.3.14",
-    "sharp": "0.35.5",
-    "sql-formatter": "^15.10.0",
+    "pgsql-parser": "^18.4.11",
+    "read-excel-file": "^9.3.29",
+    "sharp": "0.35.6",
+    "sql-formatter": "^15.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@coridawn/testing": "workspace:*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@types/pdf-parse": "^1.1.5",
-    "eslint": "10.13.0",
-    "fast-check": "^4.10.2",
-    "typescript": "6.0.3",
-    "vitest": "5.0.5"
+    "eslint": "10.17.0",
+    "fast-check": "^5.0.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   }
 }
