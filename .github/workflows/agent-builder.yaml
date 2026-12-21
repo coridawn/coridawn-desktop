@@ -1,0 +1,141 @@
+name: Autonomous Backlog Builder
+
+on:
+  schedule:
+    - cron: "0 */6 * * *" # 4 disciplined runs/day (00:00, 06:00, 12:00, 18:00 UTC)
+  workflow_dispatch:
+    inputs:
+      task_override:
+        description: "Optional specific task ID (e.g. P0-00 or P1-01). Leave blank for next queued task."
+        required: false
+        default: ""
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: coridawn-autonomous-builder
+  cancel-in-progress: false
+
+jobs:
+  build-next-task:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: >-
+      github.event_name != 'issues' ||
+      (
+        github.event.label.name == 'ca-feedback' &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+      )
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hisab_qa
+          POSTGRES_PASSWORD: qa_ci_password
+          POSTGRES_DB: hisab_qa
+        ports: ["54340:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hisab_qa -d hisab_qa"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://hisab_qa:qa_ci_password@localhost:54340/hisab_qa
+      QA_MODE: "1"
+      QA_PORT: "54340"
+      QA_SESSION_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      BETTER_AUTH_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      AI_PROVIDER_KILL_SWITCH: "1"
+      APP_URL: "http://localhost:3300"
+      ACCOUNTS_URL: "http://localhost:3301"
+      WWW_URL: "http://localhost:3002"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3300"
+      NEXT_PUBLIC_ACCOUNTS_URL: "http://localhost:3301"
+      NEXT_PUBLIC_WWW_URL: "http://localhost:3302"
+      TURBO_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: "--max-old-space-size=8192"
+
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: coridawn/integration
+          token: ${{ secrets.AGENT_PR_TOKEN }}
+          fetch-depth: 0
+
+      - name: Check open PR queue (cap at 2)
+        id: queue
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN }}
+        run: |
+          OPEN_COUNT=$(gh pr list --base coridawn/integration --label "agent-pr" --state open --json number --jq length)
+          echo "open_count=$OPEN_COUNT" >> "$GITHUB_OUTPUT"
+          if [ "$OPEN_COUNT" -ge 2 ]; then
+            echo "Queue full ($OPEN_COUNT open agent PRs). Exiting cleanly."
+          fi
+
+      - name: Setup Node & pnpm
+        if: steps.queue.outputs.open_count < 2
+        uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        if: steps.queue.outputs.open_count < 2
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        if: steps.queue.outputs.open_count < 2
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare local CI database
+        if: steps.queue.outputs.open_count < 2
+        run: |
+          pnpm db:migrate
+          pnpm exec tsx scripts/qa-seed.ts
+
+      - name: Configure Git Identity
+        if: steps.queue.outputs.open_count < 2
+        run: |
+          git config user.name "Coridawn Autonomous Agent"
+          git config user.email "agent@coridawn.com"
+
+      - name: Run Gemini CLI Builder Agent
+        if: steps.queue.outputs.open_count < 2
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_PR_TOKEN }}
+          TASK_OVERRIDE: ${{ github.event.inputs.task_override || '' }}
+          CA_ISSUE_NUMBER: ${{ github.event.issue.number || '' }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_cli_version: latest
+          gemini_model: ${{ vars.GEMINI_BUILDER_MODEL || 'gemini-2.5-pro' }}
+          use_pnpm: true
+          settings: |
+            {
+              "maxSessionTurns": 45,
+              "approvalMode": "yolo"
+            }
+          prompt: |
+            You are executing an autonomous build cycle for Coridawn.
+            Strictly follow EVERY rule in AGENTS.md (Laws 1 through 11).
+
+            1. Read AGENTS.md, docs/STATE.md, and docs/BACKLOG.md first.
+            2. Determine your task:
+               - If env CA_ISSUE_NUMBER is non-empty, run `gh issue view "$CA_ISSUE_NUMBER"` and resolve that CA/CMA feedback issue.
+               - Else if env TASK_OVERRIDE is non-empty, implement that exact task ID from docs/BACKLOG.md.
+               - Else pick the FIRST unchecked `- [ ]` task in docs/BACKLOG.md.
+            3. Create a new branch `coridawn/p<phase>-<id>` (or `coridawn/ca-fix-<issue>`) from `coridawn/integration`.
+            4. Audit existing code before editing (Law 1). Reuse existing scripts in package.json (demo:seed, verify:rls, test:audit, etc.). Implement cleanly with full tests.
+            5. Run verification locally against the running Postgres 17 CI DB:
+               `pnpm typecheck && pnpm lint && pnpm db:migrate && pnpm exec turbo run test --concurrency=2 && pnpm build && node scripts/gen-modules.mjs --check && pnpm qa:bundle-check`
+               Fix all failures (max 3 retry rounds).
+            6. Update docs/STATE.md and mark the task `- [x]` in docs/BACKLOG.md (only if all checks pass).
+            7. Commit in small logical commits. Push ONLY your feature branch to origin.
+            8. Ensure label `agent-pr` exists (`gh label create agent-pr --force`), open a PR targeting `coridawn/integration` with the Law 9 report in the body, add label `agent-pr`, and enable auto-merge:
+               `gh pr merge --auto --squash`
+            9. If blocked after 3 fix attempts, add label `needs-human` instead of enabling auto-merge, log details in docs/audit/OPEN-QUESTIONS.md, and stop cleanly.
+            10. NEVER modify `.github/workflows/**`, ESLint money rules, scripts/check-colors.mjs, scripts/check-privacy.mjs, or touch `main`.

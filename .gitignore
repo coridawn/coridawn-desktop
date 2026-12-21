@@ -57,3 +57,8 @@ Thumbs.db
 *.sa.json
 
 .vercel
+
+# Gemini CLI autonomous agent files
+.gemini/pr.diff
+.gemini/pr.stat
+gha-creds-*.json

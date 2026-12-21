@@ -80,9 +80,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@coridawn/ui/components/ui/tabs";
-import type { ColumnDef } from "@tanstack/react-table";
-import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -1059,12 +1057,7 @@ export function BudgetsWorkspace({
                           {
                             id: "centre",
                             accessorFn: (r) => r.dimensionName,
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Centre"
-                              />
-                            ),
+                            header: "Centre",
                             cell: ({ row }) => (
                               <span className="text-sm font-medium">
                                 {row.original.dimensionName}{" "}
@@ -1080,12 +1073,7 @@ export function BudgetsWorkspace({
                               r.accountName ||
                               r.accountGroupName ||
                               "All Expense Ledgers",
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Scope"
-                              />
-                            ),
+                            header: "Scope",
                             cell: ({ row }) => (
                               <span className="text-xs text-muted-foreground">
                                 {row.original.accountName
@@ -1099,12 +1087,7 @@ export function BudgetsWorkspace({
                           {
                             id: "annualBudget",
                             accessorFn: (r) => Number(r.annualBudget),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Annual Budget"
-                              />
-                            ),
+                            header: "Annual Budget",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName: "text-right text-sm tabular-nums",
@@ -1115,12 +1098,7 @@ export function BudgetsWorkspace({
                           {
                             id: "ytdBudget",
                             accessorFn: (r) => Number(r.ytdBudget),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="YTD Budget"
-                              />
-                            ),
+                            header: "YTD Budget",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName: "text-right text-sm tabular-nums",
@@ -1131,12 +1109,7 @@ export function BudgetsWorkspace({
                           {
                             id: "actual",
                             accessorFn: (r) => Number(r.actual),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Actual Spend"
-                              />
-                            ),
+                            header: "Actual Spend",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName: "text-right text-sm tabular-nums",
@@ -1146,12 +1119,7 @@ export function BudgetsWorkspace({
                           {
                             id: "committed",
                             accessorFn: (r) => Number(r.committed),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Open POs"
-                              />
-                            ),
+                            header: "Open POs",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName: "text-right text-sm tabular-nums",
@@ -1162,12 +1130,7 @@ export function BudgetsWorkspace({
                           {
                             id: "variance",
                             accessorFn: (r) => Number(r.variance),
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Variance"
-                              />
-                            ),
+                            header: "Variance",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName:
@@ -1178,12 +1141,7 @@ export function BudgetsWorkspace({
                           {
                             id: "utilizationPercent",
                             accessorFn: (r) => r.utilizationPercent,
-                            header: ({ column }) => (
-                              <DataGridColumnHeader
-                                column={column}
-                                title="Used %"
-                              />
-                            ),
+                            header: "Used %",
                             meta: {
                               headerClassName: "text-right",
                               cellClassName: "text-right text-sm tabular-nums",
@@ -1207,10 +1165,8 @@ export function BudgetsWorkspace({
                               </Badge>
                             ),
                           },
-                        ] satisfies ColumnDef<
-                          DataGridFeatures,
-                          BudgetVsActualReport["rows"][number],
-                          unknown
+                        ] satisfies DataGridColumnDef<
+                          BudgetVsActualReport["rows"][number]
                         >[]
                       }
                     />

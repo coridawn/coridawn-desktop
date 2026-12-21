@@ -984,6 +984,13 @@ function useDataGrid<
   return context;
 }
 
+function useOptionalDataGrid<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TData extends object = any,
+>(): DataGridContextProps<TData> | undefined {
+  return useContext(DataGridContext) as DataGridContextProps<TData> | undefined;
+}
+
 type DataGridStateAtom<TValue> = {
   get: () => TValue;
   subscribe: (listener: () => void) => { unsubscribe: () => void };
@@ -1323,6 +1330,7 @@ function DataGridContainer({
 
 export {
   useDataGrid,
+  useOptionalDataGrid,
   useDataGridAtom,
   DataGridProvider,
   DataGrid,
