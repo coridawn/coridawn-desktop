@@ -27,8 +27,8 @@ jobs:
       - name: Generate PR diff file
         run: |
           mkdir -p .gemini
-          git diff "origin/${{ github.base_ref }}...HEAD" > .gemini/pr.diff
-          git diff --stat "origin/${{ github.base_ref }}...HEAD" > .gemini/pr.stat
+          git diff "origin/${{ github.base_ref }}...HEAD" > pr-review-diff.patch
+          git diff --stat "origin/${{ github.base_ref }}...HEAD" > pr-review-stat.txt
 
       - name: Run Adversarial Gemini Reviewer
         id: review
@@ -50,7 +50,7 @@ jobs:
             }
           prompt: |
             You are an adversarial Principal Security & Indian Chartered Accounting Code Reviewer.
-            Read AGENTS.md, .gemini/pr.stat, and .gemini/pr.diff.
+            Read AGENTS.md, pr-review-stat.txt, and pr-review-diff.patch.
             Audit the diff STRICTLY for blocking violations:
             1. MONEY LAW: Any JS float/number arithmetic, parseFloat, toFixed, or Math.round in money/tax/qty/rate paths.
             2. DB/RLS LAW: Any new tenant table missing FORCE RLS, tenant policy, or editing a historical migration.
