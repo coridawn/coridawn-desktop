@@ -8,7 +8,13 @@
   "exports": {
     ".": "./src/index.ts",
     "./tally": "./src/tally/router.ts",
-    "./whatsapp": "./src/whatsapp/client.ts"
+    "./whatsapp": "./src/whatsapp/client.ts",
+    "./meta": "./src/meta/commerce.ts",
+    "./importers": "./src/importers/erp-normalizer.ts",
+    "./chat": "./src/chat/approvals.ts",
+    "./workspace": "./src/workspace/email-intake.ts",
+    "./commerce": "./src/commerce/settlements.ts",
+    "./webhooks": "./src/webhooks/outbound.ts"
   },
   "scripts": {
     "lint": "eslint .",
