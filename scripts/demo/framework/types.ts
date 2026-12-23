@@ -1,9 +1,20 @@
 import type { IsoDate } from "../../../packages/contracts/src/index";
 
-export type DemoSlug = "aranya-crafts" | "sharma-tiffin";
-export type DemoCompanyTarget = "showcase" | "starter" | "all";
+export type DemoSlug =
+  | "aranya-crafts"
+  | "sharma-tiffin"
+  | "apex-distributors"
+  | "kora-components"
+  | "verma-advisory";
+export type DemoCompanyTarget = "showcase" | "starter" | "trio" | "all";
 export type DemoCommand =
-  "seed" | "rebuild" | "remove" | "verify" | "credentials" | "guide-check";
+  | "seed"
+  | "rebuild"
+  | "remove"
+  | "verify"
+  | "credentials"
+  | "guide-check"
+  | "preview-trio";
 
 export interface DemoCliOptions {
   command: DemoCommand;
@@ -11,6 +22,8 @@ export interface DemoCliOptions {
   asOf: IsoDate;
   seed: number;
   scale: number;
+  months: number;
+  dryRun: boolean;
   verifyOnly: boolean;
   allowRemote: boolean;
   confirm: string | null;
