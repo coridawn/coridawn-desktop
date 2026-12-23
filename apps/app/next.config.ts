@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   ],
   serverExternalPackages: [
     "@google/adk",
+    "exceljs",
+    "unzipper",
     "pdf-parse",
     "pdfjs-dist",
     "pgsql-parser",
