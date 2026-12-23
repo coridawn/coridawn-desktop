@@ -574,7 +574,7 @@ export function ScoutCommandStage({
                 )}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="shrink-0 rounded-sm bg-ai-surface px-1.5 py-0.5 font-mono text-kbd font-semibold text-ai">
+                  <span className="shrink-0 rounded-sm bg-ai-surface px-1.5 py-0.5 tabular-nums text-kbd font-semibold text-ai">
                     {item.cmd}
                   </span>
                   <span className="truncate font-medium text-foreground">
