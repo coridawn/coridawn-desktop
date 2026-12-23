@@ -31,8 +31,8 @@ describe("P9-02 Multi-ERP migration normalizers", () => {
       source: "busy",
       parties: [
         "Account Name,GSTIN,Op. Bal.",
-        "Shree Traders,27AABCU9603R1ZM,12500.50",
-        "Vendor One,27AAFCV1234A1Z5,-4500.25",
+        "Shree Traders,27SYNTH0000A1Z5,12500.50",
+        "Vendor One,27SYNTH0000B1Z4,-4500.25",
       ].join("\n"),
       items: [
         "Item Name,Item Code,HSN Code,Op. Qty.,Op. Amt.",

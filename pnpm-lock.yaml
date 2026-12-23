@@ -341,6 +341,9 @@ importers:
       '@coridawn/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@coridawn/connectors':
+        specifier: workspace:*
+        version: link:../../packages/connectors
       '@coridawn/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

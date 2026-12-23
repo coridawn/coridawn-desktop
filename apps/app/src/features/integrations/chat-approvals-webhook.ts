@@ -33,7 +33,7 @@ export function createChatApprovalsPostHandler(
 
     const rawBody = await req.text();
 
-    let verified = false;
+    let verified: boolean;
     if (platform === "slack") {
       const secret = process.env.SLACK_SIGNING_SECRET;
       if (!secret) {

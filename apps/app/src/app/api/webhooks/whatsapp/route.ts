@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyMetaWebhookChallenge } from "@coridawn/connectors/whatsapp";
 import { createWhatsAppWebhookPostHandler } from "@/features/integrations/whatsapp-webhook";
+import { createDrizzleWhatsAppWebhookAdapter } from "@/features/integrations/webhook-storage-adapters";
 
 export const dynamic = "force-dynamic";
 
@@ -36,4 +37,6 @@ export async function GET(req: Request) {
 /**
  * Meta WhatsApp Business Cloud API inbound event receiver (P9-03).
  */
-export const POST = createWhatsAppWebhookPostHandler();
+export const POST = createWhatsAppWebhookPostHandler(
+  createDrizzleWhatsAppWebhookAdapter(),
+);

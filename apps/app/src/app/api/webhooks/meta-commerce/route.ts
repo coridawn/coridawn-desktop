@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyMetaWebhookChallenge } from "@coridawn/connectors/meta";
 import { createMetaCommerceWebhookPostHandler } from "@/features/integrations/meta-commerce-webhook";
+import { createDrizzleMetaCommerceWebhookAdapter } from "@/features/integrations/webhook-storage-adapters";
 
 export const dynamic = "force-dynamic";
 
@@ -36,4 +37,6 @@ export async function GET(req: Request) {
 /**
  * Meta Commerce inbound order webhook receiver (P9-04).
  */
-export const POST = createMetaCommerceWebhookPostHandler();
+export const POST = createMetaCommerceWebhookPostHandler(
+  createDrizzleMetaCommerceWebhookAdapter(),
+);
