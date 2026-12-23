@@ -41,3 +41,8 @@ export type {
 } from "./sdk/provider";
 export type { ScoutSourceItem, ScoutActionCardData } from "./sdk/chat-stream";
 export type { ScoutAttachmentContext, ScoutMentionContext } from "./sdk/prompt";
+export * from "./decimal-money";
+export * from "./capture/barcode-qr-resolver";
+export * from "./capture/paper-to-books";
+export * from "./cost-router";
+export * from "./automations/playbook-engine";

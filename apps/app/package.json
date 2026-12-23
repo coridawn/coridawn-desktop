@@ -21,6 +21,7 @@
     "@coridawn/ai": "workspace:*",
     "@coridawn/auth": "workspace:*",
     "@coridawn/config": "workspace:*",
+    "@coridawn/connectors": "workspace:*",
     "@coridawn/contracts": "workspace:*",
     "@coridawn/db": "workspace:*",
     "@coridawn/i18n": "workspace:*",

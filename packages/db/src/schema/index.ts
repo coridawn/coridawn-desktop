@@ -32,3 +32,5 @@ export * from "./ai";
 export * from "./security";
 export * from "./maps";
 export * from "./party";
+export * from "./connectors";
+export * from "./ai-capture";
