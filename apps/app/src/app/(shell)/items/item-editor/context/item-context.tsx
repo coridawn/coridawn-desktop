@@ -46,6 +46,7 @@ import {
   saveItemWithMissingMastersAction,
   suggestHsnAction,
 } from "../../actions";
+import type { BarcodeLookupResult } from "@/features/capture/barcode-lookup";
 import { itemEditorReducer } from "../state/item-reducer";
 import type {
   ExtendedItemItcEligibility,
@@ -77,6 +78,14 @@ interface ItemContextValue {
   skippedMissingKeys: Set<string>;
   toggleMissingMaster: (key: string) => void;
   aiAutofillLoading: boolean;
+  barcodeLookupLoading: boolean;
+  barcodeAutofillBanner: {
+    show: boolean;
+    source: string | null;
+    title: string | null;
+    gs1Country: string | null;
+  };
+  dismissBarcodeAutofillBanner: () => void;
   smartDefaultsSuggestion: StockItemDefaultsSuggestion | null;
   saveForm: (options?: {
     stayOnPage?: boolean;
@@ -237,6 +246,115 @@ export function ItemContextProvider({
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [smartDefaultsSuggestion, setSmartDefaultsSuggestion] =
     useState<StockItemDefaultsSuggestion | null>(null);
+  const [barcodeLookupLoading, setBarcodeLookupLoading] = useState(false);
+  const [barcodeAutofillBanner, setBarcodeAutofillBanner] = useState<{
+    show: boolean;
+    source: string | null;
+    title: string | null;
+    gs1Country: string | null;
+  }>({ show: false, source: null, title: null, gs1Country: null });
+  const barcodeLookedUpRef = useRef<string | null>(null);
+
+  const dismissBarcodeAutofillBanner = useCallback(() => {
+    setBarcodeAutofillBanner((prev) => ({ ...prev, show: false }));
+  }, []);
+
+  // Automatically enrich /items/new?barcode=... with product metadata, UOM & HSN
+  useEffect(() => {
+    const code = initialBarcode?.trim();
+    if (!isNew || !code) return;
+    if (barcodeLookedUpRef.current === code) return;
+    barcodeLookedUpRef.current = code;
+
+    const controller = new AbortController();
+    setBarcodeLookupLoading(true);
+
+    fetch("/api/capture/barcode-lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; data?: BarcodeLookupResult } | null) => {
+        if (!json?.ok || !json.data) return;
+        const info = json.data;
+        const patch: Partial<ItemFormData> = {};
+
+        if (info.barcode && !state.data.barcode?.trim()) {
+          patch.barcode = info.barcode;
+        }
+        if (info.title && !state.data.name?.trim()) {
+          patch.name = info.title;
+        }
+        if (info.description && !state.data.description?.trim()) {
+          patch.description = info.description;
+        }
+        if (info.brand && !state.data.brand?.trim()) {
+          patch.brand = info.brand;
+        }
+        if (info.barcode && !state.data.sku?.trim()) {
+          patch.sku = info.barcode;
+        }
+        if (info.suggestedHsn && !state.data.hsnSac?.trim()) {
+          patch.hsnSac = info.suggestedHsn;
+          if (info.suggestedGstRate) {
+            patch.gstRate = info.suggestedGstRate;
+          }
+        }
+        if (info.suggestedUom && !state.data.unitId) {
+          const needle = info.suggestedUom.toLowerCase();
+          const u = bundle.units.find(
+            (unit) =>
+              unit.name.toLowerCase() === needle ||
+              unit.symbol?.toLowerCase() === needle ||
+              unit.name.toLowerCase().startsWith(needle.slice(0, 3)),
+          );
+          if (u) {
+            patch.unitId = u.id;
+            patch.defaultSalesUnitId = u.id;
+            patch.defaultPurchaseUnitId = u.id;
+            patch.defaultSalesUnit = u.symbol ?? u.name;
+            patch.defaultPurchaseUnit = u.symbol ?? u.name;
+          }
+        }
+        if (info.suggestedCategory && !state.data.stockCategoryId) {
+          const catNeedle = info.suggestedCategory.toLowerCase();
+          const cat = bundle.categories.find((c) =>
+            c.name.toLowerCase().includes(catNeedle),
+          );
+          if (cat) patch.stockCategoryId = cat.id;
+        }
+
+        if (Object.keys(patch).length > 0) {
+          for (const [k, v] of Object.entries(patch)) {
+            dispatch({
+              type: "SET_FIELD",
+              field: k as keyof ItemFormData,
+              value: v as never,
+              source: "user",
+            });
+          }
+        }
+
+        if (info.title || info.suggestedHsn) {
+          setBarcodeAutofillBanner({
+            show: true,
+            source: info.source,
+            title: info.title,
+            gs1Country: info.gs1Country,
+          });
+        }
+      })
+      .catch(() => {
+        // Silent fallback — manual entry remains unaffected
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBarcodeLookupLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [initialBarcode, isNew, bundle.units, bundle.categories, state.data]);
 
   useEffect(() => {
     const title = state.data.name?.trim();
@@ -1063,6 +1181,9 @@ export function ItemContextProvider({
         skippedMissingKeys,
         toggleMissingMaster,
         aiAutofillLoading: itemAi.loading,
+        barcodeLookupLoading,
+        barcodeAutofillBanner,
+        dismissBarcodeAutofillBanner,
         smartDefaultsSuggestion,
         saveForm,
         resetForm,

@@ -66,6 +66,9 @@ export function ItemEditorMain() {
     resetForm,
     justSaved,
     duplicateCheck,
+    barcodeLookupLoading,
+    barcodeAutofillBanner,
+    dismissBarcodeAutofillBanner,
   } = useItemEditor();
   const { activeTab, draftAvailable, saveError, data } = state;
 
@@ -110,6 +113,39 @@ export function ItemEditorMain() {
         onSave={() => saveForm({ stayOnPage: !isNew })}
         onDiscard={resetForm}
       />
+
+      {/* Auto-filled from barcode lookup banner */}
+      {barcodeLookupLoading && (
+        <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
+          <Alert variant="info">
+            <AlertDescription>
+              Looking up barcode metadata and suggested HSN/UOM…
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
+      {!barcodeLookupLoading && barcodeAutofillBanner.show && (
+        <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
+          <Alert variant="info">
+            <AlertDescription>
+              Auto-filled from barcode lookup — review before saving.
+              {barcodeAutofillBanner.gs1Country
+                ? ` (${barcodeAutofillBanner.gs1Country})`
+                : ""}
+            </AlertDescription>
+            <AlertAction>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={dismissBarcodeAutofillBanner}
+              >
+                Dismiss
+              </Button>
+            </AlertAction>
+          </Alert>
+        </div>
+      )}
 
       {/* Unsaved draft recovery banner if available */}
       {draftAvailable && (
