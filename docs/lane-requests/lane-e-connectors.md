@@ -72,5 +72,6 @@ Please add these tenant-isolated tables with `ENABLE` + `FORCE ROW LEVEL SECURIT
 
 ## 2. Wiring Required After Migration
 
-- In `apps/app/src/app/api/webhooks/whatsapp/route.ts`, pass a `WhatsAppWebhookStorageAdapter` into `createWhatsAppWebhookPostHandler(adapter)` to map `phone_number_id` → `company_id`, persist idempotently into `connector_webhook_event`, upload media descriptors to GCS `asia-south1`, and stage drafts into `ai_staged_changes`.
+- Pass a `WhatsAppWebhookStorageAdapter` into `createWhatsAppWebhookPostHandler(adapter)` (in `apps/app/src/features/integrations/whatsapp-webhook.ts`) from `apps/app/src/app/api/webhooks/whatsapp/route.ts` to map `phone_number_id` → `company_id`, persist idempotently into `connector_webhook_event`, upload media descriptors to GCS `asia-south1`, and stage drafts into `ai_staged_changes`.
+- Similarly inject adapters into `createMetaCommerceWebhookPostHandler` (`meta-commerce-webhook.ts`) and `createChatApprovalsPostHandler` (`chat-approvals-webhook.ts`). All `route.ts` files strictly export HTTP verbs (`GET`/`POST`) and `dynamic` only.
 - In `apps/app/package.json`, add `"@coridawn/connectors": "workspace:*"` when merging Lane E.

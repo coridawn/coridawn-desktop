@@ -50,8 +50,9 @@ describe("P9-01 writeback safety guard", () => {
     expect(assertWritebackTargetSafe("Bharat Traders Pvt Ltd", true).ok).toBe(true);
   });
 
-  it("allows ISP_ sandbox companies by default", () => {
+  it("allows ISP_ and CRD_ sandbox companies by default", () => {
     expect(assertWritebackTargetSafe("ISP_TestCo_2026").ok).toBe(true);
+    expect(assertWritebackTargetSafe("CRD_DesktopCo_2026").ok).toBe(true);
   });
 });
 

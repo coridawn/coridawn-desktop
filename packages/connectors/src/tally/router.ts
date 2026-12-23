@@ -64,10 +64,13 @@ export function selectTallyTransport(
   };
 }
 
+const SAFE_WRITEBACK_PREFIXES = ["ISP_", "CRD_"] as const;
+
 /**
  * Safety guard matching `apps/tally-bridge/internal/tally/writeback.go`.
- * Blocks outbound XML mutations unless the target company uses the non-live
- * `ISP_` sandbox prefix or the caller explicitly opted into live writes.
+ * Blocks outbound XML mutations unless the target company uses a non-live
+ * `ISP_` (legacy bridge) or `CRD_` (local-cloud desktop) sandbox prefix, or
+ * the caller explicitly opted into live writes (`allowCustom = true`).
  */
 export function assertWritebackTargetSafe(
   targetCompanyName: string,
@@ -77,10 +80,13 @@ export function assertWritebackTargetSafe(
   if (!trimmed) {
     return { ok: false, error: "writeback blocked: empty target company name" };
   }
-  if (!allowCustom && !trimmed.startsWith("ISP_")) {
+  const hasSafePrefix = SAFE_WRITEBACK_PREFIXES.some((prefix) =>
+    trimmed.startsWith(prefix),
+  );
+  if (!allowCustom && !hasSafePrefix) {
     return {
       ok: false,
-      error: `writeback safety guard blocked outbound import for company "${trimmed}": missing ISP_ prefix`,
+      error: `writeback safety guard blocked outbound import for company "${trimmed}": missing ISP_ or CRD_ prefix`,
     };
   }
   return { ok: true };
