@@ -11,3 +11,11 @@ peerDependencyRules:
   allowedVersions:
     react: "19"
     react-dom: "19"
+overrides:
+  "better-auth": ">=1.7.16 <2"
+  "@better-auth/drizzle-adapter": ">=1.7.16 <2"
+  "cross-spawn": ">=7.1.2 <8"
+  "es-toolkit": ">=1.54.0 <2"
+  "unzipper": ">=0.12.5 <1"
+  "semver@>=7.0.0 <7.8.6": "7.8.6"
+  "semver@>=6.0.0 <6.3.2": "6.3.2"
