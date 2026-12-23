@@ -57,6 +57,16 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   it("KNOWN_DEFECT_D1_services: stock.reconcile returns ledgerBalance 0.00 when stock_config.stock_account_id is null despite Rs 2.64 Cr sub-ledger value", async () => {
     mockState.executeImpl = async (q: unknown) => {
       const s = JSON.stringify(q);
+      if (s.includes("item_subledger") || s.includes("mapped_accounts")) {
+        return [
+          {
+            account_id: "acct-stock-in-hand",
+            account_name: "Stock-in-hand",
+            subledger_value: "26420449.41",
+            gl_balance: "26420449.41",
+          },
+        ];
+      }
       if (s.includes("FROM stock_config")) {
         return [
           {
@@ -66,16 +76,6 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
             stock_account_id: null,
             cogs_account_id: null,
             adjustment_account_id: null,
-          },
-        ];
-      }
-      if (s.includes("item_subledger") || s.includes("mapped_accounts")) {
-        return [
-          {
-            account_id: "acct-stock-in-hand",
-            account_name: "Stock-in-hand",
-            subledger_value: "26420449.41",
-            gl_balance: "26420449.41",
           },
         ];
       }
@@ -103,9 +103,12 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     };
 
     const val = createStockValuation();
-    const rec = await val.reconcile(makeFakeReportScope(), "2026-12-03");
+    const rec = await val.reconcile(makeFakeReportScope(), {
+      asOf: "2026-12-03",
+    });
 
     expect(rec.stockValue).toBe("26420449.41");
+    expect(rec.ledgerBalance).toBe("26420449.41");
     expect(rec.isBalanced).toBe(true);
   });
 

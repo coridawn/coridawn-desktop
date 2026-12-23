@@ -3287,6 +3287,7 @@ export function createTransactionService(deps?: {
         if (
           hasStockItems &&
           !submission.isServiceVoucher &&
+          !item.isServiceLine &&
           !item.stockItemId
         ) {
           throw new Error(
