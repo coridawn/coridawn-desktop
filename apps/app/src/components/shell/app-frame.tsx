@@ -27,7 +27,6 @@ import type { ShellPrefs } from "@/lib/shell-preferences";
 import type { BillingSummary } from "@/modules/billing/types";
 import { AiPanel } from "./ai-panel";
 import { CommandPalette } from "./command-palette";
-import { CopilotFloatingDock } from "./copilot-floating-dock";
 import { StaleActionRecovery } from "./stale-action-recovery";
 import { SidekickPal } from "@/components/assistant/sidekick-pal";
 import { WorkspaceReviewFrame } from "@/components/assistant/workspace-review-frame";
@@ -189,7 +188,10 @@ function AppFrameContent({
 
   useEffect(() => {
     try {
-      if (localStorage.getItem("indisoftpro_ai_panel_open") === "true") {
+      const val =
+        localStorage.getItem("coridawn_ai_panel_open") ??
+        localStorage.getItem("indisoftpro_ai_panel_open");
+      if (val === "true") {
         setOpen(true);
       }
     } catch {
@@ -254,7 +256,7 @@ function AppFrameContent({
       setOpen((prev) => {
         const val = typeof next === "function" ? next(prev) : next;
         try {
-          localStorage.setItem("indisoftpro_ai_panel_open", String(val));
+          localStorage.setItem("coridawn_ai_panel_open", String(val));
         } catch {
           // ignore
         }
@@ -411,7 +413,7 @@ function AppFrameContent({
                     <SheetPopup
                       side="left"
                       showCloseButton={false}
-                      className="w-nav max-w-drawer-mobile border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
+                      className="z-50 w-nav max-w-drawer-mobile border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
                     >
                       <Suspense fallback={null}>
                         {isSettingsMode ? (
@@ -529,13 +531,6 @@ function AppFrameContent({
                   </div>
 
                   <CommandPalette initialTenant={initialTenant} />
-                  <CopilotFloatingDock
-                    hiddenByHero={
-                      (pathname === "/" ||
-                        /^\/c\/[^/]+\/?$/.test(pathname ?? "")) &&
-                      homeHeroComposerVisible
-                    }
-                  />
                   <StaleActionRecovery />
                   {process.env.NEXT_PUBLIC_SIDEKICK_PAL_ENABLED === "true" ? (
                     <SidekickPal />
@@ -586,9 +581,7 @@ function AppFrameMainContainer({
       onScroll={(e) => {
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
-      className={`@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg pb-20 lg:pb-0 print:h-auto print:overflow-visible print:bg-print-surface print:pb-0 ${
-        !aiOpen ? "lg:pb-copilot-clearance" : ""
-      }`}
+      className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg pb-24 lg:pb-0 print:h-auto print:overflow-visible print:bg-print-surface print:pb-0"
     >
       <PageTransitionShell>{children}</PageTransitionShell>
     </div>

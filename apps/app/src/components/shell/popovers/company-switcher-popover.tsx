@@ -9,6 +9,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@coridawn/ui/components/ui/avatar";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -295,7 +296,7 @@ export function CompanySwitcherPopover({
             <AvatarImage src={companyIconSrc(current)} alt={current.name} />
           )}
           <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-bold text-brand-avatar-foreground">
-            {(current?.name ?? "IN").slice(0, 2).toUpperCase()}
+            <CoridawnMark className="size-3.5" />
           </AvatarFallback>
         </Avatar>
       </Button>
@@ -314,7 +315,7 @@ export function CompanySwitcherPopover({
           <Avatar className="size-5 shrink-0 rounded-md">
             {current && <AvatarImage src={companyIconSrc(current)} alt="" />}
             <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-medium text-brand-avatar-foreground">
-              {(current?.name ?? "IN").slice(0, 2).toUpperCase()}
+              <CoridawnMark className="size-3.5" />
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col">

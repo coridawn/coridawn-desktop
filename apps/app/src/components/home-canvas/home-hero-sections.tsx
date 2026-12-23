@@ -346,11 +346,11 @@ export function LiveBusinessOverviewStrip({
 
       {/* Unified Coridawn Single-Container Metric Strip + Integrated Chart */}
       <div className="cd-card overflow-hidden">
-        {/* 5-Segment Horizontal Strip (scroll-snap on mobile, 5-col grid on lg+) */}
+        {/* 5-Segment KPI Strip: clean 2-col grid on mobile, 5-col grid on lg+ */}
         <div
           role="tablist"
           aria-label="Key business metrics"
-          className="flex snap-x snap-mandatory overflow-x-auto divide-x divide-border-subdued lg:grid lg:grid-cols-5 lg:overflow-visible"
+          className="grid grid-cols-2 divide-x divide-y divide-border-subdued sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
         >
           {metrics.map((metric) => {
             const selected = hasLiveActivity && activeMetric.id === metric.id;
@@ -387,7 +387,7 @@ export function LiveBusinessOverviewStrip({
                   }
                 }}
                 className={cn(
-                  "group relative flex min-h-22 min-w-42 shrink-0 snap-start flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors lg:min-w-0",
+                  "group relative flex min-h-22 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors",
                   selected
                     ? "bg-surface-subdued"
                     : "bg-card hover:bg-surface-hover",
