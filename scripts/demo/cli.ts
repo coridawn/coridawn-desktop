@@ -15,6 +15,10 @@ import { seedShowcaseFoundation } from "./showcase/foundation";
 import { seedShowcaseTransactions } from "./showcase/simulator";
 import { seedStarterCompany } from "./starter/seed-starter";
 import { runDemoGuideCheck, verifyDemoShowcase } from "./verify";
+import {
+  generateThreeCompanyDemoDataset,
+  verifyThreeCompanyDataset,
+} from "./companies/index";
 import type {
   DemoCliOptions,
   DemoCommand,
@@ -29,6 +33,7 @@ const VALID_COMMANDS = new Set<DemoCommand>([
   "verify",
   "credentials",
   "guide-check",
+  "preview-trio",
 ]);
 
 function parseTarget(raw?: string): DemoCompanyTarget {
@@ -39,9 +44,12 @@ function parseTarget(raw?: string): DemoCompanyTarget {
   if (val === "starter" || val === "sharma" || val === "sharma-tiffin") {
     return "starter";
   }
+  if (val === "trio" || val === "suite" || val === "three") {
+    return "trio";
+  }
   if (val === "all") return "all";
   throw new Error(
-    `Unknown --company target "${raw}". Expected showcase|starter|all.`,
+    `Unknown --company target "${raw}". Expected showcase|starter|trio|all.`,
   );
 }
 
@@ -59,6 +67,8 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
   let rawAsOf: string | undefined;
   let seed = 20250401;
   let scale = 1;
+  let months = 18;
+  let dryRun = false;
   let verifyOnly = false;
   let allowRemote = false;
   let confirm: string | null = null;
@@ -87,6 +97,16 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
         throw new Error(`Invalid --scale value "${arg}". Expected 0.1..2.0.`);
       }
       scale = parsedScale;
+    } else if (arg.startsWith("--months=")) {
+      const parsedMonths = Number(arg.slice("--months=".length));
+      if (!Number.isInteger(parsedMonths) || parsedMonths < 1 || parsedMonths > 36) {
+        throw new Error(
+          `Invalid --months value "${arg}". Expected integer 1..36.`,
+        );
+      }
+      months = parsedMonths;
+    } else if (arg === "--dry-run") {
+      dryRun = true;
     } else if (arg === "--verify-only") {
       verifyOnly = true;
     } else if (arg === "--allow-remote") {
@@ -104,6 +124,8 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
     asOf: resolveAsOfDate(rawAsOf),
     seed,
     scale,
+    months,
+    dryRun,
     verifyOnly,
     allowRemote,
     confirm,
@@ -113,6 +135,58 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
 
 async function runCli(argv: string[]): Promise<void> {
   const options = parseDemoCliArgs(argv);
+
+  // Offline deterministic 18-month 3-company preview/verification mode (zero DB mutation)
+  if (
+    options.command === "preview-trio" ||
+    (options.company === "trio" && (options.dryRun || options.command === "verify"))
+  ) {
+    const logger = new DemoLogger(options.json);
+    const dataset = generateThreeCompanyDemoDataset({
+      asOf: options.asOf,
+      seed: options.seed,
+      months: options.months,
+    });
+    const report = verifyThreeCompanyDataset(dataset);
+    if (options.json) {
+      console.log(
+        JSON.stringify(
+          {
+            ok: report.passed,
+            seed: dataset.seed,
+            asOf: dataset.asOf,
+            months: dataset.months,
+            companies: dataset.companies.map((c) => ({
+              key: c.key,
+              slug: c.slug,
+              legalName: c.legalName,
+              gstin: c.gstin,
+              monthsCovered: c.monthsCovered,
+              summary: c.summary,
+              gstr2bMismatches: c.gstr2bMismatches?.length ?? 0,
+            })),
+            checks: report.checks,
+          },
+          null,
+          2,
+        ),
+      );
+    } else {
+      for (const c of dataset.companies) {
+        logger.info(
+          `${c.slug} (${c.legalName}): ${c.summary.voucherCount} vouchers, Dr=${c.summary.totalDebit} Cr=${c.summary.totalCredit}, balanced=${c.summary.isZeroSumBalanced}`,
+        );
+      }
+      for (const chk of report.checks) {
+        logger.info(
+          `[${chk.passed ? "PASS" : "FAIL"}] ${chk.companyKey ? `${chk.companyKey}: ` : ""}${chk.name} — ${chk.detail}`,
+        );
+      }
+    }
+    if (!report.passed) process.exitCode = 1;
+    return;
+  }
+
   const specs = resolveDemoSpecs(options.company);
 
   assertSafeDemoEnvironment({

@@ -35,3 +35,4 @@ export * from "./party";
 export * from "./connectors";
 export * from "./ai-capture";
 export * from "./controlling";
+export * from "./billing-approvals";

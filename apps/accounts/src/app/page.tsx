@@ -4,12 +4,11 @@ import { redirect } from "next/navigation";
 import {
   getActiveSessionFromHeaders,
   isDemoPersonaSwitcherEnabled,
+  resolveCrossSubdomainHandoff,
 } from "@coridawn/auth";
 import {
   ACCOUNTS_URL,
   APP_URL,
-  getAllowedOrigins,
-  validateReturnTo,
   wwwUrl,
 } from "@coridawn/config/urls";
 import { WalletIcon } from "@coridawn/ui/components/ui/icons";
@@ -36,11 +35,13 @@ export default async function SignInPage({
 
   const candidate = rawReturnTo ?? rawNext;
   const defaultDestination = new URL("/", APP_URL).toString();
-  const { url: callbackURL, valid } = validateReturnTo(
+  const { url: callbackURL, ok: valid } = resolveCrossSubdomainHandoff(
     candidate,
-    defaultDestination,
-    getAllowedOrigins(),
-    APP_URL,
+    process.env,
+    {
+      fallbackUrl: defaultDestination,
+      relativeBaseUrl: APP_URL,
+    },
   );
 
   if (candidate && !valid) {
