@@ -227,14 +227,41 @@ describe("Phase 4 — Master Creation, Inheritance & Derivation Defaults", () =>
     expect(fetchedItem.cogsAccountId).toBe(cogsLedgerId);
 
     // Purchase derivation walks childGrp -> parentGrp -> pcOfficeId, while keeping Real CC = NULL (not_applicable)
-    const purDerived = await deriveAnalysis(scope, {
-      voucherType: "purchase",
-      accountId: purchaseLedgerId,
-      stockItemId: item.id,
-    });
+    const inheritedProfitCentreId =
+      childListed.defaultProfitCentreId ??
+      parentListed.defaultProfitCentreId ??
+      null;
+    const purDerived = deriveAnalysis(
+      {
+        accountId: purchaseLedgerId,
+        amountPaise: 100000,
+        stockItemId: item.id,
+        itemDefaultProfitCentreId: inheritedProfitCentreId,
+        itemDefaultCostCentreId: null,
+      },
+      {
+        trackCostCentres: true,
+        trackProfitCentres: true,
+        trackCostCategories: true,
+        allowMultiCentreSplits: true,
+        applyFromDate: "2026-04-01",
+        postingDate: "2026-12-10",
+        enforceOnPnl: false,
+        primaryCategoryId: primaryCatId,
+        unassignedProfitCentreId: pcOfficeId,
+        effectiveMode: {
+          costCentreMode: "none",
+          profitCentreMode: "optional",
+          ccApplicability: "not_applicable",
+          pcApplicability: "optional",
+          isControlLedger: false,
+          isPnlLedger: true,
+        },
+      },
+    );
     expect(purDerived.profitCentreId).toBe(pcOfficeId);
-    expect(purDerived.costCentreAllocations).toHaveLength(0);
-    expect(UUID_REGEX.test(purDerived.profitCentreReason ?? "")).toBe(false);
+    expect(purDerived.costAllocations).toHaveLength(0);
+    expect(UUID_REGEX.test(purDerived.profitCentreSource ?? "")).toBe(false);
   });
 
   it("persists Service Item default Cost Centre + TDS Section + 17(5)/input_services ITC + COGS ledger", async () => {
@@ -299,7 +326,7 @@ describe("Phase 4 — Master Creation, Inheritance & Derivation Defaults", () =>
     const partyList = await partyService.listParties(scope, {
       search: "Reliable Logistics",
     });
-    const party = partyList.rows.find((p) => p.accountId === partyRes.accountId)!;
+    const party = partyList.find((p) => p.accountId === partyRes.accountId)!;
     expect(party.defaultGodownId).toBe(whSecondaryId);
     expect(party.defaultSalesperson).toBe("Vikram Mehta");
     expect(party.defaultExpenseLedgerId).toBe(rentLedgerId);

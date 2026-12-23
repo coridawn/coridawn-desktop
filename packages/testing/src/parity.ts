@@ -81,6 +81,7 @@ export const SYSTEM_COLUMNS_ALLOWLIST: Record<string, ReadonlySet<string>> = {
   stock_item: new Set(["verified"]),
   bill_allocation: new Set(["amount_paise"]),
   cost_centre_allocation: new Set(["amount_paise"]),
+  voucher: new Set(["source_voucher_id"]),
 };
 
 export interface ParityManifestItem {

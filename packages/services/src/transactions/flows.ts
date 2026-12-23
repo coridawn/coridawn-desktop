@@ -988,6 +988,32 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     );
   }
 
+  for (let jIdx = 0; jIdx < journal.length; jIdx++) {
+    const row = journal[jIdx]!;
+    const dr = new Decimal(row.debit || "0");
+    const cr = new Decimal(row.credit || "0");
+    if (dr.isZero() && cr.isZero()) continue;
+    if (!row.accountId) continue;
+    push(row.accountId, dr, cr, "other", [], row.narration || args.narration, {
+      kind: "journal",
+      index: jIdx,
+      explicitProfitCentreId: row.profitCentreId ?? null,
+      explicitProfitCentreSource: row.profitCentreSource ?? null,
+      explicitCostAllocations: row.costCentreAllocations,
+      templateId: row.templateId ?? null,
+      internalOrderId: row.internalOrderId ?? null,
+      costCategoryValues: row.costCategoryValues ?? null,
+      godownId: row.godownId ?? null,
+      itcEligibility: row.itcEligibility ?? null,
+      tdsSection: row.tdsSection ?? null,
+      tdsRate: row.tdsRate ?? null,
+      discountAmount: row.discountAmount ?? null,
+      discountPercent: row.discountPercent ?? null,
+      postingType: row.postingType ?? null,
+    });
+    chargesTotal = chargesTotal.plus(debitValue ? dr.minus(cr) : cr.minus(dr));
+  }
+
   let taxTotal = new Decimal(0);
   let rcmLiabilityTotal = new Decimal(0);
   const deferRcmItc =

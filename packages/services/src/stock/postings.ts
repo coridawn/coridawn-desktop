@@ -585,6 +585,10 @@ export async function postStockJournal(
     await tx.execute(sql`
       UPDATE voucher
       SET reference_id = COALESCE(${options.referenceId ?? null}::uuid, reference_id),
+          source_voucher_id = COALESCE(
+            (SELECT src.id FROM voucher src WHERE src.id = ${options.referenceId ?? null}::uuid AND src.company_id = ${scope.companyId}::uuid),
+            source_voucher_id
+          ),
           voucher_subtype = COALESCE(${options.voucherSubtype ?? null}, voucher_subtype)
       WHERE id = ${voucher.id}::uuid AND company_id = ${scope.companyId}::uuid
     `);

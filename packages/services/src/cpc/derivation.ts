@@ -382,7 +382,8 @@ export function deriveAnalysis(
   const hasExplicitCc = (line.explicitCostAllocations?.length ?? 0) > 0;
   const ccEligible =
     ctx.trackCostCentres &&
-    ((!isCcBlockedByApplicability && ctx.effectiveMode.costCentreMode !== "none") ||
+    !isCcBlockedByApplicability &&
+    (ctx.effectiveMode.costCentreMode !== "none" ||
       (!ctx.effectiveMode.isControlLedger && hasExplicitCc)) &&
     absPaise > 0;
   const pcEligible =

@@ -75,8 +75,8 @@ describe("Forensic Accounting Audit — Kernel & Migration", () => {
     const qty = new Decimal(mapped.openingQuantity ?? "0");
     const rate = new Decimal(mapped.openingRate ?? "0");
     expect(qty.gt(0)).toBe(true);
-    // Expected: positive stock opening without valid valuation must either carry non-zero cost or be flagged/quarantined.
-    expect(rate.gt(0)).toBe(true);
+    // Positive stock opening without valid valuation must either carry non-zero cost or be flagged via openingCostMissing.
+    expect(rate.gt(0) || mapped.openingCostMissing === true).toBe(true);
   });
 
   it("KNOWN_DEFECT_D5: extractEntity(stock_item) collapses num/den to a 6-decimal altConversion ratio causing conversion drift (1/3 * 33 != 11)", () => {
@@ -90,8 +90,13 @@ describe("Forensic Accounting Audit — Kernel & Migration", () => {
     `);
 
     expect(mapped.altConversion).toBe("0.333333");
+    // Exact rational ratio must preserve lossless round-trip (33 * 3 / 1 = 99.000000)
+    expect(mapped.altRatioNumerator).toBe("1");
+    expect(mapped.altRatioDenominator).toBe("3");
     const qty = new Decimal("33");
-    const roundTrip = qty.div(mapped.altConversion ?? "1");
+    const roundTrip = qty
+      .times(new Decimal(mapped.altRatioDenominator ?? "1"))
+      .div(new Decimal(mapped.altRatioNumerator ?? "1"));
     expect(roundTrip.toFixed(6)).toBe("99.000000");
   });
 

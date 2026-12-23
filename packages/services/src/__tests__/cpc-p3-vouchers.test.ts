@@ -151,7 +151,7 @@ beforeAll(async () => {
   const cashGrp = groups.find((g) => g.reservedKey === "cash_in_hand")!;
   cashLedgerId = cashGrp.ledgers[0]!.id;
 
-  // Make indirect expenses & sales optional so we can test unallocated queue + multi-cat splits + sales->CN inheritance freely
+  // Make indirect expenses, sales & purchase optional so we can test unallocated queue + multi-cat splits + PO->GRN->Bill & sales->CN inheritance freely
   await updateAccountGroupAnalysisModes(scope, [
     {
       groupId: indirectExpensesGroupId,
@@ -162,6 +162,12 @@ beforeAll(async () => {
       groupId: salesGrp.id,
       costCentreMode: "optional",
       profitCentreMode: "optional",
+    },
+    {
+      groupId: purGrp.id,
+      costCentreMode: "optional",
+      profitCentreMode: "optional",
+      ccApplicability: "optional",
     },
   ]);
 

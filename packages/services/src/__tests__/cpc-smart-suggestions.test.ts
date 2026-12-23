@@ -397,12 +397,12 @@ describe("4-Tier Smart Suggestions & Cost Efficiency Engine", () => {
     expect(staleSig).not.toBe(freshSig);
     expect(currentVersion.length).toBeGreaterThan(3);
 
-    // Promote learned rule to Tier 0
+    // Promote learned rule to Tier 0 (applies across journal & purchase vouchers for Warehouse Rent)
     await saveLearnedCpcRule(
       scope,
       {
         ruleName: "Rent -> Paharganj Warehouse",
-        voucherType: "journal",
+        voucherType: null,
         accountId: rentLedgerId,
         costCentreId: ccWarehouseId,
       },

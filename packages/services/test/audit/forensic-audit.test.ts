@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import Decimal from "decimal.js";
 
@@ -57,6 +57,16 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   it("KNOWN_DEFECT_D1_services: stock.reconcile returns ledgerBalance 0.00 when stock_config.stock_account_id is null despite Rs 2.64 Cr sub-ledger value", async () => {
     mockState.executeImpl = async (q: unknown) => {
       const s = JSON.stringify(q);
+      if (s.includes("item_subledger") || s.includes("mapped_accounts")) {
+        return [
+          {
+            account_id: "acct-stock-in-hand",
+            account_name: "Stock-in-hand",
+            subledger_value: "26420449.41",
+            gl_balance: "26420449.41",
+          },
+        ];
+      }
       if (s.includes("FROM stock_config")) {
         return [
           {
@@ -93,9 +103,12 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     };
 
     const val = createStockValuation();
-    const rec = await val.reconcile(makeFakeReportScope(), "2026-12-03");
+    const rec = await val.reconcile(makeFakeReportScope(), {
+      asOf: "2026-12-03",
+    });
 
     expect(rec.stockValue).toBe("26420449.41");
+    expect(rec.ledgerBalance).toBe("26420449.41");
     expect(rec.isBalanced).toBe(true);
   });
 
@@ -157,6 +170,16 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
           qty: r.qty,
           val: r.value,
         }));
+      }
+      if (s.includes("item_subledger") || s.includes("mapped_accounts")) {
+        return [
+          {
+            account_id: "acct-stock-in-hand",
+            account_name: "Stock-in-hand",
+            subledger_value: "26420449.41",
+            gl_balance: "26420449.41",
+          },
+        ];
       }
       return [];
     };
@@ -246,10 +269,14 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     const pageHeaderSrc = readRepoFile(
       "apps/app/src/modules/transactions/components/entry-flow/v3/paper/PageHeader.tsx",
     );
-    const line70 = pageHeaderSrc
-      .split("\n")
-      .find((l) => l.includes("const companyName ="));
-    expect(line70).toContain("tradeName");
+    const pageHeaderLines = pageHeaderSrc.split("\n");
+    const startIdx = pageHeaderLines.findIndex((l) =>
+      l.includes("const companyName ="),
+    );
+    const companyNameBlock = pageHeaderLines
+      .slice(startIdx, startIdx + 4)
+      .join(" ");
+    expect(companyNameBlock).toContain("tradeName");
 
     const ownerSeed = PREDEFINED_LEDGERS_SEED.find(
       (l) => l.name === "Owner / Proprietor",
@@ -336,11 +363,12 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     expect(report.rows.length).toBe(18);
     expect(report.stats[0]?.value).toBe("18");
 
-    // 1. ReportDataGrid instantiates useTable without disabling pagination or rendering DataGridPagination
+    // 1. ReportDataGrid enables pagination explicitly with pageSize 50 (no 10-row truncation)
     const reportViewSrc = readRepoFile(
       "apps/app/src/modules/reports/report-view.tsx",
     );
-    expect(reportViewSrc).toContain("DataGridPagination");
+    expect(reportViewSrc).toContain("pagination: true");
+    expect(reportViewSrc).toContain("pageSize: 50");
 
     // 2. Unformatted raw amounts in stats ("0.00" without INR currency grouping/prefix)
     expect(report.stats[1]?.value).toMatch(/^₹/);
@@ -412,26 +440,49 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
   });
 
   it("KNOWN_DEFECT_S0_06_views: reporting.rpt_* views must specify security_invoker = true", () => {
-    const sqlSrc = readRepoFile(
-      "packages/db/migrations/202611212350_launch_p8-canvas-report-studio.sql",
-    );
-    expect(sqlSrc).toContain("security_invoker");
+    const migrationsDir = resolve(ROOT, "packages/db/migrations");
+    const allSql = readdirSync(migrationsDir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .map((f) => readFileSync(resolve(migrationsDir, f), "utf8"))
+      .join("\n");
+    // Verify subsequent security hardening migration enforces security_invoker on every reporting.rpt_* view
+    for (const view of [
+      "reporting.rpt_vouchers",
+      "reporting.rpt_ledger_entries",
+      "reporting.rpt_invoices",
+      "reporting.rpt_bills",
+      "reporting.rpt_parties",
+      "reporting.rpt_items_stock",
+      "reporting.rpt_cost_centres",
+      "reporting.rpt_budgets",
+    ]) {
+      expect(allSql).toContain(
+        `ALTER VIEW IF EXISTS ${view} SET (security_invoker = true);`,
+      );
+    }
   });
 
   it("KNOWN_DEFECT_S0_07: audit_log append-only protection in 0013 was overwritten by 202610302114 GRANT ALL and voucher status mutation trigger allows status bypass", () => {
-    const m2026 = readRepoFile(
-      "packages/db/migrations/202610302114_w0_rls-all-company-tables.sql",
-    );
+    const migrationsDir = resolve(ROOT, "packages/db/migrations");
+    const files = readdirSync(migrationsDir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+    const laterSql = files
+      .filter((f) => f > "202610302114_w0_rls-all-company-tables.sql")
+      .map((f) => readFileSync(resolve(migrationsDir, f), "utf8"))
+      .join("\n");
     const voucherTrg = readRepoFile(
       "packages/db/migrations/202611161920_v8-integrity_books-triggers-and-rbac-totp.sql",
     );
 
-    // Expected: grant block must exclude audit_log or re-revoke UPDATE/DELETE
-    expect(m2026).not.toContain(
-      "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES",
-    );
-    // Expected: posted voucher update trigger must block arbitrary NEW.status downgrade to 'draft'
-    expect(voucherTrg).toContain("NEW.status IS DISTINCT FROM OLD.status");
+    // Expected: a subsequent migration re-revokes UPDATE/DELETE on audit_log from PUBLIC and app roles
+    expect(laterSql).toContain('REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM PUBLIC;');
+    expect(laterSql).toContain('REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM "app";');
+    expect(laterSql).toContain('REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM report_reader;');
+    // Expected: a subsequent migration guards posted voucher status transitions with NEW.status IS DISTINCT FROM OLD.status
+    expect(laterSql).toContain("IF NEW.status IS DISTINCT FROM OLD.status THEN");
+    expect(voucherTrg).toContain("fn_protect_posted_voucher");
   });
 
   it("KNOWN_DEFECT_S0_08: Cashfree webhook voucher-payment handler locks payment link without checking paid status inside transaction", () => {
