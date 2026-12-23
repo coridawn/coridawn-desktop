@@ -15,6 +15,8 @@ import { Switch } from "@coridawn/ui/components/ui/switch";
 import { KeyboardIcon } from "@coridawn/ui/components/ui/icons";
 import { GO_TO_SHORTCUTS } from "@/config/nav-manifest";
 import { useFavorites } from "../favorites-context";
+import { useShell } from "../shell-context";
+import { TALLY_CA_PRO_SHORTCUTS } from "../workspace-mode";
 
 const GLOBAL_SHORTCUTS: ReadonlyArray<{
   keys: readonly string[];
@@ -40,6 +42,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
     shortcutsModalOpen,
     setShortcutsModalOpen,
   } = useFavorites();
+  const { workspaceMode, setWorkspaceMode } = useShell();
 
   return (
     <Dialog open={shortcutsModalOpen} onOpenChange={setShortcutsModalOpen}>
@@ -95,6 +98,44 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
                       <Kbd key={k}>{k}</Kbd>
                     ))}
                   </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-lg border border-border bg-surface-secondary px-3.5 py-2.5">
+            <div className="flex flex-col">
+              <span className="text-sm font-medium text-foreground">
+                CA Pro mode (Tally F4–F9 shortcuts)
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Enables F4–F9 voucher shortcuts, Dr/Cr terms, and compact
+                register density.
+              </span>
+            </div>
+            <Switch
+              aria-label="Enable CA Pro workspace mode"
+              checked={workspaceMode === "ca_pro"}
+              onCheckedChange={(checked) => {
+                setWorkspaceMode(checked ? "ca_pro" : "founder");
+              }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              CA Pro Tally Shortcuts (F4–F9)
+            </h3>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {TALLY_CA_PRO_SHORTCUTS.map((sc) => (
+                <div
+                  key={sc.key}
+                  className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs"
+                >
+                  <span className="truncate text-foreground">
+                    {workspaceMode === "ca_pro" ? sc.label : sc.founderLabel}
+                  </span>
+                  <Kbd>{sc.key}</Kbd>
                 </div>
               ))}
             </div>

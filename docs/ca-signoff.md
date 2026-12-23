@@ -422,3 +422,28 @@ The following status lifecycle governs all items in this register:
 | `CAS-028` | Consent, DPDP Minimisation & ODbL Attribution (R13, R14)         | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `AI-VERIFIED` (OFF terms) | **YES** | Verify `GEMINI_API_KEY` + consent (`prod_enabled = false`)   |
 | `CAS-029` | Scan-Driven Stock Count Drafts & Kernel Variance (R15)           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
 | `CAS-030` | Capture-Time ITC/TDS/MSME Non-Determination (R16)                | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`)                 | **YES**               | Ready (`prod_enabled = false`)                                |
+
+
+---
+
+## 4. Enterprise Controlling, Banking & Consolidation — `UNRESOLVED` Items (Integration Pass 2)
+
+### CAS-031 Fixed Asset Depreciation (P6-03)
+- **Status**: `UNRESOLVED` (pending human CA/CMA review)
+- **Scope**: Companies Act 2013 Schedule II useful lives, 5% residual value cap exceptions, and Income Tax Act Section 32 block-of-assets percentages / 180-day half-rate rule nuances are kept configurable per tenant.
+
+### CAS-032 TDS-Netted Bank Reconciliation Options (P6-02)
+- **Status**: `UNRESOLVED` (pending human CA/CMA review)
+- **Scope**: Section codes (e.g., `194C`/`194J`/`194I`/`194H`/`194Q`) and deduction rates in bank reconciliation drafts are configurable tenant inputs; statutory applicability and thresholds require CA confirmation.
+
+### CAS-033 MSME Section 43B(h) Payment Window Defaults (P6-02)
+- **Status**: `UNRESOLVED` (pending human CA/CMA review)
+- **Scope**: Default 45-day alert window is configurable per vendor/contract; the 15-day statutory rule where no written agreement exists requires CA sign-off before enforcement.
+
+### CAS-034 Sahamati Account Aggregator (AA) Credentials & Retention (P6-02)
+- **Status**: `UNRESOLVED` (pending human CA/legal review)
+- **Scope**: Live FIU/HIP credentials, consent artefact signing, and statutory audit log retention duration require legal/CA review before `prod_enabled = true`.
+
+### CAS-035 Multi-Entity Consolidation & GST Cross-Charge (P6-01)
+- **Status**: `UNRESOLVED` (pending human CA/CMA review)
+- **Scope**: Ind AS 110 / AS 21 minority interest presentation, deferred tax on unrealized inter-company inventory profit, and GST cross-charge valuation rules between distinct GSTINs require CA review.

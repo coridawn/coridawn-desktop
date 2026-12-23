@@ -1,0 +1,19 @@
+{
+  "name": "@coridawn/desktop-tauri",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "exports": {
+    "./bridge": "./src/bridge.ts"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0",
+    "typescript": "6.0.3"
+  }
+}
