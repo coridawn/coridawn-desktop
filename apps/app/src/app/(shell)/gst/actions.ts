@@ -107,10 +107,12 @@ async function gate(
   };
 }
 
+import { sanitizeActionError } from "@/lib/safe-error";
+
 function failure(error: unknown, fallback: string, code: string) {
   return {
     ok: false as const,
-    error: error instanceof Error ? error.message : fallback,
+    error: sanitizeActionError(error, fallback, code),
     code,
   };
 }

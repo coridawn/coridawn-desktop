@@ -3,7 +3,6 @@
 import * as React from "react";
 import Decimal from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
-import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   CheckCircle2Icon,
@@ -11,6 +10,7 @@ import {
   CornerDownRightIcon,
 } from "@coridawn/ui/components/ui/icons";
 import type { ItemTabId } from "@coridawn/contracts";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { useItemEditor } from "../context/item-context";
 
 interface StepItem {
@@ -26,12 +26,15 @@ interface StepItem {
 export function RightGuidePanel() {
   const { state, dispatch } = useItemEditor();
   const { data, activeTab, activeGuideStepId } = state;
+  const shell = useOptionalShell();
+  const [showAllFields, setShowAllFields] = React.useState(false);
 
-  const [advancedMode, setAdvancedMode] = React.useState(false);
+  const isCaPro = shell?.workspaceMode === "ca_pro";
+  const advancedMode = Boolean(isCaPro || showAllFields);
 
   const isService = data.itemType === "service";
 
-  // Calculate completion per step
+  // Calculate completion per step — only mark complete when user provides real data
   const steps: StepItem[] = React.useMemo(() => {
     const unitOfMeasureCompleted = Boolean(data.unitId);
     const pricingCompleted = Boolean(data.sellingPrice || data.buyingPrice);
@@ -45,7 +48,6 @@ export function RightGuidePanel() {
         cardAnchorId: "card-identity",
         isCompleted: Boolean(
           data.name?.trim() &&
-          data.stockGroupId &&
           unitOfMeasureCompleted &&
           pricingCompleted &&
           gstTaxCompleted,
@@ -79,7 +81,11 @@ export function RightGuidePanel() {
         id: "inventory-settings",
         label: "Inventory Settings",
         tabId: "inventory",
-        isCompleted: Boolean(isService || data.trackInventory !== undefined),
+        isCompleted: Boolean(
+          isService
+            ? data.name?.trim()
+            : data.reorderLevel || data.maxStockLevel,
+        ),
       },
       {
         id: "reorder-levels",
@@ -199,26 +205,19 @@ export function RightGuidePanel() {
 
   return (
     <aside className="flex w-full shrink-0 flex-col gap-3">
-      <div className="relative overflow-hidden bg-card space-y-3 p-card-pad pt-0">
-        {/* Header */}
-        <div className="relative flex items-center justify-between">
-          <span className="font-medium text-sm text-foreground">
-            {advancedMode ? "Advanced Guide" : "Standard Guide"}
+      <div className="relative flex flex-col gap-3 overflow-hidden rounded-lg bg-card p-card-pad">
+        {/* Header synced to global Founder / CA Pro workspace mode */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-foreground">
+            {isCaPro ? "CA Pro Guide" : "Setup Checklist"}
           </span>
-
-          {/* Top Bar: Advanced Mode Switch matching image 1 */}
-          <div className="flex items-center justify-end gap-2 text-xs font-medium text-foreground select-none pr-1">
-            <span>Advanced mode</span>
-            <Switch
-              checked={advancedMode}
-              onCheckedChange={setAdvancedMode}
-              aria-label="Toggle advanced mode"
-            />
-          </div>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {steps.filter((s) => s.isCompleted).length}/{steps.length}
+          </span>
         </div>
 
         {/* Steps List */}
-        <div className="flex flex-col w-full gap-0.5 overflow-y-auto max-h-[calc(100vh-300px)] pr-1">
+        <div className="flex w-full flex-col gap-0.5 overflow-y-auto pr-1">
           {steps.map((step) => {
             const isSelected = selectedStepId === step.id;
 
@@ -228,7 +227,7 @@ export function RightGuidePanel() {
                 onClick={() => handleStepClick(step)}
                 variant="tertiary"
                 className={cn(
-                  "flex w-full [&>span]:w-full items-center justify-between rounded-lg px-2 text-left text-label font-medium transition-colors outline-none",
+                  "flex w-full items-center justify-between rounded-lg px-2 text-left text-label font-medium transition-colors outline-none [&>span]:w-full",
                   step.parentId && "pl-4",
                   isSelected && "bg-muted",
                 )}
@@ -240,24 +239,39 @@ export function RightGuidePanel() {
                       className="size-3.5 shrink-0 text-muted-foreground"
                     />
                   )}
-                  {step.isCompleted ? (
-                    <del className="truncate text-muted-foreground pr-2">
-                      {step.label}
-                    </del>
-                  ) : (
-                    <span className="truncate pr-2">{step.label}</span>
-                  )}
+                  <span
+                    className={cn(
+                      "truncate pr-2",
+                      step.isCompleted && "text-muted-foreground",
+                    )}
+                  >
+                    {step.label}
+                  </span>
                 </span>
 
                 {step.isCompleted ? (
-                  <CheckCircle2Icon className="size-5 text-success ml-auto shrink-0" />
+                  <CheckCircle2Icon className="ml-auto size-4 shrink-0 text-success" />
                 ) : (
-                  <CircleDashed2Icon className="size-5 ml-auto text-muted-foreground shrink-0" />
+                  <CircleDashed2Icon className="ml-auto size-4 shrink-0 text-muted-foreground" />
                 )}
               </Button>
             );
           })}
         </div>
+
+        {!isCaPro && (
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            onClick={() => setShowAllFields((prev) => !prev)}
+            className="w-full justify-start text-xs text-muted-foreground hover:text-foreground"
+          >
+            {showAllFields
+              ? "Hide accounting & controlling fields"
+              : "Show all accounting & controlling fields"}
+          </Button>
+        )}
       </div>
     </aside>
   );

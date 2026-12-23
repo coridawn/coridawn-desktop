@@ -94,7 +94,7 @@ export function CreateMenuPopover({
               type="button"
               variant="tertiary"
               data-create-menu-trigger="expanded"
-              className="h-7.5 [&>span]:w-full [&>span]:justify-between w-full text-shell-text"
+              className="h-7.5 w-full justify-start gap-2 [&>span]:w-full [&>span]:justify-start [&>span]:gap-2 text-shell-text"
             />
           }
         >

@@ -20,7 +20,13 @@ export default function AppRootError({
   const requestId = error.digest ?? "unknown";
 
   const copyDetails = async () => {
-    const details = `Error: ${error.message}\nRequest ID: ${requestId}\nDigest: ${error.digest ?? "none"}\nStack: ${error.stack ?? "none"}`;
+    const safeMsg =
+      /failed query:|select\s+.*from|params:|postgres|drizzle|relation\s+"/i.test(
+        error.message ?? "",
+      )
+        ? "Internal query error (details redacted)"
+        : (error.message ?? "Unexpected error");
+    const details = `Error: ${safeMsg}\nRequest ID: ${requestId}\nDigest: ${error.digest ?? "none"}`;
     try {
       await navigator.clipboard.writeText(details);
       setCopied(true);

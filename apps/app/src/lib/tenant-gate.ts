@@ -16,6 +16,7 @@ import {
   DuplicateGuardError,
   type DuplicateMatch,
 } from "@coridawn/services/duplicates";
+import { sanitizeActionError } from "./safe-error";
 
 /** This financial year up to today — the window masters and stock are read on. */
 export function thisFy(): Period {
@@ -152,7 +153,11 @@ export async function attempt<T>(
     }
     return {
       ok: false,
-      error: err instanceof Error ? err.message : `Could not ${what}.`,
+      error: sanitizeActionError(
+        err,
+        `Could not ${what}. Please try again.`,
+        what,
+      ),
       code: "ACTION_FAILED",
     };
   }

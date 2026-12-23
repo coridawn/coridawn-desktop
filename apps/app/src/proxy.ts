@@ -91,8 +91,10 @@ export async function proxy(request: NextRequest) {
     return res;
   }
 
-  // Public customer checkout, payment links, shared reports, and invitation acceptance pages
+  // Public customer checkout, payment links, shared reports, live demo launcher, and invitation acceptance pages
   if (
+    pathname === "/demo" ||
+    pathname.startsWith("/demo/") ||
     pathname.startsWith("/pay/") ||
     pathname.startsWith("/share/") ||
     pathname.startsWith("/invite/")

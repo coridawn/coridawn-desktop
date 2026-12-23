@@ -54,6 +54,7 @@ import { companyHref } from "@coridawn/config/handles";
 import { ImportHubScreen } from "@/modules/import/import-hub-screen";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { listRecentImportJobsAction } from "@/app/(shell)/import/actions";
+import { BillingTiersClient } from "@/components/features/billing-tiers-client";
 
 export default async function SettingsPage({
   params,
@@ -94,9 +95,8 @@ export default async function SettingsPage({
   ) {
     if (isBillingEnabled()) {
       redirect(companyHref(tenant.handle, "/billing"));
-    } else {
-      notFound();
     }
+    return <BillingTiersClient />;
   }
   const [
     fiscalYears,

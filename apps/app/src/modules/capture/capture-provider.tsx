@@ -206,6 +206,103 @@ export function CaptureProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) {
         throw new Error(json.error ?? "Failed to classify scanned code.");
       }
+
+      // Layer 3/4 enrichment: if unmatched by company DB / local resolver, enrich via public barcode catalog
+      if (
+        !json.matched &&
+        json.kind !== "ignored_pairing_qr" &&
+        kind === "barcode"
+      ) {
+        try {
+          const lookupRes = await fetch("/api/capture/barcode-lookup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: rawValue }),
+          });
+          if (lookupRes.ok) {
+            const lookupJson = (await lookupRes.json()) as {
+              ok?: boolean;
+              data?: {
+                title?: string | null;
+                brand?: string | null;
+                format?: string;
+                gs1Country?: string | null;
+                barcode?: string | null;
+                suggestedHsn?: string | null;
+                suggestedGstRate?: string | null;
+                suggestedUom?: string | null;
+                suggestedCategory?: string | null;
+                imageUrl?: string | null;
+                source?: string;
+                matchedInCompany?: boolean;
+                existingItem?: { id: string; name: string } | null;
+              };
+            };
+            if (lookupJson.ok && lookupJson.data) {
+              const info = lookupJson.data;
+              const sp = new URLSearchParams();
+              sp.set("barcode", info.barcode ?? rawValue);
+              if (info.title) sp.set("name", info.title);
+              if (info.suggestedHsn) sp.set("suggestedHsn", info.suggestedHsn);
+              if (info.suggestedGstRate) {
+                sp.set("suggestedGst", info.suggestedGstRate);
+              }
+              if (info.suggestedUom) sp.set("suggestedUnit", info.suggestedUom);
+              if (info.suggestedCategory) {
+                sp.set("suggestedCategory", info.suggestedCategory);
+              }
+
+              const metaSummary = [
+                info.brand,
+                info.suggestedUom ? `Unit: ${info.suggestedUom}` : null,
+                info.suggestedHsn ? `HSN ${info.suggestedHsn}` : null,
+                info.suggestedGstRate ? `${info.suggestedGstRate}% GST` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+
+              const enrichedTitle =
+                info.title ??
+                (info.gs1Country
+                  ? `${info.gs1Country} ${info.format ?? "Code"} · Not in public catalog — create item`
+                  : json.title);
+
+              const enrichedActions = info.title
+                ? [
+                    {
+                      id: "create-item-prefilled",
+                      label: "Create New Stock Item (Prefilled)",
+                      intent: "navigate" as const,
+                      href: `/items/new?${sp.toString()}`,
+                      variant: "primary" as const,
+                    },
+                    ...(json.actions ?? []).filter(
+                      (a) => !a.href?.startsWith("/items/new"),
+                    ),
+                  ]
+                : (json.actions ?? []).map((a) =>
+                    a.href?.startsWith("/items/new")
+                      ? { ...a, href: `/items/new?${sp.toString()}` }
+                      : a,
+                  );
+
+              const enriched: SmartScanResolutionResponse = {
+                ...json,
+                title: enrichedTitle,
+                subtitle: metaSummary || json.subtitle,
+                formatLabel: info.format || json.formatLabel,
+                isAiSuggestion: Boolean(info.title),
+                actions: enrichedActions,
+              };
+              resolvedCacheRef.current.set(cacheKey, enriched);
+              return enriched;
+            }
+          }
+        } catch {
+          // Graceful fallback to original resolution
+        }
+      }
+
       if (json.kind !== "ignored_pairing_qr") {
         resolvedCacheRef.current.set(cacheKey, json);
       }

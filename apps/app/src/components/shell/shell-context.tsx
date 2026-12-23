@@ -175,12 +175,22 @@ export function ShellProvider({
   const setWorkspaceMode = React.useCallback((next: WorkspaceMode) => {
     setWorkspaceModeState(next);
     writeStoredWorkspaceMode(next);
+    setPrefs((prev) => {
+      const updated = { ...prev, hideAdvanced: next === "founder" };
+      writeShellPrefsClient(updated);
+      return updated;
+    });
   }, []);
 
   const toggleWorkspaceMode = React.useCallback(() => {
     setWorkspaceModeState((prev) => {
       const next: WorkspaceMode = prev === "ca_pro" ? "founder" : "ca_pro";
       writeStoredWorkspaceMode(next);
+      setPrefs((current) => {
+        const updated = { ...current, hideAdvanced: next === "founder" };
+        writeShellPrefsClient(updated);
+        return updated;
+      });
       return next;
     });
   }, []);

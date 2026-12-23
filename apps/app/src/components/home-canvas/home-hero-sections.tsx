@@ -48,6 +48,8 @@ import { Label } from "@coridawn/ui/components/ui/label";
 import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { useCompanyHref } from "@/lib/company-urls";
+import { useOptionalShell } from "@/components/shell/shell-context";
+import { TALLY_CA_PRO_SHORTCUTS } from "@/components/shell/workspace-mode";
 import { updateBusinessProfileAction } from "@/app/(shell)/settings/[[...section]]/actions";
 import type { DashboardData } from "@/lib/dashboard-data";
 import type { CpcDashboardWidgets } from "@coridawn/services/cpc";
@@ -167,6 +169,8 @@ export function LiveBusinessOverviewStrip({
 }) {
   const router = useRouter();
   const hrefFor = useCompanyHref();
+  const shell = useOptionalShell();
+  const isCaPro = shell?.workspaceMode === "ca_pro";
   const effects = useEffectsMode();
   const chartGradId = React.useId();
   const initialPeriod =
@@ -320,7 +324,7 @@ export function LiveBusinessOverviewStrip({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <h2 className="text-heading-sm font-semibold text-foreground">
-            Business pulse
+            {isCaPro ? "Financial Snapshot (CA Pro)" : "Business pulse"}
           </h2>
           <span className="hidden text-caption text-muted-foreground sm:inline tabular-nums">
             {dashboardData.period.from} to {dashboardData.period.to}
@@ -344,13 +348,37 @@ export function LiveBusinessOverviewStrip({
         </Tabs>
       </div>
 
+      {/* CA Pro TallyPrime shortcut strip */}
+      {isCaPro && (
+        <div
+          data-testid="ca-pro-shortcut-strip"
+          className="flex flex-wrap items-center gap-1.5 rounded-lg bg-surface-secondary px-3 py-2 text-xs"
+        >
+          <span className="mr-1 font-medium text-muted-foreground">
+            Quick entry:
+          </span>
+          {TALLY_CA_PRO_SHORTCUTS.map((sc) => (
+            <Link
+              key={sc.key}
+              href={hrefFor(sc.href)}
+              className="inline-flex items-center gap-1 rounded-md bg-page-bg px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <kbd className="rounded bg-muted px-1 text-xs font-semibold tabular-nums">
+                {sc.key}
+              </kbd>
+              <span>{sc.label}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
       {/* Unified Coridawn Single-Container Metric Strip + Integrated Chart */}
       <div className="cd-card overflow-hidden">
-        {/* 5-Segment Horizontal Strip (scroll-snap on mobile, 5-col grid on lg+) */}
+        {/* 5-Segment KPI Strip: clean 2-col grid on mobile, 5-col grid on lg+ */}
         <div
           role="tablist"
           aria-label="Key business metrics"
-          className="flex snap-x snap-mandatory overflow-x-auto divide-x divide-border-subdued lg:grid lg:grid-cols-5 lg:overflow-visible"
+          className="grid grid-cols-2 divide-x divide-y divide-border-subdued sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
         >
           {metrics.map((metric) => {
             const selected = hasLiveActivity && activeMetric.id === metric.id;
@@ -387,7 +415,7 @@ export function LiveBusinessOverviewStrip({
                   }
                 }}
                 className={cn(
-                  "group relative flex min-h-22 min-w-42 shrink-0 snap-start flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors lg:min-w-0",
+                  "group relative flex min-h-22 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors",
                   selected
                     ? "bg-surface-subdued"
                     : "bg-card hover:bg-surface-hover",

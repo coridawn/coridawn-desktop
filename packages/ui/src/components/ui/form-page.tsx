@@ -5,7 +5,6 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
 import {
   PageTopBarLeft,
-  PageTopBarRight,
   TopBarPrevNextStepper,
   useOptionalPageTopBar,
   useTopBarLink,
@@ -148,13 +147,13 @@ export function FormPageHeader({
   return (
     <div
       data-slot="form-page-header"
-      className={cn("flex flex-col gap-1.5", className)}
+      className={cn(
+        "sticky top-0 z-10 flex flex-col gap-1.5 border-b border-border bg-page-bg/95 py-3 backdrop-blur-sm",
+        className,
+      )}
     >
       {canProject && backControl ? (
         <PageTopBarLeft>{backControl}</PageTopBarLeft>
-      ) : null}
-      {canProject && rightCluster ? (
-        <PageTopBarRight renderFallback>{rightCluster}</PageTopBarRight>
       ) : null}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -182,7 +181,7 @@ export function FormPageHeader({
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {inlineActions}
-          {!canProject && rightCluster ? rightCluster : null}
+          {rightCluster}
         </div>
       </div>
     </div>
@@ -224,7 +223,7 @@ export function FormPageMain({
   return (
     <div
       data-slot="form-page-main"
-      className={cn("flex min-w-0 flex-col gap-5 lg:col-span-8", className)}
+      className={cn("flex min-w-0 flex-col gap-5 lg:col-span-12 xl:col-span-8", className)}
     >
       {children}
     </div>
@@ -244,7 +243,7 @@ export function FormPageAside({
     <aside
       data-slot="form-page-aside"
       className={cn(
-        "flex min-w-0 flex-col gap-4 -mt-4 lg:col-span-4 lg:sticky lg:top-0 lg:self-start",
+        "hidden min-w-0 flex-col gap-4 xl:col-span-4 xl:sticky xl:top-20 xl:flex xl:self-start",
         className,
       )}
     >

@@ -116,7 +116,7 @@ export function MobileBottomNav({
         )}
       >
         <PackageIcon className="size-5 shrink-0" aria-hidden="true" />
-        <span className="truncate">Stock/Parties</span>
+        <span className="truncate">Stock</span>
       </Link>
 
       <Button
@@ -124,7 +124,7 @@ export function MobileBottomNav({
         variant="tertiary"
         onClick={() => setAiOpen(!aiOpen)}
         aria-pressed={aiOpen}
-        aria-label="Toggle AI Copilot"
+        aria-label="Toggle Coridawn Scout"
         className={cn(
           "flex h-auto min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-xs font-medium transition-colors motion-reduce:transition-none",
           aiOpen
@@ -133,7 +133,7 @@ export function MobileBottomNav({
         )}
       >
         <SparklesIcon className="size-5 shrink-0" aria-hidden="true" />
-        <span className="truncate">Copilot</span>
+        <span className="truncate">Scout</span>
       </Button>
     </nav>
   );
