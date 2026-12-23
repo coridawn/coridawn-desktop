@@ -4,6 +4,13 @@ import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { companyHref, stripCompanyPrefix } from "@coridawn/config/handles";
 import {
+  DEFAULT_WORKSPACE_MODE,
+  matchTallyShortcut,
+  readStoredWorkspaceMode,
+  writeStoredWorkspaceMode,
+  type WorkspaceMode,
+} from "./workspace-mode";
+import {
   DEFAULT_SHELL_PREFS,
   SHELL_LAST_ROUTE_KEY,
   SHELL_PREFS_STORAGE_KEY,
@@ -91,6 +98,12 @@ export interface ShellContextValue {
   /** Active URL company handle (/c/{handle}/...) */
   companyHandle: string | null;
   hrefFor: (path: string) => string;
+  /** Workspace experience mode: Founder Simple (plain English) vs CA Pro (Tally F4–F9 + compact density) */
+  workspaceMode: WorkspaceMode;
+  isCaPro: boolean;
+  isFounderSimple: boolean;
+  setWorkspaceMode: (mode: WorkspaceMode) => void;
+  toggleWorkspaceMode: () => void;
   onOpenShortcutsModal?: () => void;
 }
 
@@ -147,6 +160,30 @@ export function ShellProvider({
   const isFocusLayout = isFocusLayoutRoute(pathname);
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
+  const [workspaceMode, setWorkspaceModeState] = React.useState<WorkspaceMode>(
+    DEFAULT_WORKSPACE_MODE,
+  );
+
+  React.useEffect(() => {
+    const stored = readStoredWorkspaceMode();
+    setWorkspaceModeState(stored);
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.workspaceMode = stored;
+    }
+  }, []);
+
+  const setWorkspaceMode = React.useCallback((next: WorkspaceMode) => {
+    setWorkspaceModeState(next);
+    writeStoredWorkspaceMode(next);
+  }, []);
+
+  const toggleWorkspaceMode = React.useCallback(() => {
+    setWorkspaceModeState((prev) => {
+      const next: WorkspaceMode = prev === "ca_pro" ? "founder" : "ca_pro";
+      writeStoredWorkspaceMode(next);
+      return next;
+    });
+  }, []);
   const [homeHeroComposerVisible, setHomeHeroComposerVisible] =
     React.useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
@@ -415,11 +452,22 @@ export function ShellProvider({
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isEditableTarget(e.target)) return;
 
-      if (e.key === "/") {
+      if (e.key === "/" && !e.shiftKey) {
         if (isDialogOpen()) return;
         e.preventDefault();
         setCommandOpen(true);
         return;
+      }
+
+      if (workspaceMode === "ca_pro") {
+        const tallyShortcut = matchTallyShortcut(e.key);
+        if (tallyShortcut && !isDialogOpen()) {
+          e.preventDefault();
+          const dest = hrefFor(tallyShortcut.href);
+          notifyNavigationStart(dest);
+          router.push(dest);
+          return;
+        }
       }
 
       if (e.key === "?" && isNavShortcutsEnabled()) {
@@ -483,6 +531,7 @@ export function ShellProvider({
     isSectionSecondary,
     activeSectionId,
     gotoShortcutsEnabled,
+    workspaceMode,
     onOpenShortcutsModal,
     notifyNavigationStart,
     hrefFor,
@@ -536,6 +585,11 @@ export function ShellProvider({
       currency,
       companyHandle,
       hrefFor,
+      workspaceMode,
+      isCaPro: workspaceMode === "ca_pro",
+      isFounderSimple: workspaceMode === "founder",
+      setWorkspaceMode,
+      toggleWorkspaceMode,
       onOpenShortcutsModal,
     }),
     [
@@ -576,6 +630,9 @@ export function ShellProvider({
       currency,
       companyHandle,
       hrefFor,
+      workspaceMode,
+      setWorkspaceMode,
+      toggleWorkspaceMode,
       onOpenShortcutsModal,
     ],
   );

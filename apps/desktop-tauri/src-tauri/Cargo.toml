@@ -1,0 +1,25 @@
+[package]
+name = "coridawn-desktop-tauri"
+version = "0.1.0"
+edition = "2021"
+description = "Coridawn Tauri v2 local-cloud desktop host with native TallyPrime XML bridge, SQLite offline queue, and ESC/POS printer discovery."
+license = "UNLICENSED"
+
+[lib]
+name = "coridawn_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+tokio = { version = "1", features = ["time"] }
+rusqlite = { version = "0.32", optional = true, features = ["bundled"] }
+
+[features]
+default = []
+sqlite = ["dep:rusqlite"]

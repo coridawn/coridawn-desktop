@@ -44,6 +44,7 @@ import { DemoHeaderControls } from "./demo-persona-switcher";
 import { useShell } from "./shell-context";
 import { StarToggle } from "./star-toggle";
 import { ScannerIndicator } from "@/modules/capture/scanner-indicator";
+import { WorkspaceModeSwitcher } from "./workspace-mode-switcher";
 
 interface BreadcrumbDisplay {
   parent?: {
@@ -456,6 +457,7 @@ export function FrameHeader({
           className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5"
         />
 
+        <WorkspaceModeSwitcher />
         <ScannerIndicator />
         <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
 

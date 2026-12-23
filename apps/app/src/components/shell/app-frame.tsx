@@ -58,6 +58,10 @@ import { PageTransitionShell } from "./page-transition-shell";
 import { getClientAccountsUrl } from "@coridawn/config/urls";
 import { CaptureProvider } from "@/modules/capture/capture-provider";
 import { EntityRouteProvider } from "@/components/providers/entity-route-provider";
+import { MobileBottomNav } from "@/components/mobile/mobile-bottom-nav";
+import { MobileScannerSheet } from "@/components/mobile/mobile-scanner-sheet";
+import { OfflineStatusBanner } from "@/components/mobile/offline-status-banner";
+import { useOfflineOutbox } from "@/components/mobile/offline-outbox";
 
 const DEFAULT_ACCOUNTS_URL = getClientAccountsUrl();
 
@@ -180,6 +184,8 @@ function AppFrameContent({
     document.documentElement.dataset.effectsMode = prefs.effectsMode;
   }, [prefs.effectsMode]);
   const [open, setOpen] = useState(false);
+  const [mobileScannerOpen, setMobileScannerOpen] = useState(false);
+  const offlineOutbox = useOfflineOutbox();
 
   useEffect(() => {
     try {
@@ -438,6 +444,7 @@ function AppFrameContent({
                             currentUserId={initialTenant?.userId}
                           />
                         </Suspense>
+                        <OfflineStatusBanner outbox={offlineOutbox} />
                         {initialBillingSummary?.isWriteBlocked && (
                           <div
                             role="status"
@@ -535,6 +542,23 @@ function AppFrameContent({
                   ) : null}
                   <StarredManagerModal />
                   <KeyboardShortcutsModal />
+                  <MobileBottomNav
+                    companyHandle={initialTenant?.handle}
+                    queuedCount={offlineOutbox.totalQueued}
+                    onScanClick={() => setMobileScannerOpen(true)}
+                  />
+                  <MobileScannerSheet
+                    open={mobileScannerOpen}
+                    onOpenChange={setMobileScannerOpen}
+                    companyHandle={initialTenant?.handle}
+                    isOnline={offlineOutbox.isOnline}
+                    onEnqueueOfflineScan={(payload) => {
+                      offlineOutbox.enqueue({
+                        entityType: "scan",
+                        payload,
+                      });
+                    }}
+                  />
                 </SidebarProvider>
               </PageTopBarProvider>
             </CaptureProvider>
@@ -562,8 +586,8 @@ function AppFrameMainContainer({
       onScroll={(e) => {
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
-      className={`@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface ${
-        !aiOpen ? "pb-copilot-clearance" : ""
+      className={`@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg pb-20 lg:pb-0 print:h-auto print:overflow-visible print:bg-print-surface print:pb-0 ${
+        !aiOpen ? "lg:pb-copilot-clearance" : ""
       }`}
     >
       <PageTransitionShell>{children}</PageTransitionShell>

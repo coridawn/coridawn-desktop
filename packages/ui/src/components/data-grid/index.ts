@@ -96,6 +96,11 @@ export {
   invalidateGridResource,
   prefetchGridQuery,
 } from "./hooks/useGridQueryCache";
+export {
+  useSavedGridPresets,
+  getSavedViewsStorageKey,
+  mergeSavedGridViews,
+} from "./hooks/useSavedGridPresets";
 
 // Utils
 export { parseExpression } from "./utils/expressionParser";

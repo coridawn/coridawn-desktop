@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Coridawn",
+  "version": "0.1.0",
+  "identifier": "com.coridawn.desktop",
+  "build": {
+    "devUrl": "http://localhost:3000",
+    "frontendDist": "../app/.next"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Coridawn",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' https://*.coridawn.com; connect-src 'self' https://*.coridawn.com wss://*.supabase.co http://127.0.0.1:9000 http://localhost:9000; img-src 'self' data: blob: https://*.coridawn.com; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "shortDescription": "Coridawn AI-first Accounting, GST Billing & ERP"
+  }
+}
