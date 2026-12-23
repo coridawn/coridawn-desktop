@@ -101,7 +101,7 @@ export function ApprovalsInboxClient() {
                     item.status === "approved"
                       ? "success-light"
                       : item.status === "rejected"
-                        ? "error-light"
+                        ? "destructive-light"
                         : "warning-light"
                   }
                 >

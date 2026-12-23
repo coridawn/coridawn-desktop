@@ -14,7 +14,7 @@ import {
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
-import { PlusIcon, Trash2Icon } from "@coridawn/ui/components/ui/icons";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 
 interface BomRow {
   id: string;
@@ -289,7 +289,7 @@ export function ManufacturingClient() {
                       setRows((prev) => prev.filter((r) => r.id !== row.id))
                     }
                   >
-                    <Trash2Icon className="size-4" aria-hidden="true" />
+                    <TrashIcon className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
               </div>

@@ -332,7 +332,6 @@ export function ItemContextProvider({
               type: "SET_FIELD",
               field: k as keyof ItemFormData,
               value: v as never,
-              source: "user",
             });
           }
         }

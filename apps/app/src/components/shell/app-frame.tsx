@@ -176,7 +176,6 @@ function AppFrameContent({
     hideAdvanced,
     mobileDrawerOpen,
     setMobileDrawerOpen,
-    homeHeroComposerVisible,
   } = useShell();
 
   useEffect(() => {

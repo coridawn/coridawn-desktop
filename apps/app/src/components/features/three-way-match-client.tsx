@@ -13,7 +13,7 @@ import {
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
-import { runThreeWayMatch } from "@/features/manufacturing";
+import { evaluateThreeWayMatch } from "@/features/manufacturing";
 
 export function ThreeWayMatchClient() {
   const [poQty, setPoQty] = React.useState("100");
@@ -25,36 +25,28 @@ export function ThreeWayMatchClient() {
 
   const matchResult = React.useMemo(() => {
     try {
-      return runThreeWayMatch({
-        poLines: [
+      return evaluateThreeWayMatch(
+        [
           {
-            itemId: "item-1",
-            sku: "SKU-001",
-            itemName: "CRCA Sheet",
-            qty: poQty || "0",
-            rate: poRate || "0",
-            gstRate: "18",
+            lineKey: "line-1",
+            itemName: "CRCA Steel Sheet",
+            purchaseOrderLineId: "po-line-1",
+            grnLineId: "grn-line-1",
+            poQty: poQty || "0",
+            grnAcceptedQty: grnQty || "0",
+            invoiceQty: billQty || "0",
+            poRate: poRate || "0",
+            invoiceRate: billRate || "0",
+            poGstRate: "18",
+            invoiceGstRate: "18",
           },
         ],
-        grnLines: [
-          {
-            itemId: "item-1",
-            sku: "SKU-001",
-            acceptedQty: grnQty || "0",
-          },
-        ],
-        billLines: [
-          {
-            itemId: "item-1",
-            sku: "SKU-001",
-            qty: billQty || "0",
-            rate: billRate || "0",
-            gstRate: "18",
-          },
-        ],
-        qtyTolerancePct: "0",
-        rateTolerancePct: "0",
-      });
+        {
+          qtyTolerancePct: "0",
+          rateTolerancePct: "0",
+          requireGrnForMatched: true,
+        },
+      );
     } catch {
       return null;
     }
@@ -70,12 +62,12 @@ export function ThreeWayMatchClient() {
             </h1>
             <Badge
               variant={
-                matchResult?.status === "matched"
+                matchResult?.overallStatus === "matched"
                   ? "success-light"
                   : "warning-light"
               }
             >
-              {matchResult?.status ?? "Enter quantities"}
+              {matchResult?.overallStatus ?? "Enter quantities"}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -83,7 +75,7 @@ export function ThreeWayMatchClient() {
             catch quantity or rate over-billing before posting.
           </p>
         </div>
-        {matchResult && matchResult.status !== "matched" ? (
+        {matchResult && matchResult.overallStatus !== "matched" ? (
           <Button
             type="button"
             size="sm"
@@ -200,10 +192,10 @@ export function ThreeWayMatchClient() {
           <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
             <div className="flex flex-col gap-0.5 rounded-lg bg-muted/50 p-3">
               <span className="text-xs text-muted-foreground">
-                Total variance (taxable)
+                PO Value vs Billed
               </span>
               <span className="text-base font-semibold tabular-nums">
-                ₹{matchResult.totalTaxableVariance}
+                ₹{matchResult.totalPoValue} / ₹{matchResult.totalInvoiceValue}
               </span>
             </div>
             <div className="flex flex-col gap-0.5 rounded-lg bg-muted/50 p-3">
@@ -219,7 +211,7 @@ export function ThreeWayMatchClient() {
                 Debit note candidate
               </span>
               <span className="text-base font-semibold tabular-nums">
-                ₹{matchResult.debitNoteTotal}
+                ₹{matchResult.debitNoteSuggestion?.totalSuggestedAmount ?? "0.00"}
               </span>
             </div>
           </CardContent>

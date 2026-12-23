@@ -14,8 +14,8 @@ import {
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
   AlertTriangleIcon,
-  CameraIcon,
   CheckCircle2Icon,
+  ImageAdd02Icon,
   LightbulbIcon,
   PackageIcon,
   PlusIcon,
@@ -503,7 +503,7 @@ export function MobileScannerSheet({
           </Button>
         </DialogHeader>
 
-        <input
+        <Input
           ref={fileInputRef}
           type="file"
           accept="image/*"
@@ -569,7 +569,7 @@ export function MobileScannerSheet({
                   fileInputRef.current?.click();
                 }}
               >
-                <CameraIcon className="size-3.5" aria-hidden="true" />
+                <ImageAdd02Icon className="size-3.5" aria-hidden="true" />
                 <span>Scan from photo</span>
               </Button>
             </div>
@@ -625,7 +625,7 @@ export function MobileScannerSheet({
                 onClick={() => fileInputRef.current?.click()}
                 className="gap-1"
               >
-                <CameraIcon className="size-3.5" aria-hidden="true" />
+                <ImageAdd02Icon className="size-3.5" aria-hidden="true" />
                 <span>Photo</span>
               </Button>
             </div>

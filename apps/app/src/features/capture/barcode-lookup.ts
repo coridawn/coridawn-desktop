@@ -160,13 +160,18 @@ export function inferHsnFromMetadata(
   const query = [title, categories].filter(Boolean).join(" ").trim();
   if (!query) return { suggestedHsn: null, suggestedGstRate: null };
   try {
-    const matches = suggestHsnMatches(query, { isService: false, limit: 1 });
+    const matches = suggestHsnMatches({
+      searchQuery: query,
+      title: title ?? undefined,
+      categoryHint: categories ?? undefined,
+      limit: 1,
+    });
     const top = matches[0];
-    if (top?.entry?.code) {
+    if (top?.code) {
       return {
-        suggestedHsn: top.entry.code,
+        suggestedHsn: top.code,
         suggestedGstRate:
-          top.entry.gstRate !== undefined ? String(top.entry.gstRate) : null,
+          top.gstRate !== undefined ? String(top.gstRate) : null,
       };
     }
   } catch {

@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@coridawn/ui/components/ui/card";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Input } from "@coridawn/ui/components/ui/input";
 import { UploadIcon } from "@coridawn/ui/components/ui/icons";
 
 interface ParsedRow {
@@ -92,11 +93,12 @@ export function BankReconcileClient() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <input
+          <Input
             ref={fileRef}
             type="file"
             accept=".csv,.ofx,.qfx"
             className="sr-only"
+            aria-label="Upload CSV or OFX bank statement"
             onChange={(e) => {
               void handleFile(e);
             }}

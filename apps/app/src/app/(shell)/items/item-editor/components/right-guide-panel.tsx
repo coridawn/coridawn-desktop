@@ -84,7 +84,7 @@ export function RightGuidePanel() {
         isCompleted: Boolean(
           isService
             ? data.name?.trim()
-            : data.reorderLevel || data.minStockLevel || data.maxStockLevel,
+            : data.reorderLevel || data.maxStockLevel,
         ),
       },
       {

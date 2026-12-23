@@ -272,6 +272,7 @@ export function CaptureProvider({ children }: { children: React.ReactNode }) {
                     {
                       id: "create-item-prefilled",
                       label: "Create New Stock Item (Prefilled)",
+                      intent: "navigate" as const,
                       href: `/items/new?${sp.toString()}`,
                       variant: "primary" as const,
                     },

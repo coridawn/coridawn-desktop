@@ -5,7 +5,6 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
 import {
   PageTopBarLeft,
-  PageTopBarRight,
   TopBarPrevNextStepper,
   useOptionalPageTopBar,
   useTopBarLink,
