@@ -31,6 +31,14 @@
       "types": "./src/email-templates.ts",
       "default": "./src/email-templates.ts"
     },
+    "./handoff": {
+      "types": "./src/handoff.ts",
+      "default": "./src/handoff.ts"
+    },
+    "./rbac": {
+      "types": "./src/rbac.ts",
+      "default": "./src/rbac.ts"
+    },
     "./testing/session": {
       "types": "./src/testing/session.ts",
       "default": "./src/testing/session.ts"
