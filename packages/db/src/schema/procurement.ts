@@ -296,6 +296,16 @@ export const purchaseBillMatch = pgTable(
     rateVariance: numeric("rate_variance", { precision: 18, scale: 6 })
       .notNull()
       .default("0.000000"),
+    poTaxAmount: numeric("po_tax_amount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    invoiceTaxAmount: numeric("invoice_tax_amount", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    taxVariance: numeric("tax_variance", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    flagsJson: jsonb("flags_json").notNull().default([]),
     matchStatus: text("match_status").notNull().default("matched"),
     overrideReason: text("override_reason"),
     isReversed: boolean("is_reversed").notNull().default(false),

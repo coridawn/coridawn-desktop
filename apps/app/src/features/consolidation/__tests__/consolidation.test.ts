@@ -52,7 +52,7 @@ describe("multi-entity consolidation & IC eliminations", () => {
         {
           entityId: "ent-mh",
           entityName: "Coridawn MH",
-          gstin: "27AAACC1234F1Z5",
+          gstin: "27SYNTH0000A1Z5",
           lines: [
             { accountCode: "CASH", accountName: "Cash", classification: "asset", debitBalance: "200000.00", creditBalance: "0.00" },
             { accountCode: "IC_AR", accountName: "IC Receivable", classification: "asset", debitBalance: "50000.00", creditBalance: "0.00" },
@@ -63,7 +63,7 @@ describe("multi-entity consolidation & IC eliminations", () => {
         {
           entityId: "ent-ka",
           entityName: "Coridawn KA",
-          gstin: "29AAACC1234F1Z1",
+          gstin: "29SYNTH0000B1Z4",
           lines: [
             { accountCode: "INV", accountName: "Inventory", classification: "asset", debitBalance: "20000.00", creditBalance: "0.00" },
             { accountCode: "SALES", accountName: "External Sales", classification: "revenue", debitBalance: "0.00", creditBalance: "70000.00" },

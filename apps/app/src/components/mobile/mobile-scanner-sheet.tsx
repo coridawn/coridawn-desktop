@@ -27,6 +27,13 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 import { useCompanyHref } from "@/lib/company-urls";
+import {
+  DEFAULT_ERP_ADAPTIVE_ACTIONS,
+  rankAdaptiveActions,
+  resolveBarcodeOrQr,
+  type CaptureResolutionResult,
+  type ErpPersonaRole,
+} from "@/features/capture";
 import { useShell } from "../shell/shell-context";
 import { formatAccountingTerm } from "../shell/workspace-mode";
 
@@ -201,8 +208,13 @@ export function MobileScannerSheet({
     setQueuedFeedback(null);
   };
 
-  const postScanActions: ReadonlyArray<PostScanActionDef> = React.useMemo(
-    () => [
+  const resolvedCapture: CaptureResolutionResult | null = React.useMemo(
+    () => (scannedCode ? resolveBarcodeOrQr(scannedCode) : null),
+    [scannedCode],
+  );
+
+  const postScanActions: ReadonlyArray<PostScanActionDef> = React.useMemo(() => {
+    const baseActions: PostScanActionDef[] = [
       {
         key: "add_to_bill",
         label: "Add to Active Bill",
@@ -235,9 +247,30 @@ export function MobileScannerSheet({
         description: "Inspect balance, GSTIN, or recent vouchers",
         hrefForCode: (code) => `/parties?search=${encodeURIComponent(code)}`,
       },
-    ],
-    [workspaceMode],
-  );
+    ];
+
+    if (!resolvedCapture) return baseActions;
+
+    const role: ErpPersonaRole =
+      workspaceMode === "ca_pro" ? "accountant" : "founder";
+    const ranked = rankAdaptiveActions({
+      role,
+      contextRoute: "/capture",
+      actions: DEFAULT_ERP_ADAPTIVE_ACTIONS,
+      usageStats: [],
+    });
+
+    const rankOrder = new Map<string, number>();
+    for (const [idx, item] of ranked.entries()) {
+      rankOrder.set(item.actionId, idx);
+    }
+
+    return [...baseActions].sort((a, b) => {
+      const aRank = rankOrder.get(a.key) ?? baseActions.length;
+      const bRank = rankOrder.get(b.key) ?? baseActions.length;
+      return aRank - bRank;
+    });
+  }, [workspaceMode, resolvedCapture]);
 
   const handleActionSelect = (action: PostScanActionDef) => {
     if (!scannedCode) return;
@@ -431,10 +464,47 @@ export function MobileScannerSheet({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-semibold text-foreground">
-                  Scanned: {scannedCode}
+                  {resolvedCapture?.kind === "gst_qr" && resolvedCapture.gstQr
+                    ? `GST e-Invoice QR: ${resolvedCapture.gstQr.docNo ?? resolvedCapture.gstQr.sellerGstin ?? scannedCode}`
+                    : resolvedCapture?.kind === "upi_qr" && resolvedCapture.upiQr
+                      ? `UPI QR: ${resolvedCapture.upiQr.payeeName ?? resolvedCapture.upiQr.payeeVpa}`
+                      : `Scanned: ${scannedCode}`}
                 </span>
-                <Badge variant="success-light">Ready</Badge>
+                <Badge variant="success-light">
+                  {resolvedCapture?.kind === "gst_qr"
+                    ? "GST QR · ₹0"
+                    : resolvedCapture?.kind === "upi_qr"
+                      ? "UPI QR · ₹0"
+                      : resolvedCapture?.kind === "barcode"
+                        ? "Barcode · ₹0"
+                        : resolvedCapture?.kind === "sku"
+                          ? "SKU · ₹0"
+                          : "Ready"}
+                </Badge>
               </div>
+
+              {resolvedCapture?.kind === "gst_qr" && resolvedCapture.gstQr && (
+                <p className="text-xs text-muted-foreground">
+                  {resolvedCapture.gstQr.sellerGstin
+                    ? `Seller ${resolvedCapture.gstQr.sellerGstin}`
+                    : "GST QR decoded"}
+                  {resolvedCapture.gstQr.totalInvoiceValue
+                    ? ` · ₹${resolvedCapture.gstQr.totalInvoiceValue}`
+                    : ""}
+                  {resolvedCapture.gstQr.sourceFormat === "jwt_unverified"
+                    ? " · signature not verified"
+                    : ""}
+                </p>
+              )}
+
+              {resolvedCapture?.kind === "upi_qr" && resolvedCapture.upiQr && (
+                <p className="text-xs text-muted-foreground">
+                  {resolvedCapture.upiQr.payeeVpa}
+                  {resolvedCapture.upiQr.amount
+                    ? ` · ₹${resolvedCapture.upiQr.amount}`
+                    : ""}
+                </p>
+              )}
 
               {queuedFeedback && (
                 <div
