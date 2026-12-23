@@ -1,0 +1,29 @@
+{
+  "name": "@coridawn/connectors",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "External connectors for Coridawn (bidirectional TallyPrime sync router, Meta WhatsApp Business Cloud API, and shared draft-only webhook envelopes).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tally": "./src/tally/router.ts",
+    "./whatsapp": "./src/whatsapp/client.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "decimal.js": "10.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@coridawn/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}
