@@ -353,8 +353,13 @@ export async function seedShowcaseFoundation(
         });
       }
 
-      // 3. Seed HSN Directory + Initial Fiscal Years + Company Masters
-      await seedHsnSacMaster(sqlClient);
+      // 3. Seed HSN Directory (skip redundant upsert if global master table is already populated) + Initial Fiscal Years + Company Masters
+      const existingHsn = await sqlClient<{ cnt: number }[]>`
+        SELECT COUNT(*)::int AS cnt FROM hsn_sac_master
+      `;
+      if ((existingHsn[0]?.cnt ?? 0) === 0) {
+        await seedHsnSacMaster(sqlClient);
+      }
 
       let priorFyId = "";
       let currentFyId = "";
@@ -1586,7 +1591,7 @@ export async function seedShowcaseFoundation(
         return rank(a.groupKey) - rank(b.groupKey);
       });
 
-      for (const itemDef of sortedCatalog) {
+      const runItemSeed = async (itemDef: (typeof sortedCatalog)[number]) => {
         const unitId =
           unitsBySymbol[itemDef.unitSymbol.toLowerCase()] ?? unitsBySymbol.nos!;
         const sgDef = SHOWCASE_STOCK_GROUPS.find(
@@ -1643,6 +1648,21 @@ export async function seedShowcaseFoundation(
           isSerialWise: Boolean(itemDef.isSerialWise),
           isBatchWise: Boolean(itemDef.isBatchWise),
         };
+      };
+
+      const nonBomItems = sortedCatalog.filter(
+        (itemDef) => !itemDef.bom || itemDef.bom.length === 0,
+      );
+      const bomItems = sortedCatalog.filter(
+        (itemDef) => itemDef.bom && itemDef.bom.length > 0,
+      );
+      const ITEM_BATCH = 6;
+      for (const batchList of [nonBomItems, bomItems]) {
+        for (let i = 0; i < batchList.length; i += ITEM_BATCH) {
+          await Promise.all(
+            batchList.slice(i, i + ITEM_BATCH).map(runItemSeed),
+          );
+        }
       }
 
       // Refresh ledger map to catch `Stock-in-hand` & `Stock opening` provisioned above

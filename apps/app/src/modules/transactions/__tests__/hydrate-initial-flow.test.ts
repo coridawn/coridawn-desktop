@@ -186,6 +186,7 @@ function baseVoucherDetail(
       noteReasonCode: null,
       originalInvoiceLinks: [],
       referenceId: null,
+      sourceVoucherId: null,
       createdBy: "u-1",
       sourceGuid: null,
       voucherTypeName: "Sales",

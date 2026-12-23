@@ -14,7 +14,7 @@
 
 ## Phase 0 — Green Production Baseline (Coordinator: `coridawn-desktop`)
 
-- [ ] **P0-00 | Repair Existing CI Baseline on `main` & `coridawn/integration`:** Audit why commit `c76c0be` failed CI (`pnpm typecheck`, `pnpm lint`, `pnpm test:audit`, `pnpm verify:invariants`, `pnpm verify:schema-drift`, and app builds). Fix root causes without disabling any check or test so `main` starts 100% green.
+- [x] **P0-00 | Repair Existing CI Baseline on `main` & `coridawn/integration`:** Audit why commit `c76c0be` failed CI (`pnpm typecheck`, `pnpm lint`, `pnpm test:audit`, `pnpm verify:invariants`, `pnpm verify:schema-drift`, and app builds). Fix root causes without disabling any check or test so `main` starts 100% green.
 - [ ] **P0-01 | Security Hygiene & Dependency Remediation:** Resolve all 12 Dependabot alerts (2 critical, 3 high, 7 moderate), audit `.env` / secret handling across `apps/app`, `apps/accounts`, and `apps/www`, and verify `pnpm check:privacy` and `pnpm qa:bundle-check` pass cleanly.
 
 ---

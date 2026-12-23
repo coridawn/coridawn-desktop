@@ -510,9 +510,9 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
 
     // Passive settlement weighted ratio check on partial ₹3,000 receipt
     const settlement = await computeWeightedSettlementAnalysisRatios(scope, [
-      { invoiceVoucherId: mixedSaleVoucherId, settleAmountPaise: 300000 },
+      { voucherId: mixedSaleVoucherId, allocatedAmount: "3000.00" },
     ]);
-    expect(settlement.pcRatios).toHaveLength(2);
+    expect(settlement.profitCentreRatios).toHaveLength(2);
   });
 
   it("posts mixed Purchase Bill (Resale Stock + 194C Service Expense with 17(5) Blocked ITC), reclassifies ONLY stock, scopes TDS ONLY to service line, and keeps resale CC NULL", async () => {
@@ -570,7 +570,7 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
           godownId: whOkhlaId,
           internalOrderId: ioExpoId,
           itcEligibility: "ineligible_17_5",
-          tdsSection: "194C",
+          tdsSection: "194C_OTH",
           costCentreAllocations: [
             {
               costCategoryId: primaryCatId,
@@ -640,7 +640,7 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     expect(serviceLine?.alloc_count).toBe(1);
     expect(serviceLine?.total_paise).toBe("5000000");
     expect(serviceLine?.itc_eligibility).toBe("ineligible_17_5");
-    expect(serviceLine?.tds_section).toBe("194C");
+    expect(serviceLine?.tds_section).toBe("194C_OTH");
     expect(serviceLine?.internal_order_id).toBe(ioExpoId);
 
     // 2. Perpetual inventory reclassification only credits ₹4,000 Purchase Account, never touching ₹50,000 service line
@@ -669,18 +669,18 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
       rate: string;
     }>;
     expect(tdsRows).toHaveLength(1);
-    expect(tdsRows[0]!.section_code).toBe("194C");
+    expect(tdsRows[0]!.section_code).toBe("194C_OTH");
     expect(D(tdsRows[0]!.base_amount).equals(D("50000.00"))).toBe(true);
     expect(D(tdsRows[0]!.tax_amount).gt(D("0"))).toBe(true);
 
-    // 4. Per-line GST ITC eligibility stored on gst_document_item when GST enabled
+    // 4. Per-line GST ITC eligibility stored on gst_document_line when GST enabled
     if (taxRate18Id) {
       const gstItems = (await client`
-        SELECT gdi.taxable_value::text, gdi.itc_eligibility
+        SELECT gdl.taxable_value::text, gdl.itc_eligibility
         FROM gst_document gd
-        JOIN gst_document_item gdi ON gdi.gst_document_id = gd.id
+        JOIN gst_document_line gdl ON gdl.document_id = gd.id
         WHERE gd.voucher_id = ${pur.voucherId}::uuid
-        ORDER BY gdi.taxable_value ASC
+        ORDER BY gdl.taxable_value ASC
       `) as Array<{ taxable_value: string; itc_eligibility: string }>;
       expect(gstItems).toHaveLength(2);
       expect(gstItems[0]!.itc_eligibility).toBe("eligible");
@@ -689,15 +689,15 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
 
     // 5. Cost Centre Summary includes ₹50,000 Admin expense, excludes ₹4,000 resale reclass
     const ccSummary = await getCostCentreSummaryReport(scope);
-    const adminRow = ccSummary.rows.find((r) => r.costCentreId === ccAdminId);
+    const adminRow = ccSummary.rows.find((r) => r.id === ccAdminId);
     expect(adminRow).toBeDefined();
-    expect(D(adminRow!.allocatedCost).equals(D("50000.00"))).toBe(true);
+    expect(D(adminRow!.cells.expense?.value ?? "0").equals(D("50000.00"))).toBe(true);
 
     const pcPnl = await getProfitCentrePnlReport(scope);
-    const offRow = pcPnl.rows.find((r) => r.profitCentreId === pcOfficeId);
-    const indRow = pcPnl.rows.find((r) => r.profitCentreId === pcIndustrialId);
-    expect(D(offRow?.revenue ?? "0").equals(D("3000.00"))).toBe(true);
-    expect(D(indRow?.revenue ?? "0").equals(D("3000.00"))).toBe(true);
+    const offRow = pcPnl.rows.find((r) => r.id === pcOfficeId);
+    const indRow = pcPnl.rows.find((r) => r.id === pcIndustrialId);
+    expect(D(offRow?.cells.revenue?.value ?? "0").equals(D("3000.00"))).toBe(true);
+    expect(D(indRow?.cells.revenue?.value ?? "0").equals(D("3000.00"))).toBe(true);
   });
 
   it("persists per-line warehouse, IO, ITC eligibility, and mixed PC/CC splits on Adjustment Journals without flattening", async () => {
@@ -952,7 +952,9 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
       ],
       amount: "16000.00",
     };
-    const posted = await txService.postFlow(scope, updatedPayload);
+    const posted = await txService.postFlow(scope, updatedPayload, {
+      draftVoucherId: draft.voucherId,
+    });
     expect(posted.voucherId).toBe(draft.voucherId);
 
     // Reverse posted voucher and verify mirror allocations net exactly to 0 paise across every centre
@@ -974,7 +976,7 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
       JOIN voucher_line vl ON vl.id = cca.voucher_line_id
       JOIN voucher v ON v.id = vl.voucher_id
       WHERE v.company_id = ${companyId}::uuid
-        AND (v.id = ${posted.voucherId}::uuid OR v.reversal_of_id = ${posted.voucherId}::uuid)
+        AND (v.id = ${posted.voucherId}::uuid OR v.reference_id = ${posted.voucherId}::uuid)
         AND cca.superseded_by IS NULL
         AND COALESCE(cca.posting_type, 'REAL') = 'REAL'
       GROUP BY cca.cost_centre_id

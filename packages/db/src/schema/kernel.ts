@@ -10,6 +10,7 @@ import {
   numeric,
   primaryKey,
   foreignKey,
+  index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -224,6 +225,7 @@ export const voucher = pgTable(
       .notNull()
       .default([]),
     referenceId: uuid("reference_id"),
+    sourceVoucherId: uuid("source_voucher_id"),
     createdBy: text("created_by").notNull(),
     sourceGuid: text("source_guid"),
     voucherTypeName: text("voucher_type_name"),
@@ -289,6 +291,10 @@ export const voucher = pgTable(
       .where(
         sql`"voucher_type" = 'purchase' AND "status" = 'posted' AND "is_cancelled" = false AND "supplier_dup_key" IS NOT NULL AND "fy_key" IS NOT NULL AND "duplicate_override_reason" IS NULL`,
       ),
+    sourceVoucherIdx: index("idx_voucher_company_source_voucher").on(
+      t.companyId,
+      t.sourceVoucherId,
+    ),
   }),
 );
 
