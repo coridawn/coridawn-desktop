@@ -21,15 +21,17 @@
 | `pnpm exec turbo run test --concurrency=2` | FAIL | 13/14 packages PASS (`kernel` 91/91, `db` 20/20, `auth` 12/12, `tax` 36/36, `importers` 26/26, `testing` 37/37); `@coridawn/services` 156/161 files (987/996 tests; 5 files failed) |
 | `pnpm audit --prod` | FAIL | 14 vulnerabilities (2 critical, 5 high, 7 moderate — including `cross-spawn`, `vite`, `unzipper`, `better-auth`) |
 
-## Residual Baseline Failures (Track for P0-00 / P0-01 Completion)
+## Residual Baseline Failures (Exact Diagnosis — Do Not Merge Red)
 
-1. **`@coridawn/services` (5 test files):**
-   - `cpc-line-item-granularity.test.ts` — `beforeAll` TypeError reading `.id` at line 173 (4 skipped)
-   - `cpc-masters-creation-derivation.test.ts` — `DecimalError: Invalid argument: undefined` at `derivation.ts:378`; `partyList.rows.find` undefined at line 302
-   - `cpc-p3-vouchers.test.ts` — `allocRows` length 0 (expected 2) at line 419
-   - `cpc-smart-suggestions.test.ts` — `rentLine.costCentre?.id` undefined at line 531
-   - `demo-p3-foundation.test.ts` — 120s timeout on idempotent rebuild while running alongside `pnpm build`
-2. **`pnpm test:audit` (8 failures):**
-   - `packages/kernel` `D3`, `D5` (code already flags `openingCostMissing` and stores exact `altRatioNumerator`/`altRatioDenominator`)
-   - `packages/services` `D1_services`, `D9`, `D11`, `D15`, `S0_06_views`, `S0_07` (`S0_06_views` and `S0_07` assert against historical pre-fix migrations rather than `202612042200_p1-9_security-rls-audit-share.sql`)
-3. **`pnpm audit --prod`:** 2 critical (`cross-spawn`, `vite`), 5 high (`cross-spawn`, `unzipper`, `better-auth`, etc.), 7 moderate.
+`pnpm test:audit` improved from **8 failures → 2 failures** (`packages/kernel` 8/8 PASS, `packages/tax` 3/3 PASS, `packages/services` 19/21 PASS):
+- `KNOWN_DEFECT_D1_services` — test calls `val.reconcile(scope, "2026-12-03")` instead of `{ asOf: "2026-12-03" }` and mock order for `item_subledger`/`mapped_accounts`.
+- `KNOWN_DEFECT_D15` — **real unbuilt feature**: `packages/db/src/schema/index.ts` has no `./party` module and no `party_address`/`party_contact` tables exist in migrations.
+
+`@coridawn/services` (5 failing files out of 161; 13/14 other packages 100% PASS):
+- `cpc-line-item-granularity.test.ts` — `beforeAll` fixed (`ledgers.length > 0`), revealing 3 real failures: missing `v.source_voucher_id` column, `assertSubmittable` requiring catalog item for service line, and `ZodError` (`lineId`/`taxRateId` undefined in `computeDocumentTax`).
+- `cpc-masters-creation-derivation.test.ts` — `partyList.find` fixed; line 230 still calls pure `deriveAnalysis(line, ctx)` with `(scope, { ... })`.
+- `cpc-p3-vouchers.test.ts` — PO → GRN → Purchase Bill inserts 0 `cost_centre_allocation` rows (expected 2).
+- `cpc-smart-suggestions.test.ts` — `rentLine.costCentre?.id` undefined at line 531.
+- `demo-p3-foundation.test.ts` — **confirmed real performance bottleneck**: ran >4m17s even 100% solo with zero concurrent `pnpm build` (Lane F `P2-01` target).
+
+`pnpm audit --prod` (`P0-01`, deferred by request): 14 vulnerabilities (2 critical, 5 high, 7 moderate — `cross-spawn`, `vite`, `unzipper`, `es-toolkit`, `better-auth`).

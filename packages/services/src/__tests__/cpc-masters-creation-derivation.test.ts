@@ -299,7 +299,7 @@ describe("Phase 4 — Master Creation, Inheritance & Derivation Defaults", () =>
     const partyList = await partyService.listParties(scope, {
       search: "Reliable Logistics",
     });
-    const party = partyList.rows.find((p) => p.accountId === partyRes.accountId)!;
+    const party = partyList.find((p) => p.accountId === partyRes.accountId)!;
     expect(party.defaultGodownId).toBe(whSecondaryId);
     expect(party.defaultSalesperson).toBe("Vikram Mehta");
     expect(party.defaultExpenseLedgerId).toBe(rentLedgerId);

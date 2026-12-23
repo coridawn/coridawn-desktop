@@ -161,12 +161,20 @@ beforeAll(async () => {
   ).id;
 
   const groups = await listAccountMasters(scope);
-  const salesGrp = groups.find((g) => g.reservedKey === "sales_accounts")!;
-  const purGrp = groups.find((g) => g.reservedKey === "purchase_accounts")!;
+  const salesGrp = groups.find(
+    (g) => g.reservedKey === "sales_accounts" && g.ledgers.length > 0,
+  )!;
+  const purGrp = groups.find(
+    (g) => g.reservedKey === "purchase_accounts" && g.ledgers.length > 0,
+  )!;
   const indExpGrp = groups.find((g) => g.reservedKey === "indirect_expenses")!;
   const bankGrp =
-    groups.find((g) => g.reservedKey === "bank_accounts") ??
-    groups.find((g) => g.reservedKey === "cash_in_hand")!;
+    groups.find(
+      (g) => g.reservedKey === "bank_accounts" && g.ledgers.length > 0,
+    ) ??
+    groups.find(
+      (g) => g.reservedKey === "cash_in_hand" && g.ledgers.length > 0,
+    )!;
 
   salesLedgerId = salesGrp.ledgers[0]!.id;
   purchaseLedgerId = purGrp.ledgers[0]!.id;
