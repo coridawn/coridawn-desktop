@@ -1,67 +1,19 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import {
+  verifyMetaWebhookChallenge,
+  verifyMetaWebhookSignature,
+  type MetaWebhookChallengeInput,
+} from "../meta/signature";
 import { decimalStringSchema, type StagedDraftEnvelope } from "../types";
 
+export {
+  verifyMetaWebhookChallenge,
+  verifyMetaWebhookSignature,
+  type MetaWebhookChallengeInput,
+};
+
 export const DEFAULT_META_GRAPH_API_VERSION = "v21.0";
-
-export interface MetaWebhookChallengeInput {
-  mode: string | null;
-  verifyToken: string | null;
-  challenge: string | null;
-  expectedVerifyToken: string | undefined;
-}
-
-/**
- * Verifies Meta WhatsApp Cloud API GET webhook subscription handshake.
- */
-export function verifyMetaWebhookChallenge(
-  input: MetaWebhookChallengeInput,
-): { ok: true; challenge: string } | { ok: false; status: number; error: string } {
-  if (!input.expectedVerifyToken) {
-    return {
-      ok: false,
-      status: 503,
-      error: "WHATSAPP_WEBHOOK_VERIFY_TOKEN is not configured.",
-    };
-  }
-  if (input.mode !== "subscribe" || !input.verifyToken || !input.challenge) {
-    return { ok: false, status: 400, error: "Invalid webhook challenge parameters." };
-  }
-
-  const actual = Buffer.from(input.verifyToken, "utf8");
-  const expected = Buffer.from(input.expectedVerifyToken, "utf8");
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-    return { ok: false, status: 403, error: "Webhook verify token mismatch." };
-  }
-
-  return { ok: true, challenge: input.challenge };
-}
-
-/**
- * Constant-time verification of Meta `x-hub-signature-256` header over raw request bytes.
- * Fails closed when `appSecret` or signature header is missing.
- */
-export function verifyMetaWebhookSignature(
-  rawBody: string | Buffer,
-  signatureHeader: string | null,
-  appSecret: string | undefined,
-): boolean {
-  if (!appSecret || !signatureHeader) return false;
-  if (!signatureHeader.startsWith("sha256=")) return false;
-
-  const providedHex = signatureHeader.slice("sha256=".length).trim().toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(providedHex)) return false;
-
-  const expectedHex = createHmac("sha256", appSecret)
-    .update(rawBody)
-    .digest("hex");
-
-  const provided = Buffer.from(providedHex, "hex");
-  const expected = Buffer.from(expectedHex, "hex");
-  if (provided.length !== expected.length) return false;
-
-  return timingSafeEqual(provided, expected);
-}
+export const WHATSAPP_MEDIA_GCS_REGION = "asia-south1" as const;
 
 const invoiceDeliverySchema = z.object({
   recipientPhone: z.string().regex(/^\d{8,15}$/, "Expected E.164 digits without +"),
@@ -200,6 +152,21 @@ export function buildWhatsAppReminderMessage(
   };
 }
 
+/**
+ * Descriptor for forwarding WhatsApp image/PDF/audio attachments to GCS
+ * `asia-south1` and the Paper-to-Books draft extraction pipeline.
+ */
+export interface WhatsAppMediaDescriptor {
+  mediaId: string;
+  mediaKind: "image" | "document" | "audio";
+  mimeType?: string;
+  filename?: string;
+  downloadMetadataUrl: string;
+  targetGcsRegion: typeof WHATSAPP_MEDIA_GCS_REGION;
+  suggestedObjectKey: string;
+  pipelineTarget: "paper_to_books_draft" | "hinglish_voice_draft";
+}
+
 export interface WhatsAppInboundDraftPayload {
   messageId: string;
   fromPhone: string;
@@ -210,6 +177,18 @@ export interface WhatsAppInboundDraftPayload {
   mimeType?: string;
   filename?: string;
   caption?: string;
+  mediaDescriptor?: WhatsAppMediaDescriptor;
+}
+
+/**
+ * Adapter interface allowing the Coordinator to wire `connector_webhook_event`
+ * and `ai_staged_changes` persistence cleanly without modifying this route's security logic.
+ */
+export interface WhatsAppWebhookStorageAdapter {
+  resolveCompanyId(phoneNumberId: string): Promise<string | null>;
+  persistDrafts(
+    drafts: readonly StagedDraftEnvelope<WhatsAppInboundDraftPayload>[],
+  ): Promise<{ stagedCount: number; duplicateCount: number }>;
 }
 
 const inboundMessageSchema = z.object({
@@ -295,13 +274,47 @@ function classifyInboundIntent(
   return "unknown";
 }
 
+function sanitizeKeySegment(value: string): string {
+  return value.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 80) || "file";
+}
+
+export function buildWhatsAppMediaDescriptor(input: {
+  mediaId: string;
+  mediaKind: "image" | "document" | "audio";
+  phoneNumberId?: string;
+  mimeType?: string;
+  filename?: string;
+  graphApiVersion?: string;
+}): WhatsAppMediaDescriptor {
+  const version = input.graphApiVersion ?? DEFAULT_META_GRAPH_API_VERSION;
+  const safePhone = sanitizeKeySegment(input.phoneNumberId ?? "unknown");
+  const safeMedia = sanitizeKeySegment(input.mediaId);
+  const safeName = sanitizeKeySegment(input.filename ?? `${safeMedia}.bin`);
+
+  return {
+    mediaId: input.mediaId,
+    mediaKind: input.mediaKind,
+    ...(input.mimeType ? { mimeType: input.mimeType } : {}),
+    ...(input.filename ? { filename: input.filename } : {}),
+    downloadMetadataUrl: `https://graph.facebook.com/${version}/${encodeURIComponent(input.mediaId)}`,
+    targetGcsRegion: WHATSAPP_MEDIA_GCS_REGION,
+    suggestedObjectKey: `whatsapp-intake/${safePhone}/${safeMedia}-${safeName}`,
+    pipelineTarget:
+      input.mediaKind === "audio"
+        ? "hinglish_voice_draft"
+        : "paper_to_books_draft",
+  };
+}
+
 /**
  * Parses a Meta WhatsApp Business webhook payload into strictly draft-only
- * `StagedDraftEnvelope` records ready for `ai_staged_changes` (never auto-posting).
+ * `StagedDraftEnvelope` records with deterministic idempotency keys
+ * (`whatsapp:<phone_number_id>:<message_id>`).
  */
 export function parseWhatsAppWebhookPayload(
   rawPayload: unknown,
   receivedAt = new Date().toISOString(),
+  graphApiVersion = DEFAULT_META_GRAPH_API_VERSION,
 ): StagedDraftEnvelope<WhatsAppInboundDraftPayload>[] {
   const parsed = webhookPayloadSchema.safeParse(rawPayload);
   if (!parsed.success) return [];
@@ -311,6 +324,7 @@ export function parseWhatsAppWebhookPayload(
   for (const entry of parsed.data.entry ?? []) {
     for (const change of entry.changes ?? []) {
       const phoneNumberId = change.value?.metadata?.phone_number_id;
+      const keyScope = phoneNumberId ?? "unknown";
       for (const msg of change.value?.messages ?? []) {
         const messageType: WhatsAppInboundDraftPayload["messageType"] =
           msg.type === "text" ||
@@ -325,12 +339,30 @@ export function parseWhatsAppWebhookPayload(
         if (messageType === "unknown") {
           warnings.push(`Unsupported WhatsApp message type: ${msg.type}`);
         }
+        if (!phoneNumberId) {
+          warnings.push("Missing metadata.phone_number_id; scoped key uses unknown.");
+        }
+
+        const mediaDescriptor =
+          media?.id &&
+          (messageType === "image" ||
+            messageType === "document" ||
+            messageType === "audio")
+            ? buildWhatsAppMediaDescriptor({
+                mediaId: media.id,
+                mediaKind: messageType,
+                phoneNumberId,
+                mimeType: media.mime_type,
+                filename: msg.document?.filename,
+                graphApiVersion,
+              })
+            : undefined;
 
         drafts.push({
           sourceConnector: "whatsapp_cloud",
           externalEventId: msg.id,
           entityHint: classifyInboundIntent(msg),
-          idempotencyKey: `whatsapp:${msg.id}`,
+          idempotencyKey: `whatsapp:${keyScope}:${msg.id}`,
           requiresApproval: true,
           receivedAt,
           warnings,
@@ -346,6 +378,7 @@ export function parseWhatsAppWebhookPayload(
             ...(msg.document?.caption || msg.image?.caption
               ? { caption: msg.document?.caption ?? msg.image?.caption }
               : {}),
+            ...(mediaDescriptor ? { mediaDescriptor } : {}),
           },
         });
       }

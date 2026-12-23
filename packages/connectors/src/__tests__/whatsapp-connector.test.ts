@@ -141,16 +141,29 @@ describe("P9-03 inbound Forward-to-WhatsApp draft staging", () => {
       sourceConnector: "whatsapp_cloud",
       externalEventId: "wamid.pdf1",
       entityHint: "purchase_invoice",
-      idempotencyKey: "whatsapp:wamid.pdf1",
+      idempotencyKey: "whatsapp:phone-1:wamid.pdf1",
       requiresApproval: true,
       payload: {
         mediaId: "media-99",
         filename: "vendor-bill.pdf",
         phoneNumberId: "phone-1",
+        mediaDescriptor: {
+          mediaId: "media-99",
+          mediaKind: "document",
+          targetGcsRegion: "asia-south1",
+          pipelineTarget: "paper_to_books_draft",
+        },
       },
     });
+    expect(drafts[0]?.payload.mediaDescriptor?.suggestedObjectKey).toContain(
+      "whatsapp-intake/phone-1/media-99-vendor-bill.pdf",
+    );
     expect(drafts[1]?.entityHint).toBe("ledger_query");
+    expect(drafts[1]?.idempotencyKey).toBe("whatsapp:phone-1:wamid.txt1");
     expect(drafts[2]?.entityHint).toBe("voice_draft");
+    expect(drafts[2]?.payload.mediaDescriptor?.pipelineTarget).toBe(
+      "hinglish_voice_draft",
+    );
   });
 
   it("returns empty array for invalid payloads", () => {
