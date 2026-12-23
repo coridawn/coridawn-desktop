@@ -56,6 +56,12 @@ import { UniversalImportDialog } from "@/components/import/universal-import-dial
 import { useCompanyHandle, useCompanyHref } from "@/lib/company-urls";
 import { getVouchersAction } from "@/app/(shell)/vouchers/actions";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { toUserFriendlyError } from "@/lib/safe-error";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@coridawn/ui/components/ui/alert";
 
 /** One row of the day book. Money stays a decimal string all the way to the cell. */
 export type EntryRow = {
@@ -614,17 +620,23 @@ export function EntriesGrid({
       />
 
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-          <Button
-            className="ms-2"
-            onClick={() => startTransition(() => router.refresh())}
-            size="sm"
-            variant="tertiary"
-          >
-            Try again
-          </Button>
-        </p>
+        <Alert variant="error">
+          <AlertDescription>
+            {toUserFriendlyError(
+              error,
+              "We could not load transactions right now. Nothing in your books was changed.",
+            )}
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              onClick={() => startTransition(() => router.refresh())}
+              size="sm"
+              variant="secondary"
+            >
+              Retry
+            </Button>
+          </AlertAction>
+        </Alert>
       )}
 
       <div className="flex flex-col gap-3">

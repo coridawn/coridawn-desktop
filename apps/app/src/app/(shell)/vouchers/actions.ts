@@ -50,6 +50,7 @@ import {
   type BatchExpiryRow,
 } from "@coridawn/services/stock";
 import { readGate, writeGate } from "@/lib/tenant-gate";
+import { sanitizeActionError } from "@/lib/safe-error";
 import { validateDraftCpcBeforePostInTx } from "@coridawn/services";
 import { getCpcSchemaCapsInTx } from "@coridawn/services/cpc";
 import {
@@ -189,7 +190,7 @@ export type InventoryMasters = {
 
 /** Postgres and Better Auth throw differently; both must reach the user as text. */
 function messageOf(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
+  return sanitizeActionError(err, fallback, "vouchers-action");
 }
 
 async function releaseGstDocumentsForVoucher(
