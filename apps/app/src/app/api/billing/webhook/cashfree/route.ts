@@ -1,25 +1,12 @@
-import { NextResponse } from "next/server";
-import { handleCashfreeWebhookEvent } from "@coridawn/services";
+import { createCashfreeWebhookHandler } from "@/features/billing/cashfree-webhook";
+import { createDrizzleBillingWebhookStorage } from "@/features/billing/drizzle-storage";
 
-export async function POST(req: Request) {
-  try {
-    const signature = req.headers.get("x-webhook-signature") || "";
-    const timestamp = req.headers.get("x-webhook-timestamp") || "";
-    const rawBody = await req.text();
+export const dynamic = "force-dynamic";
 
-    const result = await handleCashfreeWebhookEvent({
-      rawBody,
-      signature,
-      timestamp,
-    });
-    return NextResponse.json(result.body, { status: result.status });
-  } catch (error: unknown) {
-    return NextResponse.json(
-      {
-        error: "Webhook processing error",
-        details: error instanceof Error ? error.message : String(error),
-      },
-      { status: 500 },
-    );
-  }
+const handler = createCashfreeWebhookHandler({
+  storage: createDrizzleBillingWebhookStorage(),
+});
+
+export async function POST(req: Request): Promise<Response> {
+  return handler(req);
 }

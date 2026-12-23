@@ -1,12 +1,10 @@
-import {
-  createCashfreeWebhookHandler,
-  getDefaultBillingWebhookStorage,
-} from "@/features/billing/cashfree-webhook";
+import { createCashfreeWebhookHandler } from "@/features/billing/cashfree-webhook";
+import { createDrizzleBillingWebhookStorage } from "@/features/billing/drizzle-storage";
 
 export const dynamic = "force-dynamic";
 
 const handler = createCashfreeWebhookHandler({
-  storage: getDefaultBillingWebhookStorage(),
+  storage: createDrizzleBillingWebhookStorage(),
 });
 
 export async function POST(req: Request): Promise<Response> {
