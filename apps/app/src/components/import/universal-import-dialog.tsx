@@ -11,8 +11,24 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
-import { UploadIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  FileTextIcon,
+  SpreadsheetIcon,
+  TaxesIcon,
+  UploadIcon,
+} from "@coridawn/ui/components/ui/icons";
+import {
+  ChoiceCard,
+  ChoiceCardGroup,
+} from "@coridawn/ui/components/ui/progressive-well";
 import { GuidedImportWizard } from "@/components/import/guided-import-wizard";
+
+const ERP_SOURCES = [
+  { id: "excel", title: "Excel / CSV", desc: "Upload .xlsx or .csv sheets" },
+  { id: "tally", title: "TallyPrime XML", desc: "Masters & vouchers export" },
+  { id: "busy", title: "BUSY ERP", desc: "Item & ledger Excel export" },
+  { id: "zoho", title: "Zoho Books", desc: "Standard CSV export" },
+] as const;
 
 export interface UniversalImportDialogProps {
   entityType: MappableEntityType;
@@ -55,6 +71,8 @@ export function UniversalImportDialog({
 }: UniversalImportDialogProps) {
   const router = useRouter();
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
+  const [selectedSource, setSelectedSource] =
+    React.useState<(typeof ERP_SOURCES)[number]["id"]>("excel");
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = React.useCallback(
     (next: boolean) => {
@@ -85,12 +103,38 @@ export function UniversalImportDialog({
           <DialogHeader>
             <DialogTitle>Import {ENTITY_LABELS[entityType]}</DialogTitle>
             <DialogDescription>
-              Upload your spreadsheet or Google Sheet, verify mapped columns,
-              fix flagged rows inline, and undo any batch safely.
+              Upload your spreadsheet or ERP export, verify mapped columns, fix
+              flagged rows inline, and undo any batch safely.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto px-6 py-4">
+          <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6 pt-2">
+            <div className="flex flex-col gap-2.5">
+              <span className="text-caption font-medium text-muted-foreground">
+                Source format
+              </span>
+              <ChoiceCardGroup columns={4} aria-label="Import source format">
+                {ERP_SOURCES.map((src) => {
+                  const Icon =
+                    src.id === "excel"
+                      ? SpreadsheetIcon
+                      : src.id === "tally"
+                        ? TaxesIcon
+                        : FileTextIcon;
+                  return (
+                    <ChoiceCard
+                      key={src.id}
+                      selected={selectedSource === src.id}
+                      onSelect={() => setSelectedSource(src.id)}
+                      icon={<Icon className="size-4" />}
+                      title={src.title}
+                      description={src.desc}
+                    />
+                  );
+                })}
+              </ChoiceCardGroup>
+            </div>
+
             <GuidedImportWizard
               embedded
               lockedEntity={entityType}
