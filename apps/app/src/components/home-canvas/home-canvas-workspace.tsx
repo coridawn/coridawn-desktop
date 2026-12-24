@@ -931,7 +931,7 @@ export function HomeCanvasWorkspace({
               )}
             >
               {editMode && (
-                <div className="mb-1.5 flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-secondary px-2.5 py-1 text-xs">
+                <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl bg-surface-secondary/80 px-2.5 py-1.5 text-xs">
                   <div className="flex items-center gap-1.5">
                     <span className="font-medium text-foreground">
                       {placement.colSpan} col
@@ -1066,7 +1066,7 @@ export function HomeCanvasWorkspace({
                 return (
                   <div
                     key={def.key}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-border p-3"
+                    className="flex items-start justify-between gap-3 rounded-xl bg-surface-secondary/60 p-3"
                   >
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-sm font-medium text-foreground">

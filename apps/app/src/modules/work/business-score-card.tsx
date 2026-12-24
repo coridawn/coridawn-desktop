@@ -14,6 +14,11 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { InfoTooltip } from "@coridawn/ui/components/ui/info-tooltip";
 import { WorkBadgeMedal } from "@coridawn/ui/components/ui/work-progress";
 import {
+  Meter,
+  MeterIndicator,
+  MeterTrack,
+} from "@coridawn/ui/components/ui/meter";
+import {
   ChevronRightIcon,
   FireIcon,
   RefreshCwIcon,
@@ -110,7 +115,7 @@ function HealthRing({
         <span className="text-sm font-bold tracking-tight text-foreground tabular-nums">
           {isBuilding || score === null ? "Setup" : score}
         </span>
-        <span className="text-2xs text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           {isBuilding || score === null ? "in progress" : "/ 1000"}
         </span>
       </div>
@@ -168,7 +173,7 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
     return (
       <section
         data-testid="business-score-card"
-        className="cd-card px-5 py-4"
+        className="rounded-2xl bg-card px-5 py-4 shadow-container"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-foreground">
@@ -197,13 +202,13 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
   return (
     <section
       data-testid="business-score-card"
-      className="cd-card flex flex-col overflow-hidden"
+      className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-container"
     >
-      {/* Subtle dotted wash header */}
-      <div className="cd-insights-wash flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <SparklesIcon className="size-4 text-ai" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-foreground">
+      {/* Clean single-row header */}
+      <div className="cd-insights-wash flex items-center justify-between gap-2 px-5 pt-4 pb-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <SparklesIcon className="size-4.5 shrink-0 text-ai" aria-hidden="true" />
+          <h3 className="truncate text-sm font-semibold text-foreground">
             {m.workScore.title}
           </h3>
           <InfoTooltip
@@ -213,24 +218,21 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
           <span data-testid="business-score-explainer" className="sr-only">
             {score.explainer}
           </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
           <Badge variant={bandMeta.variant} data-testid="business-score-band">
             {isBuilding ? bandMeta.label : `${score.score}/1000`}
           </Badge>
-          {!score.isGstRegistered && (
-            <Badge variant="outline">{m.workScore.gstExcluded}</Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5">
           <Button
             type="button"
-            size="sm"
+            size="icon"
             variant="tertiary"
             loading={refreshing}
             onClick={() => void loadScore(true)}
             aria-label={m.workScore.refreshScore}
+            className="size-control-sm shrink-0"
           >
-            <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-            <span className="sr-only sm:not-sr-only">Refresh</span>
+            <RefreshCwIcon aria-hidden="true" className="size-4" />
           </Button>
           {compact && (
             <Button
@@ -244,7 +246,7 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
 
-      {/* Radial Ring + 4 Clean Horizontal Capsule Bars (Shopify Insights aesthetic) */}
+      {/* Radial Ring + 4 Clean Horizontal Capsule Bars */}
       <div className="flex flex-col gap-3 px-5 pb-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <HealthRing score={score.score} isBuilding={isBuilding} />
@@ -276,13 +278,20 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
                   className="group -mx-2 flex flex-col gap-1 rounded-control px-2 py-1 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-center justify-between gap-2 text-caption">
-                    <span className="font-medium text-foreground">
-                      {meta.label}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="font-medium text-foreground">
+                        {meta.label}
+                      </span>
+                      {key === "gst_record" && !score.isGstRegistered && (
+                        <span className="truncate text-caption text-muted-foreground">
+                          · {m.workScore.gstExcluded}
+                        </span>
+                      )}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-2xs font-medium text-muted-foreground tabular-nums">
+                    <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-muted-foreground tabular-nums">
                       <span>{statusLabel}</span>
                       <ChevronRightIcon
-                        className="size-3 opacity-0 transition-opacity group-hover:opacity-100"
+                        className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100"
                         aria-hidden="true"
                       />
                     </span>
@@ -303,57 +312,44 @@ export function BusinessScoreCard({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
 
-      {/* Refined Level & Streak Footer Strip */}
+      {/* Calm Kumo-style Meter Strip */}
       {pref.showXpUi && (
         <div
           data-testid="work-xp-summary"
-          className="flex flex-col gap-3 border-t border-border-subdued bg-surface-subdued/60 px-5 py-3 text-caption"
+          className="flex flex-col gap-3 border-t border-border-subdued bg-surface-subdued/60 px-5 py-3.5 text-caption"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-44 flex-1 items-center gap-3">
-              <span className="shrink-0 font-semibold text-foreground tabular-nums">
-                Level {xp.level}
-              </span>
-              <div
-                role="progressbar"
-                aria-valuenow={xp.xpIntoLevel}
-                aria-valuemin={0}
-                aria-valuemax={Math.max(1, xp.xpForNextLevel)}
-                className="h-2 max-w-44 flex-1 overflow-hidden rounded-full bg-surface-secondary"
-              >
-                <div
-                  className="cd-bar-fill h-full rounded-full bg-primary"
-                  style={{ width: `${xpPercent}%` }}
-                />
+          <Meter value={xpPercent} max={100} className="gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="shrink-0 text-caption font-semibold text-foreground tabular-nums">
+                  Level {xp.level} · {xp.xpIntoLevel}/{xp.xpForNextLevel} XP
+                </span>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium tabular-nums",
+                    xp.streakDays > 0
+                      ? "bg-warning-tint text-warning-tint-foreground"
+                      : "bg-surface-secondary text-muted-foreground",
+                  )}
+                >
+                  <FireIcon className="size-3.5" aria-hidden="true" />
+                  {xp.streakDays}d streak
+                </span>
+                <Badge variant="secondary" className="tabular-nums">
+                  {xp.todayXp}/{xp.dailyCap} today
+                </Badge>
               </div>
-              <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
-                {xp.xpIntoLevel}/{xp.xpForNextLevel} XP
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium tabular-nums",
-                  xp.streakDays > 0
-                    ? "bg-warning-tint text-warning-tint-foreground"
-                    : "bg-surface-secondary text-muted-foreground",
-                )}
-              >
-                <FireIcon className="size-3" aria-hidden="true" />
-                {xp.streakDays}d streak
-              </span>
-              <Badge variant="secondary" className="tabular-nums">
-                {xp.todayXp}/{xp.dailyCap} today
-              </Badge>
               <Link
                 href={hrefFor("/settings/assistant")}
-                className="text-2xs font-medium text-muted-foreground hover:text-foreground"
+                className="shrink-0 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 {m.workScore.preferencesLink}
               </Link>
             </div>
-          </div>
+            <MeterTrack className="h-1.5 rounded-full bg-surface-secondary">
+              <MeterIndicator className="rounded-full bg-primary" />
+            </MeterTrack>
+          </Meter>
 
           {!compact && (
             <div className="flex flex-col gap-2">
