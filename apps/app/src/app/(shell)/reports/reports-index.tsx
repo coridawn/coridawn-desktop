@@ -131,7 +131,7 @@ function ReportTable({
               size="icon"
               variant="tertiary"
             >
-              <StarIcon aria-hidden="true" />
+              <StarIcon className="size-4" aria-hidden="true" />
             </Button>
           );
         },
@@ -148,11 +148,11 @@ function ReportTable({
             <div className="flex items-start gap-3">
               <Icon
                 aria-hidden="true"
-                className="size-5 shrink-0 text-chart-1"
+                className="size-4 shrink-0 mt-0.5 text-chart-1"
               />
-              <div>
+              <div className="flex flex-col gap-0.5">
                 <Link
-                  className="font-semibold hover:underline"
+                  className="text-sm font-semibold text-foreground hover:underline"
                   href={hrefFor(r.href ?? `/reports/${r.id}`)}
                   onClick={() => onOpen(r.id)}
                 >
@@ -262,7 +262,7 @@ export function ReportsIndex() {
   };
 
   return (
-    <main className="flex flex-col gap-4 px-5 py-4">
+    <main className="flex flex-col gap-6 px-5 py-4">
       <SceneHeader
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -299,7 +299,7 @@ export function ReportsIndex() {
         }
         description="Statements, registers and books computed from your posted entries."
         icon={
-          <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+          <BarChart3Icon aria-hidden="true" className="size-4.5 text-chart-1" />
         }
         title="Reports"
       />
@@ -360,7 +360,7 @@ export function ReportsIndex() {
       )}
 
       {matches.length === 0 ? (
-        <Empty className="rounded-xl border border-border bg-card py-12">
+        <Empty className="rounded-2xl bg-card shadow-container py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <SearchIcon />

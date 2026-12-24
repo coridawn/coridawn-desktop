@@ -281,10 +281,10 @@ export function PlansClient({
     subscriptionStatus === "trialing" || subscriptionStatus === "setup";
 
   return (
-    <div className="space-y-10 pb-10">
+    <div className="flex flex-col gap-10 pb-10">
       {/* Calm Value Strip & Interval Switch */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-2 max-w-2xl">
+        <div className="flex flex-col gap-2 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               Plans built for Indian GST books
@@ -325,7 +325,7 @@ export function PlansClient({
             <TabsTab value="monthly">Monthly</TabsTab>
             <TabsTab value="yearly">
               <span>Annual</span>
-              <Badge variant="success-light" size="xs" className="ms-1.5">
+              <Badge variant="success-light" className="ms-1.5">
                 Save 2 months
               </Badge>
             </TabsTab>
@@ -358,11 +358,11 @@ export function PlansClient({
             <div
               key={plan.id}
               data-testid={`plan-card-${plan.id}`}
-              className={`rounded-2xl bg-surface p-6 flex flex-col gap-5 shadow-container ${
+              className={`rounded-2xl bg-card p-6 flex flex-col gap-5 shadow-container ${
                 plan.highlighted ? "ring-1 ring-primary" : ""
               }`}
             >
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-lg font-semibold tracking-tight text-foreground">
                     {plan.name}
@@ -384,7 +384,7 @@ export function PlansClient({
                 </p>
               </div>
 
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   {showPromo && (
                     <span className="text-sm text-muted-foreground line-through tabular-nums">
@@ -431,8 +431,8 @@ export function PlansClient({
                 </Button>
               )}
 
-              <ul className="divide-y divide-border/60 border-t border-border/60 pt-2 text-xs">
-                <li className="py-2.5 flex items-start gap-2 text-foreground font-medium">
+              <ul className="divide-y divide-border-subdued border-t border-border-subdued pt-2 text-xs">
+                <li className="py-2.5 flex items-start gap-2.5 text-foreground font-medium">
                   <CheckIcon
                     className="size-3.5 shrink-0 mt-0.5 text-success"
                     aria-hidden="true"
@@ -442,7 +442,7 @@ export function PlansClient({
                 {extraFeatures.map((feature) => (
                   <li
                     key={feature.name}
-                    className="py-2.5 flex items-start gap-2 text-foreground"
+                    className="py-2.5 flex items-start gap-2.5 text-foreground"
                   >
                     <CheckIcon
                       className="size-3.5 shrink-0 mt-0.5 text-success"
@@ -458,7 +458,7 @@ export function PlansClient({
       </div>
 
       {/* 3-Item What You Get On Every Plan */}
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold tracking-tight text-foreground">
           Included on every plan
         </h2>
@@ -468,7 +468,7 @@ export function PlansClient({
             return (
               <div
                 key={item.title}
-                className="rounded-2xl bg-surface p-5 shadow-container space-y-2"
+                className="rounded-2xl bg-card p-5 shadow-container flex flex-col gap-2"
               >
                 <div className="flex items-center gap-2 text-foreground">
                   <Icon
@@ -487,8 +487,8 @@ export function PlansClient({
       </div>
 
       {/* Sticky Header Comparison Table Grouped Cleanly */}
-      <div className="space-y-4">
-        <div className="space-y-1">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-0.5">
           <h2 className="text-lg font-semibold tracking-tight text-foreground">
             Compare plans
           </h2>
@@ -499,7 +499,7 @@ export function PlansClient({
         </div>
 
         <Table>
-          <TableHeader className="sticky top-0 z-10 bg-surface">
+          <TableHeader className="sticky top-0 z-10 bg-card">
             <TableRow>
               <TableHead className="w-2/5 py-3.5 px-5 text-xs font-semibold text-muted-foreground">
                 Capability
@@ -527,8 +527,8 @@ export function PlansClient({
       </div>
 
       {/* Billing FAQ Accordion */}
-      <div className="rounded-2xl bg-surface p-6 shadow-container space-y-3">
-        <div className="space-y-1">
+      <div className="rounded-2xl bg-card p-6 shadow-container flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             Billing &amp; GST FAQ
           </h2>

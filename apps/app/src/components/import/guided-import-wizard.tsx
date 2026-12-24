@@ -972,7 +972,7 @@ export function GuidedImportWizard({
       {/* 5-Step (contextual) or 6-Step (hub) Progress Header */}
       <nav
         aria-label="Import progress"
-        className="rounded-card bg-card p-3 shadow-container overflow-x-auto"
+        className="rounded-2xl bg-card p-3.5 shadow-container overflow-x-auto"
       >
         <ol className="flex items-center gap-2 min-w-max">
           {stepLabels.map((item, idx) => {
@@ -991,7 +991,7 @@ export function GuidedImportWizard({
                     }
                   >
                     {isDone ? (
-                      <CheckIcon className="size-3" aria-hidden="true" />
+                      <CheckIcon className="size-3.5" aria-hidden="true" />
                     ) : (
                       item.num
                     )}
@@ -1030,7 +1030,7 @@ export function GuidedImportWizard({
       {/* Step 1 (Locked Mode): Direct Template + Upload & Sheet Selection */}
       {step === 1 && isEntityLocked && (
         <div className="flex flex-col gap-5">
-          <div className="rounded-card bg-surface-subdued p-4 flex flex-col gap-3 border border-border/60">
+          <div className="rounded-xl bg-surface-subdued p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-col gap-0.5">
                 <h3 className="text-sm font-semibold text-foreground">
@@ -1069,7 +1069,7 @@ export function GuidedImportWizard({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/50">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subdued">
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
@@ -1078,7 +1078,7 @@ export function GuidedImportWizard({
                   loading={downloading === "blank"}
                   onClick={() => void handleDownloadTemplate("blank")}
                 >
-                  <SpreadsheetIcon className="size-3.5" aria-hidden="true" />
+                  <SpreadsheetIcon className="size-4" aria-hidden="true" />
                   <span>Blank template (.xlsx)</span>
                 </Button>
                 <Button
@@ -1088,7 +1088,7 @@ export function GuidedImportWizard({
                   loading={downloading === "prefilled"}
                   onClick={() => void handleDownloadTemplate("prefilled")}
                 >
-                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  <DownloadIcon className="size-4" aria-hidden="true" />
                   <span>Prefilled (.xlsx)</span>
                 </Button>
                 {canDownloadCsv && (
@@ -1132,6 +1132,7 @@ export function GuidedImportWizard({
               <FileUpload
                 accept=".xlsx,.xls,.csv,.tsv,.xml,.txt"
                 disabled={busy}
+                className="[&>div[role=button]]:rounded-xl [&>div[role=button]]:border [&>div[role=button]]:border-dashed [&>div[role=button]]:border-border-strong [&>div[role=button]]:bg-surface-subdued/60"
                 label="Drop your Excel (.xlsx / .xls), CSV, TSV, or XML export"
                 helperText="Supports UTF-8/UTF-16 files and Smart Workbooks. Raw binary backups (.900, .tsf, .sav, .bds) are blocked."
                 onFilesChange={(files) => {
@@ -1172,7 +1173,7 @@ export function GuidedImportWizard({
           </Tabs>
 
           {preview && (
-            <div className="rounded-card bg-surface-subdued p-4 flex flex-wrap items-center justify-between gap-3 border border-border/60">
+            <div className="rounded-xl bg-surface-subdued p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Badge variant="success-light">
                   {preview.format.toUpperCase()}
@@ -1295,10 +1296,10 @@ export function GuidedImportWizard({
                       setSelectedEntityType(opt.id);
                     }
                   }}
-                  className={`rounded-card p-3.5 text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
+                  className={`rounded-xl p-3.5 text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
                     selected
-                      ? "bg-surface shadow-container"
-                      : "border border-border/60 bg-surface-subdued hover:bg-surface"
+                      ? "bg-card shadow-container ring-1 ring-primary"
+                      : "bg-surface-subdued/70 hover:bg-card hover:shadow-container"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1325,7 +1326,7 @@ export function GuidedImportWizard({
             })}
           </div>
 
-          <div className="rounded-card bg-surface-subdued p-4 flex flex-col gap-3 border border-border/60">
+          <div className="rounded-xl bg-surface-subdued p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col gap-0.5">
                 <h3 className="text-sm font-semibold text-foreground">
@@ -1373,7 +1374,7 @@ export function GuidedImportWizard({
                   loading={downloading === "blank"}
                   onClick={() => void handleDownloadTemplate("blank")}
                 >
-                  <SpreadsheetIcon className="size-3.5" aria-hidden="true" />
+                  <SpreadsheetIcon className="size-4" aria-hidden="true" />
                   <span>Download Blank Template (.xlsx)</span>
                 </Button>
                 <Button
@@ -1383,7 +1384,7 @@ export function GuidedImportWizard({
                   loading={downloading === "prefilled"}
                   onClick={() => void handleDownloadTemplate("prefilled")}
                 >
-                  <DownloadIcon className="size-3.5" aria-hidden="true" />
+                  <DownloadIcon className="size-4" aria-hidden="true" />
                   <span>Download Prefilled Company Data (.xlsx)</span>
                 </Button>
                 {canDownloadCsv && (
@@ -1455,6 +1456,7 @@ export function GuidedImportWizard({
               <FileUpload
                 accept=".xlsx,.xls,.csv,.tsv,.xml,.txt"
                 disabled={busy}
+                className="[&>div[role=button]]:rounded-xl [&>div[role=button]]:border [&>div[role=button]]:border-dashed [&>div[role=button]]:border-border-strong [&>div[role=button]]:bg-surface-subdued/60"
                 label="Drop your Excel (.xlsx / .xls), CSV, TSV, or XML export"
                 helperText="Supports UTF-8/UTF-16 files and Smart Workbooks. Raw binary backups (.900, .tsf, .sav, .bds) are blocked."
                 onFilesChange={(files) => {
@@ -1495,7 +1497,7 @@ export function GuidedImportWizard({
           </Tabs>
 
           {preview && (
-            <div className="rounded-card bg-surface-subdued p-4 flex flex-wrap items-center justify-between gap-3 border border-border/60">
+            <div className="rounded-xl bg-surface-subdued p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Badge variant="success-light">
                   {preview.format.toUpperCase()}
@@ -1836,7 +1838,7 @@ export function GuidedImportWizard({
 
       {/* Step 5: Chunked Import Progress */}
       {step === 5 && (
-        <div className="rounded-card bg-surface p-8 shadow-container flex flex-col gap-4 text-center">
+        <div className="rounded-2xl bg-card p-8 shadow-container flex flex-col gap-4 text-center">
           <h3 className="text-base font-semibold text-foreground">
             Committing {activeEntityMeta.label} to {companyName}…
           </h3>
@@ -1860,10 +1862,10 @@ export function GuidedImportWizard({
 
       {/* Step 6: Summary & One-Click Undo */}
       {step === 6 && importResult && (
-        <div className="rounded-card bg-surface p-6 shadow-container flex flex-col gap-5">
+        <div className="rounded-2xl bg-card p-6 shadow-container flex flex-col gap-5">
           <div className="flex items-start gap-3">
             <CheckCircle2Icon
-              className="size-6 text-success shrink-0 mt-0.5"
+              className="size-4.5 text-success shrink-0 mt-0.5"
               aria-hidden="true"
             />
             <div className="flex flex-col gap-1">
