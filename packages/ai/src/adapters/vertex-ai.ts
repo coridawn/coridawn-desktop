@@ -71,7 +71,7 @@ export class VertexAiAdapter implements AiProviderAdapter {
     this.clientEmail = config.clientEmail.trim();
     this.privateKey = config.privateKey.replace(/\\n/g, "\n").trim();
     this.defaultModel = config.defaultModel ?? "gemini-4-hydrogen";
-    this.fastModel = config.fastModel ?? "gemini-4-hydrogen";
+    this.fastModel = config.fastModel ?? "gemini-3.8-flash";
     this.proModel = config.proModel ?? "gemini-4-hydrogen";
     this.candidateModels = Array.from(
       new Set(
