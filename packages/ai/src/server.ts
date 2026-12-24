@@ -2,6 +2,8 @@ export * from "./index";
 export * from "./sdk/circuit-breaker";
 export * from "./sdk/provider";
 export * from "./sdk/model-router";
+export * from "./sdk/resilient-model";
+export * from "./sdk/tool-dedupe";
 export * from "./sdk/help-index";
 export * from "./sdk/prompt";
 export * from "./sdk/turn-summarizer";
