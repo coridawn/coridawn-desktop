@@ -649,7 +649,7 @@ export function ItemsScreen({
                 size="md"
                 onClick={() => setExportOpen(true)}
               >
-                <DownloadIcon aria-hidden="true" />
+                <DownloadIcon className="size-4" aria-hidden="true" />
                 Export
               </Button>
               <UniversalImportDialog
@@ -661,20 +661,13 @@ export function ItemsScreen({
                 }}
               />
               <Button
-                variant="secondary"
+                variant="primary"
                 size="md"
-                onClick={() => setQuickCreateOpen(true)}
+                render={<Link href="/items/new" />}
               >
-                <PlusIcon aria-hidden="true" />
-                Quick add
+                <PlusIcon className="size-4" aria-hidden="true" />
+                New item
               </Button>
-
-              <Link href="/items/new">
-                <Button variant="primary" size="md">
-                  <PlusIcon aria-hidden="true" />
-                  New item
-                </Button>
-              </Link>
             </div>
           )
         }

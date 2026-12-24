@@ -54,9 +54,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "stock",
     label: "In stock",
-    size: 158,
-    minSize: 145,
-    maxSize: 200,
+    size: 196,
+    minSize: 180,
+    maxSize: 260,
     sortable: true,
     hideable: true,
   },
@@ -297,41 +297,52 @@ export function buildItemColumns({
         }
 
         return (
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <Quantity
-              className="min-w-0 truncate text-sm font-medium text-foreground tabular-nums"
-              decimals={item.decimalPlaces}
-              showUnit
-              unit={
-                item.unitSymbol ?? item.unitName ?? item.baseUnit ?? undefined
-              }
-              value={displayQty}
-              alignRight={false}
-            />
-            {altQtyStr && (
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                ({altQtyStr} {item.altUnit})
-              </span>
-            )}
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Quantity
+                className="min-w-0 truncate text-table font-medium text-foreground tabular-nums"
+                decimals={item.decimalPlaces}
+                showUnit
+                unit={
+                  item.unitSymbol ?? item.unitName ?? item.baseUnit ?? undefined
+                }
+                value={displayQty}
+                alignRight={false}
+              />
+              {altQtyStr && (
+                <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
+                  ({altQtyStr} {item.altUnit})
+                </span>
+              )}
+            </div>
             {isOut ? (
-              <Badge variant="destructive-light" className="shrink-0">
+              <Badge
+                variant="destructive-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Out of stock
               </Badge>
             ) : isLow ? (
-              <Badge variant="warning-light" className="shrink-0">
+              <Badge
+                variant="warning-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Low stock
               </Badge>
             ) : (
-              <Badge variant="success-light" className="shrink-0">
+              <Badge
+                variant="success-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 In stock
               </Badge>
             )}
           </div>
         );
       },
-      size: 148,
-      minSize: 136,
-      maxSize: 220,
+      size: 196,
+      minSize: 180,
+      maxSize: 260,
       meta: {
         headerTitle: "In stock",
         dataType: "quantity",
