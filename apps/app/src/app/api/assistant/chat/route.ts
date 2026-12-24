@@ -51,6 +51,7 @@ import {
   recordMonthlyAiUsage,
   type AiUserRole,
 } from "@coridawn/services/ai";
+import { createScoutLiveLookupTools } from "@/lib/ai/scout-lookup-tools";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
 
@@ -518,7 +519,7 @@ export async function POST(request: Request) {
           output: unknown;
         }> = [];
 
-        const tools = createScoutSdkTools(scope, {
+        const sdkTools = createScoutSdkTools(scope, {
           role: (tenant.role as AiUserRole) || "viewer",
           chatId,
           aiRequestId: requestId,
@@ -526,6 +527,13 @@ export async function POST(request: Request) {
           mode: "interactive",
           onTrace: (t) => toolTraces.push(t),
         });
+        const lookupTools = createScoutLiveLookupTools(scope, {
+          onTrace: (t) => toolTraces.push(t),
+        });
+        const tools = {
+          ...sdkTools,
+          ...lookupTools,
+        };
 
         const topHelp = helpSearch.hits[0]?.chunk;
         const matchedNav = topHelp

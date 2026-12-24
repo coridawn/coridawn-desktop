@@ -285,7 +285,7 @@ export function ItemControllingCard({
       description="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
       cardClassName="gap-5"
     >
-      <QueryContainer>
+      <QueryContainer className="flex flex-col gap-5">
           <Grid
             gridTemplateColumns="@container (inline-size > 480px) 1fr 1fr, 1fr"
             gap="base"
