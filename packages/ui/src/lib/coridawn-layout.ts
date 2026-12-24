@@ -270,6 +270,16 @@ export function buildContainerQueryCss(
   }>,
 ): string {
   const chunks: string[] = [];
+  const baseDecls: string[] = [];
+  for (const { cssProp, parsed } of entries) {
+    if (!parsed) continue;
+    if (parsed.fallback !== undefined) {
+      baseDecls.push(`${cssProp}:${parsed.fallback};`);
+    }
+  }
+  if (baseDecls.length > 0) {
+    chunks.push(`[data-p-id="${scopeId}"]{${baseDecls.join("")}}`);
+  }
   for (const { cssProp, parsed } of entries) {
     if (!parsed) continue;
     for (const q of parsed.queries) {

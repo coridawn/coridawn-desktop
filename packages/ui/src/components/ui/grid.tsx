@@ -65,15 +65,11 @@ export function Grid({
         data-p-id={containerCss ? reactId : undefined}
         className={cn("grid", className)}
         style={{
-          gridTemplateColumns: respCols
-            ? respCols.fallback
-            : gridTemplateColumns,
-          gridTemplateRows: respRows ? respRows.fallback : gridTemplateRows,
-          gap: respGap ? respGap.fallback : resolveSpaceToken(gap),
-          rowGap: respRowGap ? respRowGap.fallback : resolveSpaceToken(rowGap),
-          columnGap: respColGap
-            ? respColGap.fallback
-            : resolveSpaceToken(columnGap),
+          gridTemplateColumns: respCols ? undefined : gridTemplateColumns,
+          gridTemplateRows: respRows ? undefined : gridTemplateRows,
+          gap: respGap ? undefined : resolveSpaceToken(gap),
+          rowGap: respRowGap ? undefined : resolveSpaceToken(rowGap),
+          columnGap: respColGap ? undefined : resolveSpaceToken(columnGap),
           alignItems,
           justifyItems,
           alignContent,
@@ -119,8 +115,8 @@ export function GridItem({
         data-slot="grid-item"
         data-p-id={containerCss ? reactId : undefined}
         style={{
-          gridColumn: respCol ? respCol.fallback : gridColumn,
-          gridRow: respRow ? respRow.fallback : gridRow,
+          gridColumn: respCol ? undefined : gridColumn,
+          gridRow: respRow ? undefined : gridRow,
           ...style,
         }}
         {...boxProps}
