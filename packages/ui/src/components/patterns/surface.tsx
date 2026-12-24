@@ -47,7 +47,7 @@ export function Surface({
         data-surface="true"
         data-slot="surface"
         className={cn(
-          "overflow-hidden rounded-xl border border-border bg-card",
+          "overflow-hidden rounded-2xl border-0 bg-card shadow-container",
           SURFACE_PADDING[padding],
           className,
         )}
@@ -87,7 +87,7 @@ export function DetailPage({
     <div
       data-slot="detail-page"
       className={cn(
-        "@container/detail mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-4 sm:px-6 print:max-w-none print:p-0",
+        "@container/detail mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-5 lg:px-8 cd-scroll-pb print:max-w-none print:p-0",
         className,
       )}
     >
@@ -102,7 +102,7 @@ export function DetailPage({
         </div>
         <aside
           data-slot="detail-rail"
-          className="flex min-w-0 flex-col divide-y divide-border print:hidden"
+          className="flex min-w-0 flex-col divide-y divide-border-subdued @detail-split/detail:border-l @detail-split/detail:border-border-subdued @detail-split/detail:pl-6 print:hidden"
         >
           {rail}
         </aside>
@@ -139,7 +139,7 @@ export function RailSection({
       {(title || action) && (
         <div className="flex items-center justify-between gap-2">
           {title ? (
-            <h2 className="text-xs font-medium text-muted-foreground">
+            <h2 className="text-label font-medium text-muted-foreground">
               {title}
             </h2>
           ) : (
