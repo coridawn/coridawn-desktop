@@ -1259,7 +1259,6 @@ export function CommandPalette({
                         {item.isAiSuggested && (
                           <Badge variant="info-light">Scout</Badge>
                         )}
-                        <Badge variant="secondary">{item.kindTag}</Badge>
                         {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
                       </div>
                     </Button>

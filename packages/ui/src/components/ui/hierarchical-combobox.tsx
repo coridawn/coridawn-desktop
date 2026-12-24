@@ -205,10 +205,23 @@ export interface FlatHierarchyNode {
 export function buildHierarchicalOptions<T extends FlatHierarchyNode>(
   rows: readonly T[],
 ): HierarchicalOption<T>[] {
-  const byId = new Map(rows.map((r) => [r.id, r]));
+  // Deduplicate by id and by (parentId, normalized name) so duplicate masters never double-render
+  const deduped: T[] = [];
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  for (const r of rows) {
+    if (seenIds.has(r.id)) continue;
+    const key = `${r.parentId ?? ""}::${r.name.trim().toLowerCase()}`;
+    if (seenKeys.has(key)) continue;
+    seenIds.add(r.id);
+    seenKeys.add(key);
+    deduped.push(r);
+  }
+
+  const byId = new Map(deduped.map((r) => [r.id, r]));
   const childrenByParentId = new Map<string, T[]>();
 
-  for (const row of rows) {
+  for (const row of deduped) {
     if (!row.parentId || !byId.has(row.parentId)) continue;
     const list = childrenByParentId.get(row.parentId) ?? [];
     list.push(row);
@@ -238,11 +251,11 @@ export function buildHierarchicalOptions<T extends FlatHierarchyNode>(
     };
   };
 
-  const roots = rows
+  const roots = deduped
     .filter((r) => !r.parentId || r.parentId === r.id || !byId.has(r.parentId))
     .sort((a, b) => a.name.localeCompare(b.name));
   const options = roots.map((r) => buildNode(r, new Set()));
-  for (const r of rows) {
+  for (const r of deduped) {
     if (!visited.has(r.id)) options.push(buildNode(r, new Set()));
   }
   return options;

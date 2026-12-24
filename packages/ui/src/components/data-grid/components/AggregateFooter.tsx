@@ -133,6 +133,8 @@ export interface AggregateFooterProps<TData extends object> {
   ) => { style: React.CSSProperties; edgeClass?: string; pinnedSide?: "left" | "right" };
   getRowValue: (row: TData, colId: string) => unknown;
   getRowValueAt?: (rowIndex: number, colId: string) => unknown;
+  /** Hide duplicate row count in cell 0 when pagination footer already shows "Showing X–Y of Z" */
+  showRowCount?: boolean;
 }
 
 export function AggregateFooter<TData extends object>({
@@ -144,6 +146,7 @@ export function AggregateFooter<TData extends object>({
   getPinnedStyle,
   getRowValue,
   getRowValueAt,
+  showRowCount = true,
 }: AggregateFooterProps<TData>): React.ReactElement | null {
   if (visibleColumns.length === 0 || rows.length === 0) return null;
 
@@ -213,7 +216,7 @@ export function AggregateFooter<TData extends object>({
                 pinned.edgeClass,
               )}
             >
-              {colIdx === firstDataColIdx && activeFn === "none" ? (
+              {showRowCount && colIdx === firstDataColIdx && activeFn === "none" ? (
                 <span className="font-medium text-muted-foreground whitespace-nowrap">
                   {rows.length.toLocaleString("en-IN")}{" "}
                   {rows.length === 1 ? "row" : "rows"}

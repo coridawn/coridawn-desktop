@@ -3423,6 +3423,7 @@ const DataGridImpl = forwardRef<
                     setAggregateOverrides((prev) => ({ ...prev, [colId]: fn }))
                   }
                   showGridlines={showGridlines}
+                  showRowCount={!(showPagination && features.pagination && displayTotal > 0)}
                   getPinnedStyle={(col) =>
                     getPinnedColumnStyles(col, isScrolledLeft, isScrolledRight)
                   }
