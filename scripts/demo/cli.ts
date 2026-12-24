@@ -19,6 +19,7 @@ import {
   generateThreeCompanyDemoDataset,
   verifyThreeCompanyDataset,
 } from "./companies/index";
+import { seedTrioCompany } from "./companies/seed-trio";
 import type {
   DemoCliOptions,
   DemoCommand,
@@ -278,6 +279,14 @@ async function runCli(argv: string[]): Promise<void> {
     // `seed` or `rebuild`
     const fyWindow = computeDemoFyWindows(options.asOf);
     const summaries: DemoSeedSummary[] = [];
+    const needsTrioDataset = specs.some((s) => s.target === "trio");
+    const trioDataset = needsTrioDataset
+      ? generateThreeCompanyDemoDataset({
+          asOf: options.asOf,
+          seed: options.seed,
+          months: options.months,
+        })
+      : null;
 
     for (const spec of specs) {
       if (options.command === "rebuild") {
@@ -352,6 +361,34 @@ async function runCli(argv: string[]): Promise<void> {
           communicationsLogged: sim.communicationCount,
           allocationCycleRuns: cpc.rentCycleRunCount + cpc.itCycleRunCount,
           needsAllocationItems: cpc.needsAllocationVoucherIds.length,
+        };
+      } else if (spec.target === "trio") {
+        const companyDataset = trioDataset?.companies.find(
+          (c) => c.slug === spec.slug,
+        );
+        if (!companyDataset) {
+          throw new Error(
+            `Trio dataset missing entry for slug "${spec.slug}".`,
+          );
+        }
+        const trio = await logger.phase(
+          `Seed ${spec.slug} live demo company`,
+          () => seedTrioCompany(sql, spec, companyDataset),
+          (r) =>
+            `${r.godownCount} godowns, ${r.itemCount} items, ${r.vouchersPosted} posted, ${r.vouchersDraft} drafts`,
+        );
+        await markDemoSeedCompleted(sql, spec.companyId, trio.ownerUserId, {
+          slug: spec.slug,
+          asOf: fyWindow.asOf,
+          seed: options.seed,
+          scale: options.scale,
+        });
+        counts = {
+          godowns: trio.godownCount,
+          accounts: trio.accountCount,
+          items: trio.itemCount,
+          vouchersPosted: trio.vouchersPosted,
+          vouchersDraft: trio.vouchersDraft,
         };
       } else {
         const starter = await logger.phase(
