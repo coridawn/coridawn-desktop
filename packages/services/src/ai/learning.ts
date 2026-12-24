@@ -54,46 +54,9 @@ type NoteRow = {
   updated_at: string;
 };
 
-let tablesEnsured = false;
-
-async function ensureAiLearningTables() {
-  if (tablesEnsured) return;
-  try {
-    const adminSql = createSql(
-      process.env.DATABASE_URL_ADMIN ?? process.env.DATABASE_URL,
-    );
-    await adminSql.unsafe(`
-      CREATE TABLE IF NOT EXISTS "company_ai_notes" (
-        "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        "company_id" uuid NOT NULL REFERENCES "company"("id") ON DELETE CASCADE,
-        "text" text NOT NULL,
-        "source_message" text,
-        "confirmed_by" text NOT NULL,
-        "created_at" timestamp NOT NULL DEFAULT NOW(),
-        "updated_at" timestamp NOT NULL DEFAULT NOW()
-      );
-      CREATE TABLE IF NOT EXISTS "ai_feedback" (
-        "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        "company_id" uuid NOT NULL REFERENCES "company"("id") ON DELETE CASCADE,
-        "user_id" text NOT NULL,
-        "message_id" uuid,
-        "question" text NOT NULL,
-        "sentiment" text NOT NULL CHECK ("sentiment" IN ('up', 'down')),
-        "tool_trace" jsonb NOT NULL DEFAULT '[]'::jsonb,
-        "created_at" timestamp NOT NULL DEFAULT NOW()
-      );
-      ALTER TABLE "company_ai_notes" ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE "company_ai_notes" FORCE ROW LEVEL SECURITY;
-      ALTER TABLE "ai_feedback" ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE "ai_feedback" FORCE ROW LEVEL SECURITY;
-      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "company_ai_notes" TO "app";
-      GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "ai_feedback" TO "app";
-    `);
-    tablesEnsured = true;
-  } catch {
-    tablesEnsured = true;
-  }
-}
+// Tables `company_ai_notes` and `ai_feedback` are managed exclusively by Drizzle
+// migrations (packages/db/drizzle/0018_ai_notes_and_feedback.sql); never run DDL
+// on live request paths.
 
 function tokenizeForSearch(input: string): string[] {
   return input
@@ -152,7 +115,6 @@ function mapNoteRow(row: NoteRow): CompanyAiNote {
 export function createAiNotesStore(): AiNotesStore {
   return {
     async list(scope) {
-      await ensureAiLearningTables();
       const rows = await withTenantTx(
         client,
         scope.companyId,
@@ -169,7 +131,6 @@ export function createAiNotesStore(): AiNotesStore {
     },
 
     async confirmNote(scope, input) {
-      await ensureAiLearningTables();
       const cleaned = input.text.trim().slice(0, 500);
       if (!cleaned) {
         throw new Error("Note text cannot be empty.");
@@ -198,7 +159,6 @@ export function createAiNotesStore(): AiNotesStore {
     },
 
     async updateNote(scope, noteId, text) {
-      await ensureAiLearningTables();
       const cleaned = text.trim().slice(0, 500);
       if (!cleaned) throw new Error("Note text cannot be empty.");
       return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
@@ -214,7 +174,6 @@ export function createAiNotesStore(): AiNotesStore {
     },
 
     async deleteNote(scope, noteId) {
-      await ensureAiLearningTables();
       await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
         tx.execute(sql`
           DELETE FROM company_ai_notes
@@ -360,7 +319,6 @@ export async function recordAiFeedback(
     toolTrace?: unknown[];
   },
 ): Promise<{ id: string }> {
-  await ensureAiLearningTables();
   const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
     tx.execute<{ id: string }>(sql`
       INSERT INTO ai_feedback (company_id, user_id, message_id, question, sentiment, tool_trace)
@@ -380,7 +338,6 @@ export async function recordAiFeedback(
 export async function listAiFeedback(
   scope: ReportScope,
 ): Promise<AiFeedbackEntry[]> {
-  await ensureAiLearningTables();
   const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
     tx.execute<{
       id: string;

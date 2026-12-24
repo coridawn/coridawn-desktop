@@ -33,6 +33,7 @@ export * from "./assist-registry";
 export * from "./knowledge/app-atlas";
 export * from "./sdk/redaction";
 export * from "./sdk/intent-router";
+export * from "./sdk/tool-dedupe";
 export * from "./copilot-types";
 export type {
   ScoutEffortLevel,
