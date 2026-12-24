@@ -9,6 +9,7 @@ import { cn } from "@coridawn/ui/lib/utils";
  * Outer subtle surface shift wraps a crisp elevated white inner card.
  */
 export function FormWell({
+  id,
   header,
   title,
   description,
@@ -17,6 +18,7 @@ export function FormWell({
   className,
   cardClassName,
 }: {
+  id?: string;
   header?: React.ReactNode;
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -29,6 +31,7 @@ export function FormWell({
 
   return (
     <section
+      id={id}
       data-slot="form-well"
       className={cn(
         "flex flex-col gap-3 rounded-2xl bg-surface-secondary p-3.5",
