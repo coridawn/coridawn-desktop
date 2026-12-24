@@ -38,6 +38,8 @@ import {
   UndoIcon,
 } from "@coridawn/ui/components/ui/icons";
 
+import { useOptionalShell } from "@/components/shell/shell-context";
+
 export function StudioTopBar({
   blueprint,
   compiled,
@@ -73,15 +75,21 @@ export function StudioTopBar({
   onSaveDraft: () => void;
   onPublish: () => void;
 }) {
+  const shell = useOptionalShell();
+  const hrefFor = shell?.hrefFor ?? ((p: string) => p);
+
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3">
+    <header
+      data-print-hide
+      className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 print:hidden"
+    >
       {/* Left: Back + Inline Name + Prefix + Identity Popover */}
       <div className="flex min-w-0 items-center gap-2">
         <Button
           size="icon"
           variant="tertiary"
           aria-label="Back to document types"
-          render={<Link href="/settings/document-types" />}
+          render={<Link href={hrefFor("/settings/document-types")} />}
         >
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
         </Button>

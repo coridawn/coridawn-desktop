@@ -48,6 +48,7 @@ export function DocumentStudio({
 }) {
   const router = useRouter();
   const shell = useOptionalShell();
+  const hrefFor = shell?.hrefFor ?? ((p: string) => p);
   const aiInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const [history, setHistory] = React.useState<HistoryState>({
@@ -314,7 +315,7 @@ export function DocumentStudio({
             ? `Published "${blueprint.name}"`
             : `Saved draft "${blueprint.name}"`,
       });
-      router.push("/settings/document-types");
+      router.push(hrefFor("/settings/document-types"));
       router.refresh();
     } finally {
       setSaving(false);
@@ -322,7 +323,7 @@ export function DocumentStudio({
   };
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-page-bg">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-page-bg print:block print:h-auto print:overflow-visible print:bg-print-surface">
       <StudioTopBar
         blueprint={blueprint}
         compiled={compiled}
@@ -357,7 +358,10 @@ export function DocumentStudio({
 
       {/* AI Hydration Banner + Suggested Ledgers */}
       {aiSummary && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/5 px-4 py-1.5 text-xs">
+        <div
+          data-print-hide
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/5 px-4 py-1.5 text-xs print:hidden"
+        >
           <div className="flex items-center gap-2 text-foreground">
             <SparklesIcon aria-hidden="true" className="size-3.5 text-primary" />
             <span>{aiSummary}</span>
@@ -394,7 +398,10 @@ export function DocumentStudio({
       )}
 
       {/* Mobile Pane Switcher */}
-      <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-1.5 lg:hidden">
+      <div
+        data-print-hide
+        className="flex items-center justify-between border-b border-border bg-surface px-3 py-1.5 lg:hidden print:hidden"
+      >
         <Tabs
           value={mobilePane}
           onValueChange={(v) => setMobilePane(v as "builder" | "preview")}
@@ -409,12 +416,13 @@ export function DocumentStudio({
       {/* Main Split-Screen Workspace */}
       <div
         ref={containerRef}
-        className="flex min-h-0 flex-1 overflow-hidden"
+        className="flex min-h-0 flex-1 overflow-hidden print:block print:h-auto print:overflow-visible"
       >
         {/* Left Pane: Form Grid Builder + @xyflow/react Logic Board */}
         <section
+          data-print-hide
           style={{ width: `${splitPercent}%` }}
-          className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border max-lg:w-full! ${
+          className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border max-lg:w-full! print:hidden ${
             mobilePane === "preview" ? "max-lg:hidden" : ""
           }`}
         >
@@ -450,6 +458,7 @@ export function DocumentStudio({
               fields={blueprint.fields}
               nodes={blueprint.nodes}
               edges={blueprint.edges}
+              compiled={compiled}
               accounts={accounts}
               costCentres={costCentres}
               selectedNodeId={selectedNodeId}
@@ -469,19 +478,20 @@ export function DocumentStudio({
 
         {/* Desktop Pointer Resizer */}
         <div
+          data-print-hide
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize studio panes"
           onPointerDown={() => {
             draggingSplitRef.current = true;
           }}
-          className="hidden w-1.5 shrink-0 cursor-col-resize bg-border transition-colors hover:bg-primary/40 lg:block"
+          className="hidden w-1.5 shrink-0 cursor-col-resize bg-border transition-colors hover:bg-primary/40 lg:block print:hidden"
         />
 
         {/* Right Pane: Always-On Live Interactive Preview */}
         <section
           style={{ width: `${100 - splitPercent}%` }}
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-lg:w-full! ${
+          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-lg:w-full! print:block print:h-auto print:w-full! print:overflow-visible ${
             mobilePane === "builder" ? "max-lg:hidden" : ""
           }`}
         >

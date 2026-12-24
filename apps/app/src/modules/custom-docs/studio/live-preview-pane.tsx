@@ -488,10 +488,24 @@ export function LivePreviewPane({
     );
   };
 
+  const taxSummary = compiled.taxSummary;
+  const taxableDec = safeDecimal(taxSummary.taxableValue, new Decimal(0));
+  const totalGstDec = safeDecimal(taxSummary.cgst, new Decimal(0))
+    .plus(safeDecimal(taxSummary.sgst, new Decimal(0)))
+    .plus(safeDecimal(taxSummary.igst, new Decimal(0)))
+    .plus(safeDecimal(taxSummary.cess, new Decimal(0)));
+  const tdsDec = safeDecimal(taxSummary.tdsTotal, new Decimal(0));
+  const grossDec = taxableDec.plus(totalGstDec);
+  const netPayableDec = safeDecimal(taxSummary.netPayable, new Decimal(0));
+  const showTaxStrip = totalGstDec.gt(0) || tdsDec.gt(0);
+
   return (
-    <div className="flex h-full min-h-0 flex-col bg-page-bg">
+    <div className="flex h-full min-h-0 flex-col bg-page-bg print:block print:h-auto print:overflow-visible print:bg-print-surface">
       {/* Preview Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
+      <div
+        data-print-hide
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 print:hidden"
+      >
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as PreviewTab)}
@@ -550,11 +564,12 @@ export function LivePreviewPane({
       </div>
 
       {/* Preview Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface-secondary p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-surface-secondary p-4 print:overflow-visible print:bg-print-surface print:p-0">
         {activeTab === "form" && (
           <div
+            data-print-hide
             style={frameWidthStyle}
-            className="mx-auto flex w-full flex-col gap-4 rounded-lg bg-surface p-5 transition-all duration-200"
+            className="mx-auto flex w-full flex-col gap-4 rounded-lg bg-surface p-5 transition-all duration-200 print:hidden"
           >
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
               <div className="flex flex-col gap-0.5">
@@ -594,6 +609,40 @@ export function LivePreviewPane({
               })}
             </div>
 
+            {/* Live Tax / Total Calculation Strip */}
+            {showTaxStrip && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 text-xs text-muted-foreground tabular-nums">
+                {totalGstDec.gt(0) && (
+                  <span>
+                    Base{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatInr(taxableDec)}
+                    </strong>{" "}
+                    + GST{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatInr(totalGstDec)}
+                    </strong>{" "}
+                    = Gross{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatInr(grossDec)}
+                    </strong>
+                  </span>
+                )}
+                {tdsDec.gt(0) && (
+                  <span>
+                    {totalGstDec.gt(0) ? "· " : ""}TDS{" "}
+                    <strong className="font-semibold text-foreground">
+                      -{formatInr(tdsDec)}
+                    </strong>{" "}
+                    → Net Payable{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatInr(netPayableDec)}
+                    </strong>
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* Compact Live Accounting Strip */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
               <div className="flex items-center gap-1.5">
@@ -621,7 +670,10 @@ export function LivePreviewPane({
         )}
 
         {activeTab === "journal" && (
-          <div className="mx-auto flex w-full flex-col gap-4">
+          <div
+            data-print-hide
+            className="mx-auto flex w-full flex-col gap-4 print:hidden"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface p-4">
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-semibold text-foreground">
@@ -794,7 +846,12 @@ export function LivePreviewPane({
         )}
 
         {activeTab === "print" && (
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-lg bg-surface p-6">
+          <div
+            id="coridawn-voucher-print-sheet"
+            data-print-root
+            data-print-paper="a4-portrait"
+            className="voucher-a4-sheet mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-lg bg-surface p-6"
+          >
             <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
               <div className="flex flex-col gap-0.5">
                 <span className="text-base font-semibold tracking-tight text-foreground">
@@ -812,6 +869,8 @@ export function LivePreviewPane({
                   type="button"
                   size="sm"
                   variant="secondary"
+                  data-print-hide
+                  className="print:hidden"
                   onClick={() => {
                     if (typeof window !== "undefined") window.print();
                   }}
@@ -845,6 +904,77 @@ export function LivePreviewPane({
                   );
                 })}
             </div>
+
+            {blueprint.fields
+              .filter((f) => f.type === "item_table")
+              .map((tbl) => {
+                const rows = Array.isArray(previewValues[tbl.key])
+                  ? (previewValues[tbl.key] as Array<Record<string, unknown>>)
+                  : [];
+                if (rows.length === 0) return null;
+                const cols = tbl.columns ?? [];
+                return (
+                  <div key={tbl.id} className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-foreground">
+                      {tbl.label}
+                    </span>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          {cols.map((c) => (
+                            <TableHead key={c.key} className="text-xs">
+                              {c.label}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {rows.map((row, idx) => (
+                          <TableRow key={idx}>
+                            {cols.map((c) => (
+                              <TableCell
+                                key={c.key}
+                                className="text-xs text-foreground tabular-nums"
+                              >
+                                {c.type === "currency" || c.type === "computed"
+                                  ? formatInr(String(row[c.key] ?? "0"))
+                                  : String(row[c.key] ?? "—")}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                );
+              })}
+
+            {showTaxStrip && (
+              <div className="flex flex-col gap-1 border-t border-border pt-3 text-xs tabular-nums">
+                {totalGstDec.gt(0) && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Taxable Base</span>
+                      <span className="text-foreground">{formatInr(taxableDec)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        GST (CGST {formatInr(taxSummary.cgst)} / SGST{" "}
+                        {formatInr(taxSummary.sgst)} / IGST{" "}
+                        {formatInr(taxSummary.igst)})
+                      </span>
+                      <span className="text-foreground">{formatInr(totalGstDec)}</span>
+                    </div>
+                  </>
+                )}
+                {tdsDec.gt(0) && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">TDS Deducted</span>
+                    <span className="text-foreground">-{formatInr(tdsDec)}</span>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between border-t border-border pt-4 text-xs">
               <span className="text-muted-foreground">

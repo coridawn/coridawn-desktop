@@ -4,23 +4,27 @@ import * as React from "react";
 import {
   addEdge,
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   Position,
   ReactFlow,
+  ReactFlowProvider,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
   type Connection,
   type Edge,
   type Node,
   type NodeProps,
   type NodeTypes,
-  type OnEdgesChange,
-  type OnNodesChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import {
   autoLayoutBlueprintGraph,
   synthesizeDefaultGraphForFields,
   type AutoWirePreset,
+  type CompiledBlueprintResult,
   type StudioEdge,
   type StudioFieldDef,
   type StudioNode,
@@ -55,7 +59,12 @@ const NODE_KIND_META: Record<
   StudioNodeType,
   {
     badge: string;
-    variant: "info-light" | "success-light" | "warning-light" | "destructive-light" | "outline";
+    variant:
+      | "info-light"
+      | "success-light"
+      | "warning-light"
+      | "destructive-light"
+      | "outline";
     layer: string;
   }
 > = {
@@ -64,11 +73,27 @@ const NODE_KIND_META: Record<
   formula: { badge: "Formula", variant: "info-light", layer: "Decimal AST" },
   gst_split: { badge: "GST", variant: "info-light", layer: "Tax Engine" },
   tds_calc: { badge: "TDS", variant: "warning-light", layer: "Withholding" },
-  condition_gate: { badge: "If / Else", variant: "warning-light", layer: "Condition" },
-  debit_leg: { badge: "Dr Leg", variant: "success-light", layer: "Debit Posting" },
-  credit_leg: { badge: "Cr Leg", variant: "info-light", layer: "Credit Posting" },
+  condition_gate: {
+    badge: "If / Else",
+    variant: "warning-light",
+    layer: "Condition",
+  },
+  debit_leg: {
+    badge: "Dr Leg",
+    variant: "success-light",
+    layer: "Debit Posting",
+  },
+  credit_leg: {
+    badge: "Cr Leg",
+    variant: "info-light",
+    layer: "Credit Posting",
+  },
   inventory_move: { badge: "Stock", variant: "outline", layer: "Inventory" },
-  approval_rule: { badge: "Approval", variant: "warning-light", layer: "Workflow" },
+  approval_rule: {
+    badge: "Approval",
+    variant: "warning-light",
+    layer: "Workflow",
+  },
 };
 
 const ADDABLE_NODE_TYPES: StudioNodeType[] = [
@@ -82,7 +107,12 @@ const ADDABLE_NODE_TYPES: StudioNodeType[] = [
   "approval_rule",
 ];
 
-type FlowStudioNode = Node<StudioNodeData & { studioType: StudioNodeType }>;
+type FlowStudioNode = Node<
+  StudioNodeData & {
+    studioType: StudioNodeType;
+    liveAmount?: string | null;
+  }
+>;
 
 function StudioNodeCard({ data, selected }: NodeProps<FlowStudioNode>) {
   const meta = NODE_KIND_META[data.studioType] ?? NODE_KIND_META.source_field;
@@ -97,7 +127,7 @@ function StudioNodeCard({ data, selected }: NodeProps<FlowStudioNode>) {
   return (
     <div
       className={cn(
-        "flex w-52 flex-col gap-1.5 rounded-lg border bg-surface p-3 text-left transition-colors",
+        "flex w-52 flex-col gap-1.5 rounded-lg border bg-surface p-3 text-left text-foreground transition-colors",
         selected ? "border-primary" : "border-border",
       )}
     >
@@ -115,17 +145,30 @@ function StudioNodeCard({ data, selected }: NodeProps<FlowStudioNode>) {
                   ? "amount"
                   : "in"
           }
+          className="bg-primary"
         />
       )}
 
       <div className="flex items-center justify-between gap-2">
         <Badge variant={meta.variant}>{meta.badge}</Badge>
-        <span className="text-xs text-muted-foreground">{meta.layer}</span>
+        <span className="truncate text-xs text-muted-foreground">
+          {meta.layer}
+        </span>
       </div>
 
-      <span className="wrap-break-word text-xs font-semibold leading-snug text-foreground">
+      <span
+        title={data.label}
+        className="truncate text-xs font-semibold leading-snug text-foreground"
+      >
         {data.label}
       </span>
+
+      {data.liveAmount && (
+        <div className="flex items-center justify-between rounded bg-surface-secondary px-1.5 py-0.5 text-xs tabular-nums">
+          <span className="text-muted-foreground">Live</span>
+          <span className="font-semibold text-foreground">{data.liveAmount}</span>
+        </div>
+      )}
 
       {data.expression && (
         <code className="truncate rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
@@ -147,7 +190,8 @@ function StudioNodeCard({ data, selected }: NodeProps<FlowStudioNode>) {
           Sec {data.tdsSection ?? "194J"} · {data.tdsRatePercent ?? "10"}%
         </span>
       )}
-      {(data.studioType === "debit_leg" || data.studioType === "credit_leg") && (
+      {(data.studioType === "debit_leg" ||
+        data.studioType === "credit_leg") && (
         <span className="truncate text-xs text-muted-foreground">
           {data.accountBinding?.accountNameHint ??
             (data.accountBinding?.source === "party_control"
@@ -156,28 +200,67 @@ function StudioNodeCard({ data, selected }: NodeProps<FlowStudioNode>) {
         </span>
       )}
 
-      {/* Output handles tailored per node type */}
       {data.studioType === "source_table" && (
         <Handle type="source" position={Position.Right} id="taxable_sum" />
       )}
       {data.studioType === "gst_split" && (
         <>
-          <Handle type="source" position={Position.Right} id="gross" style={{ top: "24%" }} />
-          <Handle type="source" position={Position.Right} id="cgst" style={{ top: "44%" }} />
-          <Handle type="source" position={Position.Right} id="sgst" style={{ top: "64%" }} />
-          <Handle type="source" position={Position.Right} id="igst" style={{ top: "84%" }} />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="gross"
+            style={{ top: "24%" }}
+          />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="cgst"
+            style={{ top: "44%" }}
+          />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="sgst"
+            style={{ top: "64%" }}
+          />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="igst"
+            style={{ top: "84%" }}
+          />
         </>
       )}
       {data.studioType === "tds_calc" && (
         <>
-          <Handle type="source" position={Position.Right} id="tds_deducted" style={{ top: "35%" }} />
-          <Handle type="source" position={Position.Right} id="net_payable" style={{ top: "70%" }} />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="tds_deducted"
+            style={{ top: "35%" }}
+          />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="net_payable"
+            style={{ top: "70%" }}
+          />
         </>
       )}
       {data.studioType === "condition_gate" && (
         <>
-          <Handle type="source" position={Position.Right} id="true" style={{ top: "35%" }} />
-          <Handle type="source" position={Position.Right} id="false" style={{ top: "70%" }} />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="true"
+            style={{ top: "35%" }}
+          />
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="false"
+            style={{ top: "70%" }}
+          />
         </>
       )}
       {!isDest &&
@@ -200,17 +283,74 @@ const AUTO_WIRE_PRESETS: Array<{
   label: string;
   desc: string;
 }> = [
-  { id: "expense_cash", label: "Expense Paid", desc: "Dr Expense → Cr Cash / Bank" },
-  { id: "sales_gst", label: "Sales + GST", desc: "Dr Customer → Cr Sales / CGST / SGST" },
-  { id: "purchase_gst_tds", label: "Purchase + GST + TDS", desc: "Multi-leg bill with TDS 194J" },
-  { id: "approval_threshold", label: "Approval > ₹5,000", desc: "Adds manager sign-off gate" },
-  { id: "stock_transfer", label: "Stock Transfer", desc: "Outward → Inward movement" },
+  {
+    id: "expense_cash",
+    label: "Expense Paid",
+    desc: "Dr Expense → Cr Cash / Bank",
+  },
+  {
+    id: "sales_gst",
+    label: "Sales + GST",
+    desc: "Dr Customer → Cr Sales / CGST / SGST",
+  },
+  {
+    id: "purchase_gst_tds",
+    label: "Purchase + GST + TDS",
+    desc: "Multi-leg bill with TDS 194J",
+  },
+  {
+    id: "approval_threshold",
+    label: "Approval > ₹5,000",
+    desc: "Adds manager sign-off gate",
+  },
+  {
+    id: "stock_transfer",
+    label: "Stock Transfer",
+    desc: "Outward → Inward movement",
+  },
 ];
 
-export function AccountingNodeBoard({
+function FitViewSync({ trigger }: { trigger: number }) {
+  const { fitView } = useReactFlow();
+  React.useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      void fitView({ padding: 0.2, duration: 200 });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [fitView, trigger]);
+  return null;
+}
+
+function getLiveBadgeForNode(
+  node: StudioNode,
+  compiled?: CompiledBlueprintResult,
+): string | null {
+  if (!compiled) return null;
+  if (node.type === "debit_leg" || node.type === "credit_leg") {
+    const line = compiled.journalLines.find((l) => l.nodeId === node.id);
+    return line ? `₹${line.amount}` : null;
+  }
+  if (node.type === "formula" && compiled.computedValues[node.id]) {
+    return `₹${compiled.computedValues[node.id]}`;
+  }
+  if (node.type === "gst_split") {
+    return `₹${compiled.taxSummary.cgst} / ₹${compiled.taxSummary.sgst}`;
+  }
+  if (node.type === "tds_calc") {
+    return `₹${compiled.taxSummary.tdsTotal}`;
+  }
+  if (node.type === "approval_rule") {
+    const ap = compiled.approvals.find((a) => a.nodeId === node.id);
+    return ap ? (ap.active ? "Triggered" : "Idle") : null;
+  }
+  return null;
+}
+
+function AccountingNodeBoardInner({
   fields,
   nodes,
   edges,
+  compiled,
   accounts,
   costCentres,
   selectedNodeId,
@@ -221,6 +361,7 @@ export function AccountingNodeBoard({
   fields: StudioFieldDef[];
   nodes: StudioNode[];
   edges: StudioEdge[];
+  compiled?: CompiledBlueprintResult;
   accounts: FlowAccount[];
   costCentres: Array<{ id: string; name: string }>;
   selectedNodeId: string | null;
@@ -231,6 +372,67 @@ export function AccountingNodeBoard({
   const [boardMode, setBoardMode] = React.useState<"founder" | "ca_pro">(
     defaultMode,
   );
+  const [fitTrigger, setFitTrigger] = React.useState(0);
+
+  const toFlowNodes = React.useCallback(
+    (
+      srcNodes: StudioNode[],
+      prevMeasured?: Map<string, Node["measured"]>,
+    ): FlowStudioNode[] =>
+      srcNodes.map((n) => ({
+        id: n.id,
+        type: "studioNode",
+        position: n.position,
+        selected: n.id === selectedNodeId,
+        measured: prevMeasured?.get(n.id),
+        data: {
+          ...n.data,
+          studioType: n.type,
+          liveAmount: getLiveBadgeForNode(n, compiled),
+        },
+      })),
+    [compiled, selectedNodeId],
+  );
+
+  const toFlowEdges = React.useCallback(
+    (srcEdges: StudioEdge[]): Edge[] =>
+      srcEdges.map((e) => ({
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        sourceHandle: e.sourceHandle ?? undefined,
+        targetHandle: e.targetHandle ?? undefined,
+        label: e.label,
+        animated: e.dataType === "money",
+      })),
+    [],
+  );
+
+  // CRITICAL: Keep local React Flow state via useNodesState/useEdgesState so
+  // internal `measured` dimensions from ResizeObserver are NEVER stripped.
+  const [rfNodes, setRfNodes, onNodesChange] = useNodesState<FlowStudioNode>(
+    toFlowNodes(nodes),
+  );
+  const [rfEdges, setRfEdges, onEdgesChange] = useEdgesState<Edge>(
+    toFlowEdges(edges),
+  );
+
+  React.useEffect(() => {
+    setRfNodes((prev) => {
+      const measuredMap = new Map(prev.map((n) => [n.id, n.measured]));
+      return toFlowNodes(nodes, measuredMap);
+    });
+  }, [nodes, setRfNodes, toFlowNodes]);
+
+  React.useEffect(() => {
+    setRfEdges(toFlowEdges(edges));
+  }, [edges, setRfEdges, toFlowEdges]);
+
+  React.useEffect(() => {
+    if (boardMode === "ca_pro") {
+      setFitTrigger((t) => t + 1);
+    }
+  }, [boardMode]);
 
   const accountOptions = React.useMemo(
     () =>
@@ -246,57 +448,35 @@ export function AccountingNodeBoard({
     [costCentres],
   );
 
-  const flowNodes = React.useMemo<FlowStudioNode[]>(
-    () =>
-      nodes.map((n) => ({
-        id: n.id,
-        type: "studioNode",
-        position: n.position,
-        selected: n.id === selectedNodeId,
-        data: { ...n.data, studioType: n.type },
-      })),
-    [nodes, selectedNodeId],
-  );
-
-  const flowEdges = React.useMemo<Edge[]>(
-    () =>
-      edges.map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        sourceHandle: e.sourceHandle ?? undefined,
-        targetHandle: e.targetHandle ?? undefined,
-        label: e.label,
-        animated: e.dataType === "money",
-      })),
-    [edges],
-  );
-
-  const handleNodesChange: OnNodesChange<FlowStudioNode> = (changes) => {
-    const next = changes.applyTo(flowNodes);
-    const updated: StudioNode[] = next.map((fn) => {
-      const { studioType, ...restData } = fn.data;
-      return {
-        id: fn.id,
-        type: studioType,
-        position: fn.position,
-        data: restData,
-      };
-    });
-    onGraphChange(updated, edges);
+  const handleNodeDragStop = (
+    _evt: MouseEvent | TouchEvent,
+    dragged: FlowStudioNode,
+  ) => {
+    onGraphChange(
+      nodes.map((n) =>
+        n.id === dragged.id ? { ...n, position: dragged.position } : n,
+      ),
+      edges,
+    );
   };
 
-  const handleEdgesChange: OnEdgesChange<Edge> = (changes) => {
-    const next = changes.applyTo(flowEdges);
-    const updated: StudioEdge[] = next.map((fe) => ({
-      id: fe.id,
-      source: fe.source,
-      target: fe.target,
-      sourceHandle: fe.sourceHandle ?? null,
-      targetHandle: fe.targetHandle ?? null,
-      label: typeof fe.label === "string" ? fe.label : undefined,
-    }));
-    onGraphChange(nodes, updated);
+  const handleNodesDelete = (deleted: FlowStudioNode[]) => {
+    const delSet = new Set(deleted.map((d) => d.id));
+    onGraphChange(
+      nodes.filter((n) => !delSet.has(n.id)),
+      edges.filter((e) => !delSet.has(e.source) && !delSet.has(e.target)),
+    );
+    if (selectedNodeId && delSet.has(selectedNodeId)) {
+      onSelectNode(null);
+    }
+  };
+
+  const handleEdgesDelete = (deleted: Edge[]) => {
+    const delSet = new Set(deleted.map((d) => d.id));
+    onGraphChange(
+      nodes,
+      edges.filter((e) => !delSet.has(e.id)),
+    );
   };
 
   const handleConnect = (connection: Connection) => {
@@ -306,7 +486,7 @@ export function AccountingNodeBoard({
         id: `e_${Date.now()}`,
         animated: true,
       },
-      flowEdges,
+      rfEdges,
     );
     const updated: StudioEdge[] = nextFlowEdges.map((fe) => ({
       id: fe.id,
@@ -315,6 +495,7 @@ export function AccountingNodeBoard({
       sourceHandle: fe.sourceHandle ?? null,
       targetHandle: fe.targetHandle ?? null,
       label: typeof fe.label === "string" ? fe.label : undefined,
+      dataType: "money",
     }));
     onGraphChange(nodes, updated);
   };
@@ -331,10 +512,16 @@ export function AccountingNodeBoard({
           ? { gstRatePercent: "18", supplyType: "auto", itcEligible: true }
           : {}),
         ...(type === "tds_calc"
-          ? { tdsSection: "194J", tdsRatePercent: "10", tdsThresholdAmount: "0" }
+          ? {
+              tdsSection: "194J",
+              tdsRatePercent: "10",
+              tdsThresholdAmount: "0",
+            }
           : {}),
         ...(type === "formula" ? { expression: "amount" } : {}),
-        ...(type === "condition_gate" ? { conditionExpr: "amount > 5000" } : {}),
+        ...(type === "condition_gate"
+          ? { conditionExpr: "amount > 5000" }
+          : {}),
         ...(type === "debit_leg" || type === "credit_leg"
           ? {
               accountBinding: {
@@ -359,6 +546,7 @@ export function AccountingNodeBoard({
     const nextNodes = autoLayoutBlueprintGraph([...nodes, newNode], edges);
     onGraphChange(nextNodes, edges);
     onSelectNode(newNode.id);
+    setFitTrigger((t) => t + 1);
   };
 
   const syncFormSources = () => {
@@ -400,13 +588,18 @@ export function AccountingNodeBoard({
       });
     }
     if (additions.length === 0) return;
-    onGraphChange(autoLayoutBlueprintGraph([...nodes, ...additions], edges), edges);
+    onGraphChange(
+      autoLayoutBlueprintGraph([...nodes, ...additions], edges),
+      edges,
+    );
+    setFitTrigger((t) => t + 1);
   };
 
   const applyPreset = (preset: AutoWirePreset) => {
     const synth = synthesizeDefaultGraphForFields(fields, { preset });
     onGraphChange(synth.nodes, synth.edges);
     onSelectNode(null);
+    setFitTrigger((t) => t + 1);
   };
 
   const selectedNode = React.useMemo(
@@ -433,6 +626,7 @@ export function AccountingNodeBoard({
       ),
     );
     onSelectNode(null);
+    setFitTrigger((t) => t + 1);
   };
 
   const debitLegs = nodes.filter((n) => n.type === "debit_leg");
@@ -477,9 +671,10 @@ export function AccountingNodeBoard({
                 type="button"
                 size="sm"
                 variant="tertiary"
-                onClick={() =>
-                  onGraphChange(autoLayoutBlueprintGraph(nodes, edges), edges)
-                }
+                onClick={() => {
+                  onGraphChange(autoLayoutBlueprintGraph(nodes, edges), edges);
+                  setFitTrigger((t) => t + 1);
+                }}
               >
                 <RefreshCwIcon aria-hidden="true" className="size-3.5" />
                 <span>Auto-arrange</span>
@@ -493,7 +688,10 @@ export function AccountingNodeBoard({
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5">
-              <SparklesIcon aria-hidden="true" className="size-4 text-primary" />
+              <SparklesIcon
+                aria-hidden="true"
+                className="size-4 text-primary"
+              />
               <span className="text-sm font-semibold text-foreground">
                 One-Click Auto-Wire Accounting
               </span>
@@ -552,10 +750,13 @@ export function AccountingNodeBoard({
                                   data: {
                                     ...n.data,
                                     accountBinding: {
-                                      ...(n.data.accountBinding ?? { source: "fixed" }),
+                                      ...(n.data.accountBinding ?? {
+                                        source: "fixed",
+                                      }),
                                       source: "fixed",
                                       accountId: nextId || null,
-                                      accountNameHint: acc?.name ?? leg.data.label,
+                                      accountNameHint:
+                                        acc?.name ?? leg.data.label,
                                     },
                                   },
                                 }
@@ -597,10 +798,13 @@ export function AccountingNodeBoard({
                                   data: {
                                     ...n.data,
                                     accountBinding: {
-                                      ...(n.data.accountBinding ?? { source: "fixed" }),
+                                      ...(n.data.accountBinding ?? {
+                                        source: "fixed",
+                                      }),
                                       source: "fixed",
                                       accountId: nextId || null,
-                                      accountNameHint: acc?.name ?? leg.data.label,
+                                      accountNameHint:
+                                        acc?.name ?? leg.data.label,
                                     },
                                   },
                                 }
@@ -620,361 +824,408 @@ export function AccountingNodeBoard({
           </div>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <div className="flex min-w-0 flex-1 flex-col">
-            {/* Add Node Strip */}
-            <div className="flex flex-wrap items-center gap-1 border-b border-border bg-surface-secondary px-3 py-1.5">
-              {ADDABLE_NODE_TYPES.map((nt) => (
-                <Button
-                  key={nt}
-                  type="button"
-                  size="sm"
-                  variant="tertiary"
-                  onClick={() => addNode(nt)}
-                >
-                  <PlusIcon aria-hidden="true" className="size-3" />
-                  <span>{NODE_KIND_META[nt].badge}</span>
-                </Button>
-              ))}
-            </div>
-
-            {/* @xyflow/react Canvas */}
-            <div className="min-h-0 flex-1">
-              <ReactFlow
-                nodes={flowNodes}
-                edges={flowEdges}
-                nodeTypes={NODE_TYPES}
-                onNodesChange={handleNodesChange}
-                onEdgesChange={handleEdgesChange}
-                onConnect={handleConnect}
-                onNodeClick={(_evt, node) => onSelectNode(node.id)}
-                onPaneClick={() => onSelectNode(null)}
-                fitView
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {/* Add Node Strip */}
+          <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border bg-surface-secondary px-3 py-1.5">
+            {ADDABLE_NODE_TYPES.map((nt) => (
+              <Button
+                key={nt}
+                type="button"
+                size="sm"
+                variant="tertiary"
+                onClick={() => addNode(nt)}
               >
-                <Background />
-                <Controls />
-              </ReactFlow>
-            </div>
+                <PlusIcon aria-hidden="true" className="size-3" />
+                <span>{NODE_KIND_META[nt].badge}</span>
+              </Button>
+            ))}
           </div>
 
-          {/* Node Inspector */}
-          {selectedNode && (
-            <div className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-4">
-              <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-                <Badge variant={NODE_KIND_META[selectedNode.type].variant}>
-                  {NODE_KIND_META[selectedNode.type].badge}
-                </Badge>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="tertiary"
-                  aria-label="Close node inspector"
-                  onClick={() => onSelectNode(null)}
-                >
-                  <XIcon aria-hidden="true" className="size-3.5" />
-                </Button>
-              </div>
+          {/* Full-Width @xyflow/react Canvas with Floating Inspector Overlay */}
+          <div className="relative h-full min-h-0 w-full flex-1 bg-surface-secondary">
+            <ReactFlow
+              nodes={rfNodes}
+              edges={rfEdges}
+              nodeTypes={NODE_TYPES}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onNodeDragStop={handleNodeDragStop}
+              onNodesDelete={handleNodesDelete}
+              onEdgesDelete={handleEdgesDelete}
+              onConnect={handleConnect}
+              onNodeClick={(_evt, node) => onSelectNode(node.id)}
+              onPaneClick={() => onSelectNode(null)}
+              forceColorMode="light"
+              className="coridawn-flow"
+              fitView
+              fitViewOptions={{ padding: 0.2 }}
+            >
+              <Background
+                variant={BackgroundVariant.Dots}
+                gap={18}
+                size={1.5}
+              />
+              <Controls />
+              <FitViewSync trigger={fitTrigger} />
+            </ReactFlow>
 
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="ni-label" className="text-xs">
-                  Node title
-                </Label>
-                <Input
-                  id="ni-label"
-                  size="sm"
-                  value={selectedNode.data.label}
-                  onChange={(e) =>
-                    updateSelectedNode({ label: e.target.value })
-                  }
-                />
-              </div>
-
-              {selectedNode.type === "formula" && (
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor="ni-expr" className="text-xs">
-                    Decimal.js expression
-                  </Label>
-                  <Textarea
-                    id="ni-expr"
-                    size="sm"
-                    rows={3}
-                    className="font-mono"
-                    value={selectedNode.data.expression ?? ""}
-                    onChange={(e) =>
-                      updateSelectedNode({ expression: e.target.value })
-                    }
-                  />
+            {/* Floating Overlay Node Inspector (zero canvas squeeze when closed; shadow only, no border) */}
+            {selectedNode && (
+              <div className="absolute top-3 right-3 bottom-3 z-20 flex w-64 flex-col gap-3 overflow-y-auto rounded-lg bg-surface p-4 shadow-popover">
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                  <Badge variant={NODE_KIND_META[selectedNode.type].variant}>
+                    {NODE_KIND_META[selectedNode.type].badge}
+                  </Badge>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="tertiary"
+                    aria-label="Close node inspector"
+                    onClick={() => onSelectNode(null)}
+                  >
+                    <XIcon aria-hidden="true" className="size-3.5" />
+                  </Button>
                 </div>
-              )}
 
-              {selectedNode.type === "gst_split" && (
-                <>
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="ni-gst-rate" className="text-xs">
-                      GST rate %
-                    </Label>
-                    <Input
-                      id="ni-gst-rate"
-                      size="sm"
-                      value={selectedNode.data.gstRatePercent ?? "18"}
-                      onChange={(e) =>
-                        updateSelectedNode({ gstRatePercent: e.target.value })
-                      }
-                    />
-                    <span className="text-xs text-muted-foreground">
-                      Check applicability for your HSN/SAC with your accountant.
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <Label className="text-xs">Supply type</Label>
-                    <Select
-                      value={selectedNode.data.supplyType ?? "auto"}
-                      onValueChange={(v) => {
-                        if (v) {
-                          updateSelectedNode({
-                            supplyType: v as "auto" | "intra" | "inter",
-                          });
-                        }
-                      }}
-                    >
-                      <SelectTrigger size="sm" aria-label="GST supply type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value="auto">Auto (Place of Supply)</SelectItem>
-                        <SelectItem value="intra">Intra-state (CGST + SGST)</SelectItem>
-                        <SelectItem value="inter">Inter-state (IGST)</SelectItem>
-                      </SelectPopup>
-                    </Select>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="ni-itc" className="text-xs">
-                      ITC eligible
-                    </Label>
-                    <Switch
-                      id="ni-itc"
-                      checked={selectedNode.data.itcEligible !== false}
-                      onCheckedChange={(v) =>
-                        updateSelectedNode({ itcEligible: v })
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="ni-rcm" className="text-xs">
-                      Reverse charge (RCM)
-                    </Label>
-                    <Switch
-                      id="ni-rcm"
-                      checked={Boolean(selectedNode.data.isReverseCharge)}
-                      onCheckedChange={(v) =>
-                        updateSelectedNode({ isReverseCharge: v })
-                      }
-                    />
-                  </div>
-                </>
-              )}
-
-              {selectedNode.type === "tds_calc" && (
-                <>
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="ni-tds-sec" className="text-xs">
-                      TDS section
-                    </Label>
-                    <Input
-                      id="ni-tds-sec"
-                      size="sm"
-                      value={selectedNode.data.tdsSection ?? "194J"}
-                      onChange={(e) =>
-                        updateSelectedNode({ tdsSection: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="ni-tds-rate" className="text-xs">
-                      TDS rate %
-                    </Label>
-                    <Input
-                      id="ni-tds-rate"
-                      size="sm"
-                      value={selectedNode.data.tdsRatePercent ?? "10"}
-                      onChange={(e) =>
-                        updateSelectedNode({ tdsRatePercent: e.target.value })
-                      }
-                    />
-                    <span className="text-xs text-muted-foreground">
-                      Check applicable section &amp; threshold with your accountant.
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="ni-tds-thr" className="text-xs">
-                      Threshold amount (₹)
-                    </Label>
-                    <Input
-                      id="ni-tds-thr"
-                      size="sm"
-                      value={selectedNode.data.tdsThresholdAmount ?? "0"}
-                      onChange={(e) =>
-                        updateSelectedNode({ tdsThresholdAmount: e.target.value })
-                      }
-                    />
-                  </div>
-                </>
-              )}
-
-              {selectedNode.type === "condition_gate" && (
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="ni-cond" className="text-xs">
-                    Condition expression
+                  <Label htmlFor="ni-label" className="text-xs">
+                    Node title
                   </Label>
                   <Input
-                    id="ni-cond"
+                    id="ni-label"
                     size="sm"
-                    className="font-mono"
-                    value={selectedNode.data.conditionExpr ?? ""}
+                    value={selectedNode.data.label}
                     onChange={(e) =>
-                      updateSelectedNode({ conditionExpr: e.target.value })
+                      updateSelectedNode({ label: e.target.value })
                     }
                   />
                 </div>
-              )}
 
-              {(selectedNode.type === "debit_leg" ||
-                selectedNode.type === "credit_leg") && (
-                <>
+                {selectedNode.type === "formula" && (
                   <div className="flex flex-col gap-1">
-                    <Label className="text-xs">Account source</Label>
-                    <Select
-                      value={selectedNode.data.accountBinding?.source ?? "fixed"}
-                      onValueChange={(v) => {
-                        if (v) {
-                          updateSelectedNode({
-                            accountBinding: {
-                              ...(selectedNode.data.accountBinding ?? {}),
-                              source: v as "fixed" | "field" | "party_control",
-                            },
-                          });
-                        }
-                      }}
-                    >
-                      <SelectTrigger size="sm" aria-label="Account source">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value="fixed">Fixed Ledger</SelectItem>
-                        <SelectItem value="field">Field-Mapped Ledger</SelectItem>
-                        <SelectItem value="party_control">Party Control Account</SelectItem>
-                      </SelectPopup>
-                    </Select>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <Label className="text-xs">Default ledger</Label>
-                    <EntityCombobox
-                      ariaLabel="Posting leg ledger"
-                      options={accountOptions}
-                      value={selectedNode.data.accountBinding?.accountId ?? ""}
-                      onValueChange={(nextId) => {
-                        const acc = accounts.find((a) => a.id === nextId);
-                        updateSelectedNode({
-                          accountBinding: {
-                            ...(selectedNode.data.accountBinding ?? { source: "fixed" }),
-                            accountId: nextId || null,
-                            accountNameHint:
-                              acc?.name ??
-                              selectedNode.data.accountBinding?.accountNameHint ??
-                              selectedNode.data.label,
-                          },
-                        });
-                      }}
-                      placeholder="Select ledger"
-                      entityNoun="ledger"
-                      entityPlural="ledgers"
+                    <Label htmlFor="ni-expr" className="text-xs">
+                      Decimal.js expression
+                    </Label>
+                    <Textarea
+                      id="ni-expr"
+                      size="sm"
+                      rows={3}
+                      className="font-mono"
+                      value={selectedNode.data.expression ?? ""}
+                      onChange={(e) =>
+                        updateSelectedNode({ expression: e.target.value })
+                      }
                     />
                   </div>
-                  {cpcOptions.length > 0 && (
+                )}
+
+                {selectedNode.type === "gst_split" && (
+                  <>
                     <div className="flex flex-col gap-1">
-                      <Label className="text-xs">CPC Cost Centre</Label>
-                      <EntityCombobox
-                        ariaLabel="Cost centre"
-                        options={cpcOptions}
-                        value={selectedNode.data.accountBinding?.cpcId ?? ""}
-                        onValueChange={(nextId) =>
-                          updateSelectedNode({
-                            accountBinding: {
-                              ...(selectedNode.data.accountBinding ?? { source: "fixed" }),
-                              cpcId: nextId || null,
-                            },
-                          })
+                      <Label htmlFor="ni-gst-rate" className="text-xs">
+                        GST rate %
+                      </Label>
+                      <Input
+                        id="ni-gst-rate"
+                        size="sm"
+                        value={selectedNode.data.gstRatePercent ?? "18"}
+                        onChange={(e) =>
+                          updateSelectedNode({ gstRatePercent: e.target.value })
                         }
-                        placeholder="Optional CPC"
-                        entityNoun="cost centre"
-                        entityPlural="cost centres"
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        Check applicability for your HSN/SAC with your
+                        accountant.
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <Label className="text-xs">Supply type</Label>
+                      <Select
+                        value={selectedNode.data.supplyType ?? "auto"}
+                        onValueChange={(v) => {
+                          if (v) {
+                            updateSelectedNode({
+                              supplyType: v as "auto" | "intra" | "inter",
+                            });
+                          }
+                        }}
+                      >
+                        <SelectTrigger size="sm" aria-label="GST supply type">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          <SelectItem value="auto">
+                            Auto (Place of Supply)
+                          </SelectItem>
+                          <SelectItem value="intra">
+                            Intra-state (CGST + SGST)
+                          </SelectItem>
+                          <SelectItem value="inter">
+                            Inter-state (IGST)
+                          </SelectItem>
+                        </SelectPopup>
+                      </Select>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="ni-itc" className="text-xs">
+                        ITC eligible
+                      </Label>
+                      <Switch
+                        id="ni-itc"
+                        checked={selectedNode.data.itcEligible !== false}
+                        onCheckedChange={(v) =>
+                          updateSelectedNode({ itcEligible: v })
+                        }
                       />
                     </div>
-                  )}
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="ni-rcm" className="text-xs">
+                        Reverse charge (RCM)
+                      </Label>
+                      <Switch
+                        id="ni-rcm"
+                        checked={Boolean(selectedNode.data.isReverseCharge)}
+                        onCheckedChange={(v) =>
+                          updateSelectedNode({ isReverseCharge: v })
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                {selectedNode.type === "tds_calc" && (
+                  <>
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor="ni-tds-sec" className="text-xs">
+                        TDS section
+                      </Label>
+                      <Input
+                        id="ni-tds-sec"
+                        size="sm"
+                        value={selectedNode.data.tdsSection ?? "194J"}
+                        onChange={(e) =>
+                          updateSelectedNode({ tdsSection: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor="ni-tds-rate" className="text-xs">
+                        TDS rate %
+                      </Label>
+                      <Input
+                        id="ni-tds-rate"
+                        size="sm"
+                        value={selectedNode.data.tdsRatePercent ?? "10"}
+                        onChange={(e) =>
+                          updateSelectedNode({ tdsRatePercent: e.target.value })
+                        }
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        Check applicable section &amp; threshold with your
+                        accountant.
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor="ni-tds-thr" className="text-xs">
+                        Threshold amount (₹)
+                      </Label>
+                      <Input
+                        id="ni-tds-thr"
+                        size="sm"
+                        value={selectedNode.data.tdsThresholdAmount ?? "0"}
+                        onChange={(e) =>
+                          updateSelectedNode({
+                            tdsThresholdAmount: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                {selectedNode.type === "condition_gate" && (
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor="ni-narr" className="text-xs">
-                      Narration template
+                    <Label htmlFor="ni-cond" className="text-xs">
+                      Condition expression
                     </Label>
                     <Input
-                      id="ni-narr"
+                      id="ni-cond"
                       size="sm"
-                      placeholder="e.g. {{payee_name}} payment"
-                      value={selectedNode.data.narrationTemplate ?? ""}
+                      className="font-mono"
+                      value={selectedNode.data.conditionExpr ?? ""}
                       onChange={(e) =>
-                        updateSelectedNode({ narrationTemplate: e.target.value })
+                        updateSelectedNode({ conditionExpr: e.target.value })
                       }
                     />
                   </div>
-                </>
-              )}
+                )}
 
-              {selectedNode.type === "approval_rule" && (
-                <>
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="ni-role" className="text-xs">
-                      Approver role
-                    </Label>
-                    <Input
-                      id="ni-role"
-                      size="sm"
-                      value={selectedNode.data.approverRole ?? "manager"}
-                      onChange={(e) =>
-                        updateSelectedNode({ approverRole: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="ni-att" className="text-xs">
-                      Require attachment
-                    </Label>
-                    <Switch
-                      id="ni-att"
-                      checked={Boolean(selectedNode.data.requireAttachment)}
-                      onCheckedChange={(v) =>
-                        updateSelectedNode({ requireAttachment: v })
-                      }
-                    />
-                  </div>
-                </>
-              )}
+                {(selectedNode.type === "debit_leg" ||
+                  selectedNode.type === "credit_leg") && (
+                  <>
+                    <div className="flex flex-col gap-1">
+                      <Label className="text-xs">Account source</Label>
+                      <Select
+                        value={
+                          selectedNode.data.accountBinding?.source ?? "fixed"
+                        }
+                        onValueChange={(v) => {
+                          if (v) {
+                            updateSelectedNode({
+                              accountBinding: {
+                                ...(selectedNode.data.accountBinding ?? {}),
+                                source: v as
+                                  | "fixed"
+                                  | "field"
+                                  | "party_control",
+                              },
+                            });
+                          }
+                        }}
+                      >
+                        <SelectTrigger size="sm" aria-label="Account source">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          <SelectItem value="fixed">Fixed Ledger</SelectItem>
+                          <SelectItem value="field">
+                            Field-Mapped Ledger
+                          </SelectItem>
+                          <SelectItem value="party_control">
+                            Party Control Account
+                          </SelectItem>
+                        </SelectPopup>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <Label className="text-xs">Default ledger</Label>
+                      <EntityCombobox
+                        ariaLabel="Posting leg ledger"
+                        options={accountOptions}
+                        value={
+                          selectedNode.data.accountBinding?.accountId ?? ""
+                        }
+                        onValueChange={(nextId) => {
+                          const acc = accounts.find((a) => a.id === nextId);
+                          updateSelectedNode({
+                            accountBinding: {
+                              ...(selectedNode.data.accountBinding ?? {
+                                source: "fixed",
+                              }),
+                              accountId: nextId || null,
+                              accountNameHint:
+                                acc?.name ??
+                                selectedNode.data.accountBinding
+                                  ?.accountNameHint ??
+                                selectedNode.data.label,
+                            },
+                          });
+                        }}
+                        placeholder="Select ledger"
+                        entityNoun="ledger"
+                        entityPlural="ledgers"
+                      />
+                    </div>
+                    {cpcOptions.length > 0 && (
+                      <div className="flex flex-col gap-1">
+                        <Label className="text-xs">CPC Cost Centre</Label>
+                        <EntityCombobox
+                          ariaLabel="Cost centre"
+                          options={cpcOptions}
+                          value={selectedNode.data.accountBinding?.cpcId ?? ""}
+                          onValueChange={(nextId) =>
+                            updateSelectedNode({
+                              accountBinding: {
+                                ...(selectedNode.data.accountBinding ?? {
+                                  source: "fixed",
+                                }),
+                                cpcId: nextId || null,
+                              },
+                            })
+                          }
+                          placeholder="Optional CPC"
+                          entityNoun="cost centre"
+                          entityPlural="cost centres"
+                        />
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor="ni-narr" className="text-xs">
+                        Narration template
+                      </Label>
+                      <Input
+                        id="ni-narr"
+                        size="sm"
+                        placeholder="e.g. {{payee_name}} payment"
+                        value={selectedNode.data.narrationTemplate ?? ""}
+                        onChange={(e) =>
+                          updateSelectedNode({
+                            narrationTemplate: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </>
+                )}
 
-              <div className="mt-auto border-t border-border pt-3">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  tone="critical"
-                  className="w-full"
-                  onClick={deleteSelectedNode}
-                >
-                  <TrashIcon aria-hidden="true" className="size-3.5" />
-                  <span>Delete node</span>
-                </Button>
+                {selectedNode.type === "approval_rule" && (
+                  <>
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor="ni-role" className="text-xs">
+                        Approver role
+                      </Label>
+                      <Input
+                        id="ni-role"
+                        size="sm"
+                        value={selectedNode.data.approverRole ?? "manager"}
+                        onChange={(e) =>
+                          updateSelectedNode({ approverRole: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="ni-att" className="text-xs">
+                        Require attachment
+                      </Label>
+                      <Switch
+                        id="ni-att"
+                        checked={Boolean(selectedNode.data.requireAttachment)}
+                        onCheckedChange={(v) =>
+                          updateSelectedNode({ requireAttachment: v })
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div className="mt-auto border-t border-border pt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    tone="critical"
+                    className="w-full"
+                    onClick={deleteSelectedNode}
+                  >
+                    <TrashIcon aria-hidden="true" className="size-3.5" />
+                    <span>Delete node</span>
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+export function AccountingNodeBoard(
+  props: React.ComponentProps<typeof AccountingNodeBoardInner>,
+) {
+  return (
+    <ReactFlowProvider>
+      <AccountingNodeBoardInner {...props} />
+    </ReactFlowProvider>
   );
 }

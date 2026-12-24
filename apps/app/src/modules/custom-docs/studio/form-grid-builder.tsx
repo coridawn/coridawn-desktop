@@ -31,8 +31,16 @@ import {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
+import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
+import {
+  ChevronDownIcon,
   CopyIcon,
   GripVerticalIcon,
+  PanelLeftIcon,
   PlusIcon,
   TrashIcon,
 } from "@coridawn/ui/components/ui/icons";
@@ -40,10 +48,10 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { FieldInspector } from "./field-inspector";
 
 const GRID_SPAN_CLASS: Record<StudioColSpan, string> = {
-  3: "col-span-12 sm:col-span-6 xl:col-span-3",
-  4: "col-span-12 sm:col-span-6 xl:col-span-4",
-  6: "col-span-12 sm:col-span-6",
-  8: "col-span-12 sm:col-span-8",
+  3: "col-span-12 md:col-span-6 xl:col-span-3",
+  4: "col-span-12 md:col-span-6 xl:col-span-4",
+  6: "col-span-12 md:col-span-6",
+  8: "col-span-12 md:col-span-8",
   12: "col-span-12",
 };
 
@@ -51,59 +59,69 @@ const FIELD_META: Record<
   StudioFieldType,
   {
     label: string;
+    shortType: string;
     defaultSpan: StudioColSpan;
     group: "Basic" | "Accounting & Tax" | "Structure";
   }
 > = {
-  text: { label: "Short Text", defaultSpan: 6, group: "Basic" },
-  textarea: { label: "Long Text", defaultSpan: 12, group: "Basic" },
-  currency: { label: "Currency (₹)", defaultSpan: 4, group: "Basic" },
-  number: { label: "Number", defaultSpan: 4, group: "Basic" },
-  date: { label: "Date", defaultSpan: 4, group: "Basic" },
-  select: { label: "Dropdown", defaultSpan: 6, group: "Basic" },
-  checkbox: { label: "Checkbox", defaultSpan: 6, group: "Basic" },
+  text: { label: "Short Text", shortType: "Text", defaultSpan: 6, group: "Basic" },
+  textarea: { label: "Long Text", shortType: "Notes", defaultSpan: 12, group: "Basic" },
+  currency: { label: "Currency (₹)", shortType: "₹", defaultSpan: 4, group: "Basic" },
+  number: { label: "Number", shortType: "Num", defaultSpan: 4, group: "Basic" },
+  date: { label: "Date", shortType: "Date", defaultSpan: 4, group: "Basic" },
+  select: { label: "Dropdown", shortType: "Select", defaultSpan: 6, group: "Basic" },
+  checkbox: { label: "Checkbox", shortType: "Check", defaultSpan: 6, group: "Basic" },
   party_picker: {
     label: "Party Picker",
+    shortType: "Party",
     defaultSpan: 6,
     group: "Accounting & Tax",
   },
   account_picker: {
     label: "Ledger Picker",
+    shortType: "Ledger",
     defaultSpan: 6,
     group: "Accounting & Tax",
   },
   gst_block: {
     label: "Tax / GST Block",
+    shortType: "GST",
     defaultSpan: 6,
     group: "Accounting & Tax",
   },
   tds_block: {
     label: "TDS Block",
+    shortType: "TDS",
     defaultSpan: 6,
     group: "Accounting & Tax",
   },
   cost_centre: {
     label: "Cost & Profit Centre",
+    shortType: "CPC",
     defaultSpan: 6,
     group: "Accounting & Tax",
   },
   item_table: {
     label: "Line-Item Table",
+    shortType: "Table",
     defaultSpan: 12,
     group: "Structure",
   },
   file_upload: {
     label: "Receipt Upload",
+    shortType: "File",
     defaultSpan: 6,
     group: "Structure",
   },
   computed: {
     label: "Computed Formula",
+    shortType: "Calc",
     defaultSpan: 6,
     group: "Structure",
   },
   divider: {
     label: "Section Header",
+    shortType: "Header",
     defaultSpan: 12,
     group: "Structure",
   },
@@ -167,9 +185,10 @@ function SortableFieldCard({
     transition,
     isDragging,
   } = useSortable({ id: field.id });
+  const [widthOpen, setWidthOpen] = React.useState(false);
 
-  // CRITICAL FIX: Always use CSS.Translate.toString (NEVER CSS.Transform.toString)
-  // so mixed-span 3/4/6/8/12 grid items never squash or stretch while dragging!
+  // CRITICAL: Always use CSS.Translate.toString (NEVER CSS.Transform.toString)
+  // so mixed-span 3/4/6/8/12 grid items never squash or stretch while dragging.
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
@@ -182,6 +201,7 @@ function SortableFieldCard({
       data-testid={`studio-field-${field.key}`}
       className={cn(
         GRID_SPAN_CLASS[field.colSpan],
+        "min-w-0 overflow-hidden",
         isDragging && "opacity-35",
       )}
     >
@@ -196,77 +216,102 @@ function SortableFieldCard({
           }
         }}
         className={cn(
-          "flex h-full flex-col justify-between gap-2 rounded-lg border p-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex h-full min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-lg border p-2.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
           isSelected
             ? "border-primary bg-primary/5"
             : "border-border bg-surface hover:bg-surface-hover",
         )}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-start gap-1.5">
+        <div className="flex min-w-0 items-center justify-between gap-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
             <Button
               type="button"
               size="icon"
               variant="tertiary"
               aria-label={`Drag ${field.label}`}
               onClick={(e) => e.stopPropagation()}
-              className="mt-0.5 size-6 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing"
+              className="size-6 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing"
               {...attributes}
               {...listeners}
             >
               <GripVerticalIcon aria-hidden="true" className="size-3.5" />
             </Button>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="wrap-break-word text-xs font-semibold leading-snug text-foreground">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span
+                title={field.label}
+                className="truncate text-xs font-semibold leading-snug text-foreground"
+              >
                 {field.label}
                 {field.required && (
                   <span className="ml-0.5 text-destructive">*</span>
                 )}
               </span>
-              <span className="font-mono text-xs text-muted-foreground">
+              <span
+                title={field.key}
+                className="truncate font-mono text-xs text-muted-foreground"
+              >
                 {field.key}
               </span>
             </div>
           </div>
 
-          <Badge variant="outline" className="shrink-0 tabular-nums">
-            {field.colSpan}/12
+          <Badge variant="outline" className="shrink-0">
+            {FIELD_META[field.type].shortType}
           </Badge>
         </div>
 
         {field.type === "item_table" && (
-          <div className="flex flex-wrap gap-1 rounded bg-surface-secondary px-2 py-1.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap gap-1.5 overflow-hidden rounded bg-surface-secondary px-2 py-1 text-xs text-muted-foreground">
             {(field.columns ?? []).map((c) => (
-              <span key={c.key} className="font-medium">
+              <span key={c.key} className="truncate font-medium">
                 {c.label}
               </span>
             ))}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
-          <div
-            className="flex items-center gap-0.5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {STUDIO_COL_SPANS.map((span) => (
-              <Button
-                key={span}
-                type="button"
-                size="sm"
-                variant={field.colSpan === span ? "primary" : "tertiary"}
-                aria-label={`Set ${field.label} width to ${span} columns`}
-                onClick={() => onSpanChange(span)}
-              >
-                {span}
-              </Button>
-            ))}
-          </div>
+        <div
+          className="flex min-w-0 items-center justify-between gap-1.5 border-t border-border pt-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Popover open={widthOpen} onOpenChange={setWidthOpen}>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  aria-label={`Resize ${field.label} width (${field.colSpan}/12)`}
+                  className="gap-1 tabular-nums"
+                />
+              }
+            >
+              <span>{field.colSpan}/12</span>
+              <ChevronDownIcon aria-hidden="true" className="size-3" />
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-auto p-1.5">
+              <div className="flex items-center gap-1">
+                {STUDIO_COL_SPANS.map((span) => (
+                  <Button
+                    key={span}
+                    type="button"
+                    size="sm"
+                    variant={field.colSpan === span ? "primary" : "tertiary"}
+                    aria-label={`Set ${field.label} width to ${span} columns`}
+                    onClick={() => {
+                      onSpanChange(span);
+                      setWidthOpen(false);
+                    }}
+                    className="tabular-nums"
+                  >
+                    {span}
+                  </Button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
 
-          <div
-            className="flex items-center gap-0.5"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="flex shrink-0 items-center gap-0.5">
             <Button
               type="button"
               size="icon"
@@ -319,8 +364,24 @@ export function FormGridBuilder({
   onSelectField: (fieldId: string | null) => void;
   onFieldsChange: (next: StudioFieldDef[]) => void;
 }) {
-  const [paletteOpen, setPaletteOpen] = React.useState(true);
+  const [railOpen, setRailOpen] = React.useState(true);
+  const [railTab, setRailTab] = React.useState<"fields" | "inspector">(
+    "fields",
+  );
   const [activeDragId, setActiveDragId] = React.useState<string | null>(null);
+  const prevSelectedRef = React.useRef<string | null>(selectedFieldId);
+
+  // Auto-open Inspector inside the single left rail when a field is clicked
+  // (from either the 12-col canvas or the Live Preview pane).
+  React.useEffect(() => {
+    if (selectedFieldId && selectedFieldId !== prevSelectedRef.current) {
+      setRailOpen(true);
+      setRailTab("inspector");
+    } else if (!selectedFieldId && railTab === "inspector") {
+      setRailTab("fields");
+    }
+    prevSelectedRef.current = selectedFieldId;
+  }, [railTab, selectedFieldId]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -381,6 +442,8 @@ export function FormGridBuilder({
     }
     onFieldsChange(next.map((f, i) => ({ ...f, order: i })));
     onSelectField(newField.id);
+    setRailOpen(true);
+    setRailTab("inspector");
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -418,32 +481,62 @@ export function FormGridBuilder({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
+      {/* Strictly at most 2 visible columns inside the left pane: single tabbed rail + spacious 12-col canvas */}
       <div className="flex h-full min-h-0 flex-1 overflow-hidden">
-        {/* Collapsible Field Palette */}
         <aside
           className={cn(
-            "flex shrink-0 flex-col border-r border-border bg-surface transition-all duration-200",
-            paletteOpen ? "w-48" : "w-11",
+            "flex min-h-0 shrink-0 flex-col border-r border-border bg-surface transition-all duration-200",
+            railOpen ? "w-56" : "w-10",
           )}
         >
-          <div className="flex items-center justify-between border-b border-border px-2 py-2">
-            {paletteOpen && (
-              <span className="text-xs font-semibold text-foreground">
-                Fields
-              </span>
+          <div className="flex h-10 shrink-0 items-center justify-between gap-1 border-b border-border px-1.5">
+            {railOpen ? (
+              <>
+                <Tabs
+                  value={railTab}
+                  onValueChange={(v) => setRailTab(v as "fields" | "inspector")}
+                  className="min-w-0 flex-1"
+                >
+                  <TabsList className="w-full">
+                    <TabsTab value="fields" className="flex-1 text-xs">
+                      + Fields
+                    </TabsTab>
+                    <TabsTab
+                      value="inspector"
+                      disabled={!selectedField}
+                      className="flex-1 text-xs"
+                    >
+                      Inspector
+                    </TabsTab>
+                  </TabsList>
+                </Tabs>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label="Collapse builder rail"
+                  onClick={() => setRailOpen(false)}
+                  className="size-7 shrink-0"
+                >
+                  <PanelLeftIcon aria-hidden="true" className="size-3.5" />
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                size="icon"
+                variant="tertiary"
+                aria-label="Expand builder rail"
+                onClick={() => setRailOpen(true)}
+                className="mx-auto size-7"
+              >
+                <PanelLeftIcon aria-hidden="true" className="size-3.5" />
+              </Button>
             )}
-            <Button
-              type="button"
-              size="icon"
-              variant="tertiary"
-              aria-label={paletteOpen ? "Collapse palette" : "Expand palette"}
-              onClick={() => setPaletteOpen((o) => !o)}
-            >
-              <PlusIcon aria-hidden="true" className="size-3.5" />
-            </Button>
           </div>
-          {paletteOpen && (
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">
+
+          {railOpen && railTab === "fields" && (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2.5">
               {paletteGroups.map((group) => (
                 <div key={group} className="flex flex-col gap-1">
                   <span className="px-1 text-xs font-medium text-muted-foreground">
@@ -458,9 +551,32 @@ export function FormGridBuilder({
               ))}
             </div>
           )}
+
+          {railOpen && railTab === "inspector" && selectedField && (
+            <FieldInspector
+              field={selectedField}
+              onChange={(patch) =>
+                onFieldsChange(
+                  fields.map((f) =>
+                    f.id === selectedField.id ? { ...f, ...patch } : f,
+                  ),
+                )
+              }
+              onClose={() => setRailTab("fields")}
+              onRemove={() => {
+                onFieldsChange(
+                  fields
+                    .filter((f) => f.id !== selectedField.id)
+                    .map((f, i) => ({ ...f, order: i })),
+                );
+                onSelectField(null);
+                setRailTab("fields");
+              }}
+            />
+          )}
         </aside>
 
-        {/* Center 12-Column Grid Canvas */}
+        {/* Spacious 12-Column Grid Canvas */}
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-page-bg p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-0.5">
@@ -468,7 +584,7 @@ export function FormGridBuilder({
                 12-Column Form Canvas
               </span>
               <span className="text-xs text-muted-foreground">
-                Drag handles to reorder or click width buttons (3, 4, 6, 8, 12)
+                Click any field to edit properties; drag handles to reorder
               </span>
             </div>
             <Badge variant="outline" className="tabular-nums">
@@ -487,8 +603,8 @@ export function FormGridBuilder({
                     Start building your form
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Click or drag any field from the left palette onto this
-                    12-column canvas.
+                    Click or drag any field from + Fields onto this 12-column
+                    canvas.
                   </span>
                 </div>
               ) : (
@@ -497,7 +613,11 @@ export function FormGridBuilder({
                     key={field.id}
                     field={field}
                     isSelected={field.id === selectedFieldId}
-                    onSelect={() => onSelectField(field.id)}
+                    onSelect={() => {
+                      onSelectField(field.id);
+                      setRailOpen(true);
+                      setRailTab("inspector");
+                    }}
                     onSpanChange={(colSpan) =>
                       onFieldsChange(
                         fields.map((f) =>
@@ -522,6 +642,8 @@ export function FormGridBuilder({
                       };
                       onFieldsChange([...fields, copy]);
                       onSelectField(copy.id);
+                      setRailOpen(true);
+                      setRailTab("inspector");
                     }}
                     onRemove={() => {
                       onFieldsChange(
@@ -529,7 +651,10 @@ export function FormGridBuilder({
                           .filter((f) => f.id !== field.id)
                           .map((f, i) => ({ ...f, order: i })),
                       );
-                      if (selectedFieldId === field.id) onSelectField(null);
+                      if (selectedFieldId === field.id) {
+                        onSelectField(null);
+                        setRailTab("fields");
+                      }
                     }}
                   />
                 ))
@@ -537,31 +662,6 @@ export function FormGridBuilder({
             </CanvasDropZone>
           </SortableContext>
         </div>
-
-        {/* Slide-Over Field Inspector */}
-        {selectedField && (
-          <div className="w-64 shrink-0 overflow-hidden">
-            <FieldInspector
-              field={selectedField}
-              onChange={(patch) =>
-                onFieldsChange(
-                  fields.map((f) =>
-                    f.id === selectedField.id ? { ...f, ...patch } : f,
-                  ),
-                )
-              }
-              onClose={() => onSelectField(null)}
-              onRemove={() => {
-                onFieldsChange(
-                  fields
-                    .filter((f) => f.id !== selectedField.id)
-                    .map((f, i) => ({ ...f, order: i })),
-                );
-                onSelectField(null);
-              }}
-            />
-          </div>
-        )}
       </div>
 
       {/* Dedicated DragOverlay portal prevents any squashing/stretching */}
@@ -569,18 +669,18 @@ export function FormGridBuilder({
         {activeField ? (
           <div className="flex w-56 flex-col gap-1 rounded-lg bg-surface p-3 shadow-popover">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-foreground">
+              <span className="truncate text-xs font-semibold text-foreground">
                 {activeField.label}
               </span>
               <Badge variant="info-light">{activeField.colSpan}/12</Badge>
             </div>
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="truncate font-mono text-xs text-muted-foreground">
               {activeField.key}
             </span>
           </div>
         ) : activePaletteType ? (
           <div className="flex w-44 items-center justify-between rounded-lg bg-surface px-3 py-2 text-xs font-semibold text-foreground shadow-popover">
-            <span>{FIELD_META[activePaletteType].label}</span>
+            <span className="truncate">{FIELD_META[activePaletteType].label}</span>
             <PlusIcon aria-hidden="true" className="size-3.5 text-primary" />
           </div>
         ) : null}

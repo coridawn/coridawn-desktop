@@ -125,3 +125,39 @@ html[data-reduced-motion="reduce"] .navigation-progress-segment {
 html[data-reduced-motion="reduce"] .navigation-progress-segment::after {
   display: none;
 }
+
+/* Coridawn Document Studio — Semantic @xyflow/react theme overrides (light-first, zero raw literals) */
+.coridawn-flow.react-flow {
+  color-scheme: light;
+  --xy-background-color: var(--surface-secondary);
+  --xy-background-pattern-dots-color: var(--border-strong);
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-edge-stroke-width: 1.75;
+  --xy-edge-label-background-color: var(--surface);
+  --xy-edge-label-color: var(--foreground);
+  --xy-node-background-color: var(--surface);
+  --xy-node-color: var(--foreground);
+  --xy-handle-background-color: var(--primary);
+  --xy-handle-border-color: var(--surface);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--surface-hover);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-attribution-background-color: var(--surface);
+}
+
+.dark .coridawn-flow.react-flow {
+  color-scheme: dark;
+}
+
+.coridawn-flow .react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border-width: 2px;
+}
+
+.coridawn-flow .react-flow__node {
+  opacity: 1;
+}

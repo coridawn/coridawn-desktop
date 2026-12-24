@@ -21,7 +21,11 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
-import { PlusIcon, TrashIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  ArrowLeftIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@coridawn/ui/components/ui/icons";
 
 export function FieldInspector({
   field,
@@ -65,20 +69,21 @@ export function FieldInspector({
   };
 
   return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-surface p-3">
       <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-        <span className="text-xs font-semibold text-foreground">
-          Field Inspector
-        </span>
         <Button
           type="button"
-          size="icon"
+          size="sm"
           variant="tertiary"
-          aria-label="Close inspector"
           onClick={onClose}
+          className="gap-1 px-1.5"
         >
-          <XIcon aria-hidden="true" className="size-3.5" />
+          <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
+          <span>Fields</span>
         </Button>
+        <span className="truncate text-xs font-semibold text-muted-foreground">
+          {field.type}
+        </span>
       </div>
 
       <div className="flex flex-col gap-1">
@@ -123,7 +128,7 @@ export function FieldInspector({
               variant={field.colSpan === span ? "primary" : "secondary"}
               onClick={() => onChange({ colSpan: span })}
             >
-              {span}/12
+              {span}
             </Button>
           ))}
         </div>
@@ -197,12 +202,13 @@ export function FieldInspector({
       {field.type === "select" && (
         <div className="flex flex-col gap-1">
           <Label htmlFor="fi-options" className="text-xs">
-            Dropdown options (one per line)
+            Dropdown options
           </Label>
           <Textarea
             id="fi-options"
             size="sm"
             rows={4}
+            placeholder="One option per line"
             value={optionsText}
             onChange={(e) =>
               onChange({
@@ -276,7 +282,7 @@ export function FieldInspector({
 
       <div className="flex flex-col gap-1">
         <Label htmlFor="fi-vis" className="text-xs">
-          Conditional visibility expression
+          Show condition
         </Label>
         <Input
           id="fi-vis"

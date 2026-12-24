@@ -45,6 +45,7 @@ import {
   TrashIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { DocTypeIcon } from "./studio/doc-icon-map";
 import { LivePreviewPane } from "./studio/live-preview-pane";
 
@@ -165,6 +166,8 @@ export function DocumentTypesCatalog({
   planName?: string;
 }) {
   const router = useRouter();
+  const shell = useOptionalShell();
+  const hrefFor = shell?.hrefFor ?? ((p: string) => p);
   const [search, setSearch] = React.useState("");
   const [sourceFilter, setSourceFilter] = React.useState<SourceFilter>("all");
   const [domainFilter, setDomainFilter] = React.useState<DomainFilter>("all");
@@ -344,7 +347,9 @@ export function DocumentTypesCatalog({
                 <Button
                   size="sm"
                   variant="secondary"
-                  render={<Link href="/settings/document-types/new?ai=1" />}
+                  render={
+                    <Link href={hrefFor("/settings/document-types/new?ai=1")} />
+                  }
                 >
                   <SparklesIcon
                     aria-hidden="true"
@@ -355,7 +360,9 @@ export function DocumentTypesCatalog({
                 <Button
                   size="sm"
                   variant="primary"
-                  render={<Link href="/settings/document-types/new" />}
+                  render={
+                    <Link href={hrefFor("/settings/document-types/new")} />
+                  }
                 >
                   <PlusIcon aria-hidden="true" className="size-3.5" />
                   <span>New Document Type</span>
@@ -366,7 +373,7 @@ export function DocumentTypesCatalog({
               <Button
                 size="sm"
                 variant="primary"
-                render={<Link href="/billing/plans" />}
+                render={<Link href={hrefFor("/billing/plans")} />}
               >
                 <SparklesIcon aria-hidden="true" className="size-3.5" />
                 <span>Upgrade to customize ({planName ?? "Starter"})</span>
@@ -531,11 +538,11 @@ export function DocumentTypesCatalog({
                       variant="secondary"
                       render={
                         <Link
-                          href={
+                          href={hrefFor(
                             entitled
                               ? `/settings/document-types/new?template=${card.code}`
-                              : "/billing/plans"
-                          }
+                              : "/billing/plans",
+                          )}
                         />
                       }
                     >
@@ -547,7 +554,7 @@ export function DocumentTypesCatalog({
                       <Button
                         size="sm"
                         variant="primary"
-                        render={<Link href={card.createHref} />}
+                        render={<Link href={hrefFor(card.createHref)} />}
                       >
                         <PlusIcon aria-hidden="true" className="size-3.5" />
                         <span>New Entry</span>
@@ -558,7 +565,9 @@ export function DocumentTypesCatalog({
                           variant="secondary"
                           render={
                             <Link
-                              href={`/settings/document-types/${card.id}/edit`}
+                              href={hrefFor(
+                                `/settings/document-types/${card.id}/edit`,
+                              )}
                             />
                           }
                         >
@@ -568,44 +577,43 @@ export function DocumentTypesCatalog({
                       )}
                     </>
                   )}
-                </div>
-
-                <div className="flex items-center gap-1">
                   <Button
                     type="button"
-                    size="icon"
+                    size="sm"
                     variant="tertiary"
                     aria-label={`Test preview ${card.name}`}
                     onClick={() => openPreview(card)}
                   >
                     <EyeIcon aria-hidden="true" className="size-3.5" />
+                    <span>Preview</span>
                   </Button>
-                  {!card.isSystem && canEdit && card.customRecord && (
-                    <>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="tertiary"
-                        disabled={busyId === card.id}
-                        onClick={() =>
-                          void handleToggleActive(card.customRecord!)
-                        }
-                      >
-                        {card.status === "active" ? "Archive" : "Activate"}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="tertiary"
-                        aria-label={`Delete ${card.name}`}
-                        disabled={busyId === card.id}
-                        onClick={() => setDeleteTarget(card.customRecord!)}
-                      >
-                        <TrashIcon aria-hidden="true" className="size-3.5" />
-                      </Button>
-                    </>
-                  )}
                 </div>
+
+                {!card.isSystem && canEdit && card.customRecord && (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      disabled={busyId === card.id}
+                      onClick={() =>
+                        void handleToggleActive(card.customRecord!)
+                      }
+                    >
+                      {card.status === "active" ? "Archive" : "Activate"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="tertiary"
+                      aria-label={`Delete ${card.name}`}
+                      disabled={busyId === card.id}
+                      onClick={() => setDeleteTarget(card.customRecord!)}
+                    >
+                      <TrashIcon aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  </div>
+                )}
               </div>
             </FramePanel>
           ))}
