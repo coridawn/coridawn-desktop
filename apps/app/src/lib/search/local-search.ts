@@ -76,6 +76,8 @@ export function searchLocalManifest(
   for (const hit of hits) {
     const entry = NAV_BY_ID.get(String(hit.id));
     if (!entry) continue;
+    // Skip internal alias entries (e.g. "(books alias)", "(money alias)") from user-facing results
+    if (/\balias\)\s*\.?$/i.test(entry.description)) continue;
     if (hideAdvanced && entry.advanced) continue;
     if (entry.cpcOnly && !cpcEnabled) continue;
     const recencyBoost = recentIndex.has(entry.id)

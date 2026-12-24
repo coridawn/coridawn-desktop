@@ -246,9 +246,9 @@ export function ShellProvider({
     [prefs.secondaryCollapsed],
   );
 
-  // Secondary sidebar automatically opens whenever a secondary section is active (and not in settings or focus layout)
+  // Secondary sidebar opens on secondary sections unless Settings, Focus, or Scout auto-rail is active
   const isSecondaryVisible =
-    !isSettingsMode && !isFocusLayout && isSectionSecondary;
+    !isSettingsMode && !isFocusLayout && !scoutAutoRail && isSectionSecondary;
 
   const primaryRailForced =
     isSettingsMode || isSecondaryVisible || isFocusLayout;

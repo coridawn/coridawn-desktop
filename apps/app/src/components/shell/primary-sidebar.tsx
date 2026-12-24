@@ -22,6 +22,7 @@ import type { Tenant } from "@/lib/tenant-context";
 import type { BillingSummary } from "@/modules/billing/types";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { Kbd } from "@coridawn/ui/components/ui/kbd";
 import {
   Popover,
@@ -141,13 +142,13 @@ function RailFlyoutItem({
       <PopoverContent
         side="right"
         align="start"
-        sideOffset={16}
+        sideOffset={14}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
-        className="w-56 rounded-xl bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+        className="w-60 rounded-popover border-0 bg-popover p-2 text-popover-foreground shadow-popover"
       >
-        <div className="flex items-center justify-between px-2.5 py-1.5">
-          <span className="text-xs font-semibold text-chrome-fg">
+        <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-0.5">
+          <span className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
             {entry.title}
           </span>
           {isCollapsedSecondary && onPinSecondary && (
@@ -160,9 +161,9 @@ function RailFlyoutItem({
                 setOpen(false);
                 onPinSecondary();
               }}
-              className="h-6 rounded-md px-2 text-xs text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
+              className="h-6 rounded-md px-2 text-caption text-muted-foreground hover:bg-surface-hover hover:text-foreground"
             >
-              Pin menu
+              Pin
             </Button>
           )}
         </div>
@@ -170,6 +171,7 @@ function RailFlyoutItem({
           {childrenEntries.map((child) => {
             const childHref = hrefFor(resolveEntryHref(child));
             const childActive = isNavEntryActive(child, pathname);
+            const ChildIcon = getNavIcon(child.icon);
             return (
               <Link
                 key={child.id}
@@ -180,13 +182,20 @@ function RailFlyoutItem({
                 }}
                 aria-current={childActive ? "page" : undefined}
                 className={cn(
-                  "flex h-8 items-center rounded-lg px-2.5 text-sm transition-colors duration-fast focus-visible:outline-none",
+                  "flex h-control items-center gap-2.5 rounded-option px-2.5 text-label transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   childActive
-                    ? "shell-nav-active font-semibold text-chrome-fg"
-                    : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
+                    ? "bg-surface-secondary font-semibold text-foreground"
+                    : "font-medium text-foreground/85 hover:bg-surface-hover hover:text-foreground",
                 )}
               >
-                {child.title}
+                <ChildIcon
+                  className={cn(
+                    "size-4 shrink-0",
+                    childActive ? "text-foreground" : "text-muted-foreground",
+                  )}
+                  aria-hidden={true}
+                />
+                <span className="truncate">{child.title}</span>
               </Link>
             );
           })}
@@ -1110,9 +1119,9 @@ export function PrimarySidebar({
                 >
                   <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md bg-chrome-brand text-xs font-bold tracking-tight text-chrome-brand-foreground"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand"
                   >
-                    IS
+                    <CoridawnMark className="size-4.5" />
                   </span>
                   <span className="sr-only">Coridawn Home</span>
                 </Link>
@@ -1157,11 +1166,13 @@ export function PrimarySidebar({
                 >
                   <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md bg-chrome-brand text-xs font-bold tracking-tight text-chrome-brand-foreground"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand"
                   >
-                    IS
+                    <CoridawnMark className="size-4.5" />
                   </span>
-                  <span className="sr-only">Coridawn Home</span>
+                  <span className="text-sm font-semibold tracking-tight text-chrome-fg">
+                    coridawn
+                  </span>
                 </Link>
 
                 {!isSettingsMode && (

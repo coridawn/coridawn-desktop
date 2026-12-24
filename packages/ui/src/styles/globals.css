@@ -4205,6 +4205,7 @@
   /* Entity reference jump arrow (calm hover reveal, always accessible via keyboard focus) */
   .cd-ref-jump {
     opacity: 0;
+    pointer-events: none;
     transition:
       opacity var(--motion-fast) var(--ease-standard),
       background-color var(--motion-fast) var(--ease-standard);
@@ -4216,6 +4217,7 @@
   th:focus-within .cd-ref-jump,
   .cd-ref-jump[data-always-visible="true"] {
     opacity: 1;
+    pointer-events: auto;
   }
 
   /* Touch devices: keep reference jump subtly visible since hover doesn't exist */

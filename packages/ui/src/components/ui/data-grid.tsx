@@ -3340,6 +3340,7 @@ const DataGridImpl = forwardRef<
                                     "ring-2 ring-inset ring-primary",
                                   isCellEditing && "bg-card p-1",
                                   editState?.error && "ring-2 ring-inset ring-destructive",
+                                  "group/cell",
                                   pinned.edgeClass,
                                 )}
                               >
@@ -3354,10 +3355,10 @@ const DataGridImpl = forwardRef<
                                         e.stopPropagation();
                                         handleStartEdit(rowId, col.id);
                                       }}
-                                      className="cd-ref-jump absolute end-1 top-1/2 -translate-y-1/2 inline-flex size-5 items-center justify-center rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                                      className="cd-ref-jump absolute end-1 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-control bg-linear-to-l from-grid-row-hover via-grid-row-hover to-transparent pl-1 text-muted-foreground opacity-0 pointer-events-none group-hover/cell:opacity-100 group-hover/cell:pointer-events-auto group-focus-within/cell:opacity-100 group-focus-within/cell:pointer-events-auto hover:text-foreground"
                                     >
                                       <EditIcon
-                                        className="size-3"
+                                        className="size-3.5"
                                         aria-hidden="true"
                                       />
                                     </button>

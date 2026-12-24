@@ -53,6 +53,8 @@ export function EntityReferenceCell({
         }}
         className={cn(
           "cd-ref-jump inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          !alwaysShowArrow &&
+            "opacity-0 pointer-events-none group-hover/row:opacity-100 group-hover/row:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto",
         )}
       >
         <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />

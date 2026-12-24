@@ -42,7 +42,6 @@ import { useAiPanel } from "./ai-panel-context";
 import { getNavIcon } from "./nav-icons";
 import { DemoHeaderControls } from "./demo-persona-switcher";
 import { useShell } from "./shell-context";
-import { StarToggle } from "./star-toggle";
 import { ScannerIndicator } from "@/modules/capture/scanner-indicator";
 import { WorkspaceModeSwitcher } from "./workspace-mode-switcher";
 
@@ -435,18 +434,16 @@ export function FrameHeader({
               >
                 {title}
               </span>
-
-              <StarToggle className="ml-0.5" />
             </nav>
           </>
         )}
       </div>
 
-      {/* Center slot: floating dark ContextualSaveBar pill (empty when clean) */}
+      {/* Center slot: strictly centered floating dark ContextualSaveBar pill (empty when clean) */}
       <div
         ref={topBar?.setCenterEl}
         data-slot="top-bar-center"
-        className="flex shrink-0 items-center justify-center"
+        className="pointer-events-none flex shrink-0 items-center justify-center md:absolute md:left-1/2 md:z-30 md:-translate-x-1/2"
       />
 
       {/* Right slot: page action pills + prev/next stepper + demo switcher + quiet AI trigger */}
