@@ -21,6 +21,10 @@ import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import {
+  InlineNoteCallout,
+  SegmentHealthBar,
+} from "@coridawn/ui/components/ui/inspector-rail";
 import { Section } from "@coridawn/ui/components/patterns/section";
 import {
   DetailPage,
@@ -711,11 +715,9 @@ export function VoucherDetailClient({
             )}
 
             {voucher.narration && (
-              <Section title="Entry note" surface>
-                <p className="text-sm leading-relaxed text-foreground">
-                  {voucher.narration}
-                </p>
-              </Section>
+              <InlineNoteCallout label="Entry note">
+                {voucher.narration}
+              </InlineNoteCallout>
             )}
 
             {(() => {
@@ -1668,8 +1670,18 @@ export function VoucherDetailClient({
             })()}
 
             <RailSection title="Compliance & Books Check">
+              <SegmentHealthBar
+                level={
+                  !isDoubleEntryBalanced || !isNumberValid
+                    ? 2
+                    : !hasPartyAssigned || exceedsEwayThreshold
+                      ? 1
+                      : 0
+                }
+                labels={["Compliant", "Review", "Action"]}
+              />
               <ul
-                className="flex flex-col gap-1.5 text-xs"
+                className="flex flex-col gap-1.5 text-caption"
                 data-testid="voucher-compliance-checks"
               >
                 <li className="flex items-center justify-between">

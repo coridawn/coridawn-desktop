@@ -28,6 +28,10 @@ import {
   formatQuantityValue,
   Quantity,
 } from "@coridawn/ui/components/ui/quantity";
+import {
+  InlineNoteCallout,
+  SegmentHealthBar,
+} from "@coridawn/ui/components/ui/inspector-rail";
 import { Section } from "@coridawn/ui/components/patterns/section";
 import {
   DetailPage,
@@ -190,11 +194,9 @@ export function ItemDetailView({
       main={
         <>
           {cleanDescription && (
-            <Section title="Item description" surface>
-              <p className="text-sm leading-relaxed text-foreground">
-                {cleanDescription}
-              </p>
-            </Section>
+            <InlineNoteCallout label="Item description">
+              {cleanDescription}
+            </InlineNoteCallout>
           )}
 
           <Section
@@ -324,64 +326,16 @@ export function ItemDetailView({
               ) : null
             }
           >
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-muted-foreground">
-              <div className="flex flex-col gap-1">
-                <div
-                  className={
-                    reorderSuggestion.status === "healthy" ||
-                    reorderSuggestion.status === "unconfigured"
-                      ? "h-1.5 rounded-full bg-success"
-                      : "h-1.5 rounded-full bg-bar-stale"
-                  }
-                />
-                <span
-                  className={
-                    reorderSuggestion.status === "healthy" ||
-                    reorderSuggestion.status === "unconfigured"
-                      ? "font-semibold text-foreground"
-                      : undefined
-                  }
-                >
-                  Healthy
-                </span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <div
-                  className={
-                    reorderSuggestion.status === "reorder_required"
-                      ? "h-1.5 rounded-full bg-warning"
-                      : "h-1.5 rounded-full bg-bar-stale"
-                  }
-                />
-                <span
-                  className={
-                    reorderSuggestion.status === "reorder_required"
-                      ? "font-semibold text-foreground"
-                      : undefined
-                  }
-                >
-                  Reorder
-                </span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <div
-                  className={
-                    reorderSuggestion.status === "out_of_stock"
-                      ? "h-1.5 rounded-full bg-destructive"
-                      : "h-1.5 rounded-full bg-bar-stale"
-                  }
-                />
-                <span
-                  className={
-                    reorderSuggestion.status === "out_of_stock"
-                      ? "font-semibold text-foreground"
-                      : undefined
-                  }
-                >
-                  Out
-                </span>
-              </div>
-            </div>
+            <SegmentHealthBar
+              level={
+                reorderSuggestion.status === "out_of_stock"
+                  ? 2
+                  : reorderSuggestion.status === "reorder_required"
+                    ? 1
+                    : 0
+              }
+              labels={["Healthy", "Reorder", "Out of Stock"]}
+            />
 
             <div className="flex flex-col gap-1.5 pt-1 text-xs">
               <div className="flex items-center justify-between">

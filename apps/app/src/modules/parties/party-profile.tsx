@@ -48,6 +48,10 @@ import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-
 import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import {
+  InlineNoteCallout,
+  SegmentHealthBar,
+} from "@coridawn/ui/components/ui/inspector-rail";
 import { Section } from "@coridawn/ui/components/patterns/section";
 import {
   DetailPage,
@@ -554,11 +558,9 @@ export function PartyProfileView({
         main={
           <>
             {party.notes && (
-              <Section title="Note on party" surface>
-                <p className="text-sm leading-relaxed text-foreground">
-                  {party.notes}
-                </p>
-              </Section>
+              <InlineNoteCallout label="Note on party">
+                {party.notes}
+              </InlineNoteCallout>
             )}
 
             <Section
@@ -840,47 +842,15 @@ export function PartyProfileView({
             </RailSection>
 
             <RailSection title="Credit risk">
-              <p className="text-xs text-foreground">
+              <p className="text-caption text-foreground">
                 {overLimit
                   ? "Party balance exceeds configured credit limit."
                   : "Within normal credit terms. Ready for invoicing."}
               </p>
-              <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-muted-foreground">
-                <div className="flex flex-col gap-1">
-                  <div
-                    className={
-                      !overLimit
-                        ? "h-1.5 rounded-full bg-success"
-                        : "h-1.5 rounded-full bg-surface-secondary"
-                    }
-                  />
-                  <span
-                    className={
-                      !overLimit ? "font-semibold text-foreground" : ""
-                    }
-                  >
-                    Low
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div
-                    className={
-                      overLimit
-                        ? "h-1.5 rounded-full bg-warning"
-                        : "h-1.5 rounded-full bg-surface-secondary"
-                    }
-                  />
-                  <span
-                    className={overLimit ? "font-semibold text-foreground" : ""}
-                  >
-                    Medium
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="h-1.5 rounded-full bg-surface-secondary" />
-                  <span>High</span>
-                </div>
-              </div>
+              <SegmentHealthBar
+                level={overLimit ? 2 : 0}
+                labels={["Within Terms", "Due Soon", "Over Limit"]}
+              />
             </RailSection>
 
             <RailSection title="Account classification">
