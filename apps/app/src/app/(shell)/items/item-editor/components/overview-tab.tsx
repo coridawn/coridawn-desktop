@@ -5,12 +5,12 @@ import Decimal from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
 import { getMessages, isLocale } from "@coridawn/i18n";
 import { FormField } from "@coridawn/ui/components/ui/field";
+import { FormCardCollapsible } from "@coridawn/ui/components/ui/form-card";
 import {
-  FormCard,
-  FormCardBody,
-  FormCardCollapsible,
-  FormCardHeader,
-} from "@coridawn/ui/components/ui/form-card";
+  FormWell,
+  ProgressiveChip,
+} from "@coridawn/ui/components/ui/progressive-well";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { InlineTable } from "@coridawn/ui/components/ui/inline-table";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
@@ -122,6 +122,28 @@ export function OverviewTab() {
   };
 
   const isService = data.itemType === "service";
+  const shell = useOptionalShell();
+  const isCaPro = shell?.workspaceMode === "ca_pro";
+  const [showPurchasePrice, setShowPurchasePrice] = React.useState(
+    () => Boolean(data.buyingPrice && data.buyingPrice !== "0"),
+  );
+  const [showMrp, setShowMrp] = React.useState(
+    () => Boolean(data.mrp && data.mrp !== "0"),
+  );
+  const [showOpeningStock, setShowOpeningStock] = React.useState(() => {
+    try {
+      return new Decimal(data.openingQuantity || "0").gt(0);
+    } catch {
+      return false;
+    }
+  });
+  const [showControlling, setShowControlling] = React.useState(() =>
+    Boolean(data.incomeAccountId || data.expenseAccountId),
+  );
+  const purchaseVisible = isCaPro || showPurchasePrice;
+  const mrpVisible = isCaPro || showMrp;
+  const openingStockVisible = isCaPro || showOpeningStock;
+  const controllingVisible = isCaPro || showControlling;
 
   // Check if HSN or GST was auto-filled by AI
   const isHsnAi = provenance.hsnSac?.source === "ai_suggested";
@@ -308,9 +330,8 @@ export function OverviewTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 1: Item Identity                                              */}
       {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-identity">
-        <FormCardHeader title="Item identity & classification" />
-        <FormCardBody className="@container/card">
+      <FormWell id="card-identity" title="Item identity & classification">
+        <div className="@container/card flex flex-col gap-4">
           {/* Title */}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="item-name" className="text-foreground">
@@ -546,18 +567,18 @@ export function OverviewTab() {
               </AlertDescription>
             </Alert>
           )}
-        </FormCardBody>
-      </FormCard>
+        </div>
+      </FormWell>
 
       {/* ------------------------------------------------------------------ */}
       {/* Card 2: Units of Measure & Alternate Unit Conversions              */}
       {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-units">
-        <FormCardHeader
-          title="Units & alternate conversions"
-          info="Stock-keeping Base Unit, role-scoped Alternate Units, and default transaction units."
-        />
-        <FormCardBody className="@container/card">
+      <FormWell
+        id="card-units"
+        title="Units & alternate conversions"
+        description="Stock-keeping Base Unit, alternate units, and default transaction units."
+      >
+        <div className="@container/card flex flex-col gap-4">
           {/* Base Unit with Combobox + Dialog */}
           <FormField
             id="item-unit"
@@ -902,18 +923,18 @@ export function OverviewTab() {
               />
             </FormCardCollapsible>
           )}
-        </FormCardBody>
-      </FormCard>
+        </div>
+      </FormWell>
 
       {/* ------------------------------------------------------------------ */}
       {/* Card 3: Pricing, MRP & Default Location                            */}
       {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-pricing">
-        <FormCardHeader
-          title="Pricing, MRP & default location"
-          info="Selling price, purchase cost, MRP, and default storage location."
-        />
-        <FormCardBody className="@container/card">
+      <FormWell
+        id="card-pricing"
+        title="Pricing & MRP"
+        description="Selling price, optional purchase cost, and maximum retail price."
+      >
+        <div className="@container/card flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-3">
             {/* Selling Price with CurrencyInput */}
             <div className="flex flex-col gap-1.5">
@@ -935,70 +956,101 @@ export function OverviewTab() {
               />
             </div>
 
-            {/* Buying Price with CurrencyInput */}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-buying-price" className="text-foreground">
-                Buying price (₹)
-              </Label>
-              <CurrencyInput
-                id="item-buying-price"
-                name="buyingPrice"
-                placeholder="0.00"
-                value={data.buyingPrice || ""}
-                onChange={(val) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "buyingPrice",
-                    value: val,
-                  })
-                }
-              />
-            </div>
+            {purchaseVisible && (
+              <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <Label htmlFor="item-buying-price" className="text-foreground">
+                  Buying price (₹)
+                </Label>
+                <CurrencyInput
+                  id="item-buying-price"
+                  name="buyingPrice"
+                  placeholder="0.00"
+                  value={data.buyingPrice || ""}
+                  onChange={(val) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "buyingPrice",
+                      value: val,
+                    })
+                  }
+                />
+              </div>
+            )}
 
-            {/* MRP */}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-mrp" className="text-foreground">
-                MRP (₹)
-              </Label>
-              <CurrencyInput
-                id="item-mrp"
-                name="mrp"
-                placeholder="0.00"
-                value={data.mrp || ""}
-                onChange={(val) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "mrp",
-                    value: val || null,
-                  })
-                }
-              />
-            </div>
+            {mrpVisible && (
+              <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <Label htmlFor="item-mrp" className="text-foreground">
+                  MRP (₹)
+                </Label>
+                <CurrencyInput
+                  id="item-mrp"
+                  name="mrp"
+                  placeholder="0.00"
+                  value={data.mrp || ""}
+                  onChange={(val) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "mrp",
+                      value: val || null,
+                    })
+                  }
+                />
+              </div>
+            )}
           </div>
-        </FormCardBody>
-      </FormCard>
 
-      <OpeningStockDistributionCard />
+          {!isCaPro && (!purchaseVisible || !mrpVisible || !openingStockVisible || !controllingVisible) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {!purchaseVisible && (
+                <ProgressiveChip
+                  label="Purchase price"
+                  onClick={() => setShowPurchasePrice(true)}
+                />
+              )}
+              {!mrpVisible && (
+                <ProgressiveChip
+                  label="MRP / Compare-at"
+                  onClick={() => setShowMrp(true)}
+                />
+              )}
+              {!openingStockVisible && !isService && (
+                <ProgressiveChip
+                  label="Opening stock & Godown"
+                  onClick={() => setShowOpeningStock(true)}
+                />
+              )}
+              {!controllingVisible && (
+                <ProgressiveChip
+                  label="Ledger & cost-centre mapping"
+                  onClick={() => setShowControlling(true)}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      </FormWell>
 
-      <ItemControllingCard variant="overview" />
+      {openingStockVisible && <OpeningStockDistributionCard />}
+
+      {controllingVisible && <ItemControllingCard variant="overview" />}
 
       {/* ------------------------------------------------------------------ */}
       {/* Card 4: Indian GST Intelligence                                    */}
       {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-gst">
-        <FormCardHeader
-          title="Indian GST intelligence"
-          info="HSN/SAC classification, taxability, CGST/SGST/IGST rate, and statutory flags."
-          badge={
-            isHsnAi || isGstAi ? (
-              <Badge variant="ai-light">
-                <SparklesIcon className="size-3" />
-                <span>AI Auto-filled</span>
-              </Badge>
-            ) : undefined
-          }
-        />
-        <FormCardBody className="@container/card">
+      <FormWell
+        id="card-gst"
+        title="Indian GST intelligence"
+        description="HSN/SAC classification, taxability, CGST/SGST/IGST rate, and statutory flags."
+        action={
+          isHsnAi || isGstAi ? (
+            <Badge variant="ai-light">
+              <SparklesIcon className="size-3.5" />
+              <span>AI Auto-filled</span>
+            </Badge>
+          ) : undefined
+        }
+      >
+        <div className="@container/card flex flex-col gap-4">
           {/* HSN/SAC Code with AI Surface & Border State */}
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
@@ -1396,8 +1448,8 @@ export function OverviewTab() {
               }
             }}
           />
-        </FormCardBody>
-      </FormCard>
+        </div>
+      </FormWell>
     </div>
   );
 }
