@@ -52,7 +52,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const session = createDemoSandboxSession({ workspaceKey: workspace.key });
   const cookie = buildDemoCookieOptions(session);
-  const redirectTo = `/c/${authDemo.companyHandle}/dashboard`;
+  const redirectTo = `/c/${authDemo.companyHandle}`;
   const res = NextResponse.json(
     {
       ok: true,
@@ -68,7 +68,8 @@ export async function POST(req: Request): Promise<Response> {
     },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
-  res.headers.append("Set-Cookie", authDemo.setCookie);
+  // Set metadata cookie via res.cookies FIRST because NextResponse.cookies.set()
+  // replaces any raw Set-Cookie headers appended earlier.
   res.cookies.set(cookie.name, cookie.value, {
     httpOnly: cookie.httpOnly,
     sameSite: cookie.sameSite,
@@ -76,5 +77,6 @@ export async function POST(req: Request): Promise<Response> {
     path: cookie.path,
     maxAge: cookie.maxAgeSeconds,
   });
+  res.headers.append("Set-Cookie", authDemo.setCookie);
   return res;
 }
