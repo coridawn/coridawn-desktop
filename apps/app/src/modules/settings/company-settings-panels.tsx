@@ -23,6 +23,8 @@ import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
+import { FormWell } from "@coridawn/ui/components/ui/progressive-well";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
@@ -325,32 +327,104 @@ export function ProfileSettingsPanel({
     });
   };
 
+  const profileFormRef = React.useRef<HTMLFormElement | null>(null);
+
+  const isDirty = React.useMemo(() => {
+    const initial = bundle.company;
+    return (
+      legalName !== initial.legalName ||
+      tradeName !== (initial.tradeName ?? "") ||
+      gstin !== (initial.gstin ?? "") ||
+      gstRegistrationType !== (initial.gstRegistrationType ?? "regular") ||
+      businessType !== (initial.businessType ?? "proprietorship") ||
+      constitutionOther !== (initial.constitutionOther ?? "") ||
+      multiGodownEnabled !== Boolean(initial.multiGodownEnabled) ||
+      numberFormat !==
+        (initial.numberFormat === "international"
+          ? "international"
+          : "indian") ||
+      phone !== (initial.phone ?? "") ||
+      email !== (initial.email ?? "") ||
+      address !== (initial.address ?? "") ||
+      city !== (initial.city ?? "") ||
+      pincode !== (initial.pincode ?? "")
+    );
+  }, [
+    bundle.company,
+    legalName,
+    tradeName,
+    gstin,
+    gstRegistrationType,
+    businessType,
+    constitutionOther,
+    multiGodownEnabled,
+    numberFormat,
+    phone,
+    email,
+    address,
+    city,
+    pincode,
+  ]);
+
+  const handleResetProfile = () => {
+    const initial = bundle.company;
+    setLegalName(initial.legalName);
+    setTradeName(initial.tradeName ?? "");
+    setGstin(initial.gstin ?? "");
+    setGstRegistrationType(initial.gstRegistrationType ?? "regular");
+    setBusinessType(initial.businessType ?? "proprietorship");
+    setConstitutionOther(initial.constitutionOther ?? "");
+    setMultiGodownEnabled(Boolean(initial.multiGodownEnabled));
+    setNumberFormat(
+      initial.numberFormat === "international" ? "international" : "indian",
+    );
+    setPhone(initial.phone ?? "");
+    setEmail(initial.email ?? "");
+    setAddress(initial.address ?? "");
+    setCity(initial.city ?? "");
+    setPincode(initial.pincode ?? "");
+    setAiFields(new Set());
+    manuallyEditedRef.current.clear();
+    setStatus(null);
+  };
+
   return (
     <div className="flex flex-col gap-6">
+      {bundle.canManage && (
+        <ContextualSaveBar
+          dirty={isDirty}
+          saving={isPending}
+          message="Unsaved settings"
+          saveLabel="Save"
+          discardLabel="Discard"
+          onSave={() => profileFormRef.current?.requestSubmit()}
+          onDiscard={handleResetProfile}
+        />
+      )}
       {checklist && (
-        <section
-          aria-label="Live setup checklist"
-          className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+        <FormWell
+          header={
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-section text-foreground">
+                Company setup checklist
+              </h2>
+              <Badge
+                variant={
+                  checklist.completedCount === checklist.totalCount
+                    ? "success-light"
+                    : "outline"
+                }
+              >
+                {checklist.completedCount} / {checklist.totalCount} complete
+              </Badge>
+            </div>
+          }
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-section text-foreground">
-              Company setup checklist
-            </h2>
-            <Badge
-              variant={
-                checklist.completedCount === checklist.totalCount
-                  ? "success-light"
-                  : "outline"
-              }
-            >
-              {checklist.completedCount} / {checklist.totalCount} complete
-            </Badge>
-          </div>
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-border-subdued">
             {checklist.steps.map((step) => (
               <li
                 key={step.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-xs"
               >
                 <div className="flex flex-col gap-0.5">
                   <span className="font-medium text-foreground">
@@ -359,7 +433,7 @@ export function ProfileSettingsPanel({
                   <span className="text-muted-foreground">{step.detail}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={step.done ? "success-light" : "warning"}>
+                  <Badge variant={step.done ? "success-light" : "warning-light"}>
                     {step.done ? "Done" : "Pending"}
                   </Badge>
                   <Button
@@ -373,20 +447,25 @@ export function ProfileSettingsPanel({
               </li>
             ))}
           </ul>
-        </section>
+        </FormWell>
       )}
       <form
+        ref={profileFormRef}
         onSubmit={handleSubmit}
-        className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+        className="flex flex-col gap-6"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-section text-foreground">Company details</h2>
-          {bundle.company.stateCode && (
-            <Badge variant="outline">
-              State Code: {bundle.company.stateCode}
-            </Badge>
-          )}
-        </div>
+        <FormWell
+          header={
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-section text-foreground">Company details</h2>
+              {bundle.company.stateCode && (
+                <Badge variant="outline">
+                  State Code: {bundle.company.stateCode}
+                </Badge>
+              )}
+            </div>
+          }
+        >
 
         {status && (
           <Alert variant={status.type === "err" ? "error" : "default"}>
@@ -717,7 +796,7 @@ export function ProfileSettingsPanel({
               </SelectPopup>
             </Select>
           </div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-secondary p-3.5">
             <div className="flex flex-col gap-0.5">
               <Label htmlFor="company-multi-godown" className="cursor-pointer">
                 Multi-godown inventory tracking
@@ -745,10 +824,9 @@ export function ProfileSettingsPanel({
         {bundle.canManage && (
           <div className="flex justify-end pt-2">
             <Button
-              className="h-9"
               data-primary-cta
               disabled={isPending}
-              size="sm"
+              size="md"
               type="submit"
               loading={isPending}
             >
@@ -756,6 +834,7 @@ export function ProfileSettingsPanel({
             </Button>
           </div>
         )}
+        </FormWell>
       </form>
     </div>
   );
@@ -783,6 +862,21 @@ export function NumberingSettingsPanel({
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const formRef = React.useRef<HTMLFormElement | null>(null);
+
+  const isDirty =
+    salesPrefix !== bundle.numbering.salesPrefix ||
+    purchasePrefix !== bundle.numbering.purchasePrefix ||
+    paymentPrefix !== bundle.numbering.paymentPrefix ||
+    receiptPrefix !== bundle.numbering.receiptPrefix;
+
+  const handleReset = () => {
+    setSalesPrefix(bundle.numbering.salesPrefix);
+    setPurchasePrefix(bundle.numbering.purchasePrefix);
+    setPaymentPrefix(bundle.numbering.paymentPrefix);
+    setReceiptPrefix(bundle.numbering.receiptPrefix);
+    setStatus(null);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -803,15 +897,31 @@ export function NumberingSettingsPanel({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
-    >
-      <h2 className="text-section text-foreground">Invoice numbering series</h2>
-      <p className="text-xs text-muted-foreground">
-        Set prefixes and sequence formats for your sales, purchases, payments,
-        and receipts.
-      </p>
+    <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {bundle.canManage && (
+        <ContextualSaveBar
+          dirty={isDirty}
+          saving={isPending}
+          message="Unsaved numbering rules"
+          saveLabel="Save"
+          discardLabel="Discard"
+          onSave={() => formRef.current?.requestSubmit()}
+          onDiscard={handleReset}
+        />
+      )}
+      <FormWell
+        header={
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-section text-foreground">
+              Invoice numbering series
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Set prefixes and sequence formats for your sales, purchases,
+              payments, and receipts.
+            </p>
+          </div>
+        }
+      >
       {status && (
         <Alert variant={status.type === "err" ? "error" : "default"}>
           <AlertDescription>{status.text}</AlertDescription>
@@ -854,10 +964,9 @@ export function NumberingSettingsPanel({
       {bundle.canManage && (
         <div className="flex justify-end pt-2">
           <Button
-            className="h-9"
             data-primary-cta
             disabled={isPending}
-            size="sm"
+            size="md"
             type="submit"
             loading={isPending}
           >
@@ -865,6 +974,7 @@ export function NumberingSettingsPanel({
           </Button>
         </div>
       )}
+      </FormWell>
     </form>
   );
 }
@@ -905,7 +1015,7 @@ export function NegativeStockSettingsPanel({
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
+    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
       <div>
         <h2 className="text-section text-foreground">Negative stock policy</h2>
         <p className="text-xs text-muted-foreground">
@@ -1094,6 +1204,21 @@ export function TemplateSettingsPanel({
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const templateFormRef = React.useRef<HTMLFormElement | null>(null);
+
+  const isDirty =
+    documentTitle !== (style?.documentTitle || "Tax Invoice") ||
+    showBankDetails !== (style?.showBankDetails ?? true) ||
+    showPaymentQr !== (style?.showPaymentQr ?? true) ||
+    defaultTerms !== (bundle.company.defaultTerms ?? "");
+
+  const handleResetTemplate = () => {
+    setDocumentTitle(style?.documentTitle || "Tax Invoice");
+    setShowBankDetails(style?.showBankDetails ?? true);
+    setShowPaymentQr(style?.showPaymentQr ?? true);
+    setDefaultTerms(bundle.company.defaultTerms ?? "");
+    setStatus(null);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1115,70 +1240,95 @@ export function TemplateSettingsPanel({
 
   return (
     <form
+      ref={templateFormRef}
       onSubmit={handleSubmit}
-      className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+      className="flex flex-col gap-5"
     >
-      <h2 className="text-section text-foreground">Print &amp; PDF template</h2>
-      {status && (
-        <Alert variant={status.type === "err" ? "error" : "default"}>
-          <AlertDescription>{status.text}</AlertDescription>
-        </Alert>
-      )}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="doc-title">Document title</Label>
-          <Input
-            id="doc-title"
-            value={documentTitle}
-            onChange={(e) => setDocumentTitle(e.target.value)}
-          />
-        </div>
-        <div className="flex items-center justify-between rounded-md border p-3">
-          <div>
-            <div className="text-sm font-medium">Show bank details</div>
-            <div className="text-xs text-muted-foreground">
-              Print bank account number and IFSC code at the bottom of bills.
-            </div>
-          </div>
-          <Switch
-            checked={showBankDetails}
-            onCheckedChange={setShowBankDetails}
-          />
-        </div>
-        <div className="flex items-center justify-between rounded-md border p-3">
-          <div>
-            <div className="text-sm font-medium">Show payment QR code</div>
-            <div className="text-xs text-muted-foreground">
-              Display dynamic UPI QR code on printed sales bills for quick scan.
-            </div>
-          </div>
-          <Switch checked={showPaymentQr} onCheckedChange={setShowPaymentQr} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="terms-notes">Terms and conditions</Label>
-          <Textarea
-            id="terms-notes"
-            value={defaultTerms}
-            onChange={(e) => setDefaultTerms(e.target.value)}
-            rows={3}
-            placeholder="Enter standard payment terms printed on your invoices"
-          />
-        </div>
-      </div>
       {bundle.canManage && (
-        <div className="flex justify-end pt-2">
-          <Button
-            className="h-9"
-            data-primary-cta
-            disabled={isPending}
-            size="sm"
-            type="submit"
-            loading={isPending}
-          >
-            Save template settings
-          </Button>
-        </div>
+        <ContextualSaveBar
+          dirty={isDirty}
+          saving={isPending}
+          message="Unsaved template"
+          saveLabel="Save"
+          discardLabel="Discard"
+          onSave={() => templateFormRef.current?.requestSubmit()}
+          onDiscard={handleResetTemplate}
+        />
       )}
+      <FormWell
+        header={
+          <h2 className="text-section text-foreground">
+            Print &amp; PDF template
+          </h2>
+        }
+      >
+        {status && (
+          <Alert variant={status.type === "err" ? "error" : "default"}>
+            <AlertDescription>{status.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="doc-title">Document title</Label>
+            <Input
+              id="doc-title"
+              value={documentTitle}
+              onChange={(e) => setDocumentTitle(e.target.value)}
+            />
+          </div>
+          <div className="divide-y divide-border-subdued rounded-xl bg-surface-secondary px-4">
+            <div className="flex items-center justify-between gap-3 py-3.5">
+              <div>
+                <div className="text-sm font-medium">Show bank details</div>
+                <div className="text-xs text-muted-foreground">
+                  Print bank account number and IFSC code at the bottom of
+                  bills.
+                </div>
+              </div>
+              <Switch
+                checked={showBankDetails}
+                onCheckedChange={setShowBankDetails}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-3.5">
+              <div>
+                <div className="text-sm font-medium">Show payment QR code</div>
+                <div className="text-xs text-muted-foreground">
+                  Display dynamic UPI QR code on printed sales bills for quick
+                  scan.
+                </div>
+              </div>
+              <Switch
+                checked={showPaymentQr}
+                onCheckedChange={setShowPaymentQr}
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="terms-notes">Terms and conditions</Label>
+            <Textarea
+              id="terms-notes"
+              value={defaultTerms}
+              onChange={(e) => setDefaultTerms(e.target.value)}
+              rows={3}
+              placeholder="Enter standard payment terms printed on your invoices"
+            />
+          </div>
+        </div>
+        {bundle.canManage && (
+          <div className="flex justify-end pt-2">
+            <Button
+              data-primary-cta
+              disabled={isPending}
+              size="md"
+              type="submit"
+              loading={isPending}
+            >
+              Save template settings
+            </Button>
+          </div>
+        )}
+      </FormWell>
     </form>
   );
 }

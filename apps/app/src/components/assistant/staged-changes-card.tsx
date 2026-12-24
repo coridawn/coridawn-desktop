@@ -8,7 +8,6 @@ import type {
 } from "@coridawn/ai";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Card } from "@coridawn/ui/components/ui/card";
 import {
   CheckCircle2Icon,
   ExternalLinkIcon,
@@ -77,98 +76,101 @@ export function StagedChangesCard({
   );
 
   return (
-    <Card
+    <div
       data-testid="copilot-staged-changes-card"
-      className="gap-3 bg-card p-3"
+      className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-2.5"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <SparklesIcon
-            className="size-4 shrink-0 text-ai"
-            weight="fill"
-            aria-hidden="true"
-          />
-          <span className="text-sm font-semibold text-foreground">
-            Books changes
-          </span>
+      <div className="flex flex-col gap-3 rounded-lg bg-card p-3 shadow-100">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <SparklesIcon
+              className="size-4 shrink-0 text-ai"
+              weight="fill"
+              aria-hidden="true"
+            />
+            <span className="text-sm font-semibold text-foreground">
+              Books changes
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {statusBadge}
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {changes.length}
+            </span>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {statusBadge}
-          <span className="text-sm font-semibold tabular-nums text-foreground">
-            {changes.length}
-          </span>
-        </div>
-      </div>
 
-      <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
-        {(
-          Object.entries(breakdown) as Array<
-            [StagedWorkspaceEntityType, number]
-          >
-        ).map(([entityType, count]) => {
-          const meta = ENTITY_META[entityType];
-          const EntityIcon = meta.Icon;
-          return (
-            <div
-              key={entityType}
-              className="flex items-center justify-between gap-2 text-xs text-foreground"
+        <div className="flex flex-col gap-1.5 border-t border-border-subdued pt-2">
+          {(
+            Object.entries(breakdown) as Array<
+              [StagedWorkspaceEntityType, number]
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <EntityIcon
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span className="truncate font-medium">{meta.plural}</span>
-              </div>
-              <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">
-                {count}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {changes.some((c) => c.status === "saved") && (
-        <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
-          {changes
-            .filter((c) => c.status === "saved")
-            .slice(0, 3)
-            .map((chg) => (
+          ).map(([entityType, count]) => {
+            const meta = ENTITY_META[entityType];
+            const EntityIcon = meta.Icon;
+            return (
               <div
-                key={chg.stagedId}
-                className="flex items-center justify-between gap-2 text-xs"
+                key={entityType}
+                className="flex items-center justify-between gap-2 text-xs text-foreground"
               >
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <CheckCircle2Icon
-                    className="size-3.5 shrink-0 text-success"
+                <div className="flex min-w-0 items-center gap-2">
+                  <EntityIcon
+                    className="size-3.5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium text-foreground">
-                    {chg.label}
-                  </span>
+                  <span className="truncate font-medium">{meta.plural}</span>
                 </div>
-                {chg.savedHref && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    render={<Link href={chg.savedHref} />}
-                  >
-                    <ExternalLinkIcon className="size-3" aria-hidden="true" />
-                    <span>Open</span>
-                  </Button>
-                )}
+                <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">
+                  {count}
+                </span>
               </div>
-            ))}
+            );
+          })}
         </div>
-      )}
+
+        {changes.some((c) => c.status === "saved") && (
+          <div className="flex flex-col gap-1.5 border-t border-border-subdued pt-2">
+            {changes
+              .filter((c) => c.status === "saved")
+              .slice(0, 3)
+              .map((chg) => (
+                <div
+                  key={chg.stagedId}
+                  className="flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <CheckCircle2Icon
+                      className="size-3.5 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate font-medium text-foreground">
+                      {chg.label}
+                    </span>
+                  </div>
+                  {chg.savedHref && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      render={<Link href={chg.savedHref} />}
+                    >
+                      <ExternalLinkIcon className="size-3" aria-hidden="true" />
+                      <span>Open</span>
+                    </Button>
+                  )}
+                </div>
+              ))}
+          </div>
+        )}
+      </div>
 
       {readyOrReview.length > 0 && (
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-0.5 pt-0.5">
           <Button
             type="button"
             size="sm"
-            variant="secondary"
+            variant="tertiary"
+            className="rounded-full text-muted-foreground hover:text-foreground"
             onClick={onDiscardAll}
           >
             Discard
@@ -177,6 +179,7 @@ export function StagedChangesCard({
             type="button"
             size="sm"
             variant="primary"
+            className="rounded-full"
             data-testid="copilot-start-review-btn"
             onClick={() => onStartReview(readyOrReview[0]?.stagedId)}
           >
@@ -184,6 +187,6 @@ export function StagedChangesCard({
           </Button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

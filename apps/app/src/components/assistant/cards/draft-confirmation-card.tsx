@@ -83,7 +83,7 @@ export function DraftConfirmationCard({
 
   if (status === "discarded") {
     return (
-      <div className="rounded-card border border-border bg-surface-secondary p-card-pad-sm text-caption flex items-center justify-between">
+      <div className="rounded-xl bg-surface-secondary p-3 text-caption text-muted-foreground flex items-center justify-between">
         <span>Draft {entity} was discarded.</span>
       </div>
     );
@@ -91,14 +91,15 @@ export function DraftConfirmationCard({
 
   if (status === "approved") {
     return (
-      <div className="rounded-card border border-badge-success-border bg-badge-success/40 p-card-pad-sm text-label text-badge-success-foreground flex items-center justify-between">
+      <div className="rounded-xl bg-badge-success/40 p-3 text-label text-badge-success-foreground flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-medium">
-          <CheckIcon className="size-4 text-badge-success-foreground" />
+          <CheckIcon className="size-4 shrink-0 text-badge-success-foreground" />
           Draft confirmed and queued for posting.
         </span>
         <Button
           size="sm"
           variant="secondary"
+          className="rounded-full"
           render={<Link href={reviewUrl} />}
         >
           View Record
@@ -110,25 +111,26 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`flex flex-col gap-3 rounded-card bg-card p-card-pad-sm shadow-container ${className}`}
+      className={`flex flex-col gap-2 rounded-xl bg-surface-secondary p-2.5 ${className}`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
-        <div className="flex items-center gap-2">
-          <Badge variant="warning-light" className="font-semibold">
-            DRAFT (NOT POSTED)
-          </Badge>
-          <span className="text-xs font-semibold text-foreground capitalize">
-            {entity === "voucher"
-              ? `${data.kind || "Sale"} Voucher`
-              : `New ${entity} Master`}
-          </span>
-        </div>
-        {data.amount && (
-          <div className="text-sm font-bold text-foreground tabular-nums">
-            <Money value={String(data.amount)} tabular />
+      <div className="flex flex-col gap-3 rounded-lg bg-card p-3.5 shadow-100">
+        <div className="flex items-center justify-between gap-2 border-b border-border-subdued pb-2.5">
+          <div className="flex items-center gap-2">
+            <Badge variant="warning-light" className="font-semibold">
+              DRAFT (NOT POSTED)
+            </Badge>
+            <span className="text-xs font-semibold text-foreground capitalize">
+              {entity === "voucher"
+                ? `${data.kind || "Sale"} Voucher`
+                : `New ${entity} Master`}
+            </span>
           </div>
-        )}
-      </div>
+          {data.amount && (
+            <div className="text-sm font-bold text-foreground tabular-nums">
+              <Money value={String(data.amount)} tabular />
+            </div>
+          )}
+        </div>
 
       {entity === "voucher" && (
         <div className="space-y-2 text-xs">
@@ -258,15 +260,17 @@ export function DraftConfirmationCard({
         </div>
       )}
 
+      </div>
+
       {/* Action Buttons */}
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
+      <div className="flex flex-wrap items-center justify-end gap-2 px-0.5 pt-0.5">
         {actions.includes("discard") && (
           <Button
             type="button"
             size="sm"
             variant="tertiary"
             onClick={handleDiscard}
-            className="text-muted-foreground hover:text-destructive"
+            className="rounded-full text-muted-foreground hover:text-destructive"
           >
             <XIcon className="size-3.5 mr-1" />
             Discard
@@ -276,6 +280,7 @@ export function DraftConfirmationCard({
           <Button
             size="sm"
             variant="secondary"
+            className="rounded-full"
             render={<Link href={reviewUrl} />}
           >
             <ExternalLinkIcon className="size-3.5 mr-1" />
@@ -283,7 +288,13 @@ export function DraftConfirmationCard({
           </Button>
         )}
         {actions.includes("approve") && (
-          <Button type="button" size="sm" primaryCta onClick={handleApprove}>
+          <Button
+            type="button"
+            size="sm"
+            primaryCta
+            className="rounded-full"
+            onClick={handleApprove}
+          >
             <CheckIcon className="size-3.5 mr-1" />
             Approve and Post
           </Button>

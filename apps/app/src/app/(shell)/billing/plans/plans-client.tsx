@@ -321,11 +321,16 @@ export function PlansClient({
             if (v === "monthly" || v === "yearly") setBillingInterval(v);
           }}
         >
-          <TabsList>
-            <TabsTab value="monthly">Monthly</TabsTab>
-            <TabsTab value="yearly">
+          <TabsList className="rounded-full bg-surface-secondary p-1">
+            <TabsTab value="monthly" className="rounded-full">
+              Monthly
+            </TabsTab>
+            <TabsTab value="yearly" className="rounded-full">
               <span>Annual</span>
-              <Badge variant="success-light" className="ms-1.5">
+              <Badge
+                variant="success-light"
+                className="ms-1.5 shrink-0 whitespace-nowrap"
+              >
                 Save 2 months
               </Badge>
             </TabsTab>
@@ -431,7 +436,7 @@ export function PlansClient({
                 </Button>
               )}
 
-              <ul className="divide-y divide-border-subdued border-t border-border-subdued pt-2 text-xs">
+              <ul className="flex-1 divide-y divide-border-subdued border-t border-border-subdued pt-2 text-xs">
                 <li className="py-2.5 flex items-start gap-2.5 text-foreground font-medium">
                   <CheckIcon
                     className="size-3.5 shrink-0 mt-0.5 text-success"

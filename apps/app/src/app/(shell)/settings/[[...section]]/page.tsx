@@ -135,7 +135,7 @@ export default async function SettingsPage({
   const setupChecklist = checklistRes?.ok ? checklistRes.data : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-5">
       <div className="flex flex-1 flex-col gap-6">
         <SceneHeader
           variant="index"

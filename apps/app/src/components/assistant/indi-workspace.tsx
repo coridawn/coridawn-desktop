@@ -104,7 +104,6 @@ import {
   ChevronLeftIcon,
   CopyIcon,
   EditIcon,
-  InfoIcon,
   ListTreeIcon,
   MicIcon,
   PackageIcon,
@@ -157,48 +156,33 @@ interface CapabilityChip {
 const PANEL_CAPABILITY_CHIPS: CapabilityChip[] = [
   {
     id: "gst-tax",
-    label: "GST & Tax",
-    intent: "Liability, GSTR-2B ITC & filings",
+    label: "GST & ITC audit",
+    intent: "Liability, GSTR-2B ITC & pending filings",
     prompt:
       "Summarize my GST liability, GSTR-2B ITC eligibility, and pending filings for this period.",
     Icon: TaxesIcon,
   },
   {
     id: "pnl",
-    label: "Profit & Loss",
-    intent: "Income, costs & net margin",
+    label: "Profit & Loss snapshot",
+    intent: "Income, expenses & net margin",
     prompt:
       "Generate a Profit & Loss breakdown for the current financial year.",
     Icon: TrendingUpIcon,
   },
   {
     id: "vouchers",
-    label: "Vouchers",
-    intent: "Draft invoices or review pending",
+    label: "Draft or review vouchers",
+    intent: "Stage invoices or inspect unposted drafts",
     prompt: "Help me draft a voucher or review recent unposted drafts.",
     Icon: ReceiptIcon,
   },
   {
-    id: "cost-profit",
-    label: "Cost & Profit",
-    intent: "Compare branches & projects",
-    prompt: "Compare revenue and margin across our Cost & Profit Centres.",
-    Icon: ListTreeIcon,
-  },
-  {
-    id: "inventory",
-    label: "Inventory",
-    intent: "Valuation & low-stock alerts",
+    id: "overdue-stock",
+    label: "Overdue dues & stock alerts",
+    intent: "Receivables aging & low-stock items",
     prompt:
-      "Check current stock valuation, fast-moving items, and low-stock alerts.",
-    Icon: PackageIcon,
-  },
-  {
-    id: "reconcile",
-    label: "Reconciliation",
-    intent: "Overdue bills & open balances",
-    prompt:
-      "Check unreconciled ledger balances and overdue receivables or payables.",
+      "Check overdue receivables, payables aging, and items below reorder point.",
     Icon: ScaleIcon,
   },
 ];
@@ -306,66 +290,65 @@ function ScoutToolsStrip() {
   return (
     <div
       data-testid="scout-tools-strip"
-      className="flex items-center justify-center px-2"
+      className="flex items-center justify-center pt-1.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 bg-muted rounded-b-lg text-micro text-foreground">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 px-0.75 py-1">
-          <span className="font-medium">Tools:</span>
-          <span className="inline-flex items-center gap-1">
-            <BarChart3Icon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="italic">Query ledgers</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <TaxesIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="italic">GST audit</span>
-          </span>
-          <span className="text-muted-foreground">+ 3 more</span>
-        </div>
-
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                size="icon"
-                variant="tertiary"
-                aria-label="View Scout accounting tools"
-                className="size-control-xs shrink-0 text-muted-foreground"
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              size="sm"
+              variant="tertiary"
+              aria-label="View Scout accounting tools"
+              className="h-control-xs rounded-full bg-surface-secondary px-2.5 text-caption font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground gap-1.5"
+            >
+              <SparklesIcon
+                className="size-3.5 shrink-0 text-ai"
+                weight="fill"
+                aria-hidden="true"
               />
-            }
-          >
-            <InfoIcon className="size-3.5" aria-hidden="true" />
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 p-3">
-            <div className="flex flex-col gap-2.5">
+              <span>Tools ({SCOUT_TOOLS.length} active)</span>
+              <ChevronDownIcon
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </Button>
+          }
+        />
+        <PopoverContent
+          align="center"
+          className="w-72 rounded-popover border-0 bg-popover p-3 shadow-popover"
+        >
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">
                 Active accounting tools
               </span>
-              <div className="flex flex-col gap-2">
-                {SCOUT_TOOLS.map((tool) => {
-                  const Icon = tool.Icon;
-                  return (
-                    <div key={tool.label} className="flex items-start gap-2">
-                      <Icon
-                        className="mt-0.5 size-4 shrink-0 text-ai"
-                        aria-hidden="true"
-                      />
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-xs font-medium text-foreground">
-                          {tool.label}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {tool.description}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <Badge variant="info-light">{SCOUT_TOOLS.length} ready</Badge>
             </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+            <div className="flex flex-col gap-2">
+              {SCOUT_TOOLS.map((tool) => {
+                const Icon = tool.Icon;
+                return (
+                  <div key={tool.label} className="flex items-start gap-2.5">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-ai">
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-xs font-medium text-foreground">
+                        {tool.label}
+                      </span>
+                      <span className="text-xs leading-snug text-muted-foreground">
+                        {tool.description}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -2702,7 +2685,7 @@ export function ScoutWorkspace({
               </div>
 
               {/* Recent Chats Footer Section */}
-              <div className="flex shrink-0 flex-col gap-2 pt-3 pb-4">
+              <div className="flex shrink-0 flex-col gap-2 border-t border-border-subdued pt-3 pb-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-label font-semibold text-foreground">
                     Recent chats

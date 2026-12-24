@@ -245,8 +245,8 @@ function KanbanColumn({
       ref={setNodeRef}
       data-testid={`work-col-${status}`}
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-secondary/70 p-3 transition-colors",
-        isOver && "border-primary bg-surface-secondary",
+        "flex min-w-0 flex-col gap-3 rounded-xl bg-surface-secondary p-3 transition-colors",
+        isOver && "ring-1 ring-primary bg-surface-selected/60",
       )}
     >
       <div className="flex items-center justify-between gap-2 px-0.5">

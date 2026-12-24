@@ -81,7 +81,7 @@ export function StudioTopBar({
   return (
     <header
       data-print-hide
-      className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 print:hidden"
+      className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border-subdued bg-card px-3 print:hidden"
     >
       {/* Left: Back + Inline Name + Prefix + Identity Popover */}
       <div className="flex min-w-0 items-center gap-2">
@@ -119,7 +119,7 @@ export function StudioTopBar({
           >
             <SettingsIcon aria-hidden="true" className="size-4" />
           </PopoverTrigger>
-          <PopoverContent align="start" className="flex w-80 max-w-80 flex-col gap-3 p-4">
+          <PopoverContent align="start" className="flex w-80 max-w-80 flex-col gap-3 rounded-popover border-0 bg-popover p-4 shadow-popover">
             <span className="text-xs font-semibold text-foreground">
               Identity &amp; Numbering
             </span>

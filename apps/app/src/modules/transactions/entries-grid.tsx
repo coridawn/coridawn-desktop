@@ -98,29 +98,29 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Number",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 120,
-    minWidth: 108,
+    defaultWidth: 130,
+    minWidth: 116,
   },
   {
     id: "date",
     label: "Date",
     defaultVisible: true,
-    defaultWidth: 104,
-    minWidth: 96,
+    defaultWidth: 102,
+    minWidth: 94,
   },
   {
     id: "voucherType",
     label: "Type",
     defaultVisible: true,
-    defaultWidth: 108,
-    minWidth: 96,
+    defaultWidth: 104,
+    minWidth: 94,
   },
   {
     id: "partyName",
     label: "Party",
     defaultVisible: true,
-    defaultWidth: 164,
-    minWidth: 132,
+    defaultWidth: 172,
+    minWidth: 136,
   },
   {
     id: "referenceNo",
@@ -133,8 +133,8 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     id: "narration",
     label: "Note",
     defaultVisible: true,
-    defaultWidth: 104,
-    minWidth: 92,
+    defaultWidth: 96,
+    minWidth: 88,
   },
   {
     id: "totalAmount",
@@ -155,7 +155,7 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 52,
+    defaultWidth: 44,
   },
 ];
 
@@ -432,8 +432,8 @@ export function EntriesGrid({
         accessorKey: "voucherNumber",
         label: "Number",
         header: "Number",
-        size: 160,
-        minSize: 136,
+        size: 130,
+        minSize: 116,
         pin: "left",
         reference: {
           entity: "voucher",
@@ -458,8 +458,8 @@ export function EntriesGrid({
         label: "Date",
         header: "Date",
         cell: ({ row }) => <DateText value={row.original.date} />,
-        size: 112,
-        minSize: 96,
+        size: 102,
+        minSize: 94,
         meta: { headerTitle: "Date", dataType: "date" },
       },
       {
@@ -472,8 +472,8 @@ export function EntriesGrid({
             {TYPE_LABELS[row.original.voucherType] ?? row.original.voucherType}
           </span>
         ),
-        size: 116,
-        minSize: 96,
+        size: 104,
+        minSize: 94,
         meta: { headerTitle: "Type", dataType: "enum" },
       },
       {
@@ -497,8 +497,8 @@ export function EntriesGrid({
             {row.original.partyName ?? "—"}
           </span>
         ),
-        size: 230,
-        minSize: 170,
+        size: 172,
+        minSize: 136,
         meta: { headerTitle: "Party", dataType: "party" },
       },
       {
@@ -525,8 +525,8 @@ export function EntriesGrid({
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
-        size: 104,
-        minSize: 92,
+        size: 96,
+        minSize: 88,
         meta: { headerTitle: "Note", dataType: "text" },
       },
       {
@@ -587,13 +587,14 @@ export function EntriesGrid({
         header: () => null,
         enableSorting: false,
         enableHiding: false,
-        size: 48,
-        minSize: 44,
-        maxSize: 52,
+        size: 44,
+        minSize: 40,
+        maxSize: 48,
         cell: ({ row }) => (
           <Button
             variant="tertiary"
             size="icon"
+            className="opacity-0 pointer-events-none transition-opacity duration-fast group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
             render={<Link href={`${detailBasePath}/${row.original.id}`} />}
             aria-label="View transaction"
             onClick={(e) => e.stopPropagation()}
@@ -740,12 +741,12 @@ export function EntriesGrid({
           toolbarExtra={
             accountGroups.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="w-44">
+                <div className="w-36">
                   <AccountGroupCombobox
                     groups={accountGroups}
                     value={groupFilterId}
                     allowAllOption
-                    allOptionLabel="All account groups"
+                    allOptionLabel="All groups"
                     allowCreateGroup={false}
                     variant="pill"
                     ariaLabel="Filter transactions by account group"
