@@ -36,8 +36,8 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "name",
     label: "Item",
-    size: 220,
-    minSize: 180,
+    size: 210,
+    minSize: 168,
     sortable: true,
     hideable: false,
     fillWidth: true,
@@ -45,9 +45,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "type",
     label: "Type",
-    size: 96,
-    minSize: 92,
-    maxSize: 120,
+    size: 92,
+    minSize: 88,
+    maxSize: 112,
     sortable: true,
     hideable: true,
   },
@@ -55,7 +55,7 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
     id: "stock",
     label: "In stock",
     size: 196,
-    minSize: 180,
+    minSize: 184,
     maxSize: 260,
     sortable: true,
     hideable: true,
@@ -63,9 +63,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "selling",
     label: "Sale price",
-    size: 108,
-    minSize: 96,
-    maxSize: 130,
+    size: 128,
+    minSize: 112,
+    maxSize: 150,
     align: "right",
     sortable: true,
     hideable: true,
@@ -73,9 +73,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "opening",
     label: "Stock value",
-    size: 118,
-    minSize: 104,
-    maxSize: 140,
+    size: 132,
+    minSize: 112,
+    maxSize: 160,
     align: "right",
     sortable: true,
     hideable: true,
@@ -92,9 +92,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "status",
     label: "Status",
-    size: 104,
-    minSize: 96,
-    maxSize: 120,
+    size: 116,
+    minSize: 104,
+    maxSize: 132,
     sortable: true,
     hideable: true,
   },
@@ -163,8 +163,8 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 240,
-      minSize: 180,
+      size: 210,
+      minSize: 168,
       meta: {
         fillWidth: true,
         headerTitle: "Item",
@@ -420,8 +420,8 @@ export function buildItemColumns({
             <span className="text-text-secondary">—</span>
           </div>
         ),
-      size: 124,
-      minSize: 104,
+      size: 128,
+      minSize: 112,
       maxSize: 150,
       meta: {
         headerTitle: "Sale price",
@@ -533,9 +533,9 @@ export function buildItemColumns({
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
-      size: 104,
-      minSize: 96,
-      maxSize: 120,
+      size: 116,
+      minSize: 104,
+      maxSize: 132,
       meta: {
         headerTitle: "Status",
         dataType: "status",

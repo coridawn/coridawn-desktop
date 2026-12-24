@@ -39,7 +39,13 @@ import { SalesTab } from "./components/tabs/sales-tab";
 import { TaxTab } from "./components/tabs/tax-tab";
 import { VariantsBomTab } from "./components/tabs/variants-bom-tab";
 import { RightGuidePanel } from "./components/right-guide-panel";
+import { MasterPickerCombobox } from "./components/master-picker-combobox";
 import { useItemEditor } from "./context/item-context";
+import {
+  saveGodownAction,
+  saveStockCategoryAction,
+  saveStockGroupAction,
+} from "../actions";
 import {
   Select,
   SelectItem,
@@ -77,46 +83,111 @@ export function ItemEditorMain() {
   } = useItemEditor();
   const { activeTab, draftAvailable, saveError, data } = state;
 
+  const [groups, setGroups] = React.useState(bundle.groups);
+  const [categories, setCategories] = React.useState(bundle.categories);
+  const [godowns, setGodowns] = React.useState(bundle.godowns);
+
+  React.useEffect(() => {
+    setGroups(bundle.groups);
+  }, [bundle.groups]);
+  React.useEffect(() => {
+    setCategories(bundle.categories);
+  }, [bundle.categories]);
+  React.useEffect(() => {
+    setGodowns(bundle.godowns);
+  }, [bundle.godowns]);
+
   const selectedUnit = bundle.units.find((u) => u.id === data.unitId);
-  const selectedGroup = bundle.groups.find((g) => g.id === data.stockGroupId);
-  const selectedCategory = bundle.categories.find(
-    (c) => c.id === data.stockCategoryId,
+  const directGodowns = React.useMemo(
+    () => godowns.filter((g) => g.isActive && g.allowDirectStock !== false),
+    [godowns],
   );
-  const groupSelectItems = React.useMemo(() => {
-    const items = bundle.groups.map((g) => ({
-      value: g.id,
-      label: g.name,
-    }));
-    if (
-      data.stockGroupId &&
-      !items.some((item) => item.value === data.stockGroupId)
-    ) {
-      items.push({
-        value: data.stockGroupId,
-        label: selectedGroup?.name || "Selected group",
+
+  const handleCreateStockGroup = React.useCallback(
+    async (name: string, extra?: Record<string, string | number>) => {
+      const parentId =
+        extra?.parentId && String(extra.parentId).trim()
+          ? String(extra.parentId)
+          : null;
+      const res = await saveStockGroupAction({ name, parentId });
+      if (res.ok && res.data) {
+        setGroups((prev) =>
+          prev.some((g) => g.id === res.data.id) ? prev : [...prev, res.data],
+        );
+        dispatch({
+          type: "SET_FIELD",
+          field: "stockGroupId",
+          value: res.data.id,
+        });
+        return res.data.id;
+      }
+      throw new Error(
+        !res.ok && "error" in res && typeof res.error === "string"
+          ? res.error
+          : "Failed to create stock group",
+      );
+    },
+    [dispatch],
+  );
+
+  const handleCreateCategory = React.useCallback(
+    async (name: string, extra?: Record<string, string | number>) => {
+      const parentId =
+        extra?.parentId && String(extra.parentId).trim()
+          ? String(extra.parentId)
+          : null;
+      const res = await saveStockCategoryAction({ name, parentId });
+      if (res.ok && res.data) {
+        setCategories((prev) =>
+          prev.some((c) => c.id === res.data.id) ? prev : [...prev, res.data],
+        );
+        dispatch({
+          type: "SET_FIELD",
+          field: "stockCategoryId",
+          value: res.data.id,
+        });
+        return res.data.id;
+      }
+      throw new Error(
+        !res.ok && "error" in res && typeof res.error === "string"
+          ? res.error
+          : "Failed to create category",
+      );
+    },
+    [dispatch],
+  );
+
+  const handleCreateGodown = React.useCallback(
+    async (name: string, extra?: Record<string, string | number>) => {
+      const parentId =
+        extra?.parentId && String(extra.parentId).trim()
+          ? String(extra.parentId)
+          : null;
+      const res = await saveGodownAction({
+        name,
+        parentId,
+        allowDirectStock: true,
+        isActive: true,
       });
-    }
-    return items;
-  }, [bundle.groups, data.stockGroupId, selectedGroup]);
-  const categorySelectItems = React.useMemo(() => {
-    const items = [
-      { value: "__none__", label: "None / General" },
-      ...bundle.categories.map((c) => ({
-        value: c.id,
-        label: c.name,
-      })),
-    ];
-    if (
-      data.stockCategoryId &&
-      !items.some((item) => item.value === data.stockCategoryId)
-    ) {
-      items.push({
-        value: data.stockCategoryId,
-        label: selectedCategory?.name || "Selected category",
-      });
-    }
-    return items;
-  }, [bundle.categories, data.stockCategoryId, selectedCategory]);
+      if (res.ok && res.data) {
+        setGodowns((prev) =>
+          prev.some((g) => g.id === res.data.id) ? prev : [...prev, res.data],
+        );
+        dispatch({
+          type: "SET_FIELD",
+          field: "defaultGodownId",
+          value: res.data.id,
+        });
+        return res.data.id;
+      }
+      throw new Error(
+        !res.ok && "error" in res && typeof res.error === "string"
+          ? res.error
+          : "Failed to create godown",
+      );
+    },
+    [dispatch],
+  );
 
   const marginSummary = React.useMemo(() => {
     try {
@@ -154,7 +225,7 @@ export function ItemEditorMain() {
         secondaryAction={
           isNew && state.dirty
             ? {
-                label: "Save & add another",
+                label: "Save & new",
                 onClick: () => saveForm({ addAnother: true }),
                 disabled: !duplicateCheck.canSubmit,
               }
@@ -172,7 +243,7 @@ export function ItemEditorMain() {
             : m.formSystem.unsavedChanges
         }
         savedMessage={m.formSystem.saved}
-        saveLabel={isNew ? "Save item" : m.formSystem.save}
+        saveLabel={isNew ? "Save" : m.formSystem.save}
         discardLabel={m.formSystem.discard}
         savingLabel={m.formSystem.saving}
         saveError={saveError}
@@ -328,82 +399,131 @@ export function ItemEditorMain() {
                 <InspectorKeyValueRow
                   label="Stock group"
                   control={
-                    bundle.groups.length > 0 ? (
-                      <Select
-                        items={groupSelectItems}
-                        value={data.stockGroupId ?? ""}
-                        onValueChange={(value) => {
-                          dispatch({
-                            type: "SET_FIELD",
-                            field: "stockGroupId",
-                            value: value || null,
-                          });
-                        }}
-                      >
-                        <SelectTrigger
-                          size="sm"
-                          className="w-40"
-                          id="inspector-stock-group"
-                          aria-label="Stock group"
-                        >
-                          <SelectValue placeholder="Select group" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {groupSelectItems.map((group) => (
-                            <SelectItem key={group.value} value={group.value}>
-                              {group.label}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    ) : (
-                      <span className="truncate text-label text-muted-foreground">
-                        {selectedGroup?.name ?? "—"}
-                      </span>
-                    )
+                    <MasterPickerCombobox
+                      id="inspector-stock-group"
+                      label="Stock group"
+                      size="sm"
+                      className="w-44"
+                      value={data.stockGroupId ?? null}
+                      options={groups.map((g) => ({
+                        id: g.id,
+                        name: g.name,
+                      }))}
+                      placeholder="Select group"
+                      searchPlaceholder="Search groups…"
+                      onSelect={(id) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "stockGroupId",
+                          value: id,
+                        })
+                      }
+                      createTitle="Create stock group"
+                      onCreate={handleCreateStockGroup}
+                      createExtraFields={
+                        groups.length > 0
+                          ? [
+                              {
+                                key: "parentId",
+                                label: "Parent group (optional)",
+                                type: "select",
+                                options: groups.map((g) => ({
+                                  value: g.id,
+                                  label: g.name,
+                                })),
+                              },
+                            ]
+                          : []
+                      }
+                    />
                   }
                 />
                 <InspectorKeyValueRow
                   label="Category"
                   control={
-                    bundle.categories.length > 0 ? (
-                      <Select
-                        items={categorySelectItems}
-                        value={data.stockCategoryId ?? "__none__"}
-                        onValueChange={(value) => {
-                          dispatch({
-                            type: "SET_FIELD",
-                            field: "stockCategoryId",
-                            value: !value || value === "__none__" ? null : value,
-                          });
-                        }}
-                      >
-                        <SelectTrigger
-                          size="sm"
-                          className="w-40"
-                          id="inspector-stock-category"
-                          aria-label="Category"
-                        >
-                          <SelectValue placeholder="None / General" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {categorySelectItems.map((category) => (
-                            <SelectItem
-                              key={category.value}
-                              value={category.value}
-                            >
-                              {category.label}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    ) : (
-                      <span className="truncate text-label text-muted-foreground">
-                        {selectedCategory?.name ?? "—"}
-                      </span>
-                    )
+                    <MasterPickerCombobox
+                      id="inspector-stock-category"
+                      label="Category"
+                      size="sm"
+                      className="w-44"
+                      value={data.stockCategoryId ?? null}
+                      options={categories.map((c) => ({
+                        id: c.id,
+                        name: c.name,
+                      }))}
+                      placeholder="None / General"
+                      searchPlaceholder="Search categories…"
+                      onSelect={(id) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "stockCategoryId",
+                          value: id,
+                        })
+                      }
+                      createTitle="Create category"
+                      onCreate={handleCreateCategory}
+                      createExtraFields={
+                        categories.length > 0
+                          ? [
+                              {
+                                key: "parentId",
+                                label: "Parent category (optional)",
+                                type: "select",
+                                options: categories.map((c) => ({
+                                  value: c.id,
+                                  label: c.name,
+                                })),
+                              },
+                            ]
+                          : []
+                      }
+                    />
                   }
                 />
+                {data.itemType !== "service" && (
+                  <InspectorKeyValueRow
+                    label="Default godown"
+                    control={
+                      <MasterPickerCombobox
+                        id="inspector-default-godown"
+                        label="Godown"
+                        size="sm"
+                        className="w-44"
+                        value={data.defaultGodownId ?? null}
+                        options={directGodowns.map((g) => ({
+                          id: g.id,
+                          name: g.name,
+                        }))}
+                        placeholder="Main location"
+                        searchPlaceholder="Search godowns…"
+                        onSelect={(id) =>
+                          dispatch({
+                            type: "SET_FIELD",
+                            field: "defaultGodownId",
+                            value: id,
+                          })
+                        }
+                        createTitle="Create godown"
+                        onCreate={handleCreateGodown}
+                        createExtraFields={
+                          godowns.length > 0
+                            ? [
+                                {
+                                  key: "parentId",
+                                  label: "Parent godown (optional)",
+                                  type: "select",
+                                  options: godowns.map((g) => ({
+                                    value: g.id,
+                                    label: g.name,
+                                  })),
+                                },
+                              ]
+                            : []
+                        }
+                      />
+                    }
+                  />
+                )}
                 <InspectorKeyValueRow
                   label="Base unit"
                   control={

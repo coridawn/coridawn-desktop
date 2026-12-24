@@ -73,7 +73,7 @@ export function RightGuidePanel() {
         id: "gst-tax",
         label: "GST & Tax",
         tabId: "overview",
-        cardAnchorId: "card-gst",
+        cardAnchorId: "card-pricing",
         parentId: "basic-details",
         isCompleted: gstTaxCompleted,
       },
@@ -97,7 +97,7 @@ export function RightGuidePanel() {
         id: "opening-balance",
         label: "Opening Balance",
         tabId: "overview",
-        cardAnchorId: "card-pricing",
+        cardAnchorId: "card-units",
         isCompleted: (() => {
           try {
             return new Decimal(data.openingQuantity || "0").gt(0);

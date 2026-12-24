@@ -28,7 +28,7 @@ const INTER_KEY_PRESETS = [
   { label: "Slow (120 ms)", value: 120 },
 ] as const;
 
-export function ScannerIndicator() {
+export function ScannerIndicator({ className }: { className?: string } = {}) {
   const capture = useOptionalCaptureContext();
   const [pulseActive, setPulseActive] = React.useState(false);
 
@@ -83,7 +83,7 @@ export function ScannerIndicator() {
         render={
           <Button
             aria-label="Hardware scanner settings"
-            className="gap-1.5 whitespace-nowrap"
+            className={className ? `gap-1.5 whitespace-nowrap ${className}` : "gap-1.5 whitespace-nowrap"}
             data-testid="scanner-indicator"
             size="sm"
             variant="tertiary"

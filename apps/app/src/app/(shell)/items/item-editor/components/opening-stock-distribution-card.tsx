@@ -19,11 +19,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  FormCard,
-  FormCardBody,
-  FormCardHeader,
-} from "@coridawn/ui/components/ui/form-card";
+import { FormWell } from "@coridawn/ui/components/ui/progressive-well";
 import {
   InlineTable,
   type InlineTableColumn,
@@ -61,7 +57,20 @@ function addDaysIso(isoDate: string, days: number): string | null {
   return `${y}-${m}-${d}`;
 }
 
-export function OpeningStockDistributionCard() {
+function isPositiveDecimal(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    return new Decimal(value).gt(0);
+  } catch {
+    return false;
+  }
+}
+
+export function OpeningStockDistributionCard({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
       ? document.documentElement.lang
@@ -101,7 +110,7 @@ export function OpeningStockDistributionCard() {
     if (data.openingBalances && data.openingBalances.length > 0) {
       return data.openingBalances;
     }
-    if (data.godownId || Number(data.openingQuantity || "0") > 0) {
+    if (data.godownId || isPositiveDecimal(data.openingQuantity)) {
       return [
         {
           key: "opening-row-0",
@@ -478,7 +487,7 @@ export function OpeningStockDistributionCard() {
         key: "quantity",
         header: unitSuffix ? `Qty` : "Qty",
         align: "right",
-        className: "min-w-28",
+        className: "min-w-24",
         renderCell: (row, idx) => {
           const altFactor =
             row.unitId && unitFactorsByUnitId.get(row.unitId)
@@ -505,7 +514,7 @@ export function OpeningStockDistributionCard() {
                   })
                 }
               />
-              {conv && Number(row.quantity || "0") > 0 && (
+              {conv && isPositiveDecimal(row.quantity) && (
                 <span className="text-xs tabular-nums text-muted-foreground">
                   = {conv.baseQuantity} {unitSuffix}
                 </span>
@@ -518,10 +527,11 @@ export function OpeningStockDistributionCard() {
         key: "rate",
         header: "Rate (₹)",
         align: "right",
-        className: "min-w-28",
+        className: "min-w-32",
         renderCell: (row, idx) => (
           <CurrencyInput
             size="sm"
+            className="w-full min-w-28"
             value={row.rate}
             disabled={openingLocked}
             placeholder={data.buyingPrice || "0.00"}
@@ -569,27 +579,21 @@ export function OpeningStockDistributionCard() {
 
   if (isService) return null;
 
-  return (
-    <FormCard id="card-opening-stock">
-      <FormCardHeader
-        title={m.openingDistributionTitle}
-        description={m.openingDistributionDesc}
-        badge={
-          openingLocked ? (
-            <Badge variant="warning-light">
-              <LockIcon className="size-3" />
-              <span>Locked</span>
-            </Badge>
-          ) : rows.length > 0 ? (
-            <Badge variant="info-light">
-              {rows.length} {rows.length === 1 ? "batch" : "batches"} across{" "}
-              {distinctGodownCount}{" "}
-              {distinctGodownCount === 1 ? "godown" : "godowns"}
-            </Badge>
-          ) : undefined
-        }
-      />
-      <FormCardBody className="@container/card flex flex-col gap-4">
+  const badge = openingLocked ? (
+    <Badge variant="warning-light">
+      <LockIcon className="size-3.5" />
+      <span>Locked</span>
+    </Badge>
+  ) : rows.length > 0 ? (
+    <Badge variant="info-light">
+      {rows.length} {rows.length === 1 ? "batch" : "batches"} across{" "}
+      {distinctGodownCount}{" "}
+      {distinctGodownCount === 1 ? "godown" : "godowns"}
+    </Badge>
+  ) : undefined;
+
+  const body = (
+    <div className="@container/card flex flex-col gap-4">
         {openingLocked && (
           <Alert variant="warning">
             <AlertDescription className="text-xs">
@@ -627,8 +631,8 @@ export function OpeningStockDistributionCard() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5 justify-end">
-            <div className="grid grid-cols-3 gap-2 rounded-md border border-border/60 bg-muted/50 px-3 py-2">
+          <div className="flex flex-col justify-end gap-1.5">
+            <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface-secondary px-3.5 py-2.5">
               <div className="flex flex-col">
                 <span className="text-xs text-muted-foreground">
                   {m.totalQtyLabel}
@@ -712,7 +716,7 @@ export function OpeningStockDistributionCard() {
         )}
 
         {hasPositiveQty && (
-          <div className="grid grid-cols-1 gap-2.5 pt-2 border-t border-border/50 @[20rem]/card:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 border-t border-border-subdued pt-3 @[20rem]/card:grid-cols-2">
             <div className="flex flex-col gap-1">
               <Label
                 htmlFor="item-opening-po"
@@ -761,7 +765,39 @@ export function OpeningStockDistributionCard() {
             </div>
           </div>
         )}
-      </FormCardBody>
-    </FormCard>
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <div
+        id="card-opening-stock"
+        className="flex flex-col gap-3 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-label font-medium text-foreground">
+              {m.openingDistributionTitle}
+            </span>
+            <span className="text-caption text-muted-foreground">
+              {m.openingDistributionDesc}
+            </span>
+          </div>
+          {badge}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <FormWell
+      id="card-opening-stock"
+      title={m.openingDistributionTitle}
+      description={m.openingDistributionDesc}
+      action={badge}
+    >
+      {body}
+    </FormWell>
   );
 }

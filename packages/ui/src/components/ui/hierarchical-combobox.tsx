@@ -1042,7 +1042,7 @@ export function HierarchicalCombobox<T = unknown>({
               aria-expanded
               aria-label={searchPlaceholder}
               autoComplete="off"
-              className="h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none focus-visible:outline-none placeholder:text-text-disabled"
+              className="h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground caret-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground selection:bg-primary/20 selection:text-foreground"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKeyDown}
               placeholder={searchPlaceholder}

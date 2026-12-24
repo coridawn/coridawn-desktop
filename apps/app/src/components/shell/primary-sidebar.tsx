@@ -1528,34 +1528,34 @@ export function PrimarySidebar({
           {isBillingEnabled() && (
             <div className="flex flex-col gap-1.5 w-full border-t border-chrome-border pt-3 mt-2">
               {initialBillingSummary?.isWriteBlocked ? (
-                <Link
-                  href={hrefFor("/billing/plans")}
-                  data-testid="sidebar-billing-pill"
-                  className="w-full"
+                <Button
+                  render={
+                    <Link
+                      href={hrefFor("/billing/plans")}
+                      data-testid="sidebar-billing-pill"
+                    />
+                  }
+                  variant="primary"
+                  tone="critical"
+                  size="md"
+                  className="w-full text-xs truncate"
                 >
-                  <Button
-                    variant="primary"
-                    tone="critical"
-                    size="md"
-                    className="w-full text-xs truncate"
-                  >
-                    Locked · Renew plan
-                  </Button>
-                </Link>
+                  Locked · Renew plan
+                </Button>
               ) : initialBillingSummary?.status === "past_due" ? (
-                <Link
-                  href={hrefFor("/billing")}
-                  data-testid="sidebar-billing-pill"
-                  className="w-full"
+                <Button
+                  render={
+                    <Link
+                      href={hrefFor("/billing")}
+                      data-testid="sidebar-billing-pill"
+                    />
+                  }
+                  variant="secondary"
+                  size="md"
+                  className="w-full text-xs truncate"
                 >
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    className="w-full text-xs truncate"
-                  >
-                    Payment past due · Fix
-                  </Button>
-                </Link>
+                  Payment past due · Fix
+                </Button>
               ) : initialBillingSummary && !initialBillingSummary.isTrial ? (
                 <Link
                   href={hrefFor("/billing")}
@@ -1580,19 +1580,19 @@ export function PrimarySidebar({
                       </span>
                     </div>
                   )}
-                  <Link
-                    href={hrefFor("/billing/plans")}
-                    data-testid="sidebar-billing-pill"
-                    className="w-full"
+                  <Button
+                    render={
+                      <Link
+                        href={hrefFor("/billing/plans")}
+                        data-testid="sidebar-billing-pill"
+                      />
+                    }
+                    variant="secondary"
+                    size="md"
+                    className="w-full text-xs truncate"
                   >
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      className="w-full text-xs truncate"
-                    >
-                      Subscribe for ₹20
-                    </Button>
-                  </Link>
+                    Subscribe for ₹20
+                  </Button>
                 </>
               )}
             </div>

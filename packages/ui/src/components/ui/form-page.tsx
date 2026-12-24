@@ -148,7 +148,7 @@ export function FormPageHeader({
     <div
       data-slot="form-page-header"
       className={cn(
-        "sticky top-0 z-10 flex flex-col gap-1.5 border-b border-border bg-page-bg/95 py-3 backdrop-blur-sm",
+        "flex flex-col gap-1.5 pb-1",
         className,
       )}
     >

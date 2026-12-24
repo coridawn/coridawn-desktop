@@ -54,6 +54,10 @@ export default async function ShellLayout({
       }
     : null;
 
+  const demoSwitcherAllowed =
+    process.env.NODE_ENV !== "production" &&
+    process.env.NEXT_PUBLIC_ENABLE_DEMO_SWITCHER === "true";
+
   return (
     <AppFrame
       initialTenant={resolution.tenant}
@@ -61,6 +65,7 @@ export default async function ShellLayout({
       initialNavFavorites={initialNavFavorites}
       initialBillingSummary={initialBillingSummary}
       accountsUrl={ACCOUNTS_URL}
+      demoSwitcherAllowed={demoSwitcherAllowed}
     >
       {children}
     </AppFrame>

@@ -71,6 +71,7 @@ export function AppFrame({
   initialNavFavorites,
   initialBillingSummary = null,
   accountsUrl = DEFAULT_ACCOUNTS_URL,
+  demoSwitcherAllowed = false,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
@@ -78,6 +79,7 @@ export function AppFrame({
   initialNavFavorites?: InitialNavFavoritesBundle;
   initialBillingSummary?: BillingSummary | null;
   accountsUrl?: string;
+  demoSwitcherAllowed?: boolean;
 }) {
   return (
     <ShellProvider
@@ -101,6 +103,7 @@ export function AppFrame({
             initialTenant={initialTenant}
             initialNavFavorites={initialNavFavorites}
             initialBillingSummary={initialBillingSummary}
+            demoSwitcherAllowed={demoSwitcherAllowed}
           >
             {children}
           </AppFrameContent>
@@ -161,11 +164,13 @@ function AppFrameContent({
   initialTenant,
   initialNavFavorites,
   initialBillingSummary = null,
+  demoSwitcherAllowed = false,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
   initialNavFavorites?: InitialNavFavoritesBundle;
   initialBillingSummary?: BillingSummary | null;
+  demoSwitcherAllowed?: boolean;
 }) {
   const hrefFor = useCompanyHref(initialTenant?.handle);
   const { open: dashboardDrawerOpen } = useDashboardDrawerState();
@@ -452,6 +457,7 @@ function AppFrameContent({
                             <FrameHeader
                               isDemo={Boolean(initialTenant?.isDemo)}
                               currentUserId={initialTenant?.userId}
+                              demoSwitcherAllowed={demoSwitcherAllowed}
                             />
                           </Suspense>
                         )}

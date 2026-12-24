@@ -223,9 +223,11 @@ export function resolveBreadcrumbs(
 export function FrameHeader({
   isDemo = false,
   currentUserId,
+  demoSwitcherAllowed = false,
 }: {
   isDemo?: boolean;
   currentUserId?: string;
+  demoSwitcherAllowed?: boolean;
 }) {
   const pathname = useCompanyPathname();
   const searchParams = useSearchParams();
@@ -282,7 +284,12 @@ export function FrameHeader({
       )}
 
       {/* Left slot: mobile drawer toggle + projected Left slot OR default breadcrumbs */}
-      <div className="flex min-w-0 items-center gap-2 md:flex-1">
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2",
+          topBar?.isSaveBarActive ? "shrink" : "md:flex-1",
+        )}
+      >
         <Button
           aria-label="Open navigation menu"
           size="icon"
@@ -439,11 +446,14 @@ export function FrameHeader({
         )}
       </div>
 
-      {/* Center slot: strictly centered floating dark ContextualSaveBar pill (empty when clean) */}
+      {/* Center slot: centered floating dark ContextualSaveBar pill (never overlaps right controls) */}
       <div
         ref={topBar?.setCenterEl}
         data-slot="top-bar-center"
-        className="pointer-events-none flex shrink-0 items-center justify-center md:absolute md:left-1/2 md:z-30 md:-translate-x-1/2"
+        className={cn(
+          "pointer-events-none flex min-w-0 items-center justify-center",
+          topBar?.isSaveBarActive ? "flex-1 px-1" : "shrink-0",
+        )}
       />
 
       {/* Right slot: page action pills + prev/next stepper + demo switcher + quiet AI trigger */}
@@ -455,8 +465,15 @@ export function FrameHeader({
         />
 
         <WorkspaceModeSwitcher />
-        <ScannerIndicator />
-        <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
+        <ScannerIndicator
+          className={topBar?.isSaveBarActive ? "max-xl:hidden" : undefined}
+        />
+        <DemoHeaderControls
+          isDemo={isDemo}
+          currentUserId={currentUserId}
+          demoSwitcherAllowed={demoSwitcherAllowed}
+          className={topBar?.isSaveBarActive ? "max-2xl:hidden" : undefined}
+        />
 
         {!isAssistantRoute && (
           <Tooltip>
