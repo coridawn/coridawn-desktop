@@ -4,12 +4,14 @@ import { z } from "zod";
 import Decimal from "decimal.js";
 import type { ReportScope } from "@coridawn/contracts";
 import {
+  createTurnToolDedupeCache,
   getCurrentIstDate,
   resolveIndianPeriod,
   sanitizeForAssistant,
   sanitizeToolSlugLeakage,
   type StagedWorkspaceEntityType,
   type ToolName,
+  type TurnToolDedupeCache,
 } from "@coridawn/ai";
 import {
   createStagedChange,
@@ -229,10 +231,26 @@ async function runCachedReadTool(
     status: "ok" | "failed";
     output: unknown;
   }) => void,
+  turnDedupe?: TurnToolDedupeCache,
 ) {
+  if (turnDedupe) {
+    const dup = turnDedupe.get(toolName, input);
+    if (dup.hit) {
+      const wrapped = turnDedupe.wrapDuplicateResult(dup.value);
+      onTrace?.({
+        tool: toolName,
+        input,
+        status: "ok",
+        output: wrapped,
+      });
+      return wrapped;
+    }
+  }
+
   const key = cacheKey(scope, toolName, input);
   const hit = readToolCache.get(key);
   if (hit && hit.expiresAt > Date.now()) {
+    turnDedupe?.set(toolName, input, hit.value);
     return hit.value;
   }
 
@@ -261,6 +279,7 @@ async function runCachedReadTool(
       value: clean,
       expiresAt: Date.now() + READ_CACHE_TTL_MS,
     });
+    turnDedupe?.set(toolName, input, clean);
     onTrace?.({
       tool: toolName,
       input: normalized,
@@ -298,6 +317,7 @@ export function createScoutSdkTools(
     }) => void;
   },
 ) {
+  const turnDedupe = createTurnToolDedupeCache();
   const persistStagedProposal = async (params: {
     entityType: StagedWorkspaceEntityType;
     label: string;
@@ -380,6 +400,7 @@ export function createScoutSdkTools(
           "get_business_snapshot",
           input,
           options.onTrace,
+          turnDedupe,
         ),
     }),
 
@@ -389,7 +410,7 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_sales", input, options.onTrace),
+        runCachedReadTool(scope, "get_sales", input, options.onTrace, turnDedupe),
     }),
 
     get_expenses: tool({
@@ -397,7 +418,7 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_expenses", input, options.onTrace),
+        runCachedReadTool(scope, "get_expenses", input, options.onTrace, turnDedupe),
     }),
 
     get_receivables: tool({
@@ -406,7 +427,7 @@ export function createScoutSdkTools(
       inputSchema: z.object({}),
       toModelOutput: toCompactModelOutput(),
       execute: async () =>
-        runCachedReadTool(scope, "get_receivables", {}, options.onTrace),
+        runCachedReadTool(scope, "get_receivables", {}, options.onTrace, turnDedupe),
     }),
 
     get_payables: tool({
@@ -414,7 +435,7 @@ export function createScoutSdkTools(
       inputSchema: z.object({}),
       toModelOutput: toCompactModelOutput(),
       execute: async () =>
-        runCachedReadTool(scope, "get_payables", {}, options.onTrace),
+        runCachedReadTool(scope, "get_payables", {}, options.onTrace, turnDedupe),
     }),
 
     get_gst_summary: tool({
@@ -423,7 +444,7 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_gst_summary", input, options.onTrace),
+        runCachedReadTool(scope, "get_gst_summary", input, options.onTrace, turnDedupe),
     }),
 
     get_stock_position: tool({
@@ -432,7 +453,7 @@ export function createScoutSdkTools(
       inputSchema: z.object({ search: z.string().optional() }),
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_stock_position", input, options.onTrace),
+        runCachedReadTool(scope, "get_stock_position", input, options.onTrace, turnDedupe),
     }),
 
     get_party_statement: tool({
@@ -445,7 +466,7 @@ export function createScoutSdkTools(
       }),
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_party_statement", input, options.onTrace),
+        runCachedReadTool(scope, "get_party_statement", input, options.onTrace, turnDedupe),
     }),
 
     search_accounting_records: tool({
@@ -462,6 +483,7 @@ export function createScoutSdkTools(
           "search_accounting_records",
           input,
           options.onTrace,
+          turnDedupe,
         ),
     }),
 
@@ -517,6 +539,17 @@ export function createScoutSdkTools(
       }),
       toModelOutput: toCompactModelOutput(5),
       execute: async (input) => {
+        const dup = turnDedupe.get("suggest_hsn_sac", input);
+        if (dup.hit) {
+          const wrapped = turnDedupe.wrapDuplicateResult(dup.value);
+          options.onTrace?.({
+            tool: "suggest_hsn_sac",
+            input,
+            status: "ok",
+            output: wrapped,
+          });
+          return wrapped;
+        }
         try {
           const res = await suggestHsnAndTax(
             scope,
@@ -542,6 +575,7 @@ export function createScoutSdkTools(
               source: s.source,
             })),
           });
+          turnDedupe.set("suggest_hsn_sac", input, out);
           options.onTrace?.({
             tool: "suggest_hsn_sac",
             input,
@@ -975,7 +1009,7 @@ export function createScoutSdkTools(
 
     stage_draft_item: tool({
       description:
-        "Stage a proposed Stock Item or Service for Workspace Change Review without mutating the database.",
+        "Stage a proposed Stock Item or Service for Workspace Change Review without mutating the database. Call directly once HSN/GST and unit/group are fetched (target 2 steps total).",
       inputSchema: z.object({
         name: z.string().min(1).max(160),
         itemType: z.enum(["stock", "service"]).default("stock"),
