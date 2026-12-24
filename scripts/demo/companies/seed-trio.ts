@@ -462,68 +462,71 @@ export async function seedTrioCompany(
       });
     });
 
-    // Post all vouchers through the canonical Voucher Kernel in small transactions.
+    // Post all vouchers through the canonical Voucher Kernel anchored to dataset.toDate
+    // so historical 18-month vouchers never trip the future-dated entry guard.
     let vouchersPosted = 0;
     let vouchersDraft = 0;
     const BATCH_SIZE = 20;
 
-    for (let i = 0; i < dataset.vouchers.length; i += BATCH_SIZE) {
-      const batch = dataset.vouchers.slice(i, i + BATCH_SIZE);
-      await withTenantTx(sqlClient, companyId, ownerUserId, async (tx) => {
-        for (const v of batch) {
-          const kernelLines = v.lines.map((line) => {
-            const accountId =
-              accountsByKey.get(line.accountName.trim().toLowerCase()) ??
-              accountsByKey.get(line.accountCode.trim().toLowerCase());
-            if (!accountId) {
-              throw new Error(
-                `Missing seeded account "${line.accountName}" (${line.accountCode}) for voucher ${v.voucherNumber}.`,
-              );
+    await withBusinessDate(dataset.toDate, async () => {
+      for (let i = 0; i < dataset.vouchers.length; i += BATCH_SIZE) {
+        const batch = dataset.vouchers.slice(i, i + BATCH_SIZE);
+        await withTenantTx(sqlClient, companyId, ownerUserId, async (tx) => {
+          for (const v of batch) {
+            const kernelLines = v.lines.map((line) => {
+              const accountId =
+                accountsByKey.get(line.accountName.trim().toLowerCase()) ??
+                accountsByKey.get(line.accountCode.trim().toLowerCase());
+              if (!accountId) {
+                throw new Error(
+                  `Missing seeded account "${line.accountName}" (${line.accountCode}) for voucher ${v.voucherNumber}.`,
+                );
+              }
+              return {
+                accountId,
+                debit: line.debit,
+                credit: line.credit,
+                narration: line.narration,
+                ledgerName: line.accountName,
+              };
+            });
+
+            const kernelStockLines = (v.stockLines ?? []).map((s) => ({
+              stockItemId: itemsBySku.get(s.sku) ?? null,
+              stockItemName: s.itemName,
+              godownId: godownsByCode.get(s.godownCode) ?? null,
+              batchName: s.batchNo || null,
+              quantity: s.quantity,
+              unitSymbol: s.unit || "Nos",
+              rate: s.rate,
+              amount: s.amount,
+              isDeemedPositive: s.direction === "in",
+            }));
+
+            const { voucher } = await createDraftVoucher(tx, {
+              companyId,
+              userId: ownerUserId,
+              voucherType: mapVoucherType(v.voucherType),
+              date: v.date,
+              narration: v.narration,
+              partyName: v.partyName,
+              placeOfSupply: v.gst?.placeOfSupplyStateCode ?? null,
+              isInvoice: v.isInvoice,
+              isReverseCharge: v.gst?.supplyType === "rcm",
+              lines: kernelLines,
+              stockLines: kernelStockLines,
+            });
+
+            if (v.isDraft) {
+              vouchersDraft += 1;
+            } else {
+              await postVoucher(tx, companyId, ownerUserId, voucher.id);
+              vouchersPosted += 1;
             }
-            return {
-              accountId,
-              debit: line.debit,
-              credit: line.credit,
-              narration: line.narration,
-              ledgerName: line.accountName,
-            };
-          });
-
-          const kernelStockLines = (v.stockLines ?? []).map((s) => ({
-            stockItemId: itemsBySku.get(s.sku) ?? null,
-            stockItemName: s.itemName,
-            godownId: godownsByCode.get(s.godownCode) ?? null,
-            batchName: s.batchNo || null,
-            quantity: s.quantity,
-            unitSymbol: s.unit || "Nos",
-            rate: s.rate,
-            amount: s.amount,
-            isDeemedPositive: s.direction === "in",
-          }));
-
-          const { voucher } = await createDraftVoucher(tx, {
-            companyId,
-            userId: ownerUserId,
-            voucherType: mapVoucherType(v.voucherType),
-            date: v.date,
-            narration: v.narration,
-            partyName: v.partyName,
-            placeOfSupply: v.gst?.placeOfSupplyStateCode ?? null,
-            isInvoice: v.isInvoice,
-            isReverseCharge: v.gst?.supplyType === "rcm",
-            lines: kernelLines,
-            stockLines: kernelStockLines,
-          });
-
-          if (v.isDraft) {
-            vouchersDraft += 1;
-          } else {
-            await postVoucher(tx, companyId, ownerUserId, voucher.id);
-            vouchersPosted += 1;
           }
-        }
-      });
-    }
+        });
+      }
+    });
 
     return {
       companyId,
