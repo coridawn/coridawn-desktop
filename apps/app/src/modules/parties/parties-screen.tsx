@@ -945,32 +945,6 @@ export function PartiesScreen({
           {mergeError}
         </p>
       )}
-      <SavedViewTabs
-        value={activeTab}
-        tabs={tabs}
-        onValueChange={(nextId) => {
-          setActiveTab(nextId);
-          const applied = colMgr.applyView(nextId);
-          if (applied) {
-            if (applied.groupId !== undefined) {
-              setGroupFilterId(applied.groupId ?? "");
-            }
-            if (applied.includeSubgroups !== undefined) {
-              setIncludeSubgroups(applied.includeSubgroups);
-            }
-          }
-        }}
-        onSaveView={(name) => {
-          const created = colMgr.saveView(name, {
-            groupId: groupFilterId || null,
-            includeSubgroups,
-          });
-          setActiveTab(created.id);
-        }}
-        onRenameView={(id, newName) => colMgr.renameView(id, newName)}
-        onDeleteView={(id) => colMgr.deleteView(id)}
-      />
-
       {bulkVerifySummary && (
         <Alert
           variant={bulkVerifySummary.issueCount > 0 ? "warning" : "success"}
@@ -985,6 +959,33 @@ export function PartiesScreen({
       )}
 
       <DataGrid
+        headerTabs={
+          <SavedViewTabs
+            value={activeTab}
+            tabs={tabs}
+            onValueChange={(nextId) => {
+              setActiveTab(nextId);
+              const applied = colMgr.applyView(nextId);
+              if (applied) {
+                if (applied.groupId !== undefined) {
+                  setGroupFilterId(applied.groupId ?? "");
+                }
+                if (applied.includeSubgroups !== undefined) {
+                  setIncludeSubgroups(applied.includeSubgroups);
+                }
+              }
+            }}
+            onSaveView={(name) => {
+              const created = colMgr.saveView(name, {
+                groupId: groupFilterId || null,
+                includeSubgroups,
+              });
+              setActiveTab(created.id);
+            }}
+            onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+            onDeleteView={(id) => colMgr.deleteView(id)}
+          />
+        }
         cache={cacheConfig}
         columns={columns}
         rowFilter={rowFilter}

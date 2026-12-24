@@ -791,7 +791,7 @@ export function BankScreen({
           description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
         />
       ) : (
-        <DataGridContainer className="rounded-xl border border-border bg-card">
+        <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
           <DataGrid
             table={table}
             recordCount={filteredRows.length}

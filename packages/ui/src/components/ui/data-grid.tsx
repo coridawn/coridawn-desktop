@@ -869,6 +869,7 @@ const DataGridImpl = forwardRef<
     getRowId: getRowIdProp,
     onRowClick,
     savedViews: savedViewsProp,
+    headerTabs,
     activeViewId: controlledActiveViewId,
     onActiveViewChange,
     onSaveView,
@@ -2538,6 +2539,16 @@ const DataGridImpl = forwardRef<
           <span>Offline mode — showing cached records</span>
         </div>
       )}
+
+      {/* Unified Saved View Tabs header strip inside `.cd-grid-shell` */}
+      {headerTabs ? (
+        <div
+          data-slot="data-grid-header-tabs"
+          className="border-b border-border-subdued bg-surface-secondary/50 px-3 py-2"
+        >
+          {headerTabs}
+        </div>
+      ) : null}
 
       {/* Toolbar */}
       {showToolbar &&

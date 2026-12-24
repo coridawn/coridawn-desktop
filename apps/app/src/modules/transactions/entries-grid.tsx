@@ -639,37 +639,37 @@ export function EntriesGrid({
         </Alert>
       )}
 
-      <div className="flex flex-col gap-3">
-        <SavedViewTabs
-          tabs={tabs}
-          value={activeTab}
-          onValueChange={(nextId) => {
-            setActiveTab(nextId);
-            const applied = colMgr.applyView(nextId);
-            if (applied) {
-              if (applied.groupId !== undefined) {
-                setGroupFilterId(applied.groupId ?? "");
+      <DataGrid
+        headerTabs={
+          <SavedViewTabs
+            tabs={tabs}
+            value={activeTab}
+            onValueChange={(nextId) => {
+              setActiveTab(nextId);
+              const applied = colMgr.applyView(nextId);
+              if (applied) {
+                if (applied.groupId !== undefined) {
+                  setGroupFilterId(applied.groupId ?? "");
+                }
+                if (applied.includeSubgroups !== undefined) {
+                  setIncludeSubgroups(applied.includeSubgroups);
+                }
               }
-              if (applied.includeSubgroups !== undefined) {
-                setIncludeSubgroups(applied.includeSubgroups);
-              }
-            }
-          }}
-          onSaveView={(name) => {
-            const created = colMgr.saveView(name, {
-              groupId: groupFilterId || null,
-              includeSubgroups,
-            });
-            setActiveTab(created.id);
-          }}
-          onRenameView={(id, newName) => colMgr.renameView(id, newName)}
-          onDeleteView={(id) => colMgr.deleteView(id)}
-        />
-
-        <DataGrid
-          cache={cacheConfig}
-          columns={columns}
-          rowFilter={rowFilter}
+            }}
+            onSaveView={(name) => {
+              const created = colMgr.saveView(name, {
+                groupId: groupFilterId || null,
+                includeSubgroups,
+              });
+              setActiveTab(created.id);
+            }}
+            onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+            onDeleteView={(id) => colMgr.deleteView(id)}
+          />
+        }
+        cache={cacheConfig}
+        columns={columns}
+        rowFilter={rowFilter}
           getRowId={(row) => row.id}
           viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
           exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
@@ -771,7 +771,6 @@ export function EntriesGrid({
             )
           }
         />
-      </div>
     </div>
   );
 }

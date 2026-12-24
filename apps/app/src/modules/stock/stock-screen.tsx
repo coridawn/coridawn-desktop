@@ -854,7 +854,7 @@ export function StockScreen({
 
       {/* Tab contents */}
       {activeTab === "low_stock" ? (
-        <DataGridContainer className="rounded-xl border border-border bg-card">
+        <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
           <DataGrid
             table={lowStockTable}
             recordCount={view.lowStock.length}
