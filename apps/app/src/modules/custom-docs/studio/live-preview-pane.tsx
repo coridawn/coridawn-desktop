@@ -580,7 +580,7 @@ export function LivePreviewPane({
                   Live sandbox — type values to test formulas &amp; journal legs
                 </span>
               </div>
-              <Badge variant="outline" className="font-mono">
+              <Badge variant="outline">
                 {blueprint.prefix}-0001
               </Badge>
             </div>
@@ -862,7 +862,7 @@ export function LivePreviewPane({
                 </span>
               </div>
               <div className="flex flex-col items-end gap-1">
-                <span className="font-mono text-xs font-semibold text-foreground">
+                <span className="text-xs font-semibold text-foreground">
                   {blueprint.prefix}-0001
                 </span>
                 <Button

@@ -485,7 +485,7 @@ export function DocumentTypesCatalog({
                         {card.name}
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="outline" className="font-mono">
+                        <Badge variant="outline">
                           {card.prefix}
                         </Badge>
                         <span className="text-xs text-muted-foreground tabular-nums">

@@ -102,7 +102,7 @@ export function StudioTopBar({
           className="w-40 font-semibold sm:w-52"
         />
 
-        <Badge variant="outline" className="hidden font-mono sm:inline-flex">
+        <Badge variant="outline" className="hidden sm:inline-flex">
           {blueprint.prefix}
         </Badge>
 
@@ -131,7 +131,7 @@ export function StudioTopBar({
                 <Input
                   id="st-prefix"
                   size="sm"
-                  className="font-mono uppercase"
+                  className="uppercase"
                   value={blueprint.prefix}
                   onChange={(e) =>
                     onPatchBlueprint({
@@ -147,7 +147,6 @@ export function StudioTopBar({
                 <Input
                   id="st-code"
                   size="sm"
-                  className="font-mono"
                   value={blueprint.code}
                   onChange={(e) =>
                     onPatchBlueprint({
@@ -165,7 +164,6 @@ export function StudioTopBar({
               <Input
                 id="st-fmt"
                 size="sm"
-                className="font-mono"
                 value={blueprint.numbering.format}
                 onChange={(e) =>
                   onPatchBlueprint({

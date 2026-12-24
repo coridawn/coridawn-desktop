@@ -248,7 +248,7 @@ function SortableFieldCard({
               </span>
               <span
                 title={field.key}
-                className="truncate font-mono text-xs text-muted-foreground"
+                className="truncate text-xs text-muted-foreground"
               >
                 {field.key}
               </span>
@@ -674,7 +674,7 @@ export function FormGridBuilder({
               </span>
               <Badge variant="info-light">{activeField.colSpan}/12</Badge>
             </div>
-            <span className="truncate font-mono text-xs text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
               {activeField.key}
             </span>
           </div>

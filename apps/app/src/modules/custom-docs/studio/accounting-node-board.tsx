@@ -910,7 +910,6 @@ function AccountingNodeBoardInner({
                       id="ni-expr"
                       size="sm"
                       rows={3}
-                      className="font-mono"
                       value={selectedNode.data.expression ?? ""}
                       onChange={(e) =>
                         updateSelectedNode({ expression: e.target.value })
@@ -1051,7 +1050,6 @@ function AccountingNodeBoardInner({
                     <Input
                       id="ni-cond"
                       size="sm"
-                      className="font-mono"
                       value={selectedNode.data.conditionExpr ?? ""}
                       onChange={(e) =>
                         updateSelectedNode({ conditionExpr: e.target.value })

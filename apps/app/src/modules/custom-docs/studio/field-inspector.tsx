@@ -105,7 +105,6 @@ export function FieldInspector({
         <Input
           id="fi-key"
           size="sm"
-          className="font-mono"
           value={field.key}
           onChange={(e) =>
             onChange({
@@ -231,7 +230,6 @@ export function FieldInspector({
             id="fi-formula"
             size="sm"
             rows={2}
-            className="font-mono"
             placeholder="e.g. SUM(items.amount) * 0.18"
             value={field.formula ?? ""}
             onChange={(e) => onChange({ formula: e.target.value })}
@@ -287,7 +285,6 @@ export function FieldInspector({
         <Input
           id="fi-vis"
           size="sm"
-          className="font-mono"
           placeholder="e.g. amount > 5000"
           value={field.visibilityExpr ?? ""}
           onChange={(e) => onChange({ visibilityExpr: e.target.value })}
