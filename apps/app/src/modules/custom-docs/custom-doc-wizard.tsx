@@ -68,6 +68,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 
 const COL_SPAN_CLASS: Record<CustomColSpan, string> = {
+  3: "col-span-12 md:col-span-3",
   4: "col-span-12 md:col-span-4",
   6: "col-span-12 md:col-span-6",
   8: "col-span-12 md:col-span-8",
@@ -105,6 +106,36 @@ const FIELD_TYPE_META: Record<
     label: "Party picker",
     defaultSpan: 6,
     defaultLabel: "Party",
+  },
+  item_table: {
+    label: "Line-item table",
+    defaultSpan: 12,
+    defaultLabel: "Line items",
+  },
+  gst_block: {
+    label: "GST block",
+    defaultSpan: 6,
+    defaultLabel: "GST summary",
+  },
+  tds_block: {
+    label: "TDS block",
+    defaultSpan: 6,
+    defaultLabel: "TDS summary",
+  },
+  cost_centre: {
+    label: "Cost centre",
+    defaultSpan: 6,
+    defaultLabel: "Cost centre",
+  },
+  file_upload: {
+    label: "File upload",
+    defaultSpan: 6,
+    defaultLabel: "Attachment",
+  },
+  computed: {
+    label: "Computed formula",
+    defaultSpan: 6,
+    defaultLabel: "Computed total",
   },
   checkbox: { label: "Checkbox", defaultSpan: 6, defaultLabel: "Confirmed" },
   divider: {

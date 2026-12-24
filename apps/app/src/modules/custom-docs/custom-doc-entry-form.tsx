@@ -33,6 +33,7 @@ import { CheckIcon } from "@coridawn/ui/components/ui/icons";
 import { postCustomDocumentVoucherAction } from "@/app/(shell)/vouchers/custom/[code]/new/actions";
 
 const COL_SPAN_CLASS: Record<CustomColSpan, string> = {
+  3: "col-span-12 md:col-span-3",
   4: "col-span-12 md:col-span-4",
   6: "col-span-12 md:col-span-6",
   8: "col-span-12 md:col-span-8",
@@ -182,6 +183,118 @@ export function CustomDocEntryForm({
       return (
         <div className="border-b border-border pb-1.5 text-xs font-semibold text-foreground">
           {field.label}
+        </div>
+      );
+    }
+
+    if (field.type === "computed") {
+      return (
+        <div className="flex flex-col gap-1.5">
+          <Label className="text-xs text-muted-foreground">{field.label}</Label>
+          <div className="flex h-8 items-center rounded-md bg-surface-secondary px-3 text-xs font-medium text-foreground tabular-nums">
+            Computed automatically on post
+          </div>
+        </div>
+      );
+    }
+
+    if (field.type === "gst_block" || field.type === "tds_block") {
+      return (
+        <div className="flex items-center justify-between rounded-md bg-surface-secondary px-3 py-2 text-xs">
+          <span className="font-medium text-foreground">{field.label}</span>
+          <Badge variant={field.type === "gst_block" ? "info-light" : "warning-light"}>
+            {field.type === "gst_block" ? "GST Auto-Split" : "TDS Auto-Calc"}
+          </Badge>
+        </div>
+      );
+    }
+
+    if (field.type === "file_upload") {
+      return (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`cf-${field.key}`}>{field.label}</Label>
+          <Input
+            id={`cf-${field.key}`}
+            size="sm"
+            type="file"
+            onChange={(e) =>
+              setFieldValue(field.key, e.target.files?.[0]?.name ?? "")
+            }
+          />
+        </div>
+      );
+    }
+
+    if (field.type === "item_table") {
+      const rows = Array.isArray(val)
+        ? (val as Array<Record<string, unknown>>)
+        : [];
+      const updateRow = (idx: number, key: string, nextVal: string) => {
+        const nextRows = rows.map((r, i) => {
+          if (i !== idx) return r;
+          const updated = { ...r, [key]: nextVal };
+          if (key === "qty" || key === "rate") {
+            try {
+              const q = new Decimal(String(updated.qty ?? "0") || "0");
+              const rt = new Decimal(String(updated.rate ?? "0") || "0");
+              updated.amount = q.times(rt).toFixed(2);
+            } catch {
+              updated.amount = "0.00";
+            }
+          }
+          return updated;
+        });
+        setFieldValue(field.key, nextRows);
+      };
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-semibold">{field.label}</Label>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                setFieldValue(field.key, [
+                  ...rows,
+                  { item_name: "", qty: "1", rate: "0.00", amount: "0.00" },
+                ])
+              }
+            >
+              Add row
+            </Button>
+          </div>
+          {rows.map((row, idx) => (
+            <div key={idx} className="grid grid-cols-12 gap-2">
+              <Input
+                size="sm"
+                className="col-span-5"
+                placeholder="Item / description"
+                value={String(row.item_name ?? "")}
+                onChange={(e) => updateRow(idx, "item_name", e.target.value)}
+              />
+              <Input
+                size="sm"
+                className="col-span-2"
+                placeholder="Qty"
+                value={String(row.qty ?? "")}
+                onChange={(e) => updateRow(idx, "qty", e.target.value)}
+              />
+              <Input
+                size="sm"
+                className="col-span-2"
+                placeholder="Rate"
+                value={String(row.rate ?? "")}
+                onChange={(e) => updateRow(idx, "rate", e.target.value)}
+              />
+              <Input
+                size="sm"
+                className="col-span-3 tabular-nums"
+                readOnly
+                value={String(row.amount ?? "0.00")}
+              />
+            </div>
+          ))}
         </div>
       );
     }

@@ -172,6 +172,7 @@ function AppFrameContent({
   const {
     prefs,
     isSettingsMode,
+    isStudioLayout,
     isRail,
     hideAdvanced,
     mobileDrawerOpen,
@@ -387,22 +388,24 @@ function AppFrameContent({
                   onOpenChange={handleSidebarOpenChange}
                 >
                   {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
-                  <div
-                    data-print-hide
-                    className="hidden h-dvh shrink-0 lg:flex print:hidden"
-                  >
-                    <Suspense fallback={null}>
-                      <PrimarySidebar
-                        initialTenant={initialTenant}
-                        initialBillingSummary={initialBillingSummary}
-                      />
-                    </Suspense>
-                    {isSettingsMode ? (
-                      <SettingsSidebar initialTenant={initialTenant} />
-                    ) : (
-                      <SectionSidebar />
-                    )}
-                  </div>
+                  {!isStudioLayout && (
+                    <div
+                      data-print-hide
+                      className="hidden h-dvh shrink-0 lg:flex print:hidden"
+                    >
+                      <Suspense fallback={null}>
+                        <PrimarySidebar
+                          initialTenant={initialTenant}
+                          initialBillingSummary={initialBillingSummary}
+                        />
+                      </Suspense>
+                      {isSettingsMode ? (
+                        <SettingsSidebar initialTenant={initialTenant} />
+                      ) : (
+                        <SectionSidebar />
+                      )}
+                    </div>
+                  )}
 
                   {/* Mobile off-canvas drawer (<1024px / lg) */}
                   <Sheet
@@ -429,22 +432,34 @@ function AppFrameContent({
                   </Sheet>
 
                   {/* White rounded content card + AI side panel */}
-                  <div className="flex h-dvh min-w-0 flex-1 flex-row gap-1 overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0">
+                  <div
+                    className={
+                      isStudioLayout
+                        ? "flex h-dvh min-w-0 flex-1 flex-row gap-0 overflow-hidden bg-page-bg p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
+                        : "flex h-dvh min-w-0 flex-1 flex-row gap-1 overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
+                    }
+                  >
                     <div
                       data-layer="L1"
                       data-drawer-open={
                         dashboardDrawerOpen ? "true" : undefined
                       }
-                      className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:block print:h-auto print:overflow-visible print:rounded-none print:bg-print-surface"
+                      className={
+                        isStudioLayout
+                          ? "z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-page-bg text-frame-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
+                          : "z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:block print:h-auto print:overflow-visible print:rounded-none print:bg-print-surface"
+                      }
                     >
                       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
                         <WorkspaceReviewFrame />
-                        <Suspense fallback={<div className="h-12 shrink-0" />}>
-                          <FrameHeader
-                            isDemo={Boolean(initialTenant?.isDemo)}
-                            currentUserId={initialTenant?.userId}
-                          />
-                        </Suspense>
+                        {!isStudioLayout && (
+                          <Suspense fallback={<div className="h-12 shrink-0" />}>
+                            <FrameHeader
+                              isDemo={Boolean(initialTenant?.isDemo)}
+                              currentUserId={initialTenant?.userId}
+                            />
+                          </Suspense>
+                        )}
                         <OfflineStatusBanner outbox={offlineOutbox} />
                         {initialBillingSummary?.isWriteBlocked && (
                           <div
