@@ -33,10 +33,6 @@ import {
   type DimensionValue,
 } from "@coridawn/ui/components/ui/dimension-input";
 import {
-  HierarchicalCombobox,
-  buildHierarchicalOptions,
-} from "@coridawn/ui/components/ui/hierarchical-combobox";
-import {
   CheckIcon,
   SparklesIcon,
   UndoIcon,
@@ -57,11 +53,7 @@ import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
 import { ItemControllingCard } from "./item-controlling-card";
 import { OpeningStockDistributionCard } from "./opening-stock-distribution-card";
-import {
-  saveStockGroupAction,
-  saveStockCategoryAction,
-  saveUnitAction,
-} from "../../actions";
+import { saveUnitAction } from "../../actions";
 
 const STANDARD_GST_RATES = ["0", "5", "12", "18", "28"];
 
@@ -81,34 +73,6 @@ export function OverviewTab() {
     duplicateCheck,
   } = useItemEditor();
   const { data, errors, provenance } = state;
-  const [createdGroups, setCreatedGroups] = React.useState<
-    typeof bundle.groups
-  >([]);
-  const [createdCategories, setCreatedCategories] = React.useState<
-    typeof bundle.categories
-  >([]);
-  const [groupCreateError, setGroupCreateError] = React.useState<string | null>(
-    null,
-  );
-  const [categoryCreateError, setCategoryCreateError] = React.useState<
-    string | null
-  >(null);
-  const groups = React.useMemo(
-    () => [...bundle.groups, ...createdGroups],
-    [bundle.groups, createdGroups],
-  );
-  const categories = React.useMemo(
-    () => [...bundle.categories, ...createdCategories],
-    [bundle.categories, createdCategories],
-  );
-  const stockGroupOptions = React.useMemo(
-    () => buildHierarchicalOptions(groups),
-    [groups],
-  );
-  const stockCategoryOptions = React.useMemo(
-    () => buildHierarchicalOptions(categories),
-    [categories],
-  );
   const altUnitChoices = React.useMemo(
     () =>
       bundle.units.filter((u) => u.isActive && u.id !== (data.unitId ?? "")),
@@ -224,34 +188,6 @@ export function OverviewTab() {
   const baseUnit = bundle.units.find((u) => u.id === data.unitId);
 
   // Create handlers for quick-add dialogs
-  const handleCreateGroup = async (name: string) => {
-    const res = await saveStockGroupAction({ name });
-    if (res.ok && res.data) {
-      setCreatedGroups((current) => [...current, res.data]);
-      dispatch({
-        type: "SET_FIELD",
-        field: "stockGroupId",
-        value: res.data.id,
-      });
-      return res.data.id;
-    }
-    throw new Error(res.ok ? "Failed to save group" : res.error);
-  };
-
-  const handleCreateCategory = async (name: string) => {
-    const res = await saveStockCategoryAction({ name });
-    if (res.ok && res.data) {
-      setCreatedCategories((current) => [...current, res.data]);
-      dispatch({
-        type: "SET_FIELD",
-        field: "stockCategoryId",
-        value: res.data.id,
-      });
-      return res.data.id;
-    }
-    throw new Error(res.ok ? "Failed to save category" : res.error);
-  };
-
   const handleCreateUnit = async (
     name: string,
     extra?: Record<string, string | number>,
@@ -481,104 +417,6 @@ export function OverviewTab() {
                 />
               </div>
             )}
-          </div>
-
-          {/* Stock Group & Stock Category Grid */}
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
-            {/* Hierarchical stock group picker */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="item-group" className="text-foreground">
-                  Stock group <span className="text-destructive">*</span>
-                </Label>
-              </div>
-              <HierarchicalCombobox
-                aria-required="true"
-                id="item-group"
-                invalid={!!errors.stockGroupId}
-                ai={
-                  provenance.stockGroupId?.source === "ai_suggested" ||
-                  provenance.stockGroupId?.source === "verified_reference"
-                }
-                onCreate={(name) => {
-                  setGroupCreateError(null);
-                  void handleCreateGroup(name).catch((error: unknown) => {
-                    setGroupCreateError(
-                      error instanceof Error
-                        ? error.message
-                        : "Failed to save stock group",
-                    );
-                  });
-                }}
-                onValueChange={(id) => {
-                  setGroupCreateError(null);
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "stockGroupId",
-                    value: id,
-                  });
-                }}
-                options={stockGroupOptions}
-                placeholder="Select group..."
-                searchPlaceholder="Search groups..."
-                showPathInTrigger
-                value={data.stockGroupId}
-              />
-              {groupCreateError && (
-                <span className="text-xs font-medium text-destructive">
-                  {groupCreateError}
-                </span>
-              )}
-              {errors.stockGroupId && (
-                <span className="text-xs font-medium text-destructive">
-                  {errors.stockGroupId}
-                </span>
-              )}
-            </div>
-
-            {/* Hierarchical category picker */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="item-category" className="text-foreground">
-                  Category
-                </Label>
-              </div>
-              <HierarchicalCombobox
-                id="item-category"
-                ai={
-                  provenance.stockCategoryId?.source === "ai_suggested" ||
-                  provenance.stockCategoryId?.source === "verified_reference"
-                }
-                onCreate={(name) => {
-                  setCategoryCreateError(null);
-                  void handleCreateCategory(name).catch((error: unknown) => {
-                    setCategoryCreateError(
-                      error instanceof Error
-                        ? error.message
-                        : "Failed to save category",
-                    );
-                  });
-                }}
-                onValueChange={(id) => {
-                  setCategoryCreateError(null);
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "stockCategoryId",
-                    value: id,
-                  });
-                }}
-                options={stockCategoryOptions}
-                placeholder="(None / General)"
-                searchPlaceholder="Search categories..."
-                showPathInTrigger
-                value={data.stockCategoryId}
-              />
-              {categoryCreateError && (
-                <span className="text-xs font-medium text-destructive">
-                  {categoryCreateError}
-                </span>
-              )}
-            </div>
           </div>
 
           {descriptionVisible && (
