@@ -1733,7 +1733,7 @@ export function QuickItemServiceDialog({
                 info="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
               />
               <FormCardBody className="gap-4">
-                <QueryContainer>
+                <QueryContainer className="flex flex-col gap-5">
                   <Grid
                     gridTemplateColumns="@container (inline-size > 520px) 1fr 1fr, 1fr"
                     gap="base"
@@ -1820,7 +1820,11 @@ export function QuickItemServiceDialog({
                   <Divider />
 
                   <Grid
-                    gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+                    gridTemplateColumns={
+                      itemType === "stock"
+                        ? "@container (inline-size > 400px) 1fr 1fr, @container (inline-size > 640px) repeat(3, minmax(0, 1fr)), 1fr"
+                        : "@container (inline-size > 400px) 1fr 1fr, 1fr"
+                    }
                     gap="base"
                   >
                     {itemType === "stock" && (
@@ -1899,7 +1903,7 @@ export function QuickItemServiceDialog({
                   <Divider />
 
                   <Grid
-                    gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+                    gridTemplateColumns="@container (inline-size > 400px) 1fr 1fr, @container (inline-size > 640px) repeat(3, minmax(0, 1fr)), 1fr"
                     gap="base"
                   >
                     <FormField

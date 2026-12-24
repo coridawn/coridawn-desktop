@@ -1186,8 +1186,13 @@ export function UnifiedCombobox<TMeta = unknown>({
           ai={ai}
           loading={loading}
           startAddon={renderLeadingNode(leadingIcon)}
+          endAddon={
+            showClearBtn ? (
+              <span aria-hidden="true" className="w-5 shrink-0" />
+            ) : undefined
+          }
           title={triggerText ?? placeholder}
-          className={cn(showClearBtn && "pe-12", className)}
+          className={className}
         >
           {triggerText ? (
             <span
@@ -1209,7 +1214,7 @@ export function UnifiedCombobox<TMeta = unknown>({
             type="button"
             aria-label="Clear selection"
             onClick={handleClear}
-            className="absolute top-1/2 end-7 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute top-1/2 end-8 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <XIcon className="size-3" aria-hidden="true" />
           </button>

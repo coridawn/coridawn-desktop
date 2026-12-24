@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { enterLiveDemoSandboxSession } from "@coridawn/auth";
 import {
   buildDemoCookieOptions,
   createDemoSandboxSession,
   isDemoSandboxAllowed,
+  resolveDemoWorkspace,
 } from "@/features/demo";
 
 export const dynamic = "force-dynamic";
@@ -25,14 +27,40 @@ export async function POST(req: Request): Promise<Response> {
     // Allow empty POST body to fall back to default demo company.
   }
 
-  const session = createDemoSandboxSession({ workspaceKey });
+  const workspace = resolveDemoWorkspace(workspaceKey);
+
+  let authDemo: Awaited<ReturnType<typeof enterLiveDemoSandboxSession>>;
+  try {
+    authDemo = await enterLiveDemoSandboxSession(
+      workspace.slug,
+      workspace.legalName,
+    );
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    const message =
+      err instanceof Error
+        ? err.message
+        : "Could not start the live demo sandbox.";
+    return NextResponse.json(
+      { ok: false, error: message, code: code ?? "DEMO_ENTER_FAILED" },
+      {
+        status: code === "DEMO_NOT_SEEDED" ? 409 : 500,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
+  }
+
+  const session = createDemoSandboxSession({ workspaceKey: workspace.key });
   const cookie = buildDemoCookieOptions(session);
+  const redirectTo = `/c/${authDemo.companyHandle}/dashboard`;
   const res = NextResponse.json(
     {
       ok: true,
+      redirectTo,
       session: {
         sessionId: session.sessionId,
-        activeCompanyId: session.activeCompanyId,
+        activeCompanyId: authDemo.companyId,
+        activeCompanyHandle: authDemo.companyHandle,
         activeWorkspaceKey: session.activeWorkspaceKey,
         expiresAtIso: session.expiresAtIso,
         nextResetAtIso: session.nextResetAtIso,
@@ -40,6 +68,7 @@ export async function POST(req: Request): Promise<Response> {
     },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
+  res.headers.append("Set-Cookie", authDemo.setCookie);
   res.cookies.set(cookie.name, cookie.value, {
     httpOnly: cookie.httpOnly,
     sameSite: cookie.sameSite,

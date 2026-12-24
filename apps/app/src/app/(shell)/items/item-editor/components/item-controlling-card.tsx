@@ -390,7 +390,11 @@ export function ItemControllingCard({
           <Divider />
 
           <Grid
-            gridTemplateColumns="@container (inline-size > 600px) repeat(3, minmax(0, 1fr)), @container (inline-size > 380px) 1fr 1fr, 1fr"
+            gridTemplateColumns={
+              isService
+                ? "@container (inline-size > 380px) 1fr 1fr, 1fr"
+                : "@container (inline-size > 380px) 1fr 1fr, @container (inline-size > 600px) repeat(3, minmax(0, 1fr)), 1fr"
+            }
             gap="base"
           >
             {!isService && (
@@ -512,7 +516,7 @@ export function ItemControllingCard({
                 </div>
 
                 <Grid
-                  gridTemplateColumns="@container (inline-size > 600px) repeat(3, minmax(0, 1fr)), @container (inline-size > 380px) 1fr 1fr, 1fr"
+                  gridTemplateColumns="@container (inline-size > 380px) 1fr 1fr, @container (inline-size > 600px) repeat(3, minmax(0, 1fr)), 1fr"
                   gap="base"
                 >
                   <FormField
