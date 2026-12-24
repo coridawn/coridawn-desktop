@@ -240,8 +240,13 @@ export function PurchaseOrdersGrid({
       {
         accessorKey: "status",
         header: "Status",
+        size: 160,
+        minSize: 140,
         cell: ({ row }) => (
-          <Badge variant={PO_STATUS_VARIANT[row.original.status]}>
+          <Badge
+            variant={PO_STATUS_VARIANT[row.original.status]}
+            className="shrink-0 whitespace-nowrap"
+          >
             {PO_STATUS_LABEL[row.original.status]}
           </Badge>
         ),
@@ -377,7 +382,7 @@ export function PurchaseOrdersGrid({
           data-primary-cta=""
           render={<Link href="/purchases/orders/new" />}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon className="size-4" aria-hidden="true" />
           New purchase order
         </Button>
       </div>
@@ -421,13 +426,13 @@ export function PurchaseOrdersGrid({
           description="Issue a purchase order to approve quantities, rates, and expected delivery before goods arrive."
           primaryAction={
             <Button size="sm" render={<Link href="/purchases/orders/new" />}>
-              <PlusIcon aria-hidden="true" />
+              <PlusIcon className="size-4" aria-hidden="true" />
               Create purchase order
             </Button>
           }
         />
       ) : (
-        <DataGridContainer>
+        <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
           <DataGrid
             table={table}
             recordCount={filtered.length}

@@ -350,7 +350,7 @@ export function StockScreen({
               <Badge
                 variant="destructive-light"
                 data-testid="negative-stock-value-chip"
-                className="text-xs font-semibold"
+                className="shrink-0 whitespace-nowrap text-xs font-semibold"
               >
                 Negative ({level.value})
               </Badge>
@@ -363,6 +363,8 @@ export function StockScreen({
           );
         },
         sortFn: compareDecimalValues,
+        size: 140,
+        minSize: 124,
         meta: {
           headerTitle: "Value",
           headerClassName: "text-right tabular-nums",
@@ -510,7 +512,12 @@ export function StockScreen({
             <div className="flex flex-col items-end gap-0.5">
               <div className="flex items-center justify-end gap-1.5">
                 {row.original.capExceeded && (
-                  <Badge variant="warning-light">Cap exceeded</Badge>
+                  <Badge
+                    variant="warning-light"
+                    className="shrink-0 whitespace-nowrap"
+                  >
+                    Cap exceeded
+                  </Badge>
                 )}
                 <Quantity
                   decimals={4}
@@ -528,6 +535,8 @@ export function StockScreen({
           );
         },
         sortFn: compareDecimalValues,
+        size: 180,
+        minSize: 156,
         meta: {
           headerTitle: "Suggested order",
           headerClassName: "text-right tabular-nums",
@@ -719,7 +728,7 @@ export function StockScreen({
             className="h-9"
             onClick={() => window.print()}
           >
-            <PrinterIcon aria-hidden="true" />
+            <PrinterIcon className="size-4" aria-hidden="true" />
             Print
           </Button>
           {canWrite && (
@@ -781,7 +790,7 @@ export function StockScreen({
             {view.lowStock.map((row) => (
               <Badge
                 key={row.stockItemId}
-                className="font-normal"
+                className="shrink-0 whitespace-nowrap font-normal"
                 variant="warning"
               >
                 <Link
@@ -872,7 +881,7 @@ export function StockScreen({
           </DataGrid>
         </DataGridContainer>
       ) : (
-        <DataGridContainer className="rounded-xl border border-border bg-card">
+        <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
           <DataGrid
             table={levelsTable}
             recordCount={filteredLevels.length}

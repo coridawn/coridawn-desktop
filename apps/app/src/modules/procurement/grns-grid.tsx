@@ -236,8 +236,13 @@ export function GrnsGrid({
       {
         accessorKey: "status",
         header: "Status",
+        size: 164,
+        minSize: 144,
         cell: ({ row }) => (
-          <Badge variant={GRN_STATUS_VARIANT[row.original.status]}>
+          <Badge
+            variant={GRN_STATUS_VARIANT[row.original.status]}
+            className="shrink-0 whitespace-nowrap"
+          >
             {GRN_STATUS_LABEL[row.original.status]}
           </Badge>
         ),
@@ -379,7 +384,7 @@ export function GrnsGrid({
           data-primary-cta=""
           render={<Link href="/purchases/grn/new" />}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon className="size-4" aria-hidden="true" />
           New GRN
         </Button>
       </div>
@@ -423,13 +428,13 @@ export function GrnsGrid({
           description="Record physical delivery against an approved purchase order or standalone supplier challan to update stock cleanly."
           primaryAction={
             <Button size="sm" render={<Link href="/purchases/grn/new" />}>
-              <PlusIcon aria-hidden="true" />
+              <PlusIcon className="size-4" aria-hidden="true" />
               Record GRN
             </Button>
           }
         />
       ) : (
-        <DataGridContainer>
+        <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
           <DataGrid
             table={table}
             recordCount={filtered.length}

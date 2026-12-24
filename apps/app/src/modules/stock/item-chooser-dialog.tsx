@@ -269,7 +269,7 @@ export function ItemChooserDialog({
               </div>
             </div>
 
-            <DialogFooter className="pt-2 border-t border-border flex items-center justify-between">
+            <DialogFooter className="pt-2 flex items-center justify-between">
               <Button
                 variant="tertiary"
                 size="sm"
@@ -436,7 +436,7 @@ export function ItemChooserDialog({
               )}
             </div>
 
-            <DialogFooter className="pt-3 border-t border-border flex items-center justify-between">
+            <DialogFooter className="pt-3 flex items-center justify-between">
               <Button
                 variant="tertiary"
                 size="sm"

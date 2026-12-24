@@ -204,9 +204,15 @@ export function AutomationScreen({
         id: "channel",
         accessorFn: (draft) => draft.channel,
         header: "Channel",
+        size: 112,
+        minSize: 96,
         meta: { headerClassName: "text-th", cellClassName: "text-table" },
         cell: ({ row }) => (
-          <Badge size="sm" variant="outline" className="capitalize">
+          <Badge
+            size="sm"
+            variant="outline"
+            className="shrink-0 whitespace-nowrap capitalize"
+          >
             {row.original.channel}
           </Badge>
         ),
@@ -289,10 +295,13 @@ export function AutomationScreen({
         id: "status",
         accessorFn: (runItem) => runItem.status,
         header: "Status",
+        size: 112,
+        minSize: 96,
         meta: { headerClassName: "text-th", cellClassName: "text-table" },
         cell: ({ row }) => (
           <Badge
             size="sm"
+            className="shrink-0 whitespace-nowrap"
             variant={
               row.original.status === "success"
                 ? "success"
@@ -462,7 +471,7 @@ export function AutomationScreen({
                   }, "Overdue customers were checked and drafts created.")
                 }
               >
-                <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                <RefreshCwIcon aria-hidden="true" className="size-4" />
                 Find overdue now
               </Button>
               <Button
@@ -563,15 +572,13 @@ export function AutomationScreen({
             description="No reminder drafts waiting for your review. When an automation finds overdue bills, drafts appear here for approval."
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid table={draftTable} recordCount={openDrafts.length}>
-              <DataGridContainer>
-                <DataGridScrollArea>
-                  <DataGridTable />
-                </DataGridScrollArea>
-              </DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
             </DataGrid>
-          </div>
+          </DataGridContainer>
         ))}
 
       {/* Tab: History */}
@@ -583,15 +590,13 @@ export function AutomationScreen({
             description="Run logs will appear here as soon as scheduled automations trigger."
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid table={runsTable} recordCount={overview.runs.length}>
-              <DataGridContainer>
-                <DataGridScrollArea>
-                  <DataGridTable />
-                </DataGridScrollArea>
-              </DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
             </DataGrid>
-          </div>
+          </DataGridContainer>
         ))}
 
       {/* Recipe Customization DetailSheet (3 clean fields) */}

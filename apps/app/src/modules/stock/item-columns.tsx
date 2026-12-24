@@ -45,9 +45,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "type",
     label: "Type",
-    size: 82,
-    minSize: 76,
-    maxSize: 110,
+    size: 96,
+    minSize: 92,
+    maxSize: 120,
     sortable: true,
     hideable: true,
   },
@@ -83,18 +83,18 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "hsn",
     label: "Tax / HSN",
-    size: 112,
-    minSize: 96,
-    maxSize: 140,
+    size: 132,
+    minSize: 118,
+    maxSize: 150,
     sortable: true,
     hideable: true,
   },
   {
     id: "status",
     label: "Status",
-    size: 88,
-    minSize: 80,
-    maxSize: 110,
+    size: 104,
+    minSize: 96,
+    maxSize: 120,
     sortable: true,
     hideable: true,
   },
@@ -256,11 +256,13 @@ export function buildItemColumns({
       cell: ({ row }) => {
         const isService = isServiceItem(row.original);
         return (
-          <Badge variant="outline">{isService ? "Service" : "Goods"}</Badge>
+          <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+            {isService ? "Service" : "Goods"}
+          </Badge>
         );
       },
       size: 96,
-      minSize: 80,
+      minSize: 92,
       maxSize: 120,
       meta: {
         headerTitle: "Type",
@@ -462,7 +464,7 @@ export function buildItemColumns({
               <Badge
                 variant="destructive-light"
                 data-testid="negative-opening-stock-chip"
-                className="font-semibold tabular-nums"
+                className="shrink-0 whitespace-nowrap font-semibold tabular-nums"
               >
                 Negative ({val.toFixed(2)})
               </Badge>
@@ -509,8 +511,8 @@ export function buildItemColumns({
           </span>
         );
       },
-      size: 120,
-      minSize: 96,
+      size: 132,
+      minSize: 118,
       maxSize: 150,
       meta: {
         headerTitle: "Tax / HSN",
@@ -524,12 +526,15 @@ export function buildItemColumns({
       label: "Status",
       header: "Status",
       cell: ({ row }) => (
-        <Badge variant={row.original.isActive ? "success-light" : "outline"}>
+        <Badge
+          variant={row.original.isActive ? "success-light" : "outline"}
+          className="shrink-0 whitespace-nowrap"
+        >
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
       size: 104,
-      minSize: 84,
+      minSize: 96,
       maxSize: 120,
       meta: {
         headerTitle: "Status",
@@ -562,7 +567,7 @@ export function buildItemColumns({
                   />
                 }
               >
-                <MoreHorizontalIcon className="size-3.5" />
+                <MoreHorizontalIcon className="size-4" />
               </MenuTrigger>
               <MenuPortal>
                 <MenuPopup align="end" className="min-w-36">
