@@ -155,6 +155,7 @@ export function InlineNoteCallout({
 }): React.ReactElement {
   return (
     <div
+      data-surface="true"
       data-slot="inline-note-callout"
       className={cn(
         "flex flex-col gap-1 rounded-xl bg-warning-tint px-4 py-3 text-body text-warning-tint-foreground",

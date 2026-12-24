@@ -1801,7 +1801,7 @@ export function EditPartyDialog({
           />
 
           <FormWell
-            title="Identity & GST"
+            title="Identity & tax"
             description="Party type, GSTIN, and primary contact."
           >
               {!party && (
@@ -2075,8 +2075,8 @@ export function EditPartyDialog({
           </FormWell>
 
           <FormWell
-            title="Billing address, credit & banking"
-            description="Appears on invoices and bills. Expand commercial & compliance defaults only when needed."
+            title="Billing address"
+            description="Appears on invoices and bills."
             action={
                 placesFillActive ? (
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -2271,9 +2271,14 @@ export function EditPartyDialog({
                   />
                 </Row>
               </div>
+          </FormWell>
 
+          <FormWell
+            title="Commercial terms"
+            description="Credit limits, opening balance, banking, and statutory defaults."
+          >
               {(creditTermsVisible || openingBalanceVisible) && (
-                <div className="grid gap-4 border-t border-border-subdued pt-4 sm:grid-cols-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <div className="grid gap-4 sm:grid-cols-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
                   {openingBalanceVisible && (
                     <>
                       <Row
