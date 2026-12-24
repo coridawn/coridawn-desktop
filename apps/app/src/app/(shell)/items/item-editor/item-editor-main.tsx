@@ -79,6 +79,44 @@ export function ItemEditorMain() {
 
   const selectedUnit = bundle.units.find((u) => u.id === data.unitId);
   const selectedGroup = bundle.groups.find((g) => g.id === data.stockGroupId);
+  const selectedCategory = bundle.categories.find(
+    (c) => c.id === data.stockCategoryId,
+  );
+  const groupSelectItems = React.useMemo(() => {
+    const items = bundle.groups.map((g) => ({
+      value: g.id,
+      label: g.name,
+    }));
+    if (
+      data.stockGroupId &&
+      !items.some((item) => item.value === data.stockGroupId)
+    ) {
+      items.push({
+        value: data.stockGroupId,
+        label: selectedGroup?.name || "Selected group",
+      });
+    }
+    return items;
+  }, [bundle.groups, data.stockGroupId, selectedGroup]);
+  const categorySelectItems = React.useMemo(() => {
+    const items = [
+      { value: "__none__", label: "None / General" },
+      ...bundle.categories.map((c) => ({
+        value: c.id,
+        label: c.name,
+      })),
+    ];
+    if (
+      data.stockCategoryId &&
+      !items.some((item) => item.value === data.stockCategoryId)
+    ) {
+      items.push({
+        value: data.stockCategoryId,
+        label: selectedCategory?.name || "Selected category",
+      });
+    }
+    return items;
+  }, [bundle.categories, data.stockCategoryId, selectedCategory]);
 
   const marginSummary = React.useMemo(() => {
     try {
@@ -197,21 +235,6 @@ export function ItemEditorMain() {
               ? "Configure identity, GST classification, units, and pricing."
               : "Update catalog details, alternate units, and statutory GST rules."
           }
-          metadata={
-            <>
-              {selectedGroup ? (
-                <span>
-                  Group: {selectedGroup.fullPath || selectedGroup.name}
-                </span>
-              ) : null}
-              {selectedUnit ? (
-                <span>
-                  Base unit: {selectedUnit.symbol || selectedUnit.name}
-                </span>
-              ) : null}
-              {data.gstRate ? <span>GST: {data.gstRate}%</span> : null}
-            </>
-          }
         />
 
         <div className="@container w-full">
@@ -302,36 +325,103 @@ export function ItemEditorMain() {
                     </Select>
                   }
                 />
-                {selectedGroup ? (
-                  <InspectorKeyValueRow
-                    label="Stock group"
-                    control={
-                      <span className="truncate text-label font-medium text-foreground">
-                        {selectedGroup.name}
+                <InspectorKeyValueRow
+                  label="Stock group"
+                  control={
+                    bundle.groups.length > 0 ? (
+                      <Select
+                        items={groupSelectItems}
+                        value={data.stockGroupId ?? ""}
+                        onValueChange={(value) => {
+                          dispatch({
+                            type: "SET_FIELD",
+                            field: "stockGroupId",
+                            value: value || null,
+                          });
+                        }}
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          className="w-40"
+                          id="inspector-stock-group"
+                          aria-label="Stock group"
+                        >
+                          <SelectValue placeholder="Select group" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {groupSelectItems.map((group) => (
+                            <SelectItem key={group.value} value={group.value}>
+                              {group.label}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    ) : (
+                      <span className="truncate text-label text-muted-foreground">
+                        {selectedGroup?.name ?? "—"}
                       </span>
-                    }
-                  />
-                ) : null}
-                {selectedUnit ? (
-                  <InspectorKeyValueRow
-                    label="Base unit"
-                    control={
-                      <span className="text-label font-medium text-foreground">
-                        {selectedUnit.symbol || selectedUnit.name}
+                    )
+                  }
+                />
+                <InspectorKeyValueRow
+                  label="Category"
+                  control={
+                    bundle.categories.length > 0 ? (
+                      <Select
+                        items={categorySelectItems}
+                        value={data.stockCategoryId ?? "__none__"}
+                        onValueChange={(value) => {
+                          dispatch({
+                            type: "SET_FIELD",
+                            field: "stockCategoryId",
+                            value: !value || value === "__none__" ? null : value,
+                          });
+                        }}
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          className="w-40"
+                          id="inspector-stock-category"
+                          aria-label="Category"
+                        >
+                          <SelectValue placeholder="None / General" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {categorySelectItems.map((category) => (
+                            <SelectItem
+                              key={category.value}
+                              value={category.value}
+                            >
+                              {category.label}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    ) : (
+                      <span className="truncate text-label text-muted-foreground">
+                        {selectedCategory?.name ?? "—"}
                       </span>
-                    }
-                  />
-                ) : null}
-                {data.gstRate ? (
-                  <InspectorKeyValueRow
-                    label="GST rate"
-                    control={
-                      <span className="text-label font-medium text-foreground tabular-nums">
-                        {data.gstRate}%
-                      </span>
-                    }
-                  />
-                ) : null}
+                    )
+                  }
+                />
+                <InspectorKeyValueRow
+                  label="Base unit"
+                  control={
+                    <span className="text-label font-medium text-foreground">
+                      {selectedUnit
+                        ? selectedUnit.symbol || selectedUnit.name
+                        : "—"}
+                    </span>
+                  }
+                />
+                <InspectorKeyValueRow
+                  label="GST rate"
+                  control={
+                    <span className="text-label font-medium text-foreground tabular-nums">
+                      {data.gstRate ? `${data.gstRate}%` : "—"}
+                    </span>
+                  }
+                />
                 {marginSummary ? (
                   <InspectorKeyValueRow
                     label="Gross margin"

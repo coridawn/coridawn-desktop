@@ -206,7 +206,7 @@ export function RightGuidePanel() {
   const completedCount = steps.filter((s) => s.isCompleted).length;
   const totalCount = steps.length;
   const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-  const [expanded, setExpanded] = React.useState(completedCount < totalCount);
+  const [expanded, setExpanded] = React.useState(false);
 
   return (
     <div className="flex w-full flex-col gap-3">

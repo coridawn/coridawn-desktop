@@ -124,11 +124,27 @@ export function OverviewTab() {
   const isService = data.itemType === "service";
   const shell = useOptionalShell();
   const isCaPro = shell?.workspaceMode === "ca_pro";
-  const [showPurchasePrice, setShowPurchasePrice] = React.useState(
-    () => Boolean(data.buyingPrice && data.buyingPrice !== "0"),
+  const [showAlias, setShowAlias] = React.useState(() =>
+    Boolean(data.alias?.trim()),
   );
-  const [showMrp, setShowMrp] = React.useState(
-    () => Boolean(data.mrp && data.mrp !== "0"),
+  const [showDescription, setShowDescription] = React.useState(() =>
+    Boolean(data.description?.trim()),
+  );
+  const [showAltUnits, setShowAltUnits] = React.useState(
+    () => data.unitConversions.length > 0 || Boolean(errors.unitConversions),
+  );
+  const [showHsn, setShowHsn] = React.useState(
+    () =>
+      Boolean(data.hsnSac?.trim()) ||
+      Boolean(errors.hsnSac) ||
+      provenance.hsnSac?.source === "ai_suggested" ||
+      state.suggestions.length > 0,
+  );
+  const [showPurchasePrice, setShowPurchasePrice] = React.useState(() =>
+    Boolean(data.buyingPrice && data.buyingPrice !== "0"),
+  );
+  const [showMrp, setShowMrp] = React.useState(() =>
+    Boolean(data.mrp && data.mrp !== "0"),
   );
   const [showOpeningStock, setShowOpeningStock] = React.useState(() => {
     try {
@@ -140,6 +156,61 @@ export function OverviewTab() {
   const [showControlling, setShowControlling] = React.useState(() =>
     Boolean(data.incomeAccountId || data.expenseAccountId),
   );
+
+  // Auto-expand progressive fields when populated (e.g., edit load, AI/barcode autofill, or validation error)
+  React.useEffect(() => {
+    if (data.alias?.trim()) setShowAlias(true);
+  }, [data.alias]);
+  React.useEffect(() => {
+    if (data.description?.trim()) setShowDescription(true);
+  }, [data.description]);
+  React.useEffect(() => {
+    if (data.unitConversions.length > 0 || errors.unitConversions) {
+      setShowAltUnits(true);
+    }
+  }, [data.unitConversions.length, errors.unitConversions]);
+  React.useEffect(() => {
+    if (
+      data.hsnSac?.trim() ||
+      errors.hsnSac ||
+      provenance.hsnSac?.source === "ai_suggested" ||
+      state.suggestions.length > 0
+    ) {
+      setShowHsn(true);
+    }
+  }, [
+    data.hsnSac,
+    errors.hsnSac,
+    provenance.hsnSac?.source,
+    state.suggestions.length,
+  ]);
+  React.useEffect(() => {
+    if (data.buyingPrice && data.buyingPrice !== "0") {
+      setShowPurchasePrice(true);
+    }
+  }, [data.buyingPrice]);
+  React.useEffect(() => {
+    if (data.mrp && data.mrp !== "0") setShowMrp(true);
+  }, [data.mrp]);
+  React.useEffect(() => {
+    try {
+      if (new Decimal(data.openingQuantity || "0").gt(0)) {
+        setShowOpeningStock(true);
+      }
+    } catch {
+      // ignore invalid decimal during typing
+    }
+  }, [data.openingQuantity]);
+  React.useEffect(() => {
+    if (data.incomeAccountId || data.expenseAccountId) {
+      setShowControlling(true);
+    }
+  }, [data.incomeAccountId, data.expenseAccountId]);
+
+  const aliasVisible = isCaPro || showAlias;
+  const descriptionVisible = isCaPro || showDescription;
+  const altUnitsVisible = isCaPro || showAltUnits;
+  const hsnVisible = isCaPro || showHsn;
   const purchaseVisible = isCaPro || showPurchasePrice;
   const mrpVisible = isCaPro || showMrp;
   const openingStockVisible = isCaPro || showOpeningStock;
@@ -361,8 +432,13 @@ export function OverviewTab() {
             <DuplicateHint state={duplicateCheck} />
           </div>
 
-          {/* SKU, Alias and lifecycle status */}
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
+          {/* SKU & optional Alias */}
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-3",
+              aliasVisible && "@[21rem]/card:grid-cols-2",
+            )}
+          >
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <Label htmlFor="item-sku" className="text-foreground">
@@ -383,26 +459,28 @@ export function OverviewTab() {
                 }
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <Label htmlFor="item-alias" className="text-foreground">
-                  Short alias
-                </Label>
+            {aliasVisible && (
+              <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <Label htmlFor="item-alias" className="text-foreground">
+                    Short alias
+                  </Label>
+                </div>
+                <Input
+                  id="item-alias"
+                  name="alias"
+                  placeholder="e.g. 6204-2RS"
+                  value={data.alias || ""}
+                  onChange={(e) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "alias",
+                      value: e.target.value,
+                    })
+                  }
+                />
               </div>
-              <Input
-                id="item-alias"
-                name="alias"
-                placeholder="e.g. 6204-2RS"
-                value={data.alias || ""}
-                onChange={(e) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "alias",
-                    value: e.target.value,
-                  })
-                }
-              />
-            </div>
+            )}
           </div>
 
           {/* Stock Group & Stock Category Grid */}
@@ -503,24 +581,43 @@ export function OverviewTab() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-description" className="text-foreground">
-              Description
-            </Label>
-            <Textarea
-              id="item-description"
-              name="description"
-              placeholder="Specification, packaging notes, or invoice print description"
-              value={data.description || ""}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "description",
-                  value: e.target.value || null,
-                })
-              }
-            />
-          </div>
+          {descriptionVisible && (
+            <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              <Label htmlFor="item-description" className="text-foreground">
+                Description
+              </Label>
+              <Textarea
+                id="item-description"
+                name="description"
+                placeholder="Specification, packaging notes, or invoice print description"
+                value={data.description || ""}
+                onChange={(e) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "description",
+                    value: e.target.value || null,
+                  })
+                }
+              />
+            </div>
+          )}
+
+          {!isCaPro && (!aliasVisible || !descriptionVisible) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {!aliasVisible && (
+                <ProgressiveChip
+                  label="Short alias"
+                  onClick={() => setShowAlias(true)}
+                />
+              )}
+              {!descriptionVisible && (
+                <ProgressiveChip
+                  label="Description"
+                  onClick={() => setShowDescription(true)}
+                />
+              )}
+            </div>
+          )}
 
           {missingMasters.filter(
             (m) =>
@@ -632,7 +729,8 @@ export function OverviewTab() {
           </FormField>
 
           {/* Alternate Unit Conversions InlineTable (M3 Normalized Conversions) */}
-          <div className="flex flex-col gap-2">
+          {altUnitsVisible ? (
+          <div className="flex flex-col gap-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label className="text-foreground">
                 Alternate units &amp; conversions
@@ -803,6 +901,14 @@ export function OverviewTab() {
               </span>
             )}
           </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <ProgressiveChip
+                label="Alternate units & conversions"
+                onClick={() => setShowAltUnits(true)}
+              />
+            </div>
+          )}
 
           {/* Default Purchase & Sales Units */}
           {data.unitId && (
@@ -1052,7 +1158,8 @@ export function OverviewTab() {
       >
         <div className="@container/card flex flex-col gap-4">
           {/* HSN/SAC Code with AI Surface & Border State */}
-          <div className="flex flex-col gap-1.5">
+          {hsnVisible ? (
+          <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               <Label
                 htmlFor="item-hsn"
@@ -1061,7 +1168,7 @@ export function OverviewTab() {
                 <span>HSN / SAC code</span>
                 {isHsnAi && (
                   <span className="text-xs text-ai font-semibold flex items-center gap-0.5">
-                    <SparklesIcon className="size-3" /> AI
+                    <SparklesIcon className="size-3.5" /> AI
                   </span>
                 )}
               </Label>
@@ -1154,7 +1261,7 @@ export function OverviewTab() {
                 aria-live="polite"
               >
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <SparklesIcon aria-hidden="true" className="size-3 text-ai" />
+                  <SparklesIcon aria-hidden="true" className="size-3.5 text-ai" />
                   <span>Suggested:</span>
                 </span>
                 {state.suggestions.slice(0, 3).map((s) => {
@@ -1190,6 +1297,14 @@ export function OverviewTab() {
               </div>
             )}
           </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <ProgressiveChip
+                label="HSN / SAC code"
+                onClick={() => setShowHsn(true)}
+              />
+            </div>
+          )}
 
           {/* Synchronized Taxability */}
           <div className="flex flex-col gap-1.5">
@@ -1250,7 +1365,7 @@ export function OverviewTab() {
                 <span>GST Rate (%)</span>
                 {isGstAi && (
                   <Badge variant="ai-light">
-                    <SparklesIcon className="size-3" />
+                    <SparklesIcon className="size-3.5" />
                     <span>AI</span>
                   </Badge>
                 )}

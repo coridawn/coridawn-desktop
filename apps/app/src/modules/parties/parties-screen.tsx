@@ -55,7 +55,16 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
-import { EditIcon, RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  BuildingIcon,
+  EditIcon,
+  RefreshCwIcon,
+  UserIcon,
+} from "@coridawn/ui/components/ui/icons";
+import {
+  ChoiceCard,
+  ChoiceCardGroup,
+} from "@coridawn/ui/components/ui/progressive-well";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -1766,47 +1775,66 @@ export function EditPartyDialog({
             />
             <FormCardBody>
               {!party && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Row label="Type">
-                    <Select
-                      items={[
-                        { value: "debtor", label: "Customer" },
-                        { value: "creditor", label: "Supplier" },
-                      ]}
-                      value={formSide}
-                      onValueChange={(val) => {
-                        if (!val) return;
-                        const nextSide = val as PartySide;
-                        const prevRoot = defaultGroupForSide(formSide);
-                        const nextRoot = defaultGroupForSide(nextSide);
-                        if (
-                          form.groupId &&
-                          form.groupId !== prevRoot &&
-                          form.groupId !== nextRoot
-                        ) {
-                          setTypeMismatchNote(
-                            `Changed to ${nextSide === "creditor" ? "Supplier" : "Customer"}: previous group no longer fits and was reset to ${nextSide === "creditor" ? "Sundry Creditors" : "Sundry Debtors"}.`,
-                          );
-                        } else {
-                          setTypeMismatchNote(null);
-                        }
-                        setFormSide(nextSide);
-                        set({
-                          groupId: nextRoot,
-                          openingBalanceType:
-                            nextSide === "creditor" ? "Cr" : "Dr",
-                        });
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value="debtor">Customer</SelectItem>
-                        <SelectItem value="creditor">Supplier</SelectItem>
-                      </SelectPopup>
-                    </Select>
-                  </Row>
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="text-xs text-muted-foreground">Type</Label>
+                    <ChoiceCardGroup columns={2} aria-label="Party type">
+                      <ChoiceCard
+                        selected={formSide === "debtor"}
+                        onSelect={() => {
+                          if (formSide === "debtor") return;
+                          const prevRoot = defaultGroupForSide(formSide);
+                          const nextRoot = defaultGroupForSide("debtor");
+                          if (
+                            form.groupId &&
+                            form.groupId !== prevRoot &&
+                            form.groupId !== nextRoot
+                          ) {
+                            setTypeMismatchNote(
+                              "Changed to Customer: previous group no longer fits and was reset to Sundry Debtors.",
+                            );
+                          } else {
+                            setTypeMismatchNote(null);
+                          }
+                          setFormSide("debtor");
+                          set({
+                            groupId: nextRoot,
+                            openingBalanceType: "Dr",
+                          });
+                        }}
+                        icon={<UserIcon className="size-4" />}
+                        title="Customer"
+                        description="Receives sales invoices & statements"
+                      />
+                      <ChoiceCard
+                        selected={formSide === "creditor"}
+                        onSelect={() => {
+                          if (formSide === "creditor") return;
+                          const prevRoot = defaultGroupForSide(formSide);
+                          const nextRoot = defaultGroupForSide("creditor");
+                          if (
+                            form.groupId &&
+                            form.groupId !== prevRoot &&
+                            form.groupId !== nextRoot
+                          ) {
+                            setTypeMismatchNote(
+                              "Changed to Supplier: previous group no longer fits and was reset to Sundry Creditors.",
+                            );
+                          } else {
+                            setTypeMismatchNote(null);
+                          }
+                          setFormSide("creditor");
+                          set({
+                            groupId: nextRoot,
+                            openingBalanceType: "Cr",
+                          });
+                        }}
+                        icon={<BuildingIcon className="size-4" />}
+                        title="Supplier"
+                        description="Sends bills & payment vouchers"
+                      />
+                    </ChoiceCardGroup>
+                  </div>
 
                   {accountGroups.length > 0 && (
                     <Row
@@ -1881,7 +1909,7 @@ export function EditPartyDialog({
                 </Row>
                 <Row label="GSTIN" id="party-gstin">
                   <div className="flex flex-col gap-1.5 w-full">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Input
                         id="party-gstin"
                         data-assist-field="party.gstin"
@@ -1891,7 +1919,7 @@ export function EditPartyDialog({
                         maxLength={15}
                         loading={gstinAutofill.loading}
                         invalid={gstinAutofill.status === "invalid"}
-                        className="uppercase tracking-wide tabular-nums"
+                        className="min-w-44 flex-1 uppercase tracking-wide tabular-nums"
                         placeholder="e.g. 27AAACP2997H1Z3"
                         value={form.gstin ?? ""}
                         onChange={(e) =>
@@ -1997,7 +2025,7 @@ export function EditPartyDialog({
               info="Appears on invoices and bills. Optionally look up exact coordinates."
               action={
                 placesFillActive ? (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="success-light" size="xs">
                       Filled from Google Maps
                     </Badge>

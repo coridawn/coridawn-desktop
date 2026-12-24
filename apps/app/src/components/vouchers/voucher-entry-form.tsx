@@ -555,19 +555,13 @@ export function VoucherEntryForm({
           </Select>
 
           {isOptional && (
-            <Badge
-              variant="outline"
-              className="bg-warning/10 text-warning-foreground border-warning/20"
-            >
+            <Badge variant="warning-light">
               Optional Voucher
             </Badge>
           )}
 
           {isPostDated && (
-            <Badge
-              variant="outline"
-              className="bg-info/10 text-info-foreground border-info/20"
-            >
+            <Badge variant="info-light">
               Post-Dated
             </Badge>
           )}
@@ -576,7 +570,7 @@ export function VoucherEntryForm({
         <div className="flex items-center gap-3">
           {lastAutosave && (
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <ClockIcon className="size-3" /> Autosaved {lastAutosave}
+              <ClockIcon className="size-3.5" /> Autosaved {lastAutosave}
             </span>
           )}
         </div>
