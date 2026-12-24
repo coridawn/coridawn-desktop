@@ -7,7 +7,13 @@ import {
   schema,
   withTenantTx,
 } from "@coridawn/db";
-import { createAndPostVoucher, type VoucherType } from "@coridawn/kernel";
+import {
+  compileAndVerifyBlueprint,
+  compileBlueprintToKernelInput,
+  createAndPostVoucher,
+  type DocumentTypeBlueprint,
+  type VoucherType,
+} from "@coridawn/kernel";
 import {
   assertCompanyWriteAllowed,
   assertCustomDocumentTypesEntitled,
@@ -67,6 +73,14 @@ function toRecord(
     iconName: row.iconName,
     layoutJson: row.layoutJson as CustomDocumentLayout,
     postingRulesJson: row.postingRulesJson as CustomPostingRules,
+    blueprintJson: (row.blueprintJson as DocumentTypeBlueprint | null) ?? null,
+    postingGraphJson:
+      (row.postingGraphJson as { nodes: unknown[]; edges: unknown[] } | null) ??
+      null,
+    isSystem: row.isSystem ?? false,
+    schemaVersion: row.schemaVersion ?? 1,
+    aiGenerated: row.aiGenerated ?? false,
+    sourceTemplateCode: row.sourceTemplateCode ?? null,
     status: row.status as "draft" | "active" | "archived",
     createdBy: row.createdBy,
     createdAt: row.createdAt,
@@ -184,6 +198,20 @@ export async function createCustomDocumentType(
     seenKeys.add(field.key);
   }
 
+  // Verify DAG acyclicity and zero-sum balance before publishing active v2 blueprints
+  if (input.status === "active" && input.blueprintJson) {
+    const compiled = compileAndVerifyBlueprint(input.blueprintJson, {
+      sampleValues: input.blueprintJson.sampleValues,
+      verifyAllBranches: true,
+    });
+    if (!compiled.ok) {
+      throw new CustomDocumentTypeValidationError(
+        compiled.errors[0]?.message ??
+          "Document blueprint failed zero-sum verification.",
+      );
+    }
+  }
+
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
     const [existing] = await tx
       .select({ id: schema.customDocumentType.id })
@@ -215,6 +243,19 @@ export async function createCustomDocumentType(
         iconName: input.iconName,
         layoutJson: input.layoutJson,
         postingRulesJson: input.postingRulesJson,
+        blueprintJson: input.blueprintJson ?? null,
+        postingGraphJson:
+          input.postingGraphJson ??
+          (input.blueprintJson
+            ? {
+                nodes: input.blueprintJson.nodes,
+                edges: input.blueprintJson.edges,
+              }
+            : null),
+        isSystem: false,
+        schemaVersion: input.schemaVersion ?? (input.blueprintJson ? 2 : 1),
+        aiGenerated: input.aiGenerated ?? false,
+        sourceTemplateCode: input.sourceTemplateCode ?? null,
         status: input.status,
         createdBy: scope.userId,
       })
@@ -292,6 +333,23 @@ export async function updateCustomDocumentType(
       }
     }
 
+    if (
+      (input.status === "active" ||
+        (input.status === undefined && existing.status === "active")) &&
+      input.blueprintJson
+    ) {
+      const compiled = compileAndVerifyBlueprint(input.blueprintJson, {
+        sampleValues: input.blueprintJson.sampleValues,
+        verifyAllBranches: true,
+      });
+      if (!compiled.ok) {
+        throw new CustomDocumentTypeValidationError(
+          compiled.errors[0]?.message ??
+            "Document blueprint failed zero-sum verification.",
+        );
+      }
+    }
+
     const [updated] = await tx
       .update(schema.customDocumentType)
       .set({
@@ -314,6 +372,28 @@ export async function updateCustomDocumentType(
           : {}),
         ...(input.postingRulesJson !== undefined
           ? { postingRulesJson: input.postingRulesJson }
+          : {}),
+        ...(input.blueprintJson !== undefined
+          ? { blueprintJson: input.blueprintJson }
+          : {}),
+        ...(input.postingGraphJson !== undefined
+          ? { postingGraphJson: input.postingGraphJson }
+          : input.blueprintJson
+            ? {
+                postingGraphJson: {
+                  nodes: input.blueprintJson.nodes,
+                  edges: input.blueprintJson.edges,
+                },
+              }
+            : {}),
+        ...(input.schemaVersion !== undefined
+          ? { schemaVersion: input.schemaVersion }
+          : {}),
+        ...(input.aiGenerated !== undefined
+          ? { aiGenerated: input.aiGenerated }
+          : {}),
+        ...(input.sourceTemplateCode !== undefined
+          ? { sourceTemplateCode: input.sourceTemplateCode }
           : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         updatedAt: new Date(),
@@ -467,15 +547,23 @@ export async function postCustomDocumentVoucher(
       ? (input.creditAccountId ?? rules.defaultCreditAccountId)
       : (rules.defaultCreditAccountId ?? input.creditAccountId);
 
-    if (!debitAccountId || !creditAccountId) {
-      throw new CustomDocumentTypeValidationError(
-        "Both Debit and Credit accounts are required to post this document.",
-      );
-    }
-    if (debitAccountId === creditAccountId) {
-      throw new CustomDocumentTypeValidationError(
-        "Debit and Credit accounts must be different.",
-      );
+    const hasCompoundBlueprint =
+      Boolean(docType.blueprintJson?.nodes?.length) &&
+      (docType.blueprintJson?.nodes.filter(
+        (n) => n.type === "debit_leg" || n.type === "credit_leg",
+      ).length ?? 0) > 2;
+
+    if (!hasCompoundBlueprint) {
+      if (!debitAccountId || !creditAccountId) {
+        throw new CustomDocumentTypeValidationError(
+          "Both Debit and Credit accounts are required to post this document.",
+        );
+      }
+      if (debitAccountId === creditAccountId) {
+        throw new CustomDocumentTypeValidationError(
+          "Debit and Credit accounts must be different.",
+        );
+      }
     }
 
     // Generate next unique <= 16-char GST-safe custom document voucher number inside tx
@@ -514,6 +602,50 @@ export async function postCustomDocumentVoucher(
         : "") ||
       `${docType.name} (${voucherNumber})`;
 
+    let linesToPost = [
+      {
+        accountId: debitAccountId!,
+        debit: amountStr,
+        credit: "0.00",
+        narration: `${docType.name}: ${voucherNumber}`,
+      },
+      {
+        accountId: creditAccountId!,
+        debit: "0.00",
+        credit: amountStr,
+        narration: `${docType.name}: ${voucherNumber}`,
+      },
+    ];
+    let stockLinesToPost: Array<{
+      stockItemId?: string | null;
+      stockItemName: string;
+      godownId?: string | null;
+      quantity: string;
+      rate: string;
+      amount: string;
+      isDeemedPositive: boolean;
+    }> = [];
+
+    if (hasCompoundBlueprint && docType.blueprintJson) {
+      try {
+        const compiled = compileBlueprintToKernelInput(docType.blueprintJson, {
+          values: validatedFields.data,
+          fallbackDebitAccountId: debitAccountId,
+          fallbackCreditAccountId: creditAccountId,
+        });
+        if (compiled.lines.length >= 2) {
+          linesToPost = compiled.lines;
+        }
+        stockLinesToPost = compiled.stockLines;
+      } catch (err) {
+        throw new CustomDocumentTypeValidationError(
+          err instanceof Error
+            ? err.message
+            : "Failed to compile document blueprint for posting.",
+        );
+      }
+    }
+
     const posted = await createAndPostVoucher(tx, {
       companyId: scope.companyId,
       userId: scope.userId,
@@ -523,20 +655,8 @@ export async function postCustomDocumentVoucher(
       date: input.date,
       narration: derivedNarration,
       referenceNo: input.referenceNo ?? null,
-      lines: [
-        {
-          accountId: debitAccountId,
-          debit: amountStr,
-          credit: "0.00",
-          narration: `${docType.name}: ${voucherNumber}`,
-        },
-        {
-          accountId: creditAccountId,
-          debit: "0.00",
-          credit: amountStr,
-          narration: `${docType.name}: ${voucherNumber}`,
-        },
-      ],
+      lines: linesToPost,
+      stockLines: stockLinesToPost,
     });
 
     const customPayload: CustomVoucherPayload = {
@@ -589,6 +709,31 @@ export async function listCustomDocumentVoucherCounts(
     const map: Record<string, number> = {};
     for (const r of rows) {
       if (r.docId) map[r.docId] = r.cnt;
+    }
+    return map;
+  });
+}
+
+export async function listSystemVoucherCounts(
+  scope: Pick<ReportScope, "companyId" | "userId">,
+): Promise<Record<string, number>> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx
+      .select({
+        voucherType: schema.voucher.voucherType,
+        cnt: sql<number>`count(*)::int`,
+      })
+      .from(schema.voucher)
+      .where(
+        and(
+          eq(schema.voucher.companyId, scope.companyId),
+          sql`${schema.voucher.customDocumentTypeId} IS NULL`,
+        ),
+      )
+      .groupBy(schema.voucher.voucherType);
+    const map: Record<string, number> = {};
+    for (const r of rows) {
+      if (r.voucherType) map[r.voucherType] = r.cnt;
     }
     return map;
   });

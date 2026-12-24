@@ -1,5 +1,9 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
+import {
+  DocumentTypeBlueprintSchema,
+  type DocumentTypeBlueprint,
+} from "@coridawn/kernel/document-type-compiler";
 
 export const CUSTOM_FIELD_TYPES = [
   "text",
@@ -10,28 +14,46 @@ export const CUSTOM_FIELD_TYPES = [
   "select",
   "account_picker",
   "party_picker",
+  "item_table",
+  "gst_block",
+  "tds_block",
+  "cost_centre",
+  "file_upload",
+  "computed",
   "checkbox",
   "divider",
 ] as const;
 
 export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 
-export const CUSTOM_COL_SPANS = [4, 6, 8, 12] as const;
+export const CUSTOM_COL_SPANS = [3, 4, 6, 8, 12] as const;
 export type CustomColSpan = (typeof CUSTOM_COL_SPANS)[number];
 
 export const CUSTOM_DOC_CATEGORIES = [
+  "sales",
+  "purchases",
+  "banking",
   "accounting",
   "inventory",
+  "internal",
   "memo",
 ] as const;
 export type CustomDocCategory = (typeof CUSTOM_DOC_CATEGORIES)[number];
 
 export const CUSTOM_BASE_VOUCHER_TYPES = [
-  "journal",
-  "payment",
-  "receipt",
   "sales",
   "purchase",
+  "payment",
+  "receipt",
+  "journal",
+  "contra",
+  "credit_note",
+  "debit_note",
+  "delivery_note",
+  "receipt_note",
+  "purchase_order",
+  "stock_journal",
+  "memorandum",
 ] as const;
 export type CustomBaseVoucherType = (typeof CUSTOM_BASE_VOUCHER_TYPES)[number];
 
@@ -40,19 +62,28 @@ export const CustomFieldSchema = z.object({
   key: z
     .string()
     .trim()
-    .regex(/^[a-z][a-z0-9_]{1,48}$/, {
+    .regex(/^[a-z][a-z0-9_]{0,48}$/, {
       message:
         "Field key must start with a letter and contain lowercase letters, digits, or underscores.",
     }),
   label: z.string().trim().min(1).max(80),
   type: z.enum(CUSTOM_FIELD_TYPES),
-  colSpan: z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(12)]),
+  colSpan: z.union([
+    z.literal(3),
+    z.literal(4),
+    z.literal(6),
+    z.literal(8),
+    z.literal(12),
+  ]),
   required: z.boolean().default(false),
   placeholder: z.string().max(120).optional(),
   helpText: z.string().max(200).optional(),
   defaultValue: z.string().max(200).optional(),
   options: z.array(z.string().trim().min(1).max(80)).optional(),
   order: z.number().int().min(0),
+  formula: z.string().max(300).optional(),
+  visibilityExpr: z.string().max(240).optional(),
+  audience: z.enum(["both", "founder", "ca_pro"]).optional(),
 });
 
 export type CustomFieldDef = z.infer<typeof CustomFieldSchema>;
@@ -84,7 +115,7 @@ export const CreateCustomDocumentTypeSchema = z.object({
         "Code must be 3-50 lowercase letters, numbers, or hyphens (e.g. petty-cash-voucher).",
     }),
   name: z.string().trim().min(2).max(80),
-  description: z.string().trim().max(240).nullable().optional(),
+  description: z.string().trim().max(280).nullable().optional(),
   category: z.enum(CUSTOM_DOC_CATEGORIES).default("accounting"),
   baseVoucherType: z.enum(CUSTOM_BASE_VOUCHER_TYPES).default("journal"),
   prefix: z
@@ -98,6 +129,17 @@ export const CreateCustomDocumentTypeSchema = z.object({
   iconName: z.string().trim().min(1).max(40).default("file-text"),
   layoutJson: CustomDocumentLayoutSchema,
   postingRulesJson: CustomPostingRulesSchema,
+  blueprintJson: DocumentTypeBlueprintSchema.nullable().optional(),
+  postingGraphJson: z
+    .object({
+      nodes: z.array(z.unknown()),
+      edges: z.array(z.unknown()),
+    })
+    .nullable()
+    .optional(),
+  schemaVersion: z.number().int().min(1).optional(),
+  aiGenerated: z.boolean().optional(),
+  sourceTemplateCode: z.string().trim().max(64).nullable().optional(),
   status: z.enum(["draft", "active", "archived"]).default("active"),
 });
 
@@ -125,6 +167,12 @@ export interface CustomDocumentTypeRecord {
   iconName: string;
   layoutJson: CustomDocumentLayout;
   postingRulesJson: CustomPostingRules;
+  blueprintJson?: DocumentTypeBlueprint | null;
+  postingGraphJson?: { nodes: unknown[]; edges: unknown[] } | null;
+  isSystem?: boolean;
+  schemaVersion?: number;
+  aiGenerated?: boolean;
+  sourceTemplateCode?: string | null;
   status: "draft" | "active" | "archived";
   createdBy: string;
   createdAt: Date;
@@ -376,10 +424,14 @@ export function buildCustomFieldValuesValidator(
   const shape: Record<string, z.ZodTypeAny> = {};
 
   for (const field of layout.fields) {
-    if (field.type === "divider") continue;
+    if (field.type === "divider" || field.type === "computed") continue;
 
     let fieldSchema: z.ZodTypeAny;
-    if (field.type === "checkbox") {
+    if (field.type === "item_table") {
+      fieldSchema = z.array(z.record(z.string(), z.unknown())).optional();
+    } else if (field.type === "gst_block" || field.type === "tds_block") {
+      fieldSchema = z.union([z.record(z.string(), z.unknown()), z.string()]).optional();
+    } else if (field.type === "checkbox") {
       fieldSchema = z.boolean().optional();
     } else if (field.type === "currency" || field.type === "number") {
       fieldSchema = z
@@ -490,3 +542,5 @@ export function slugifyDocumentCode(raw: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 50);
 }
+
+export * from "./system-catalog";

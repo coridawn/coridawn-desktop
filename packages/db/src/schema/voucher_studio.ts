@@ -227,6 +227,12 @@ export const customDocumentType = pgTable(
       allowAccountOverride: true,
       amountFieldKey: "amount",
     }),
+    blueprintJson: jsonb("blueprint_json"),
+    postingGraphJson: jsonb("posting_graph_json"),
+    isSystem: boolean("is_system").notNull().default(false),
+    schemaVersion: integer("schema_version").notNull().default(1),
+    aiGenerated: boolean("ai_generated").notNull().default(false),
+    sourceTemplateCode: text("source_template_code"),
     status: text("status").notNull().default("active"), // 'draft' | 'active' | 'archived'
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -240,6 +246,10 @@ export const customDocumentType = pgTable(
     index("idx_custom_document_type_company_status").on(
       table.companyId,
       table.status,
+    ),
+    index("idx_custom_document_type_company_cat").on(
+      table.companyId,
+      table.category,
     ),
   ],
 );
