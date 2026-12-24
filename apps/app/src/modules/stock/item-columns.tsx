@@ -36,8 +36,8 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "name",
     label: "Item",
-    size: 220,
-    minSize: 180,
+    size: 210,
+    minSize: 168,
     sortable: true,
     hideable: false,
     fillWidth: true,
@@ -45,27 +45,27 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "type",
     label: "Type",
-    size: 82,
-    minSize: 76,
-    maxSize: 110,
+    size: 92,
+    minSize: 88,
+    maxSize: 112,
     sortable: true,
     hideable: true,
   },
   {
     id: "stock",
     label: "In stock",
-    size: 158,
-    minSize: 145,
-    maxSize: 200,
+    size: 196,
+    minSize: 184,
+    maxSize: 260,
     sortable: true,
     hideable: true,
   },
   {
     id: "selling",
     label: "Sale price",
-    size: 108,
-    minSize: 96,
-    maxSize: 130,
+    size: 128,
+    minSize: 112,
+    maxSize: 150,
     align: "right",
     sortable: true,
     hideable: true,
@@ -73,9 +73,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "opening",
     label: "Stock value",
-    size: 118,
-    minSize: 104,
-    maxSize: 140,
+    size: 132,
+    minSize: 112,
+    maxSize: 160,
     align: "right",
     sortable: true,
     hideable: true,
@@ -83,18 +83,18 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "hsn",
     label: "Tax / HSN",
-    size: 112,
-    minSize: 96,
-    maxSize: 140,
+    size: 132,
+    minSize: 118,
+    maxSize: 150,
     sortable: true,
     hideable: true,
   },
   {
     id: "status",
     label: "Status",
-    size: 88,
-    minSize: 80,
-    maxSize: 110,
+    size: 116,
+    minSize: 104,
+    maxSize: 132,
     sortable: true,
     hideable: true,
   },
@@ -163,8 +163,8 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 240,
-      minSize: 180,
+      size: 210,
+      minSize: 168,
       meta: {
         fillWidth: true,
         headerTitle: "Item",
@@ -256,11 +256,13 @@ export function buildItemColumns({
       cell: ({ row }) => {
         const isService = isServiceItem(row.original);
         return (
-          <Badge variant="outline">{isService ? "Service" : "Goods"}</Badge>
+          <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+            {isService ? "Service" : "Goods"}
+          </Badge>
         );
       },
       size: 96,
-      minSize: 80,
+      minSize: 92,
       maxSize: 120,
       meta: {
         headerTitle: "Type",
@@ -297,41 +299,52 @@ export function buildItemColumns({
         }
 
         return (
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <Quantity
-              className="min-w-0 truncate text-sm font-medium text-foreground tabular-nums"
-              decimals={item.decimalPlaces}
-              showUnit
-              unit={
-                item.unitSymbol ?? item.unitName ?? item.baseUnit ?? undefined
-              }
-              value={displayQty}
-              alignRight={false}
-            />
-            {altQtyStr && (
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                ({altQtyStr} {item.altUnit})
-              </span>
-            )}
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Quantity
+                className="min-w-0 truncate text-table font-medium text-foreground tabular-nums"
+                decimals={item.decimalPlaces}
+                showUnit
+                unit={
+                  item.unitSymbol ?? item.unitName ?? item.baseUnit ?? undefined
+                }
+                value={displayQty}
+                alignRight={false}
+              />
+              {altQtyStr && (
+                <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
+                  ({altQtyStr} {item.altUnit})
+                </span>
+              )}
+            </div>
             {isOut ? (
-              <Badge variant="destructive-light" className="shrink-0">
+              <Badge
+                variant="destructive-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Out of stock
               </Badge>
             ) : isLow ? (
-              <Badge variant="warning-light" className="shrink-0">
+              <Badge
+                variant="warning-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Low stock
               </Badge>
             ) : (
-              <Badge variant="success-light" className="shrink-0">
+              <Badge
+                variant="success-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 In stock
               </Badge>
             )}
           </div>
         );
       },
-      size: 148,
-      minSize: 136,
-      maxSize: 220,
+      size: 196,
+      minSize: 180,
+      maxSize: 260,
       meta: {
         headerTitle: "In stock",
         dataType: "quantity",
@@ -407,8 +420,8 @@ export function buildItemColumns({
             <span className="text-text-secondary">—</span>
           </div>
         ),
-      size: 124,
-      minSize: 104,
+      size: 128,
+      minSize: 112,
       maxSize: 150,
       meta: {
         headerTitle: "Sale price",
@@ -451,7 +464,7 @@ export function buildItemColumns({
               <Badge
                 variant="destructive-light"
                 data-testid="negative-opening-stock-chip"
-                className="font-semibold tabular-nums"
+                className="shrink-0 whitespace-nowrap font-semibold tabular-nums"
               >
                 Negative ({val.toFixed(2)})
               </Badge>
@@ -498,8 +511,8 @@ export function buildItemColumns({
           </span>
         );
       },
-      size: 120,
-      minSize: 96,
+      size: 132,
+      minSize: 118,
       maxSize: 150,
       meta: {
         headerTitle: "Tax / HSN",
@@ -513,13 +526,16 @@ export function buildItemColumns({
       label: "Status",
       header: "Status",
       cell: ({ row }) => (
-        <Badge variant={row.original.isActive ? "success-light" : "outline"}>
+        <Badge
+          variant={row.original.isActive ? "success-light" : "outline"}
+          className="shrink-0 whitespace-nowrap"
+        >
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
-      size: 104,
-      minSize: 84,
-      maxSize: 120,
+      size: 116,
+      minSize: 104,
+      maxSize: 132,
       meta: {
         headerTitle: "Status",
         dataType: "status",
@@ -551,7 +567,7 @@ export function buildItemColumns({
                   />
                 }
               >
-                <MoreHorizontalIcon className="size-3.5" />
+                <MoreHorizontalIcon className="size-4" />
               </MenuTrigger>
               <MenuPortal>
                 <MenuPopup align="end" className="min-w-36">

@@ -360,7 +360,7 @@ export function DocumentStudio({
       {aiSummary && (
         <div
           data-print-hide
-          className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/5 px-4 py-1.5 text-xs print:hidden"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued bg-surface-secondary px-4 py-1.5 text-xs print:hidden"
         >
           <div className="flex items-center gap-2 text-foreground">
             <SparklesIcon aria-hidden="true" className="size-3.5 text-primary" />
@@ -400,7 +400,7 @@ export function DocumentStudio({
       {/* Mobile Pane Switcher */}
       <div
         data-print-hide
-        className="flex items-center justify-between border-b border-border bg-surface px-3 py-1.5 lg:hidden print:hidden"
+        className="flex items-center justify-between border-b border-border-subdued bg-card px-3 py-1.5 lg:hidden print:hidden"
       >
         <Tabs
           value={mobilePane}
@@ -422,11 +422,11 @@ export function DocumentStudio({
         <section
           data-print-hide
           style={{ width: `${splitPercent}%` }}
-          className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border max-lg:w-full! print:hidden ${
+          className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border-subdued max-lg:w-full! print:hidden ${
             mobilePane === "preview" ? "max-lg:hidden" : ""
           }`}
         >
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 py-1.5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subdued bg-card px-3 py-1.5">
             <Tabs
               value={leftTab}
               onValueChange={(v) => setLeftTab(v as "form" | "logic")}

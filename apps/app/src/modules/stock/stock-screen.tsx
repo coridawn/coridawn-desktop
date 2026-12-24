@@ -350,7 +350,7 @@ export function StockScreen({
               <Badge
                 variant="destructive-light"
                 data-testid="negative-stock-value-chip"
-                className="text-xs font-semibold"
+                className="shrink-0 whitespace-nowrap text-xs font-semibold"
               >
                 Negative ({level.value})
               </Badge>
@@ -363,6 +363,8 @@ export function StockScreen({
           );
         },
         sortFn: compareDecimalValues,
+        size: 140,
+        minSize: 124,
         meta: {
           headerTitle: "Value",
           headerClassName: "text-right tabular-nums",
@@ -510,7 +512,12 @@ export function StockScreen({
             <div className="flex flex-col items-end gap-0.5">
               <div className="flex items-center justify-end gap-1.5">
                 {row.original.capExceeded && (
-                  <Badge variant="warning-light">Cap exceeded</Badge>
+                  <Badge
+                    variant="warning-light"
+                    className="shrink-0 whitespace-nowrap"
+                  >
+                    Cap exceeded
+                  </Badge>
                 )}
                 <Quantity
                   decimals={4}
@@ -528,6 +535,8 @@ export function StockScreen({
           );
         },
         sortFn: compareDecimalValues,
+        size: 180,
+        minSize: 156,
         meta: {
           headerTitle: "Suggested order",
           headerClassName: "text-right tabular-nums",
@@ -719,7 +728,7 @@ export function StockScreen({
             className="h-9"
             onClick={() => window.print()}
           >
-            <PrinterIcon aria-hidden="true" />
+            <PrinterIcon className="size-4" aria-hidden="true" />
             Print
           </Button>
           {canWrite && (
@@ -781,7 +790,7 @@ export function StockScreen({
             {view.lowStock.map((row) => (
               <Badge
                 key={row.stockItemId}
-                className="font-normal"
+                className="shrink-0 whitespace-nowrap font-normal"
                 variant="warning"
               >
                 <Link
@@ -817,130 +826,135 @@ export function StockScreen({
         </section>
       )}
 
-      {/* Tabs */}
-      <SavedViewTabs
-        value={activeTab}
-        tabs={tabs}
-        onValueChange={handleTabChange}
-        storageKey="stock"
-      />
+      <div className="overflow-hidden rounded-2xl bg-card shadow-container">
+        <div className="border-b border-border-subdued px-4 py-2">
+          <SavedViewTabs
+            value={activeTab}
+            tabs={tabs}
+            onValueChange={handleTabChange}
+            storageKey="stock"
+          />
+        </div>
 
-      <DataToolbar
-        search={search}
-        onSearchChange={setSearch}
-        recordCount={
-          activeTab === "low_stock"
-            ? view.lowStock.length
-            : filteredLevels.length
-        }
-        searchPlaceholder="Search items or godowns, or type qty:<5, amount:>10000..."
-        filterFields={filterFields}
-        activeFilters={activeFilters}
-        onFiltersChange={setActiveFilters}
-        sortableColumns={[
-          { id: "item", label: "Item" },
-          ...(splitByGodown ? [{ id: "godown", label: "Godown" }] : []),
-          { id: "quantity", label: "Quantity" },
-          { id: "valuationRate", label: "Average rate" },
-          { id: "value", label: "Value" },
-        ]}
-        sorts={sorts}
-        onSortsChange={setSorts}
-        density={density}
-        onDensityChange={setDensity}
-        onExportCsv={exportStockCsv}
-        onExportExcel={exportStockCsv}
-      />
-
-      {/* Tab contents */}
-      {activeTab === "low_stock" ? (
-        <DataGridContainer className="rounded-xl border border-border bg-card">
-          <DataGrid
-            table={lowStockTable}
-            recordCount={view.lowStock.length}
-            emptyMessage="No items below reorder level. All inventory levels are adequate."
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              dense: true,
-              columnsVisibility: true,
-              columnsResizable: true,
-            }}
-          >
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-          </DataGrid>
-        </DataGridContainer>
-      ) : (
-        <DataGridContainer className="rounded-xl border border-border bg-card">
-          <DataGrid
-            table={levelsTable}
-            recordCount={filteredLevels.length}
-            emptyMessage={
-              Boolean(search.trim()) || activeFilters.length > 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2">
-                  <p className="text-sm font-medium text-foreground">
-                    No stock levels match your active filters or search.
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setSearch("");
-                      setActiveFilters([]);
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                </div>
-              ) : (
-                "Nothing in stock. Record a purchase or set opening stock on an item to see levels here."
-              )
+        <div className="border-b border-border-subdued px-4 py-2.5">
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
+            recordCount={
+              activeTab === "low_stock"
+                ? view.lowStock.length
+                : filteredLevels.length
             }
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              dense: density === "compact",
-              columnsVisibility: true,
-              columnsResizable: true,
-              columnsPinnable: true,
-              columnsMovable: true,
-              cellSelection: true,
-            }}
-          >
-            <DataGridScrollArea>
-              <DataGridTable
-                footerContent={
-                  visibleLevels.length > 0 ? (
-                    <DataGridTableFootRow>
-                      {levelsTable
-                        .getVisibleLeafColumns()
-                        .map((column, index) => (
-                          <DataGridTableFootRowCell
-                            key={column.id}
-                            className={
-                              column.id === "value"
-                                ? "text-right tabular-nums"
-                                : undefined
-                            }
-                          >
-                            {column.id === "value" ? (
-                              <Money value={visibleStockValue.toFixed(2)} />
-                            ) : index === 0 ? (
-                              `Total (${visibleLevels.length} ${
-                                visibleLevels.length === 1 ? "row" : "rows"
-                              })`
-                            ) : null}
-                          </DataGridTableFootRowCell>
-                        ))}
-                    </DataGridTableFootRow>
-                  ) : undefined
-                }
-              />
-            </DataGridScrollArea>
-          </DataGrid>
-        </DataGridContainer>
-      )}
+            searchPlaceholder="Search items or godowns, or type qty:<5, amount:>10000..."
+            filterFields={filterFields}
+            activeFilters={activeFilters}
+            onFiltersChange={setActiveFilters}
+            sortableColumns={[
+              { id: "item", label: "Item" },
+              ...(splitByGodown ? [{ id: "godown", label: "Godown" }] : []),
+              { id: "quantity", label: "Quantity" },
+              { id: "valuationRate", label: "Average rate" },
+              { id: "value", label: "Value" },
+            ]}
+            sorts={sorts}
+            onSortsChange={setSorts}
+            density={density}
+            onDensityChange={setDensity}
+            onExportCsv={exportStockCsv}
+            onExportExcel={exportStockCsv}
+          />
+        </div>
+
+        {/* Tab contents */}
+        {activeTab === "low_stock" ? (
+          <DataGridContainer className="border-0 bg-transparent shadow-none">
+            <DataGrid
+              table={lowStockTable}
+              recordCount={view.lowStock.length}
+              emptyMessage="No items below reorder level. All inventory levels are adequate."
+              tableLayout={{
+                ...RECORD_TABLE_LAYOUT,
+                dense: true,
+                columnsVisibility: true,
+                columnsResizable: true,
+              }}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        ) : (
+          <DataGridContainer className="border-0 bg-transparent shadow-none">
+            <DataGrid
+              table={levelsTable}
+              recordCount={filteredLevels.length}
+              emptyMessage={
+                Boolean(search.trim()) || activeFilters.length > 0 ? (
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <p className="text-sm font-medium text-foreground">
+                      No stock levels match your active filters or search.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setSearch("");
+                        setActiveFilters([]);
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                ) : (
+                  "Nothing in stock. Record a purchase or set opening stock on an item to see levels here."
+                )
+              }
+              tableLayout={{
+                ...RECORD_TABLE_LAYOUT,
+                dense: density === "compact",
+                columnsVisibility: true,
+                columnsResizable: true,
+                columnsPinnable: true,
+                columnsMovable: true,
+                cellSelection: true,
+              }}
+            >
+              <DataGridScrollArea>
+                <DataGridTable
+                  footerContent={
+                    visibleLevels.length > 0 ? (
+                      <DataGridTableFootRow>
+                        {levelsTable
+                          .getVisibleLeafColumns()
+                          .map((column, index) => (
+                            <DataGridTableFootRowCell
+                              key={column.id}
+                              className={
+                                column.id === "value"
+                                  ? "text-right tabular-nums"
+                                  : undefined
+                              }
+                            >
+                              {column.id === "value" ? (
+                                <Money value={visibleStockValue.toFixed(2)} />
+                              ) : index === 0 ? (
+                                `Total (${visibleLevels.length} ${
+                                  visibleLevels.length === 1 ? "row" : "rows"
+                                })`
+                              ) : null}
+                            </DataGridTableFootRowCell>
+                          ))}
+                      </DataGridTableFootRow>
+                    ) : undefined
+                  }
+                />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        )}
+      </div>
 
       {/* Negative stock policy notice (managed centrally in Settings -> Books & periods, D-07) */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface-secondary/40 px-3 py-2 text-xs text-muted-foreground">

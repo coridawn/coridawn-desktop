@@ -25,6 +25,10 @@ import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { UnifiedCombobox } from "@coridawn/ui/components/ui/combobox";
 import { Divider } from "@coridawn/ui/components/ui/divider";
+import {
+  ChoiceCard,
+  ChoiceCardGroup,
+} from "@coridawn/ui/components/ui/progressive-well";
 import { FormField } from "@coridawn/ui/components/ui/field";
 import {
   FormCard,
@@ -62,7 +66,6 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
-import { cn } from "@coridawn/ui/lib/utils";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import {
@@ -1033,45 +1036,23 @@ export function QuickItemServiceDialog({
               </Alert>
             )}
 
-            {/* 1. Goods vs Service switcher */}
-            <div
-              className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1"
-              role="group"
-              aria-label="Supply classification"
-            >
-              <Button
-                type="button"
-                size="sm"
-                variant={itemType === "stock" ? "secondary" : "tertiary"}
-                onClick={() => handleTypeChange("stock")}
-                className={cn(
-                  "justify-center gap-1.5",
-                  itemType === "stock" && "bg-background font-semibold",
-                )}
-              >
-                <PackageIcon
-                  aria-hidden="true"
-                  className="size-3.5 text-success-foreground"
-                />
-                <span>Goods (Physical stock)</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={itemType === "service" ? "secondary" : "tertiary"}
-                onClick={() => handleTypeChange("service")}
-                className={cn(
-                  "justify-center gap-1.5",
-                  itemType === "service" && "bg-background font-semibold",
-                )}
-              >
-                <FileTextIcon
-                  aria-hidden="true"
-                  className="size-3.5 text-info-foreground"
-                />
-                <span>Service (SAC / No stock)</span>
-              </Button>
-            </div>
+            {/* 1. Goods vs Service choice cards */}
+            <ChoiceCardGroup columns={2} aria-label="Supply classification">
+              <ChoiceCard
+                selected={itemType === "stock"}
+                onSelect={() => handleTypeChange("stock")}
+                icon={<PackageIcon className="size-4" />}
+                title="Goods"
+                description="Physical stock & HSN"
+              />
+              <ChoiceCard
+                selected={itemType === "service"}
+                onSelect={() => handleTypeChange("service")}
+                icon={<FileTextIcon className="size-4" />}
+                title="Service"
+                description="SAC / no stock"
+              />
+            </ChoiceCardGroup>
 
             {/* 2. Essentials */}
             <div className="grid gap-3 sm:grid-cols-12">
@@ -1168,7 +1149,7 @@ export function QuickItemServiceDialog({
                   Stock quantities and opening balances are stored in this unit.
                 </p>
                 {quickUnitOpen && (
-                  <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                  <div className="flex flex-col gap-1.5 rounded-xl bg-surface-secondary p-2.5">
                     <Input
                       aria-label="New unit name"
                       size="sm"
@@ -1234,7 +1215,7 @@ export function QuickItemServiceDialog({
                   </SelectPopup>
                 </Select>
                 {quickGroupOpen && (
-                  <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-surface-secondary p-2.5">
                     <Input
                       aria-label="New stock group name"
                       size="sm"

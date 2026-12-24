@@ -996,22 +996,18 @@ export function CommandPalette({
       return sections;
     }
 
-    const order: Array<Exclude<ResultCategory, "all">> = [
-      "pages",
-      "actions",
-      "reports",
-      "settings",
-      "accounts",
-      "parties",
-      "items",
-      "entries",
-    ];
-    const sections: Array<{ label: string; items: UnifiedSearchItem[] }> = [];
-    for (const cat of order) {
-      const groupItems = filteredItems.filter((i) => i.category === cat);
-      if (groupItems.length > 0) {
-        sections.push({ label: CATEGORY_LABELS[cat], items: groupItems });
+    const seen = new Map<Exclude<ResultCategory, "all">, UnifiedSearchItem[]>();
+    for (const item of filteredItems) {
+      const bucket = seen.get(item.category);
+      if (bucket) {
+        bucket.push(item);
+      } else {
+        seen.set(item.category, [item]);
       }
+    }
+    const sections: Array<{ label: string; items: UnifiedSearchItem[] }> = [];
+    for (const [cat, groupItems] of seen.entries()) {
+      sections.push({ label: CATEGORY_LABELS[cat], items: groupItems });
     }
     return sections;
   }, [query, emptyStateItems, filteredItems]);
@@ -1259,7 +1255,6 @@ export function CommandPalette({
                         {item.isAiSuggested && (
                           <Badge variant="info-light">Scout</Badge>
                         )}
-                        <Badge variant="secondary">{item.kindTag}</Badge>
                         {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
                       </div>
                     </Button>

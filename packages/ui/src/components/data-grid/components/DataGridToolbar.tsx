@@ -359,7 +359,7 @@ export function UnifiedDataGridToolbar({
                       type="button"
                       size="sm"
                       variant={filterClauses.length > 0 ? "secondary" : "tertiary"}
-                      className="gap-1.5"
+                      className="shrink-0 gap-1.5"
                     >
                       <FilterIcon className="size-3.5" aria-hidden="true" />
                       <span>Filter</span>

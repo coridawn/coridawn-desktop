@@ -33,7 +33,7 @@ export default async function TdsTcsPage() {
       }
       description="Statutory TDS/TCS register (ITA 2025 Sec. 393/394), PAN overrides, and ledger-backed additional charges."
       icon={
-        <CalculatorIcon aria-hidden="true" className="size-5 text-chart-1" />
+        <CalculatorIcon aria-hidden="true" className="size-4.5 text-chart-1" />
       }
       title="TDS, TCS & Charges"
     />

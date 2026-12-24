@@ -83,7 +83,7 @@ export function InlineTable<T>({
           col.className,
         ),
         cellClassName: cn(
-          "align-middle tabular-nums whitespace-normal",
+          "overflow-visible px-2.5 py-2.5 align-middle tabular-nums whitespace-normal",
           col.align === "right" && "text-right",
           col.className,
         ),
@@ -132,7 +132,7 @@ export function InlineTable<T>({
       <div
         data-slot="inline-table-empty"
         className={cn(
-          "flex flex-col items-start justify-between gap-3 rounded-xl border-2 border-dashed bg-muted/20 p-4 sm:flex-row sm:items-center",
+          "flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-border bg-surface-subdued/60 p-4 sm:flex-row sm:items-center",
           className,
         )}
       >
@@ -161,7 +161,7 @@ export function InlineTable<T>({
       data-slot="inline-table"
       className={cn("flex min-w-0 flex-col gap-3", className)}
     >
-      <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+      <div className="min-w-0 overflow-x-auto rounded-xl border border-border-subdued bg-card">
         <DataGrid
           data={wrappedRows}
           columns={gridColumns}
@@ -181,7 +181,7 @@ export function InlineTable<T>({
             densityControl: false,
             globalSearch: false,
             columnFilters: false,
-            inlineEdit: true,
+            inlineEdit: false,
             pagination: false,
             contextMenu: false,
             mobileCardView: false,

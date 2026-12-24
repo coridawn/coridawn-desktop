@@ -663,8 +663,8 @@ export function LineAccountingDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetPopup side="right" className="max-w-xl">
-        <SheetHeader>
+      <SheetPopup side="right" className="max-w-xl p-0">
+        <SheetHeader className="border-0 bg-transparent px-6 pt-6 pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
             <SheetTitle className="text-base">
               Line {lineIndex + 1} · Accounting &amp; Dimensions
@@ -704,7 +704,7 @@ export function LineAccountingDrawer({
           </div>
         </SheetHeader>
 
-        <SheetPanel className="flex flex-col gap-5">
+        <SheetPanel className="flex flex-col gap-5 px-6 py-4">
           {lineBundle?.warnings && lineBundle.warnings.length > 0 && (
             <div className="flex flex-col gap-2">
               {lineBundle.warnings.map((w) => (
@@ -1687,11 +1687,12 @@ export function LineAccountingDrawer({
           </section>
         </SheetPanel>
 
-        <SheetFooter>
+        <SheetFooter className="border-0 bg-transparent px-6 pt-3 pb-6">
           <Button
             type="button"
             variant="secondary"
             size="sm"
+            className="rounded-full"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -1700,6 +1701,7 @@ export function LineAccountingDrawer({
             type="button"
             variant="primary"
             size="sm"
+            className="rounded-full"
             onClick={handleApplyAndClose}
           >
             Apply line details

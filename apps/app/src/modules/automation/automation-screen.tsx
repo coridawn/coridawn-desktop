@@ -76,7 +76,7 @@ const RECIPES: RecipeDef[] = [
       "Weekly reminder drafts created for unpaid customer invoices. You review and approve each message before it goes out.",
     scheduleText: "Weekly on Mondays at 09:00",
     icon: UsersIcon,
-    colorClass: "bg-azure-500/10 text-azure-600",
+    colorClass: "bg-badge-info text-badge-info-foreground",
   },
   {
     id: "recurring_entry",
@@ -85,7 +85,7 @@ const RECIPES: RecipeDef[] = [
       "Automatically generate draft entries for recurring expenses like office rent, salaries, or loan EMIs.",
     scheduleText: "1st of every month at 00:00",
     icon: CalendarIcon,
-    colorClass: "bg-jade-500/10 text-jade-600",
+    colorClass: "bg-badge-success text-badge-success-foreground",
   },
   {
     id: "low_stock_notice",
@@ -94,7 +94,7 @@ const RECIPES: RecipeDef[] = [
       "Get notified as soon as an item falls below its reorder level so you can reorder without stockouts.",
     scheduleText: "Checked on each stock movement",
     icon: WarehouseIcon,
-    colorClass: "bg-gold-500/10 text-gold-700",
+    colorClass: "bg-badge-warning text-badge-warning-foreground",
   },
   {
     id: "daily_summary",
@@ -103,7 +103,7 @@ const RECIPES: RecipeDef[] = [
       "Receive a snapshot of sales, collections, and cash balance in your notices every morning.",
     scheduleText: "Every day at 08:30",
     icon: BarChart3Icon,
-    colorClass: "bg-amethyst-500/10 text-amethyst-600",
+    colorClass: "bg-badge-ai text-badge-ai-foreground",
   },
   {
     id: "supplier_due",
@@ -112,7 +112,7 @@ const RECIPES: RecipeDef[] = [
       "Track incoming supplier due dates 3 days in advance to avoid late payment penalties.",
     scheduleText: "Daily check at 09:00",
     icon: ClockIcon,
-    colorClass: "bg-iris-500/10 text-iris-600",
+    colorClass: "bg-surface-secondary text-foreground",
   },
   {
     id: "bank_match",
@@ -121,7 +121,7 @@ const RECIPES: RecipeDef[] = [
       "Smart automatic matching suggestions between imported bank statements and posted entries.",
     scheduleText: "On statement import",
     icon: ZapIcon,
-    colorClass: "bg-orange-500/10 text-orange-600",
+    colorClass: "bg-badge-caution text-badge-caution-foreground",
   },
 ];
 
@@ -204,9 +204,15 @@ export function AutomationScreen({
         id: "channel",
         accessorFn: (draft) => draft.channel,
         header: "Channel",
+        size: 112,
+        minSize: 96,
         meta: { headerClassName: "text-th", cellClassName: "text-table" },
         cell: ({ row }) => (
-          <Badge size="sm" variant="outline" className="capitalize">
+          <Badge
+            size="sm"
+            variant="outline"
+            className="shrink-0 whitespace-nowrap capitalize"
+          >
             {row.original.channel}
           </Badge>
         ),
@@ -289,16 +295,19 @@ export function AutomationScreen({
         id: "status",
         accessorFn: (runItem) => runItem.status,
         header: "Status",
+        size: 112,
+        minSize: 96,
         meta: { headerClassName: "text-th", cellClassName: "text-table" },
         cell: ({ row }) => (
           <Badge
             size="sm"
+            className="shrink-0 whitespace-nowrap"
             variant={
               row.original.status === "success"
-                ? "success"
+                ? "success-light"
                 : row.original.status === "failed"
-                  ? "destructive"
-                  : "warning"
+                  ? "destructive-light"
+                  : "warning-light"
             }
           >
             {row.original.status}
@@ -450,9 +459,8 @@ export function AutomationScreen({
             <>
               <Button
                 disabled={!canWrite || pending}
-                size="sm"
+                size="md"
                 variant="secondary"
-                className="h-9"
                 onClick={() =>
                   run(async () => {
                     const result = await sweepRemindersAction();
@@ -462,14 +470,13 @@ export function AutomationScreen({
                   }, "Overdue customers were checked and drafts created.")
                 }
               >
-                <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                <RefreshCwIcon aria-hidden="true" className="size-4" />
                 Find overdue now
               </Button>
               <Button
                 disabled={!canWrite}
-                size="sm"
+                size="md"
                 data-primary-cta=""
-                className="h-9"
                 onClick={() => setCustomRuleOpen(true)}
               >
                 Custom rule
@@ -480,9 +487,8 @@ export function AutomationScreen({
           {activeTab === "waiting" && openDrafts.length > 0 && (
             <Button
               disabled={!canWrite || pending}
-              size="sm"
+              size="md"
               data-primary-cta=""
-              className="h-9"
               onClick={() => {
                 const first = openDrafts[0];
                 if (first) {
@@ -507,7 +513,7 @@ export function AutomationScreen({
             return (
               <div
                 key={recipe.id}
-                className="flex flex-col justify-between rounded-lg border border-border bg-card p-5"
+                className="flex flex-col justify-between rounded-2xl bg-card p-5 shadow-container"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3.5">
@@ -563,15 +569,13 @@ export function AutomationScreen({
             description="No reminder drafts waiting for your review. When an automation finds overdue bills, drafts appear here for approval."
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid table={draftTable} recordCount={openDrafts.length}>
-              <DataGridContainer>
-                <DataGridScrollArea>
-                  <DataGridTable />
-                </DataGridScrollArea>
-              </DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
             </DataGrid>
-          </div>
+          </DataGridContainer>
         ))}
 
       {/* Tab: History */}
@@ -583,15 +587,13 @@ export function AutomationScreen({
             description="Run logs will appear here as soon as scheduled automations trigger."
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid table={runsTable} recordCount={overview.runs.length}>
-              <DataGridContainer>
-                <DataGridScrollArea>
-                  <DataGridTable />
-                </DataGridScrollArea>
-              </DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
             </DataGrid>
-          </div>
+          </DataGridContainer>
         ))}
 
       {/* Recipe Customization DetailSheet (3 clean fields) */}

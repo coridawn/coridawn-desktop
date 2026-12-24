@@ -372,13 +372,13 @@ export function LiveBusinessOverviewStrip({
         </div>
       )}
 
-      {/* Unified Coridawn Single-Container Metric Strip + Integrated Chart */}
-      <div className="cd-card overflow-hidden">
+      {/* Unified Polaris v2 Single-Container Metric Strip + Integrated Chart */}
+      <div className="rounded-2xl bg-card p-1.5 shadow-container overflow-hidden">
         {/* 5-Segment KPI Strip: clean 2-col grid on mobile, 5-col grid on lg+ */}
         <div
           role="tablist"
           aria-label="Key business metrics"
-          className="grid grid-cols-2 divide-x divide-y divide-border-subdued sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
+          className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5"
         >
           {metrics.map((metric) => {
             const selected = hasLiveActivity && activeMetric.id === metric.id;
@@ -415,39 +415,33 @@ export function LiveBusinessOverviewStrip({
                   }
                 }}
                 className={cn(
-                  "group relative flex min-h-22 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors",
+                  "group relative flex min-h-22 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-xl px-4 py-3.5 text-left transition-colors duration-fast",
                   selected
-                    ? "bg-surface-subdued"
-                    : "bg-card hover:bg-surface-hover",
+                    ? "bg-surface-secondary text-foreground"
+                    : "bg-transparent hover:bg-surface-hover",
                 )}
               >
-                {/* Calm top active hairline indicator */}
-                {selected && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-0.5 bg-primary"
-                  />
-                )}
-
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="truncate text-caption font-medium text-muted-foreground">
                     {metric.title}
                   </span>
                   <ArrowRightIcon
-                    className="size-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100"
+                    className="size-3.5 shrink-0 text-muted-foreground/60 opacity-0 transition-opacity duration-fast group-hover:opacity-100"
                     aria-hidden="true"
                   />
                 </div>
 
                 <div className="flex items-baseline gap-1.5">
-                  <span className="whitespace-nowrap text-heading font-semibold tracking-tight text-foreground tabular-nums">
+                  <span className="whitespace-nowrap text-kpi font-semibold tracking-tight text-foreground tabular-nums">
                     {formatted}
                   </span>
                   {changeDec !== null && (
                     <span
                       className={cn(
-                        "whitespace-nowrap text-2xs font-semibold tabular-nums",
-                        changeDec.gte(0) ? "text-success" : "text-critical",
+                        "whitespace-nowrap rounded-full px-1.5 py-0.5 text-caption font-medium tabular-nums",
+                        changeDec.gte(0)
+                          ? "bg-badge-success text-badge-success-foreground"
+                          : "bg-badge-critical text-badge-critical-foreground",
                       )}
                     >
                       {changeDec.gte(0) ? "+" : ""}
@@ -456,7 +450,7 @@ export function LiveBusinessOverviewStrip({
                   )}
                 </div>
 
-                <span className="truncate text-2xs text-muted-foreground">
+                <span className="truncate text-caption text-muted-foreground">
                   {metric.subtitle}
                 </span>
               </Toggle>
@@ -466,7 +460,7 @@ export function LiveBusinessOverviewStrip({
 
         {/* Integrated Shopify-Style Clean Trend Chart (renders on active workspaces) */}
         {showInteractiveChart && (
-          <div className="border-t border-border-subdued px-5 pt-4 pb-3">
+          <div className="mt-1.5 border-t border-border-subdued px-4 pt-4 pb-3">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3 text-caption">
                 <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
@@ -494,7 +488,12 @@ export function LiveBusinessOverviewStrip({
             </div>
 
             <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer
+                width="100%"
+                height="100%"
+                minWidth={0}
+                initialDimension={{ width: 640, height: 180 }}
+              >
                 <AreaChart
                   data={activeMetric.series}
                   margin={{ top: 6, right: 8, left: 0, bottom: 0 }}

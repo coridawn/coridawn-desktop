@@ -1,0 +1,100 @@
+// Canonical @coridawn/ui Polaris v2.0 surface barrel
+export {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogCreateHandle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
+  AlertDialogPopup,
+  AlertDialogPortal,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  AlertDialogViewport,
+} from "./components/ui/alert-dialog";
+export { Badge, badgeVariants, type BadgeProps } from "./components/reui/badge";
+export { Button, buttonVariants, type ButtonProps } from "./components/ui/button";
+export {
+  ContextualSaveBar,
+  type ContextualSaveBarProps,
+} from "./components/ui/contextual-save-bar";
+export {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogCreateHandle,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPanel,
+  DialogPopup,
+  DialogPortal,
+  DialogTitle,
+  DialogToolbar,
+  DialogTrigger,
+  DialogViewport,
+  type DialogSize,
+} from "./components/ui/dialog";
+export {
+  Drawer,
+  DrawerBackdrop,
+  DrawerBar,
+  DrawerClose,
+  DrawerContent,
+  DrawerCreateHandle,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerPanel,
+  DrawerPopup,
+  DrawerPortal,
+  DrawerTitle,
+  DrawerTrigger,
+  DrawerViewport,
+} from "./components/ui/drawer";
+export { Input, inputControlVariants, type InputProps } from "./components/ui/input";
+export {
+  InlineNoteCallout,
+  InspectorKeyValueRow,
+  InspectorRail,
+  InspectorSection,
+  SegmentHealthBar,
+} from "./components/ui/inspector-rail";
+export {
+  ChoiceCard,
+  ChoiceCardGroup,
+  FormWell,
+  ProgressiveChip,
+} from "./components/ui/progressive-well";
+export {
+  Sheet,
+  SheetBackdrop,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetOverlay,
+  SheetPanel,
+  SheetPopup,
+  SheetPortal,
+  SheetTitle,
+  SheetTrigger,
+  SheetViewport,
+  type SheetSize,
+} from "./components/ui/sheet";
+export {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+  TabsTrigger,
+  type TabsSize,
+  type TabsVariant,
+} from "./components/ui/tabs";

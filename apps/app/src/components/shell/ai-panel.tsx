@@ -130,7 +130,7 @@ export function AiPanel({
       data-testid="ai-panel"
       data-state="open"
       style={panelStyle}
-      className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden bg-page-bg text-frame-text shadow-container md:relative md:inset-auto md:z-10 md:w-(--scout-panel-w) md:min-w-48 md:max-w-160 md:rounded-shell-card md:shadow-none print:hidden ${
+      className={`fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden bg-card text-frame-text shadow-container transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:relative md:inset-auto md:z-10 md:w-(--scout-panel-w) md:min-w-48 md:max-w-160 md:rounded-shell-card print:hidden ${
         heightPx !== null
           ? "md:h-(--scout-panel-h) md:min-h-70 md:max-h-full md:self-start"
           : "md:h-full"

@@ -58,8 +58,11 @@ export interface ShellContextValue {
   isSecondaryVisible: boolean;
   /** Secondary sidebar collapsed state per section */
   secondaryCollapsedBySection: Record<string, boolean>;
-  /** Effective primary sidebar collapsed state (always true in settings mode or when secondary sidebar is active) */
+  /** Effective primary sidebar collapsed state (always true in settings mode, secondary sidebar, focus layout, or Scout auto-rail) */
   isRail: boolean;
+  /** True when the open Scout panel auto-collapsed the left sidebar on viewports < 1600px */
+  scoutAutoRail: boolean;
+  setScoutAutoRail: (next: boolean) => void;
   /** User's explicit collapsed preference */
   collapsed: boolean;
   hideAdvanced: boolean;
@@ -212,6 +215,7 @@ export function ShellProvider({
   const [drilldownSectionId, setDrilldownSectionId] = React.useState<
     string | null
   >(null);
+  const [scoutAutoRail, setScoutAutoRail] = React.useState(false);
   const [gotoShortcutsEnabled, setGotoShortcutsEnabled] = React.useState(
     initialGotoShortcutsEnabled,
   );
@@ -242,15 +246,15 @@ export function ShellProvider({
     [prefs.secondaryCollapsed],
   );
 
-  // Secondary sidebar automatically opens whenever a secondary section is active (and not in settings or focus layout)
+  // Secondary sidebar opens on secondary sections unless Settings, Focus, or Scout auto-rail is active
   const isSecondaryVisible =
-    !isSettingsMode && !isFocusLayout && isSectionSecondary;
+    !isSettingsMode && !isFocusLayout && !scoutAutoRail && isSectionSecondary;
 
   const primaryRailForced =
     isSettingsMode || isSecondaryVisible || isFocusLayout;
 
-  // Auto-rail: primary turns into rail if settings mode, secondary is visible, focus flow is active, or explicit preference
-  const isRail = primaryRailForced || prefs.collapsed;
+  // Auto-rail: primary turns into rail if settings mode, secondary is visible, focus flow is active, Scout auto-collapsed, or explicit preference
+  const isRail = primaryRailForced || scoutAutoRail || prefs.collapsed;
 
   // Clear pendingHref & progress bar whenever pathname updates
   React.useEffect(() => {
@@ -574,6 +578,8 @@ export function ShellProvider({
       isSecondaryVisible,
       secondaryCollapsedBySection,
       isRail,
+      scoutAutoRail,
+      setScoutAutoRail,
       collapsed: prefs.collapsed,
       hideAdvanced: prefs.hideAdvanced,
       openGroups: prefs.openGroups,
@@ -626,6 +632,7 @@ export function ShellProvider({
       isSecondaryVisible,
       secondaryCollapsedBySection,
       isRail,
+      scoutAutoRail,
       mobileDrawerOpen,
       commandOpen,
       drilldownSectionId,

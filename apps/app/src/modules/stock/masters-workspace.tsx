@@ -500,7 +500,9 @@ export function MastersWorkspace({
         size: 120,
         minSize: 96,
         cell: ({ row }) => (
-          <Badge variant="outline">{row.original.uqc ?? "OTH"}</Badge>
+          <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+            {row.original.uqc ?? "OTH"}
+          </Badge>
         ),
       },
       {
@@ -564,7 +566,7 @@ export function MastersWorkspace({
                   setFormOpen(true);
                 }}
               >
-                <EditIcon aria-hidden="true" className="size-3.5" />
+                <EditIcon aria-hidden="true" className="size-4" />
               </Button>
               <Button
                 type="button"
@@ -579,7 +581,7 @@ export function MastersWorkspace({
                   })
                 }
               >
-                <TrashIcon aria-hidden="true" className="size-3.5" />
+                <TrashIcon aria-hidden="true" className="size-4" />
               </Button>
             </div>
           ) : null,
@@ -607,7 +609,7 @@ export function MastersWorkspace({
               {row.original.name}
             </span>
             {row.original.isPrimary && (
-              <Badge variant="secondary" className="shrink-0">
+              <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
                 Primary
               </Badge>
             )}
@@ -649,9 +651,19 @@ export function MastersWorkspace({
         minSize: 95,
         cell: ({ row }) =>
           row.original.shouldQuantitiesBeAdded ? (
-            <Badge variant="success-light">Summed</Badge>
+            <Badge
+              variant="success-light"
+              className="shrink-0 whitespace-nowrap"
+            >
+              Summed
+            </Badge>
           ) : (
-            <Badge variant="warning-light">Separate</Badge>
+            <Badge
+              variant="warning-light"
+              className="shrink-0 whitespace-nowrap"
+            >
+              Separate
+            </Badge>
           ),
       },
       {
@@ -672,7 +684,10 @@ export function MastersWorkspace({
           return (
             <div className="flex items-center gap-1.5">
               {resolved.gstRate && (
-                <Badge variant="info-light" className="tabular-nums">
+                <Badge
+                  variant="info-light"
+                  className="shrink-0 whitespace-nowrap tabular-nums"
+                >
                   {resolved.gstRate}%
                 </Badge>
               )}
@@ -718,7 +733,7 @@ export function MastersWorkspace({
                   setFormOpen(true);
                 }}
               >
-                <EditIcon aria-hidden="true" className="size-3.5" />
+                <EditIcon aria-hidden="true" className="size-4" />
               </Button>
               {!row.original.isPrimary && (
                 <Button
@@ -734,7 +749,7 @@ export function MastersWorkspace({
                     })
                   }
                 >
-                  <TrashIcon aria-hidden="true" className="size-3.5" />
+                  <TrashIcon aria-hidden="true" className="size-4" />
                 </Button>
               )}
             </div>
@@ -823,7 +838,7 @@ export function MastersWorkspace({
                   setFormOpen(true);
                 }}
               >
-                <EditIcon aria-hidden="true" className="size-3.5" />
+                <EditIcon aria-hidden="true" className="size-4" />
               </Button>
               <Button
                 type="button"
@@ -838,7 +853,7 @@ export function MastersWorkspace({
                   })
                 }
               >
-                <TrashIcon aria-hidden="true" className="size-3.5" />
+                <TrashIcon aria-hidden="true" className="size-4" />
               </Button>
             </div>
           ) : null,
@@ -866,12 +881,18 @@ export function MastersWorkspace({
               {row.original.name}
             </span>
             {row.original.isDefault && (
-              <Badge variant="success-light" className="shrink-0">
+              <Badge
+                variant="success-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Default
               </Badge>
             )}
             {!row.original.allowDirectStock && (
-              <Badge variant="info-light" className="shrink-0">
+              <Badge
+                variant="info-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Container
               </Badge>
             )}
@@ -905,14 +926,24 @@ export function MastersWorkspace({
           const g = row.original;
           return (
             <div className="flex flex-wrap items-center gap-1">
-              <Badge variant="outline">
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap">
                 {g.godownType.replaceAll("_", " ")}
               </Badge>
               {!g.includeInStockReports && (
-                <Badge variant="warning-light">Excluded</Badge>
+                <Badge
+                  variant="warning-light"
+                  className="shrink-0 whitespace-nowrap"
+                >
+                  Excluded
+                </Badge>
               )}
               {!g.includeInAvailableStock && (
-                <Badge variant="warning-light">Not sellable</Badge>
+                <Badge
+                  variant="warning-light"
+                  className="shrink-0 whitespace-nowrap"
+                >
+                  Not sellable
+                </Badge>
               )}
             </div>
           );
@@ -927,7 +958,9 @@ export function MastersWorkspace({
         cell: ({ row }) => (
           <div className="flex items-center gap-1.5">
             {row.original.stateCode ? (
-              <Badge variant="outline">{row.original.stateCode}</Badge>
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+                {row.original.stateCode}
+              </Badge>
             ) : null}
             <span className="truncate text-muted-foreground">
               {row.original.city ?? (row.original.stateCode ? "" : "—")}
@@ -968,7 +1001,7 @@ export function MastersWorkspace({
                   setFormOpen(true);
                 }}
               >
-                <EditIcon aria-hidden="true" className="size-3.5" />
+                <EditIcon aria-hidden="true" className="size-4" />
               </Button>
               <Button
                 type="button"
@@ -983,7 +1016,7 @@ export function MastersWorkspace({
                   })
                 }
               >
-                <TrashIcon aria-hidden="true" className="size-3.5" />
+                <TrashIcon aria-hidden="true" className="size-4" />
               </Button>
             </div>
           ) : null,
@@ -1089,24 +1122,45 @@ export function MastersWorkspace({
         id: "status",
         accessorFn: (b) => b.status,
         header: "Status",
-        size: 145,
-        minSize: 120,
+        size: 152,
+        minSize: 128,
         cell: ({ row }) => {
           const s = row.original.status;
           if (s === "expired") {
-            return <Badge variant="destructive-light">Expired</Badge>;
+            return (
+              <Badge
+                variant="destructive-light"
+                className="shrink-0 whitespace-nowrap"
+              >
+                Expired
+              </Badge>
+            );
           }
           if (s === "expiring_soon") {
             return (
-              <Badge variant="warning-light">
+              <Badge
+                variant="warning-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Expiring in {row.original.daysToExpiry}d
               </Badge>
             );
           }
           if (s === "active") {
-            return <Badge variant="success-light">Healthy</Badge>;
+            return (
+              <Badge
+                variant="success-light"
+                className="shrink-0 whitespace-nowrap"
+              >
+                Healthy
+              </Badge>
+            );
           }
-          return <Badge variant="secondary">No expiry</Badge>;
+          return (
+            <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
+              No expiry
+            </Badge>
+          );
         },
       },
       {
@@ -1310,7 +1364,7 @@ export function MastersWorkspace({
                 size="md"
                 onClick={openCreate}
               >
-                <PlusIcon aria-hidden="true" className="size-3.5" />
+                <PlusIcon aria-hidden="true" className="size-4" />
                 {metaByTab.cta}
               </Button>
             </div>
@@ -1434,7 +1488,7 @@ export function MastersWorkspace({
               variant={viewMode === "tree" ? "secondary" : "tertiary"}
               onClick={() => setViewMode("tree")}
             >
-              <ListTreeIcon aria-hidden="true" className="size-3.5" />
+              <ListTreeIcon aria-hidden="true" className="size-4" />
               Tree
             </Button>
             <Button
@@ -1443,7 +1497,7 @@ export function MastersWorkspace({
               variant={viewMode === "table" ? "secondary" : "tertiary"}
               onClick={() => setViewMode("table")}
             >
-              <TableIcon aria-hidden="true" className="size-3.5" />
+              <TableIcon aria-hidden="true" className="size-4" />
               Table
             </Button>
           </div>
@@ -1473,14 +1527,14 @@ export function MastersWorkspace({
                   size="md"
                   onClick={openCreate}
                 >
-                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  <PlusIcon aria-hidden="true" className="size-4" />
                   {metaByTab.cta}
                 </Button>
               ) : undefined
             }
           />
         ) : (
-          <DataGridContainer>
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid
               table={unitTable}
               recordCount={filteredUnits.length}
@@ -1534,14 +1588,14 @@ export function MastersWorkspace({
                   size="md"
                   onClick={openCreate}
                 >
-                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  <PlusIcon aria-hidden="true" className="size-4" />
                   {metaByTab.cta}
                 </Button>
               ) : undefined
             }
           />
         ) : (
-          <DataGridContainer>
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid
               table={groupTable}
               recordCount={filteredGroups.length}
@@ -1595,14 +1649,14 @@ export function MastersWorkspace({
                   size="md"
                   onClick={openCreate}
                 >
-                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  <PlusIcon aria-hidden="true" className="size-4" />
                   {metaByTab.cta}
                 </Button>
               ) : undefined
             }
           />
         ) : (
-          <DataGridContainer>
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid
               table={categoryTable}
               recordCount={filteredCategories.length}
@@ -1657,14 +1711,14 @@ export function MastersWorkspace({
                   size="md"
                   onClick={openCreate}
                 >
-                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  <PlusIcon aria-hidden="true" className="size-4" />
                   {metaByTab.cta}
                 </Button>
               ) : undefined
             }
           />
         ) : (
-          <DataGridContainer>
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid
               table={godownTable}
               recordCount={filteredGodowns.length}
@@ -1697,7 +1751,7 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer>
+          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
             <DataGrid
               table={batchTable}
               recordCount={filteredBatches.length}

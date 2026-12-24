@@ -901,7 +901,7 @@ export function CpcReportsSuite({
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <div
-                className="flex items-center gap-0.5 rounded-full bg-muted p-0.5"
+                className="flex items-center gap-0.5 rounded-full bg-surface-secondary p-0.5"
                 role="group"
                 aria-label="Experience mode"
               >
@@ -1190,7 +1190,7 @@ export function CpcReportsSuite({
               </Button>
             </div>
             {nlPreview && (
-              <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+              <div className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-foreground">
                     {nlPreview.summary}

@@ -20,7 +20,9 @@ export default async function GstSettingsPage() {
         </Button>
       }
       description="Whether this company offers e-invoices and e-way bills, and the thresholds you go by."
-      icon={<SettingsIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <SettingsIcon aria-hidden="true" className="size-4.5 text-chart-1" />
+      }
       title="Tax settings"
     />
   );

@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import { FormField } from "@coridawn/ui/components/ui/field";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
@@ -58,6 +59,7 @@ export interface MasterPickerComboboxProps {
   error?: string;
   required?: boolean;
   disabled?: boolean;
+  size?: "sm" | "md";
   variant?: "pill" | "input";
   ai?: boolean;
   className?: string;
@@ -82,6 +84,7 @@ export function MasterPickerCombobox({
   error,
   required = false,
   disabled = false,
+  size = "md",
   variant = "input",
   ai = false,
   className,
@@ -95,17 +98,25 @@ export function MasterPickerCombobox({
   const [dialogError, setDialogError] = React.useState<string | null>(null);
 
   const unifiedOptions = React.useMemo<UnifiedComboboxOption<MasterOption>[]>(
-    () =>
-      options.map((opt) => ({
-        value: opt.id,
-        label:
-          variant === "pill"
-            ? opt.name
-            : `${opt.name}${opt.symbol ? ` (${opt.symbol})` : ""}`,
-        badge: opt.meta ?? undefined,
-        keywords: [opt.name, opt.symbol ?? "", opt.meta ?? ""].filter(Boolean),
-        meta: opt,
-      })),
+    () => {
+      const seen = new Set<string>();
+      const list: UnifiedComboboxOption<MasterOption>[] = [];
+      for (const opt of options) {
+        if (seen.has(opt.id)) continue;
+        seen.add(opt.id);
+        list.push({
+          value: opt.id,
+          label:
+            variant === "pill"
+              ? opt.name
+              : `${opt.name}${opt.symbol ? ` (${opt.symbol})` : ""}`,
+          badge: opt.meta ?? undefined,
+          keywords: [opt.name, opt.symbol ?? "", opt.meta ?? ""].filter(Boolean),
+          meta: opt,
+        });
+      }
+      return list;
+    },
     [options, variant],
   );
 
@@ -122,13 +133,24 @@ export function MasterPickerCombobox({
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createName.trim() || !onCreate) return;
+    const trimmed = createName.trim();
+    if (!trimmed || !onCreate) return;
+
+    const duplicate = options.some(
+      (opt) => opt.name.trim().toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (duplicate) {
+      setDialogError(
+        `"${trimmed}" already exists. Select it from the list instead.`,
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     setDialogError(null);
 
     try {
-      const createdId = await onCreate(createName.trim(), extraValues);
+      const createdId = await onCreate(trimmed, extraValues);
       if (createdId) {
         onSelect(createdId);
       }
@@ -170,6 +192,7 @@ export function MasterPickerCombobox({
             : `Add new ${label?.toLowerCase() || "record"}`
         }
         onCreate={onCreate ? (q) => openCreateDialog(q) : undefined}
+        size={size}
         variant={variant === "pill" ? "soft" : "default"}
         invalid={Boolean(error)}
         ai={ai}
@@ -192,9 +215,9 @@ export function MasterPickerCombobox({
             >
               <DialogPanel className="flex flex-col gap-4">
                 {dialogError && (
-                  <div className="rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive">
-                    {dialogError}
-                  </div>
+                  <Alert variant="error">
+                    <AlertDescription>{dialogError}</AlertDescription>
+                  </Alert>
                 )}
 
                 <FormField id="master-create-name" label="Name" required>

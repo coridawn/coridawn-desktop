@@ -191,7 +191,7 @@ export function EntryStudio({
             data-testid="settings-rail"
             aria-label="Document settings inspector"
             className={cn(
-              "hidden xl:flex shrink-0 flex-col border-l border-border bg-card transition-colors duration-200 voucher-no-print",
+              "hidden xl:flex shrink-0 flex-col border-l border-border-subdued bg-card transition-colors duration-200 voucher-no-print",
               railCollapsed ? "w-14 items-center py-3" : "w-90 overflow-hidden",
             )}
           >

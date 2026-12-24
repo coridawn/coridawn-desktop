@@ -54,7 +54,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
         <SceneHeader
           description="Output GST, eligible Input Tax Credit, return preparation and e-invoicing."
           icon={
-            <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
+            <FileTextIcon aria-hidden="true" className="size-4.5 text-chart-1" />
           }
           title="GST"
         />
@@ -90,7 +90,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
         <SceneHeader
           description="Output GST, eligible Input Tax Credit, return preparation and e-invoicing."
           icon={
-            <FileTextIcon aria-hidden="true" className="size-5 text-chart-1" />
+            <FileTextIcon aria-hidden="true" className="size-4.5 text-chart-1" />
           }
           title="GST"
         />

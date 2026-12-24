@@ -649,7 +649,7 @@ export function ItemsScreen({
                 size="md"
                 onClick={() => setExportOpen(true)}
               >
-                <DownloadIcon aria-hidden="true" />
+                <DownloadIcon className="size-4" aria-hidden="true" />
                 Export
               </Button>
               <UniversalImportDialog
@@ -661,20 +661,13 @@ export function ItemsScreen({
                 }}
               />
               <Button
-                variant="secondary"
+                variant="primary"
                 size="md"
-                onClick={() => setQuickCreateOpen(true)}
+                render={<Link href="/items/new" />}
               >
-                <PlusIcon aria-hidden="true" />
-                Quick add
+                <PlusIcon className="size-4" aria-hidden="true" />
+                New item
               </Button>
-
-              <Link href="/items/new">
-                <Button variant="primary" size="md">
-                  <PlusIcon aria-hidden="true" />
-                  New item
-                </Button>
-              </Link>
             </div>
           )
         }
@@ -686,78 +679,78 @@ export function ItemsScreen({
         </p>
       )}
 
-      <div className="flex flex-col gap-3">
-        <SavedViewTabs
-          tabs={tabs}
-          value={activeTab}
-          onValueChange={(nextId) => {
-            setActiveTab(nextId);
-            colMgr.applyView(nextId);
-          }}
-          onSaveView={(name) => {
-            const created = colMgr.saveView(name, {});
-            setActiveTab(created.id);
-          }}
-          onRenameView={(id, newName) => colMgr.renameView(id, newName)}
-          onDeleteView={(id) => colMgr.deleteView(id)}
-        />
-
-        <DataGrid
-          cache={cacheConfig}
-          columns={columns}
-          rowFilter={rowFilter}
-          getRowId={(item) => item.id}
-          viewStorageKey="items"
-          exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
-          density="comfortable"
-          ariaLabel="Items table"
-          onRowClick={(item) => router.push(`/items/${item.id}`)}
-          onCellEdit={canWrite ? handleCellEdit : undefined}
-          emptyContent={emptyMessage}
-          features={{
-            sorting: true,
-            multiSort: true,
-            columnResizing: true,
-            columnPinning: true,
-            columnReordering: true,
-            columnVisibility: true,
-            stickyHeader: true,
-            densityControl: true,
-            savedViews: false,
-            filterBuilder: true,
-            grouping: true,
-            rowSelection: true,
-            bulkActions: true,
-            inlineEdit: canWrite,
-            footerAggregates: true,
-            export: false,
-            pagination: true,
-            virtualize: "auto",
-            contextMenu: true,
-            mobileCardView: true,
-          }}
-          bulkActions={[
-            ...(canWrite
-              ? [
-                  {
-                    id: "set-hsn-gst",
-                    label: "Set HSN & GST",
-                    onAction: (rowsSelected: StockItemRow[]) => {
-                      setSelectedIds(rowsSelected.map((r) => r.id));
-                      setBulkHsn("");
-                      setBulkGstRate("");
-                      setBulkTaxError(null);
-                      setBulkTaxOpen(true);
-                    },
+      <DataGrid
+        headerTabs={
+          <SavedViewTabs
+            tabs={tabs}
+            value={activeTab}
+            onValueChange={(nextId) => {
+              setActiveTab(nextId);
+              colMgr.applyView(nextId);
+            }}
+            onSaveView={(name) => {
+              const created = colMgr.saveView(name, {});
+              setActiveTab(created.id);
+            }}
+            onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+            onDeleteView={(id) => colMgr.deleteView(id)}
+          />
+        }
+        cache={cacheConfig}
+        columns={columns}
+        rowFilter={rowFilter}
+        getRowId={(item) => item.id}
+        viewStorageKey="items"
+        exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
+        density="comfortable"
+        ariaLabel="Items table"
+        onRowClick={(item) => router.push(`/items/${item.id}`)}
+        onCellEdit={canWrite ? handleCellEdit : undefined}
+        emptyContent={emptyMessage}
+        features={{
+          sorting: true,
+          multiSort: true,
+          columnResizing: true,
+          columnPinning: true,
+          columnReordering: true,
+          columnVisibility: true,
+          stickyHeader: true,
+          densityControl: true,
+          savedViews: false,
+          filterBuilder: true,
+          grouping: true,
+          rowSelection: true,
+          bulkActions: true,
+          inlineEdit: canWrite,
+          footerAggregates: true,
+          export: false,
+          pagination: true,
+          virtualize: "auto",
+          contextMenu: true,
+          mobileCardView: true,
+        }}
+        bulkActions={[
+          ...(canWrite
+            ? [
+                {
+                  id: "set-hsn-gst",
+                  label: "Set HSN & GST",
+                  onAction: (rowsSelected: StockItemRow[]) => {
+                    setSelectedIds(rowsSelected.map((r) => r.id));
+                    setBulkHsn("");
+                    setBulkGstRate("");
+                    setBulkTaxError(null);
+                    setBulkTaxOpen(true);
                   },
-                ]
-              : []),
-            {
-              id: "export-selected",
-              label: "Export selected",
-              icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
-              onAction: (rowsSelected: StockItemRow[]) => exportCsv(rowsSelected),
-            },
+                },
+              ]
+            : []),
+          {
+            id: "export-selected",
+            label: "Export selected",
+            icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
+            onAction: (rowsSelected: StockItemRow[]) => exportCsv(rowsSelected),
+          },
             ...(canWrite
               ? [
                   {
@@ -775,7 +768,6 @@ export function ItemsScreen({
               : []),
           ]}
         />
-      </div>
 
       <ItemChooserDialog
         open={chooserOpen}

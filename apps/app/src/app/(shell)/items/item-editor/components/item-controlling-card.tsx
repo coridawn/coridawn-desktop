@@ -8,11 +8,8 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { UnifiedCombobox } from "@coridawn/ui/components/ui/combobox";
 import { Divider } from "@coridawn/ui/components/ui/divider";
 import { FormField } from "@coridawn/ui/components/ui/field";
-import {
-  FormCard,
-  FormCardBody,
-  FormCardHeader,
-} from "@coridawn/ui/components/ui/form-card";
+import { FormWell } from "@coridawn/ui/components/ui/progressive-well";
+import { saveGodownAction } from "../../actions";
 import { Grid } from "@coridawn/ui/components/ui/grid";
 import { SparklesIcon } from "@coridawn/ui/components/ui/icons";
 import { InfoTooltip } from "@coridawn/ui/components/ui/info-tooltip";
@@ -176,10 +173,53 @@ export function ItemControllingCard({
     [bundle.cpc, fallbackCpc],
   );
 
+  const [createdGodowns, setCreatedGodowns] = React.useState<
+    typeof bundle.godowns
+  >([]);
+
+  const allGodowns = React.useMemo(() => {
+    const seen = new Set(bundle.godowns.map((g) => g.id));
+    return [
+      ...bundle.godowns,
+      ...createdGodowns.filter((g) => !seen.has(g.id)),
+    ];
+  }, [bundle.godowns, createdGodowns]);
+
   const activeDirectGodowns = React.useMemo(
-    () =>
-      bundle.godowns.filter((g) => g.isActive && g.allowDirectStock !== false),
-    [bundle.godowns],
+    () => allGodowns.filter((g) => g.isActive && g.allowDirectStock !== false),
+    [allGodowns],
+  );
+
+  const handleCreateWarehouse = React.useCallback(
+    async (name: string, extra?: Record<string, string | number>) => {
+      const parentId =
+        extra?.parentId && String(extra.parentId).trim()
+          ? String(extra.parentId)
+          : null;
+      const res = await saveGodownAction({
+        name,
+        parentId,
+        allowDirectStock: true,
+        isActive: true,
+      });
+      if (res.ok && res.data) {
+        setCreatedGodowns((prev) =>
+          prev.some((g) => g.id === res.data.id) ? prev : [...prev, res.data],
+        );
+        dispatch({
+          type: "SET_FIELD",
+          field: "defaultGodownId",
+          value: res.data.id,
+        });
+        return res.data.id;
+      }
+      throw new Error(
+        !res.ok && "error" in res && typeof res.error === "string"
+          ? res.error
+          : "Failed to create warehouse",
+      );
+    },
+    [dispatch],
   );
 
   const inherited = React.useMemo(
@@ -239,13 +279,13 @@ export function ItemControllingCard({
   );
 
   return (
-    <FormCard id="card-controlling">
-      <FormCardHeader
-        title="Accounting & Controlling"
-        info="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
-      />
-      <FormCardBody className="gap-5">
-        <QueryContainer>
+    <FormWell
+      id="card-controlling"
+      title="Accounting & Controlling"
+      description="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
+      cardClassName="gap-5"
+    >
+      <QueryContainer>
           <Grid
             gridTemplateColumns="@container (inline-size > 480px) 1fr 1fr, 1fr"
             gap="base"
@@ -382,6 +422,23 @@ export function ItemControllingCard({
                       field: "defaultGodownId",
                       value: id,
                     })
+                  }
+                  createTitle="Create warehouse"
+                  onCreate={handleCreateWarehouse}
+                  createExtraFields={
+                    allGodowns.length > 0
+                      ? [
+                          {
+                            key: "parentId",
+                            label: "Parent godown (optional)",
+                            type: "select",
+                            options: allGodowns.map((g) => ({
+                              value: g.id,
+                              label: g.name,
+                            })),
+                          },
+                        ]
+                      : []
                   }
                 />
               </FormField>
@@ -548,8 +605,7 @@ export function ItemControllingCard({
               </div>
             </>
           )}
-        </QueryContainer>
-      </FormCardBody>
-    </FormCard>
+      </QueryContainer>
+    </FormWell>
   );
 }

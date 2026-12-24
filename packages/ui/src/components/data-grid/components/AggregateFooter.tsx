@@ -133,6 +133,8 @@ export interface AggregateFooterProps<TData extends object> {
   ) => { style: React.CSSProperties; edgeClass?: string; pinnedSide?: "left" | "right" };
   getRowValue: (row: TData, colId: string) => unknown;
   getRowValueAt?: (rowIndex: number, colId: string) => unknown;
+  /** Hide duplicate row count in cell 0 when pagination footer already shows "Showing X–Y of Z" */
+  showRowCount?: boolean;
 }
 
 export function AggregateFooter<TData extends object>({
@@ -144,13 +146,22 @@ export function AggregateFooter<TData extends object>({
   getPinnedStyle,
   getRowValue,
   getRowValueAt,
+  showRowCount = true,
 }: AggregateFooterProps<TData>): React.ReactElement | null {
   if (visibleColumns.length === 0 || rows.length === 0) return null;
+
+  const firstDataColIdx = visibleColumns.findIndex(
+    (col) =>
+      col.id !== "__select" &&
+      col.id !== "__row_number" &&
+      col.id !== "__expand" &&
+      col.id !== "actions",
+  );
 
   return (
     <tfoot
       data-slot="table-footer"
-      className="sticky bottom-0 z-20 border-t border-grid-border bg-grid-header-bg font-medium"
+      className="sticky bottom-0 z-20 border-t border-border-subdued bg-surface-secondary font-medium"
     >
       <tr className="border-b-0">
         {visibleColumns.map((column, colIdx) => {
@@ -198,15 +209,15 @@ export function AggregateFooter<TData extends object>({
                 ...(pinned.pinnedSide ? { zIndex: 25 } : {}),
               }}
               className={cn(
-                "group/calc bg-grid-header-bg px-3 py-2 text-xs align-middle whitespace-nowrap",
+                "group/calc bg-surface-secondary px-4 py-2.5 text-caption align-middle whitespace-nowrap",
                 (meta?.rightAlign || isNumeric) && "text-right",
                 "tabular-nums",
                 showGridlines && "border-e border-grid-border last:border-e-0",
                 pinned.edgeClass,
               )}
             >
-              {colIdx === 0 && activeFn === "none" ? (
-                <span className="font-medium text-muted-foreground">
+              {showRowCount && colIdx === firstDataColIdx && activeFn === "none" ? (
+                <span className="font-medium text-muted-foreground whitespace-nowrap">
                   {rows.length.toLocaleString("en-IN")}{" "}
                   {rows.length === 1 ? "row" : "rows"}
                 </span>

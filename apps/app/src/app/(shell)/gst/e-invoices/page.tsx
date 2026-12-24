@@ -50,7 +50,9 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
         </Button>
       }
       description="Which sales invoices carry an IRN, which are waiting, and which failed."
-      icon={<ReceiptIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <ReceiptIcon aria-hidden="true" className="size-4.5 text-chart-1" />
+      }
       title="E-invoices"
     />
   );

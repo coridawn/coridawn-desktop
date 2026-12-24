@@ -364,6 +364,7 @@ export function FormGridBuilder({
   onSelectField: (fieldId: string | null) => void;
   onFieldsChange: (next: StudioFieldDef[]) => void;
 }) {
+  const dndId = React.useId();
   const [railOpen, setRailOpen] = React.useState(true);
   const [railTab, setRailTab] = React.useState<"fields" | "inspector">(
     "fields",
@@ -476,6 +477,7 @@ export function FormGridBuilder({
 
   return (
     <DndContext
+      id={dndId}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}

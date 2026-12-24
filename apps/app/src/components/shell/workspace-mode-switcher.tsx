@@ -45,7 +45,7 @@ export function WorkspaceModeSwitcher({ className }: { className?: string }) {
       data-slot="workspace-mode-switcher"
       data-workspace-mode={workspaceMode}
       className={cn(
-        "flex items-center gap-0.5 rounded-full border border-border bg-surface-secondary p-0.5",
+        "flex h-control-sm items-center gap-0.5 rounded-full bg-surface-secondary p-0.5",
         className,
       )}
     >

@@ -98,31 +98,64 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Number",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 128,
+    defaultWidth: 130,
+    minWidth: 116,
   },
-  { id: "date", label: "Date", defaultVisible: true, defaultWidth: 108 },
-  { id: "voucherType", label: "Type", defaultVisible: true, defaultWidth: 108 },
-  { id: "partyName", label: "Party", defaultVisible: true, defaultWidth: 180 },
+  {
+    id: "date",
+    label: "Date",
+    defaultVisible: true,
+    defaultWidth: 102,
+    minWidth: 94,
+  },
+  {
+    id: "voucherType",
+    label: "Type",
+    defaultVisible: true,
+    defaultWidth: 104,
+    minWidth: 94,
+  },
+  {
+    id: "partyName",
+    label: "Party",
+    defaultVisible: true,
+    defaultWidth: 172,
+    minWidth: 136,
+  },
   {
     id: "referenceNo",
     label: "Reference",
     defaultVisible: false,
-    defaultWidth: 130,
+    defaultWidth: 124,
+    minWidth: 104,
   },
-  { id: "narration", label: "Note", defaultVisible: true, defaultWidth: 190 },
+  {
+    id: "narration",
+    label: "Note",
+    defaultVisible: true,
+    defaultWidth: 96,
+    minWidth: 88,
+  },
   {
     id: "totalAmount",
     label: "Amount",
     defaultVisible: true,
-    defaultWidth: 130,
+    defaultWidth: 140,
+    minWidth: 128,
   },
-  { id: "status", label: "Status", defaultVisible: true, defaultWidth: 100 },
+  {
+    id: "status",
+    label: "Status",
+    defaultVisible: true,
+    defaultWidth: 112,
+    minWidth: 104,
+  },
   {
     id: "actions",
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 52,
+    defaultWidth: 44,
   },
 ];
 
@@ -399,8 +432,8 @@ export function EntriesGrid({
         accessorKey: "voucherNumber",
         label: "Number",
         header: "Number",
-        size: 160,
-        minSize: 136,
+        size: 130,
+        minSize: 116,
         pin: "left",
         reference: {
           entity: "voucher",
@@ -425,8 +458,8 @@ export function EntriesGrid({
         label: "Date",
         header: "Date",
         cell: ({ row }) => <DateText value={row.original.date} />,
-        size: 112,
-        minSize: 96,
+        size: 102,
+        minSize: 94,
         meta: { headerTitle: "Date", dataType: "date" },
       },
       {
@@ -439,8 +472,8 @@ export function EntriesGrid({
             {TYPE_LABELS[row.original.voucherType] ?? row.original.voucherType}
           </span>
         ),
-        size: 116,
-        minSize: 96,
+        size: 104,
+        minSize: 94,
         meta: { headerTitle: "Type", dataType: "enum" },
       },
       {
@@ -464,8 +497,8 @@ export function EntriesGrid({
             {row.original.partyName ?? "—"}
           </span>
         ),
-        size: 230,
-        minSize: 170,
+        size: 172,
+        minSize: 136,
         meta: { headerTitle: "Party", dataType: "party" },
       },
       {
@@ -492,8 +525,8 @@ export function EntriesGrid({
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
-        size: 210,
-        minSize: 140,
+        size: 96,
+        minSize: 88,
         meta: { headerTitle: "Note", dataType: "text" },
       },
       {
@@ -502,9 +535,8 @@ export function EntriesGrid({
         label: "Amount",
         header: "Amount",
         cell: ({ row }) => <Money value={row.original.totalAmount} tabular />,
-        size: 144,
-        minSize: 120,
-        pin: "right",
+        size: 140,
+        minSize: 128,
         aggregate: "sum",
         meta: {
           headerTitle: "Amount",
@@ -532,6 +564,7 @@ export function EntriesGrid({
                   : "Draft";
           return (
             <Badge
+              className="shrink-0 whitespace-nowrap"
               variant={
                 statusTitle === "Posted"
                   ? "success-light"
@@ -544,8 +577,8 @@ export function EntriesGrid({
             </Badge>
           );
         },
-        size: 108,
-        minSize: 92,
+        size: 112,
+        minSize: 104,
         meta: { headerTitle: "Status", dataType: "status" },
       },
       {
@@ -554,14 +587,14 @@ export function EntriesGrid({
         header: () => null,
         enableSorting: false,
         enableHiding: false,
-        pin: "right",
-        size: 56,
-        minSize: 48,
-        maxSize: 64,
+        size: 44,
+        minSize: 40,
+        maxSize: 48,
         cell: ({ row }) => (
           <Button
             variant="tertiary"
             size="icon"
+            className="opacity-0 pointer-events-none transition-opacity duration-fast group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
             render={<Link href={`${detailBasePath}/${row.original.id}`} />}
             aria-label="View transaction"
             onClick={(e) => e.stopPropagation()}
@@ -639,37 +672,37 @@ export function EntriesGrid({
         </Alert>
       )}
 
-      <div className="flex flex-col gap-3">
-        <SavedViewTabs
-          tabs={tabs}
-          value={activeTab}
-          onValueChange={(nextId) => {
-            setActiveTab(nextId);
-            const applied = colMgr.applyView(nextId);
-            if (applied) {
-              if (applied.groupId !== undefined) {
-                setGroupFilterId(applied.groupId ?? "");
+      <DataGrid
+        headerTabs={
+          <SavedViewTabs
+            tabs={tabs}
+            value={activeTab}
+            onValueChange={(nextId) => {
+              setActiveTab(nextId);
+              const applied = colMgr.applyView(nextId);
+              if (applied) {
+                if (applied.groupId !== undefined) {
+                  setGroupFilterId(applied.groupId ?? "");
+                }
+                if (applied.includeSubgroups !== undefined) {
+                  setIncludeSubgroups(applied.includeSubgroups);
+                }
               }
-              if (applied.includeSubgroups !== undefined) {
-                setIncludeSubgroups(applied.includeSubgroups);
-              }
-            }
-          }}
-          onSaveView={(name) => {
-            const created = colMgr.saveView(name, {
-              groupId: groupFilterId || null,
-              includeSubgroups,
-            });
-            setActiveTab(created.id);
-          }}
-          onRenameView={(id, newName) => colMgr.renameView(id, newName)}
-          onDeleteView={(id) => colMgr.deleteView(id)}
-        />
-
-        <DataGrid
-          cache={cacheConfig}
-          columns={columns}
-          rowFilter={rowFilter}
+            }}
+            onSaveView={(name) => {
+              const created = colMgr.saveView(name, {
+                groupId: groupFilterId || null,
+                includeSubgroups,
+              });
+              setActiveTab(created.id);
+            }}
+            onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+            onDeleteView={(id) => colMgr.deleteView(id)}
+          />
+        }
+        cache={cacheConfig}
+        columns={columns}
+        rowFilter={rowFilter}
           getRowId={(row) => row.id}
           viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
           exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
@@ -708,12 +741,12 @@ export function EntriesGrid({
           toolbarExtra={
             accountGroups.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="w-44">
+                <div className="w-36">
                   <AccountGroupCombobox
                     groups={accountGroups}
                     value={groupFilterId}
                     allowAllOption
-                    allOptionLabel="All account groups"
+                    allOptionLabel="All groups"
                     allowCreateGroup={false}
                     variant="pill"
                     ariaLabel="Filter transactions by account group"
@@ -771,7 +804,6 @@ export function EntriesGrid({
             )
           }
         />
-      </div>
     </div>
   );
 }

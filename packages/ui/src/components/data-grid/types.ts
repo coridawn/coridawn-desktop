@@ -569,6 +569,8 @@ export interface DataGridProps<TData extends RowData = Record<string, unknown>> 
   onRowClick?: (row: TData) => void;
   /** Saved views strip configuration */
   savedViews?: SavedGridView[];
+  /** Optional ReactNode rendered as a unified view-tab header strip inside `.cd-grid-shell` above the toolbar */
+  headerTabs?: React.ReactNode;
   activeViewId?: string;
   onActiveViewChange?: (viewId: string) => void;
   onSaveView?: (view: SavedGridView) => void;

@@ -727,7 +727,7 @@ export function ReportView({
         actions={
           <div className="flex items-center gap-1.5 print:hidden">
             <Button
-              size="sm"
+              size="md"
               variant="secondary"
               render={
                 <Link
@@ -736,7 +736,7 @@ export function ReportView({
               }
               className="gap-1.5"
             >
-              <SparklesIcon aria-hidden="true" className="size-3.5" />
+              <SparklesIcon aria-hidden="true" className="size-4" />
               Ask Assistant
             </Button>
             <ExportMenu model={model} />
@@ -863,12 +863,12 @@ export function ReportView({
               )}
               {canFilterByGroup && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-56">
+                  <div className="w-44">
                     <AccountGroupCombobox
                       groups={accountGroups}
                       value={selectedGroupId ?? ""}
                       allowAllOption
-                      allOptionLabel="All account groups"
+                      allOptionLabel="All groups"
                       allowCreateGroup={false}
                       ariaLabel="Filter report by account group"
                       onValueChange={(id) => push({ groupId: id || null })}

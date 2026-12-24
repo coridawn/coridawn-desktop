@@ -6,6 +6,7 @@ import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { SlidersIcon } from "@coridawn/ui/components/ui/icons";
+import { FormWell } from "@coridawn/ui/components/ui/progressive-well";
 import { useIspContext } from "@coridawn/ui/components/patterns";
 
 const STORAGE_CONTRAST = "indisoftpro_contrast";
@@ -69,31 +70,33 @@ export function AppearanceSettingsPanel() {
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-section text-foreground">
-            Display &amp; Accessibility
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Customize row density, border contrast, and animation reduction
-            across all registers and forms.
-          </p>
+    <FormWell
+      header={
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-section text-foreground">
+              Display &amp; Accessibility
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Customize row density, border contrast, and animation reduction
+              across all registers and forms.
+            </p>
+          </div>
+          <SlidersIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground shrink-0"
+          />
         </div>
-        <SlidersIcon
-          aria-hidden="true"
-          className="size-4 text-muted-foreground shrink-0"
-        />
-      </div>
-
+      }
+    >
       {savedNotice && (
         <Alert variant="info">
           <AlertDescription>{savedNotice}</AlertDescription>
         </Alert>
       )}
 
-      <div className="flex flex-col divide-y rounded-lg border border-border">
-        <div className="flex items-center justify-between gap-4 p-4">
+      <div className="flex flex-col divide-y divide-border-subdued">
+        <div className="flex items-center justify-between gap-4 py-3.5 first:pt-0">
           <div className="flex flex-col gap-0.5">
             <Label
               htmlFor="pref-compact-density"
@@ -123,7 +126,7 @@ export function AppearanceSettingsPanel() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-4 p-4">
+        <div className="flex items-center justify-between gap-4 py-3.5">
           <div className="flex flex-col gap-0.5">
             <Label htmlFor="pref-high-contrast" className="text-sm font-medium">
               High contrast borders &amp; focus rings
@@ -150,7 +153,7 @@ export function AppearanceSettingsPanel() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-4 p-4">
+        <div className="flex items-center justify-between gap-4 py-3.5 last:pb-0">
           <div className="flex flex-col gap-0.5">
             <Label
               htmlFor="pref-reduced-motion"
@@ -177,6 +180,6 @@ export function AppearanceSettingsPanel() {
           </div>
         </div>
       </div>
-    </section>
+    </FormWell>
   );
 }

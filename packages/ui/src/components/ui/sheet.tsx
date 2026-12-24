@@ -125,12 +125,12 @@ export function SheetPopup({
           {showCloseButton && (
             <SheetPrimitive.Close
               aria-label="Close"
-              className="absolute top-3.5 end-4 z-10 size-control-sm rounded-full bg-fill-secondary text-muted-foreground transition-colors hover:bg-fill-secondary-hover hover:text-foreground"
+              className="absolute top-5 end-5 z-10 size-8 rounded-full bg-surface-secondary text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
               data-slot="sheet-close"
               render={<Button size="icon" variant="tertiary" />}
               {...closeProps}
             >
-              <XIcon />
+              <XIcon className="size-4.5" />
             </SheetPrimitive.Close>
           )}
         </SheetPrimitive.Popup>
@@ -146,7 +146,7 @@ export function SheetHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface-subdued px-card-pad py-4",
+      "flex shrink-0 flex-col gap-1 border-0 bg-transparent px-6 pt-6 pb-2",
       className,
     ),
     "data-slot": "sheet-header",
@@ -169,10 +169,9 @@ export function SheetFooter({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end",
-      variant === "default" &&
-        "border-t border-border-subdued bg-surface-subdued py-3",
-      variant === "bare" && "pt-3 pb-5",
+      "flex shrink-0 flex-col-reverse gap-2 px-6 sm:flex-row sm:items-center sm:justify-end",
+      variant === "default" && "border-0 bg-transparent pt-3 pb-6",
+      variant === "bare" && "pt-3 pb-6",
       className,
     ),
     "data-slot": "sheet-footer",

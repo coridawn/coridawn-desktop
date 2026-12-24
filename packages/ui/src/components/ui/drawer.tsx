@@ -224,11 +224,11 @@ export function DrawerPopup({
           {showCloseButton && (
             <DrawerPrimitive.Close
               aria-label="Close"
-              className="absolute top-3.5 end-4 z-10 size-control-sm rounded-full bg-fill-secondary text-muted-foreground transition-colors hover:bg-fill-secondary-hover hover:text-foreground"
+              className="absolute top-5 end-5 z-10 size-8 rounded-full bg-surface-secondary text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
               data-slot="drawer-close"
               render={<Button size="icon" variant="tertiary" />}
             >
-              <XIcon />
+              <XIcon className="size-4.5" />
             </DrawerPrimitive.Close>
           )}
           {showBar ? <DrawerBar position={position} /> : null}
@@ -256,7 +256,7 @@ export function DrawerHeader({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface-subdued px-card-pad py-4",
+      "flex shrink-0 flex-col gap-1 border-0 bg-transparent px-6 pt-6 pb-2",
       !allowSelection && "cursor-default",
       className,
     ),
@@ -282,12 +282,12 @@ export function DrawerFooter({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col-reverse gap-2 px-card-pad pb-(--safe-area-inset-bottom,0px) sm:flex-row sm:items-center sm:justify-end",
+      "flex shrink-0 flex-col-reverse gap-2 px-6 pb-(--safe-area-inset-bottom,0px) sm:flex-row sm:items-center sm:justify-end",
       !allowSelection && "cursor-default",
       variant === "default" &&
-        "border-t border-border-subdued bg-surface-subdued pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))]",
+        "border-0 bg-transparent pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]",
       variant === "bare" &&
-        "pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(5))]",
+        "pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]",
       className,
     ),
     "data-slot": "drawer-footer",
@@ -346,7 +346,7 @@ export function DrawerPanel({
   const defaultProps = {
     className: cn(
       "text-body text-foreground",
-      padding === "base" && "px-card-pad py-4",
+      padding === "base" && "flex flex-col gap-5 px-6 py-4",
       !allowSelection && "cursor-default",
       className,
     ),

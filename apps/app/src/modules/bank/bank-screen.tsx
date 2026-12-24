@@ -520,8 +520,11 @@ export function BankScreen({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Status" visibility />
         ),
+        size: 112,
+        minSize: 96,
         cell: ({ row }) => (
           <Badge
+            className="shrink-0 whitespace-nowrap"
             variant={
               row.original.status === "matched"
                 ? "success-light"
@@ -644,7 +647,7 @@ export function BankScreen({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-1/10 text-chart-1">
-                      <LandmarkIcon aria-hidden="true" />
+                      <LandmarkIcon className="size-4" aria-hidden="true" />
                     </div>
                     <span className="font-semibold text-sm text-foreground">
                       {item.accountName}
@@ -653,6 +656,7 @@ export function BankScreen({
                   <div className="flex items-center gap-1">
                     <Badge
                       size="sm"
+                      className="shrink-0 whitespace-nowrap"
                       variant={item.unmatched > 0 ? "warning" : "success"}
                     >
                       {item.unmatched > 0
@@ -671,7 +675,7 @@ export function BankScreen({
                             setAddOpen(true);
                           }}
                         >
-                          <EditIcon aria-hidden="true" className="size-3.5" />
+                          <EditIcon aria-hidden="true" className="size-4" />
                         </Button>
                         <Button
                           type="button"
@@ -680,7 +684,7 @@ export function BankScreen({
                           aria-label={`Delete bank account ${item.accountName}`}
                           onClick={() => setDeleteBank(fullAccount)}
                         >
-                          <TrashIcon aria-hidden="true" className="size-3.5" />
+                          <TrashIcon aria-hidden="true" className="size-4" />
                         </Button>
                       </>
                     )}
@@ -752,46 +756,52 @@ export function BankScreen({
         </div>
       </div>
 
-      {/* Tabs */}
-      <SavedViewTabs
-        value={activeTab}
-        tabs={tabs}
-        onValueChange={setActiveTab}
-        storageKey="banking"
-      />
+      <div className="overflow-hidden rounded-2xl bg-card shadow-container">
+        <div className="border-b border-border-subdued px-4 py-2">
+          <SavedViewTabs
+            value={activeTab}
+            tabs={tabs}
+            onValueChange={setActiveTab}
+            storageKey="banking"
+          />
+        </div>
 
-      <DataToolbar
-        search={search}
-        onSearchChange={setSearch}
-        recordCount={filteredRows.length}
-        searchPlaceholder="Search statement lines by description or reference, or type amount:>5000..."
-        filterFields={filterFields}
-        activeFilters={activeFilters}
-        onFiltersChange={setActiveFilters}
-        sortableColumns={[
-          { id: "txnDate", label: "Date" },
-          { id: "description", label: "Description" },
-          { id: "credit", label: "Money in" },
-          { id: "debit", label: "Money out" },
-          { id: "status", label: "Status" },
-        ]}
-        sorts={sorts}
-        onSortsChange={setSorts}
-        density={density}
-        onDensityChange={setDensity}
-        onExportCsv={exportBankCsv}
-        onExportExcel={exportBankCsv}
-      />
+        <div className="border-b border-border-subdued px-4 py-2.5">
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
+            recordCount={filteredRows.length}
+            searchPlaceholder="Search statement lines by description or reference, or type amount:>5000..."
+            filterFields={filterFields}
+            activeFilters={activeFilters}
+            onFiltersChange={setActiveFilters}
+            sortableColumns={[
+              { id: "txnDate", label: "Date" },
+              { id: "description", label: "Description" },
+              { id: "credit", label: "Money in" },
+              { id: "debit", label: "Money out" },
+              { id: "status", label: "Status" },
+            ]}
+            sorts={sorts}
+            onSortsChange={setSorts}
+            density={density}
+            onDensityChange={setDensity}
+            onExportCsv={exportBankCsv}
+            onExportExcel={exportBankCsv}
+          />
+        </div>
 
-      {/* Statement Lines Table */}
-      {overview.rows.length === 0 ? (
-        <EmptyScene
-          icon={LandmarkIcon}
-          title="No statement lines"
-          description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
-        />
-      ) : (
-        <DataGridContainer className="rounded-xl border border-border bg-card">
+        {/* Statement Lines Table */}
+        {overview.rows.length === 0 ? (
+          <div className="p-6">
+            <EmptyScene
+              icon={LandmarkIcon}
+              title="No statement lines"
+              description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
+            />
+          </div>
+        ) : (
+          <DataGridContainer className="border-0 bg-transparent shadow-none">
           <DataGrid
             table={table}
             recordCount={filteredRows.length}
@@ -863,6 +873,7 @@ export function BankScreen({
           </DataGrid>
         </DataGridContainer>
       )}
+      </div>
 
       {/* Import Statement Dialog */}
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
@@ -1366,6 +1377,7 @@ function AddAccountDialog({
             {verifyMeta && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <Badge
+                  className="shrink-0 whitespace-nowrap"
                   variant={
                     verifyMeta.accountExists
                       ? "success-light"
@@ -1546,7 +1558,7 @@ function MatchDialog({
                           className="h-7 text-xs px-1.5"
                           onClick={() => reject(s)}
                         >
-                          <XIcon className="size-3.5" />
+                          <XIcon className="size-4" />
                         </Button>
                       </div>
                     )}
@@ -1687,7 +1699,7 @@ function CategoryDialog({
             onClick={() => save("lineAndPattern")}
             size="sm"
           >
-            <PaperclipIcon aria-hidden="true" className="size-3.5" />
+            <PaperclipIcon aria-hidden="true" className="size-4" />
             Remember it
           </Button>
         </DialogFooter>

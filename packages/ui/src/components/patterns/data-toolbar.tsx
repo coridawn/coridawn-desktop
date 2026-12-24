@@ -366,6 +366,7 @@ export function DataToolbar({
                     type="button"
                     size="sm"
                     variant="secondary"
+                    className="shrink-0"
                     aria-label="Sort options"
                   >
                     <ArrowUpDownIcon className="size-3.5 text-muted-foreground" />
@@ -500,6 +501,7 @@ export function DataToolbar({
                     type="button"
                     size="sm"
                     variant="secondary"
+                    className="shrink-0"
                     aria-label="Customize columns"
                   >
                     <ColumnsIcon className="size-3.5" />

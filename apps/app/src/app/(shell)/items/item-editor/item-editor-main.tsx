@@ -11,19 +11,24 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
-import { FormCard, FormCardBody } from "@coridawn/ui/components/ui/form-card";
 import {
   FormPage,
-  FormPageAside,
-  FormPageGrid,
   FormPageHeader,
-  FormPageMain,
 } from "@coridawn/ui/components/ui/form-page";
-import { PackageIcon } from "@coridawn/ui/components/ui/icons";
 import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@coridawn/ui/components/ui/segmented-control";
+  InspectorKeyValueRow,
+  InspectorRail,
+  InspectorSection,
+} from "@coridawn/ui/components/ui/inspector-rail";
+import {
+  ChoiceCard,
+  ChoiceCardGroup,
+} from "@coridawn/ui/components/ui/progressive-well";
+import {
+  BoxesIcon,
+  FileTextIcon,
+  PackageIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { OverviewTab } from "./components/overview-tab";
 import { AccountingTab } from "./components/tabs/accounting-tab";
 import { AdditionalTab } from "./components/tabs/additional-tab";
@@ -34,7 +39,13 @@ import { SalesTab } from "./components/tabs/sales-tab";
 import { TaxTab } from "./components/tabs/tax-tab";
 import { VariantsBomTab } from "./components/tabs/variants-bom-tab";
 import { RightGuidePanel } from "./components/right-guide-panel";
+import { MasterPickerCombobox } from "./components/master-picker-combobox";
 import { useItemEditor } from "./context/item-context";
+import {
+  saveGodownAction,
+  saveStockCategoryAction,
+  saveStockGroupAction,
+} from "../actions";
 import {
   Select,
   SelectItem,
@@ -72,8 +83,111 @@ export function ItemEditorMain() {
   } = useItemEditor();
   const { activeTab, draftAvailable, saveError, data } = state;
 
+  const [groups, setGroups] = React.useState(bundle.groups);
+  const [categories, setCategories] = React.useState(bundle.categories);
+  const [godowns, setGodowns] = React.useState(bundle.godowns);
+
+  React.useEffect(() => {
+    setGroups(bundle.groups);
+  }, [bundle.groups]);
+  React.useEffect(() => {
+    setCategories(bundle.categories);
+  }, [bundle.categories]);
+  React.useEffect(() => {
+    setGodowns(bundle.godowns);
+  }, [bundle.godowns]);
+
   const selectedUnit = bundle.units.find((u) => u.id === data.unitId);
-  const selectedGroup = bundle.groups.find((g) => g.id === data.stockGroupId);
+  const directGodowns = React.useMemo(
+    () => godowns.filter((g) => g.isActive && g.allowDirectStock !== false),
+    [godowns],
+  );
+
+  const handleCreateStockGroup = React.useCallback(
+    async (name: string, extra?: Record<string, string | number>) => {
+      const parentId =
+        extra?.parentId && String(extra.parentId).trim()
+          ? String(extra.parentId)
+          : null;
+      const res = await saveStockGroupAction({ name, parentId });
+      if (res.ok && res.data) {
+        setGroups((prev) =>
+          prev.some((g) => g.id === res.data.id) ? prev : [...prev, res.data],
+        );
+        dispatch({
+          type: "SET_FIELD",
+          field: "stockGroupId",
+          value: res.data.id,
+        });
+        return res.data.id;
+      }
+      throw new Error(
+        !res.ok && "error" in res && typeof res.error === "string"
+          ? res.error
+          : "Failed to create stock group",
+      );
+    },
+    [dispatch],
+  );
+
+  const handleCreateCategory = React.useCallback(
+    async (name: string, extra?: Record<string, string | number>) => {
+      const parentId =
+        extra?.parentId && String(extra.parentId).trim()
+          ? String(extra.parentId)
+          : null;
+      const res = await saveStockCategoryAction({ name, parentId });
+      if (res.ok && res.data) {
+        setCategories((prev) =>
+          prev.some((c) => c.id === res.data.id) ? prev : [...prev, res.data],
+        );
+        dispatch({
+          type: "SET_FIELD",
+          field: "stockCategoryId",
+          value: res.data.id,
+        });
+        return res.data.id;
+      }
+      throw new Error(
+        !res.ok && "error" in res && typeof res.error === "string"
+          ? res.error
+          : "Failed to create category",
+      );
+    },
+    [dispatch],
+  );
+
+  const handleCreateGodown = React.useCallback(
+    async (name: string, extra?: Record<string, string | number>) => {
+      const parentId =
+        extra?.parentId && String(extra.parentId).trim()
+          ? String(extra.parentId)
+          : null;
+      const res = await saveGodownAction({
+        name,
+        parentId,
+        allowDirectStock: true,
+        isActive: true,
+      });
+      if (res.ok && res.data) {
+        setGodowns((prev) =>
+          prev.some((g) => g.id === res.data.id) ? prev : [...prev, res.data],
+        );
+        dispatch({
+          type: "SET_FIELD",
+          field: "defaultGodownId",
+          value: res.data.id,
+        });
+        return res.data.id;
+      }
+      throw new Error(
+        !res.ok && "error" in res && typeof res.error === "string"
+          ? res.error
+          : "Failed to create godown",
+      );
+    },
+    [dispatch],
+  );
 
   const marginSummary = React.useMemo(() => {
     try {
@@ -92,26 +206,55 @@ export function ItemEditorMain() {
     }
   }, [data.sellingPrice, data.buyingPrice]);
 
+  const draftTimestamp = React.useMemo(() => {
+    if (!draftAvailable) return null;
+    return new Date(draftAvailable.timestamp).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }, [draftAvailable]);
+
   return (
     <div className="flex min-h-0 flex-col bg-background">
       <ContextualSaveBar
         dirty={state.dirty}
         saving={state.isSaving}
         justSaved={justSaved}
+        draftTimestamp={draftTimestamp}
+        onRestoreDraft={draftAvailable ? restoreDraft : undefined}
+        secondaryAction={
+          isNew && state.dirty
+            ? {
+                label: "Save & new",
+                onClick: () => saveForm({ addAnother: true }),
+                disabled: !duplicateCheck.canSubmit,
+              }
+            : undefined
+        }
         disabled={!duplicateCheck.canSubmit}
         disabledReason={
           duplicateCheck.hard.length > 0
             ? "Resolve duplicate match before saving."
             : undefined
         }
-        message={m.formSystem.unsavedChanges}
+        message={
+          isNew
+            ? "Unsaved item"
+            : m.formSystem.unsavedChanges
+        }
         savedMessage={m.formSystem.saved}
-        saveLabel={isNew ? "Save item" : m.formSystem.save}
+        saveLabel={isNew ? "Save" : m.formSystem.save}
         discardLabel={m.formSystem.discard}
         savingLabel={m.formSystem.saving}
         saveError={saveError}
         onSave={() => saveForm({ stayOnPage: !isNew })}
-        onDiscard={resetForm}
+        onDiscard={() => {
+          if (draftAvailable && !state.dirty) {
+            discardDraft();
+          } else {
+            resetForm();
+          }
+        }}
       />
 
       {/* Auto-filled from barcode lookup banner */}
@@ -147,42 +290,6 @@ export function ItemEditorMain() {
         </div>
       )}
 
-      {/* Unsaved draft recovery banner if available */}
-      {draftAvailable && (
-        <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
-          <Alert variant="warning">
-            <AlertDescription>
-              Unsaved draft from{" "}
-              <strong>
-                {new Date(draftAvailable.timestamp).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </strong>{" "}
-              found for this item.
-            </AlertDescription>
-            <AlertAction>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={discardDraft}
-              >
-                {m.formSystem.discard}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={restoreDraft}
-              >
-                Restore draft
-              </Button>
-            </AlertAction>
-          </Alert>
-        </div>
-      )}
-
       <FormPage>
         <FormPageHeader
           backHref="/items"
@@ -199,169 +306,266 @@ export function ItemEditorMain() {
               ? "Configure identity, GST classification, units, and pricing."
               : "Update catalog details, alternate units, and statutory GST rules."
           }
-          badge={
-            <Badge
-              variant={
-                data.status === "active"
-                  ? "success-light"
-                  : data.status === "draft"
-                    ? "warning-light"
-                    : "secondary"
-              }
-              className="capitalize"
-            >
-              {data.status}
-            </Badge>
-          }
-          metadata={
-            <>
-              {selectedGroup ? (
-                <span>
-                  Group: {selectedGroup.fullPath || selectedGroup.name}
-                </span>
-              ) : null}
-              {selectedUnit ? (
-                <span>
-                  Base unit: {selectedUnit.symbol || selectedUnit.name}
-                </span>
-              ) : null}
-              {data.gstRate ? <span>GST: {data.gstRate}%</span> : null}
-            </>
-          }
-          actions={
-            <>
-              <SegmentedControl size="sm">
-                <SegmentedControlItem
-                  data-checked={data.itemType === "stock" ? "" : undefined}
-                  onClick={() =>
-                    dispatch({ type: "SET_ITEM_TYPE", itemType: "stock" })
-                  }
-                >
-                  Stock
-                </SegmentedControlItem>
-                <SegmentedControlItem
-                  data-checked={data.itemType === "service" ? "" : undefined}
-                  onClick={() =>
-                    dispatch({ type: "SET_ITEM_TYPE", itemType: "service" })
-                  }
-                >
-                  Service
-                </SegmentedControlItem>
-                <SegmentedControlItem
-                  data-checked={data.itemType === "non-stock" ? "" : undefined}
-                  onClick={() =>
-                    dispatch({ type: "SET_ITEM_TYPE", itemType: "non-stock" })
-                  }
-                >
-                  Non-stock
-                </SegmentedControlItem>
-              </SegmentedControl>
-              {isNew ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={state.isSaving || !duplicateCheck.canSubmit}
-                  onClick={() => void saveForm({ addAnother: true })}
-                >
-                  Save &amp; add another
-                </Button>
-              ) : null}
-            </>
-          }
-          primaryAction={
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              loading={state.isSaving}
-              disabled={state.isSaving || !duplicateCheck.canSubmit}
-              onClick={() => void saveForm()}
-              data-testid="item-header-save"
-            >
-              {isNew ? "Save item" : m.formSystem.save}
-            </Button>
-          }
         />
 
-        <FormPageGrid>
-          <FormPageMain>
-            {activeTab === "overview" && <OverviewTab />}
-            {activeTab === "sales" && <SalesTab />}
-            {activeTab === "purchasing" && <PurchasingTab />}
-            {activeTab === "accounting" && <AccountingTab />}
-            {activeTab === "inventory" && <InventoryTab />}
-            {activeTab === "tax" && <TaxTab />}
-            {activeTab === "variants" && <VariantsBomTab />}
-            {activeTab === "compliance" && <ComplianceTab />}
-            {activeTab === "additional" && <AdditionalTab />}
-          </FormPageMain>
+        <div className="@container w-full">
+          <div className="grid grid-cols-1 gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_20.5rem]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <ChoiceCardGroup columns={3} aria-label="Item type">
+                <ChoiceCard
+                  selected={data.itemType === "stock"}
+                  onSelect={() =>
+                    dispatch({ type: "SET_ITEM_TYPE", itemType: "stock" })
+                  }
+                  icon={<PackageIcon className="size-4" />}
+                  title="Goods / Stock"
+                  description="Tracked inventory"
+                />
+                <ChoiceCard
+                  selected={data.itemType === "service"}
+                  onSelect={() =>
+                    dispatch({ type: "SET_ITEM_TYPE", itemType: "service" })
+                  }
+                  icon={<FileTextIcon className="size-4" />}
+                  title="Service"
+                  description="SAC & non-physical"
+                />
+                <ChoiceCard
+                  selected={data.itemType === "non-stock"}
+                  onSelect={() =>
+                    dispatch({ type: "SET_ITEM_TYPE", itemType: "non-stock" })
+                  }
+                  icon={<BoxesIcon className="size-4" />}
+                  title="Non-stock"
+                  description="Consumable / charge"
+                />
+              </ChoiceCardGroup>
 
-          <FormPageAside>
-            <FormCard>
-              <FormCardBody className="gap-3 shadow-none">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="text-muted-foreground">Type</span>
+              {activeTab === "overview" && <OverviewTab />}
+              {activeTab === "sales" && <SalesTab />}
+              {activeTab === "purchasing" && <PurchasingTab />}
+              {activeTab === "accounting" && <AccountingTab />}
+              {activeTab === "inventory" && <InventoryTab />}
+              {activeTab === "tax" && <TaxTab />}
+              {activeTab === "variants" && <VariantsBomTab />}
+              {activeTab === "compliance" && <ComplianceTab />}
+              {activeTab === "additional" && <AdditionalTab />}
+            </div>
 
-                  <Select
-                    items={ITEM_STATUSES.map(({ value, label }) => ({
-                      value,
-                      label,
-                    }))}
-                    onValueChange={(value) => {
-                      if (value) {
+            <InspectorRail>
+              <InspectorSection title="Publishing">
+                <InspectorKeyValueRow
+                  label="Status"
+                  control={
+                    <Select
+                      items={ITEM_STATUSES.map(({ value, label }) => ({
+                        value,
+                        label,
+                      }))}
+                      onValueChange={(value) => {
+                        if (value) {
+                          dispatch({
+                            type: "SET_FIELD",
+                            field: "status",
+                            value,
+                          });
+                        }
+                      }}
+                      value={data.status}
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        variant="pill"
+                        dot={
+                          ITEM_STATUSES.find(
+                            (status) => status.value === data.status,
+                          )?.tone
+                        }
+                        className="w-32"
+                        id="item-status"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectPopup>
+                        {ITEM_STATUSES.map((status) => (
+                          <SelectItem key={status.value} value={status.value}>
+                            {status.label}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  }
+                />
+                <InspectorKeyValueRow
+                  label="Stock group"
+                  control={
+                    <MasterPickerCombobox
+                      id="inspector-stock-group"
+                      label="Stock group"
+                      size="sm"
+                      className="w-44"
+                      value={data.stockGroupId ?? null}
+                      options={groups.map((g) => ({
+                        id: g.id,
+                        name: g.name,
+                      }))}
+                      placeholder="Select group"
+                      searchPlaceholder="Search groups…"
+                      onSelect={(id) =>
                         dispatch({
                           type: "SET_FIELD",
-                          field: "status",
-                          value,
-                        });
+                          field: "stockGroupId",
+                          value: id,
+                        })
                       }
-                    }}
-                    value={data.status}
-                  >
-                    <SelectTrigger
+                      createTitle="Create stock group"
+                      onCreate={handleCreateStockGroup}
+                      createExtraFields={
+                        groups.length > 0
+                          ? [
+                              {
+                                key: "parentId",
+                                label: "Parent group (optional)",
+                                type: "select",
+                                options: groups.map((g) => ({
+                                  value: g.id,
+                                  label: g.name,
+                                })),
+                              },
+                            ]
+                          : []
+                      }
+                    />
+                  }
+                />
+                <InspectorKeyValueRow
+                  label="Category"
+                  control={
+                    <MasterPickerCombobox
+                      id="inspector-stock-category"
+                      label="Category"
                       size="sm"
-                      variant="pill"
-                      dot={
-                        ITEM_STATUSES.find(
-                          (status) => status.value === data.status,
-                        )?.tone
+                      className="w-44"
+                      value={data.stockCategoryId ?? null}
+                      options={categories.map((c) => ({
+                        id: c.id,
+                        name: c.name,
+                      }))}
+                      placeholder="None / General"
+                      searchPlaceholder="Search categories…"
+                      onSelect={(id) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "stockCategoryId",
+                          value: id,
+                        })
                       }
-                      className="w-32"
-                      id="item-status"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectPopup>
-                      {ITEM_STATUSES.map((status) => (
-                        <SelectItem key={status.value} value={status.value}>
-                          {status.label}
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
-                </div>
-
+                      createTitle="Create category"
+                      onCreate={handleCreateCategory}
+                      createExtraFields={
+                        categories.length > 0
+                          ? [
+                              {
+                                key: "parentId",
+                                label: "Parent category (optional)",
+                                type: "select",
+                                options: categories.map((c) => ({
+                                  value: c.id,
+                                  label: c.name,
+                                })),
+                              },
+                            ]
+                          : []
+                      }
+                    />
+                  }
+                />
+                {data.itemType !== "service" && (
+                  <InspectorKeyValueRow
+                    label="Default godown"
+                    control={
+                      <MasterPickerCombobox
+                        id="inspector-default-godown"
+                        label="Godown"
+                        size="sm"
+                        className="w-44"
+                        value={data.defaultGodownId ?? null}
+                        options={directGodowns.map((g) => ({
+                          id: g.id,
+                          name: g.name,
+                        }))}
+                        placeholder="Main location"
+                        searchPlaceholder="Search godowns…"
+                        onSelect={(id) =>
+                          dispatch({
+                            type: "SET_FIELD",
+                            field: "defaultGodownId",
+                            value: id,
+                          })
+                        }
+                        createTitle="Create godown"
+                        onCreate={handleCreateGodown}
+                        createExtraFields={
+                          godowns.length > 0
+                            ? [
+                                {
+                                  key: "parentId",
+                                  label: "Parent godown (optional)",
+                                  type: "select",
+                                  options: godowns.map((g) => ({
+                                    value: g.id,
+                                    label: g.name,
+                                  })),
+                                },
+                              ]
+                            : []
+                        }
+                      />
+                    }
+                  />
+                )}
+                <InspectorKeyValueRow
+                  label="Base unit"
+                  control={
+                    <span className="text-label font-medium text-foreground">
+                      {selectedUnit
+                        ? selectedUnit.symbol || selectedUnit.name
+                        : "—"}
+                    </span>
+                  }
+                />
+                <InspectorKeyValueRow
+                  label="GST rate"
+                  control={
+                    <span className="text-label font-medium text-foreground tabular-nums">
+                      {data.gstRate ? `${data.gstRate}%` : "—"}
+                    </span>
+                  }
+                />
                 {marginSummary ? (
-                  <div className="flex items-center justify-between gap-2 border-t border-border pt-2 text-sm tabular-nums">
-                    <span className="text-muted-foreground">Gross margin</span>
-                    <Badge
-                      variant={
-                        marginSummary.positive
-                          ? "success-light"
-                          : "warning-light"
-                      }
-                    >
-                      ₹{marginSummary.profit} ({marginSummary.pct}%)
-                    </Badge>
-                  </div>
+                  <InspectorKeyValueRow
+                    label="Gross margin"
+                    control={
+                      <Badge
+                        variant={
+                          marginSummary.positive
+                            ? "success-light"
+                            : "warning-light"
+                        }
+                      >
+                        ₹{marginSummary.profit} ({marginSummary.pct}%)
+                      </Badge>
+                    }
+                  />
                 ) : null}
-              </FormCardBody>
-            </FormCard>
+              </InspectorSection>
 
-            <RightGuidePanel />
-          </FormPageAside>
-        </FormPageGrid>
+              <InspectorSection title="Setup readiness">
+                <RightGuidePanel />
+              </InspectorSection>
+            </InspectorRail>
+          </div>
+        </div>
       </FormPage>
     </div>
   );

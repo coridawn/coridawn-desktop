@@ -368,7 +368,7 @@ export function ComboboxSearch({
       <ComboboxPrimitive.Input
         autoFocus={autoFocus}
         className={cn(
-          "h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none placeholder:text-text-disabled",
+          "h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground caret-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground selection:bg-primary/20 selection:text-foreground",
           className,
         )}
         data-slot="combobox-search-input"
@@ -970,11 +970,22 @@ export function UnifiedCombobox<TMeta = unknown>({
     return () => window.clearTimeout(timer);
   }, [open, search, onSearchChange]);
 
+  const dedupedOptions = React.useMemo(() => {
+    const seen = new Set<string>();
+    const out: UnifiedComboboxOption<TMeta>[] = [];
+    for (const opt of options) {
+      if (seen.has(opt.value)) continue;
+      seen.add(opt.value);
+      out.push(opt);
+    }
+    return out;
+  }, [options]);
+
   const optionByValue = React.useMemo(() => {
     const map = new Map<string, UnifiedComboboxOption<TMeta>>();
-    for (const opt of options) map.set(opt.value, opt);
+    for (const opt of dedupedOptions) map.set(opt.value, opt);
     return map;
-  }, [options]);
+  }, [dedupedOptions]);
 
   const selectedValues = React.useMemo(() => {
     if (multiple) {
@@ -1020,7 +1031,7 @@ export function UnifiedCombobox<TMeta = unknown>({
   const sections = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     const filtered = q
-      ? options.filter((o) => {
+      ? dedupedOptions.filter((o) => {
           const hay = [
             o.label,
             o.description ?? "",
@@ -1031,7 +1042,7 @@ export function UnifiedCombobox<TMeta = unknown>({
             .toLowerCase();
           return hay.includes(q);
         })
-      : [...options];
+      : [...dedupedOptions];
 
     const capped =
       filtered.length > UNIFIED_WINDOW_THRESHOLD && !q
@@ -1080,7 +1091,7 @@ export function UnifiedCombobox<TMeta = unknown>({
       totalMatches: filtered.length,
       truncated: filtered.length > capped.length,
     };
-  }, [options, search, recentIds, optionByValue]);
+  }, [dedupedOptions, search, recentIds, optionByValue]);
 
   const handleSelectSingle = (nextVal: string) => {
     if (emptyOption && nextVal === emptyValue) {

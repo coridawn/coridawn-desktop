@@ -26,7 +26,9 @@ export default async function GstCompliancePage() {
         </Button>
       }
       description="MSME Sec. 43B(h) 45-day payable tracker, statutory compliance calendar, and GSTR-2B ITC reconciliation."
-      icon={<CalendarIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <CalendarIcon aria-hidden="true" className="size-4.5 text-chart-1" />
+      }
       title="Compliance &amp; MSME"
     />
   );

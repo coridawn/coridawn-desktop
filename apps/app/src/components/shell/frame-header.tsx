@@ -42,7 +42,6 @@ import { useAiPanel } from "./ai-panel-context";
 import { getNavIcon } from "./nav-icons";
 import { DemoHeaderControls } from "./demo-persona-switcher";
 import { useShell } from "./shell-context";
-import { StarToggle } from "./star-toggle";
 import { ScannerIndicator } from "@/modules/capture/scanner-indicator";
 import { WorkspaceModeSwitcher } from "./workspace-mode-switcher";
 
@@ -224,9 +223,11 @@ export function resolveBreadcrumbs(
 export function FrameHeader({
   isDemo = false,
   currentUserId,
+  demoSwitcherAllowed = false,
 }: {
   isDemo?: boolean;
   currentUserId?: string;
+  demoSwitcherAllowed?: boolean;
 }) {
   const pathname = useCompanyPathname();
   const searchParams = useSearchParams();
@@ -263,7 +264,7 @@ export function FrameHeader({
       data-print-hide
       data-slot="unified-top-bar"
       className={cn(
-        "sticky top-0 z-20 flex min-h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 py-1.5 text-frame-text transition-[background-color,border-color] duration-fast md:gap-3 print:hidden",
+        "sticky top-0 z-20 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 text-frame-text transition-[background-color,border-color] duration-fast md:gap-3 print:hidden",
         scrolled
           ? "border-border/60 bg-page-bg/92 backdrop-blur-sm"
           : "border-transparent bg-page-bg",
@@ -283,7 +284,12 @@ export function FrameHeader({
       )}
 
       {/* Left slot: mobile drawer toggle + projected Left slot OR default breadcrumbs */}
-      <div className="flex min-w-0 items-center gap-2 md:flex-1">
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2",
+          topBar?.isSaveBarActive ? "shrink" : "md:flex-1",
+        )}
+      >
         <Button
           aria-label="Open navigation menu"
           size="icon"
@@ -435,18 +441,19 @@ export function FrameHeader({
               >
                 {title}
               </span>
-
-              <StarToggle className="ml-0.5" />
             </nav>
           </>
         )}
       </div>
 
-      {/* Center slot: floating dark ContextualSaveBar pill (empty when clean) */}
+      {/* Center slot: centered floating dark ContextualSaveBar pill (never overlaps right controls) */}
       <div
         ref={topBar?.setCenterEl}
         data-slot="top-bar-center"
-        className="flex shrink-0 items-center justify-center"
+        className={cn(
+          "pointer-events-none flex min-w-0 items-center justify-center",
+          topBar?.isSaveBarActive ? "flex-1 px-1" : "shrink-0",
+        )}
       />
 
       {/* Right slot: page action pills + prev/next stepper + demo switcher + quiet AI trigger */}
@@ -457,9 +464,18 @@ export function FrameHeader({
           className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5"
         />
 
-        <WorkspaceModeSwitcher />
-        <ScannerIndicator />
-        <DemoHeaderControls isDemo={isDemo} currentUserId={currentUserId} />
+        <WorkspaceModeSwitcher className="max-sm:hidden" />
+        <ScannerIndicator
+          className={
+            topBar?.isSaveBarActive ? "max-xl:hidden" : "max-2xl:hidden"
+          }
+        />
+        <DemoHeaderControls
+          isDemo={isDemo}
+          currentUserId={currentUserId}
+          demoSwitcherAllowed={demoSwitcherAllowed}
+          className={topBar?.isSaveBarActive ? "max-2xl:hidden" : undefined}
+        />
 
         {!isAssistantRoute && (
           <Tooltip>

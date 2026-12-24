@@ -122,7 +122,7 @@ export function ActionBar({
       role="banner"
       aria-label="Studio action bar"
       className={cn(
-        "sticky top-0 z-40 flex h-12 w-full items-center justify-between bg-surface px-4 sm:px-6 shadow-section voucher-no-print",
+        "sticky top-0 z-40 flex h-12 w-full items-center justify-between border-b border-border-subdued bg-page-bg px-4 sm:px-6 voucher-no-print",
         className,
       )}
     >

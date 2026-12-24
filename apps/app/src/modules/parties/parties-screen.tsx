@@ -39,12 +39,6 @@ import {
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  FormCard,
-  FormCardBody,
-  FormCardCollapsible,
-  FormCardHeader,
-} from "@coridawn/ui/components/ui/form-card";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
@@ -55,7 +49,19 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
-import { EditIcon, RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  BuildingIcon,
+  EditIcon,
+  RefreshCwIcon,
+  UserIcon,
+} from "@coridawn/ui/components/ui/icons";
+import {
+  ChoiceCard,
+  ChoiceCardGroup,
+  FormWell,
+  ProgressiveChip,
+} from "@coridawn/ui/components/ui/progressive-well";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -145,8 +151,8 @@ const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     id: "classification",
     label: "Account classification",
     defaultVisible: true,
-    defaultWidth: 175,
-    minWidth: 145,
+    defaultWidth: 152,
+    minWidth: 132,
   },
   {
     id: "side",
@@ -180,8 +186,8 @@ const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     id: "phone",
     label: "Phone",
     defaultVisible: true,
-    defaultWidth: 120,
-    minWidth: 105,
+    defaultWidth: 128,
+    minWidth: 112,
   },
   {
     id: "email",
@@ -229,22 +235,22 @@ const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     id: "outstanding",
     label: "Balance",
     defaultVisible: true,
-    defaultWidth: 125,
-    minWidth: 115,
+    defaultWidth: 140,
+    minWidth: 120,
   },
   {
     id: "overdue",
     label: "Overdue",
     defaultVisible: true,
-    defaultWidth: 105,
-    minWidth: 95,
+    defaultWidth: 116,
+    minWidth: 100,
   },
   {
     id: "lastEntryDate",
     label: "Last entry",
     defaultVisible: true,
-    defaultWidth: 109,
-    minWidth: 100,
+    defaultWidth: 116,
+    minWidth: 104,
   },
   {
     id: "gstStatus",
@@ -265,8 +271,8 @@ const PARTIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 160,
-    minWidth: 156,
+    defaultWidth: 108,
+    minWidth: 96,
   },
 ];
 
@@ -843,20 +849,20 @@ export function PartiesScreen({
         enableHiding: false,
         enableResizing: false,
         pin: "right",
-        size: 168,
-        minSize: 160,
+        size: 108,
+        minSize: 96,
         cell: ({ row }) => (
           <div
-            className="flex items-center justify-end gap-1"
+            className="flex items-center justify-end gap-1 opacity-0 pointer-events-none transition-opacity duration-fast group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <Button
-              size="sm"
+              size="icon"
               variant="tertiary"
+              aria-label={`Edit ${row.original.name}`}
               onClick={() => setEditing(row.original)}
             >
               <EditIcon aria-hidden="true" className="size-3.5" />
-              Edit
             </Button>
             <Button
               size="sm"
@@ -945,32 +951,6 @@ export function PartiesScreen({
           {mergeError}
         </p>
       )}
-      <SavedViewTabs
-        value={activeTab}
-        tabs={tabs}
-        onValueChange={(nextId) => {
-          setActiveTab(nextId);
-          const applied = colMgr.applyView(nextId);
-          if (applied) {
-            if (applied.groupId !== undefined) {
-              setGroupFilterId(applied.groupId ?? "");
-            }
-            if (applied.includeSubgroups !== undefined) {
-              setIncludeSubgroups(applied.includeSubgroups);
-            }
-          }
-        }}
-        onSaveView={(name) => {
-          const created = colMgr.saveView(name, {
-            groupId: groupFilterId || null,
-            includeSubgroups,
-          });
-          setActiveTab(created.id);
-        }}
-        onRenameView={(id, newName) => colMgr.renameView(id, newName)}
-        onDeleteView={(id) => colMgr.deleteView(id)}
-      />
-
       {bulkVerifySummary && (
         <Alert
           variant={bulkVerifySummary.issueCount > 0 ? "warning" : "success"}
@@ -985,6 +965,33 @@ export function PartiesScreen({
       )}
 
       <DataGrid
+        headerTabs={
+          <SavedViewTabs
+            value={activeTab}
+            tabs={tabs}
+            onValueChange={(nextId) => {
+              setActiveTab(nextId);
+              const applied = colMgr.applyView(nextId);
+              if (applied) {
+                if (applied.groupId !== undefined) {
+                  setGroupFilterId(applied.groupId ?? "");
+                }
+                if (applied.includeSubgroups !== undefined) {
+                  setIncludeSubgroups(applied.includeSubgroups);
+                }
+              }
+            }}
+            onSaveView={(name) => {
+              const created = colMgr.saveView(name, {
+                groupId: groupFilterId || null,
+                includeSubgroups,
+              });
+              setActiveTab(created.id);
+            }}
+            onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+            onDeleteView={(id) => colMgr.deleteView(id)}
+          />
+        }
         cache={cacheConfig}
         columns={columns}
         rowFilter={rowFilter}
@@ -1206,7 +1213,42 @@ export function EditPartyDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const shell = useOptionalShell();
+  const isCaPro = shell?.workspaceMode === "ca_pro";
   const [isPending, startTransition] = useTransition();
+  const [showContactPerson, setShowContactPerson] = useState(() =>
+    Boolean(party?.contactPerson?.trim()),
+  );
+  const [showClassification, setShowClassification] = useState(() =>
+    Boolean(party),
+  );
+  const [showCreditTerms, setShowCreditTerms] = useState(() =>
+    Boolean(
+      party?.creditLimit ||
+        party?.creditPeriodDays != null,
+    ),
+  );
+  const [showOpeningBalance, setShowOpeningBalance] = useState(() => {
+    try {
+      return new Decimal(party?.openingBalance || "0").gt(0);
+    } catch {
+      return false;
+    }
+  });
+  const [showBankCompliance, setShowBankCompliance] = useState(() =>
+    Boolean(
+      party?.pan ||
+        party?.bankAccountNumber ||
+        party?.msmeNumber ||
+        party?.defaultTdsSection ||
+        party?.defaultTcsSection,
+    ),
+  );
+  const contactPersonVisible = isCaPro || showContactPerson;
+  const classificationVisible = isCaPro || showClassification;
+  const creditTermsVisible = isCaPro || showCreditTerms;
+  const openingBalanceVisible = isCaPro || showOpeningBalance;
+  const bankComplianceVisible = isCaPro || showBankCompliance;
   const resolvedDefaultSide = party?.side ?? defaultSide;
   const cleanInitialGstin =
     !party && initialGstin ? initialGstin.trim().toUpperCase() : "";
@@ -1758,56 +1800,73 @@ export function EditPartyDialog({
             onApplyPatch={(patch) => set(patch as Partial<PartyInput>)}
           />
 
-          <FormCard>
-            <FormCardHeader
-              title="Identity & tax"
-              info="Party type, ledger classification, GSTIN, and primary contact."
-            />
-            <FormCardBody>
+          <FormWell
+            title="Identity & tax"
+            description="Party type, GSTIN, and primary contact."
+          >
               {!party && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Row label="Type">
-                    <Select
-                      items={[
-                        { value: "debtor", label: "Customer" },
-                        { value: "creditor", label: "Supplier" },
-                      ]}
-                      value={formSide}
-                      onValueChange={(val) => {
-                        if (!val) return;
-                        const nextSide = val as PartySide;
-                        const prevRoot = defaultGroupForSide(formSide);
-                        const nextRoot = defaultGroupForSide(nextSide);
-                        if (
-                          form.groupId &&
-                          form.groupId !== prevRoot &&
-                          form.groupId !== nextRoot
-                        ) {
-                          setTypeMismatchNote(
-                            `Changed to ${nextSide === "creditor" ? "Supplier" : "Customer"}: previous group no longer fits and was reset to ${nextSide === "creditor" ? "Sundry Creditors" : "Sundry Debtors"}.`,
-                          );
-                        } else {
-                          setTypeMismatchNote(null);
-                        }
-                        setFormSide(nextSide);
-                        set({
-                          groupId: nextRoot,
-                          openingBalanceType:
-                            nextSide === "creditor" ? "Cr" : "Dr",
-                        });
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value="debtor">Customer</SelectItem>
-                        <SelectItem value="creditor">Supplier</SelectItem>
-                      </SelectPopup>
-                    </Select>
-                  </Row>
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="text-xs text-muted-foreground">Type</Label>
+                    <ChoiceCardGroup columns={2} aria-label="Party type">
+                      <ChoiceCard
+                        selected={formSide === "debtor"}
+                        onSelect={() => {
+                          if (formSide === "debtor") return;
+                          const prevRoot = defaultGroupForSide(formSide);
+                          const nextRoot = defaultGroupForSide("debtor");
+                          if (
+                            form.groupId &&
+                            form.groupId !== prevRoot &&
+                            form.groupId !== nextRoot
+                          ) {
+                            setTypeMismatchNote(
+                              "Changed to Customer: previous group no longer fits and was reset to Sundry Debtors.",
+                            );
+                          } else {
+                            setTypeMismatchNote(null);
+                          }
+                          setFormSide("debtor");
+                          set({
+                            groupId: nextRoot,
+                            openingBalanceType: "Dr",
+                          });
+                        }}
+                        icon={<UserIcon className="size-4" />}
+                        title="Customer"
+                        description="Receives sales invoices & statements"
+                      />
+                      <ChoiceCard
+                        selected={formSide === "creditor"}
+                        onSelect={() => {
+                          if (formSide === "creditor") return;
+                          const prevRoot = defaultGroupForSide(formSide);
+                          const nextRoot = defaultGroupForSide("creditor");
+                          if (
+                            form.groupId &&
+                            form.groupId !== prevRoot &&
+                            form.groupId !== nextRoot
+                          ) {
+                            setTypeMismatchNote(
+                              "Changed to Supplier: previous group no longer fits and was reset to Sundry Creditors.",
+                            );
+                          } else {
+                            setTypeMismatchNote(null);
+                          }
+                          setFormSide("creditor");
+                          set({
+                            groupId: nextRoot,
+                            openingBalanceType: "Cr",
+                          });
+                        }}
+                        icon={<BuildingIcon className="size-4" />}
+                        title="Supplier"
+                        description="Sends bills & payment vouchers"
+                      />
+                    </ChoiceCardGroup>
+                  </div>
 
-                  {accountGroups.length > 0 && (
+                  {classificationVisible && accountGroups.length > 0 && (
                     <Row
                       label="Account classification"
                       id="party-classification"
@@ -1859,28 +1918,34 @@ export function EditPartyDialog({
               )}
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Row label="Name" id="party-name">
-                  <div className="flex flex-col gap-1.5 w-full">
+                <div className="sm:col-span-2">
+                  <Row label="Party name" id="party-name">
+                    <div className="flex w-full flex-col gap-1.5">
+                      <Input
+                        id="party-name"
+                        size="lg"
+                        data-assist-field="party.name"
+                        ai={aiAutofill.isAiField("name")}
+                        value={form.name ?? ""}
+                        onChange={(e) => set({ name: e.target.value })}
+                        placeholder="e.g. Meera Handicrafts Pvt Ltd"
+                      />
+                      <DuplicateHint state={duplicateCheck} compact />
+                    </div>
+                  </Row>
+                </div>
+                {contactPersonVisible && (
+                  <Row label="Contact person" id="party-contact-person">
                     <Input
-                      id="party-name"
-                      data-assist-field="party.name"
-                      ai={aiAutofill.isAiField("name")}
-                      value={form.name ?? ""}
-                      onChange={(e) => set({ name: e.target.value })}
+                      id="party-contact-person"
+                      value={form.contactPerson ?? ""}
+                      onChange={(e) => set({ contactPerson: e.target.value })}
                     />
-                    <DuplicateHint state={duplicateCheck} compact />
-                  </div>
-                </Row>
-                <Row label="Contact person" id="party-contact-person">
-                  <Input
-                    id="party-contact-person"
-                    value={form.contactPerson ?? ""}
-                    onChange={(e) => set({ contactPerson: e.target.value })}
-                  />
-                </Row>
+                  </Row>
+                )}
                 <Row label="GSTIN" id="party-gstin">
                   <div className="flex flex-col gap-1.5 w-full">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Input
                         id="party-gstin"
                         data-assist-field="party.gstin"
@@ -1890,7 +1955,7 @@ export function EditPartyDialog({
                         maxLength={15}
                         loading={gstinAutofill.loading}
                         invalid={gstinAutofill.status === "invalid"}
-                        className="uppercase tracking-wide tabular-nums"
+                        className="min-w-44 flex-1 uppercase tracking-wide tabular-nums"
                         placeholder="e.g. 27AAACP2997H1Z3"
                         value={form.gstin ?? ""}
                         onChange={(e) =>
@@ -1987,16 +2052,34 @@ export function EditPartyDialog({
                   />
                 </Row>
               </div>
-            </FormCardBody>
-          </FormCard>
+              {!isCaPro &&
+                (!contactPersonVisible ||
+                  (!party && accountGroups.length > 0 && !classificationVisible)) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {!contactPersonVisible && (
+                      <ProgressiveChip
+                        label="Contact person"
+                        onClick={() => setShowContactPerson(true)}
+                      />
+                    )}
+                    {!party &&
+                      accountGroups.length > 0 &&
+                      !classificationVisible && (
+                        <ProgressiveChip
+                          label="Account classification"
+                          onClick={() => setShowClassification(true)}
+                        />
+                      )}
+                  </div>
+                )}
+          </FormWell>
 
-          <FormCard>
-            <FormCardHeader
-              title="Billing address"
-              info="Appears on invoices and bills. Optionally look up exact coordinates."
-              action={
+          <FormWell
+            title="Billing address"
+            description="Appears on invoices and bills."
+            action={
                 placesFillActive ? (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="success-light" size="xs">
                       Filled from Google Maps
                     </Badge>
@@ -2027,8 +2110,7 @@ export function EditPartyDialog({
                   </Badge>
                 ) : undefined
               }
-            />
-            <FormCardBody>
+            >
               <Row label="Address search (optional)" id="party-address">
                 <IndianAddressAutocomplete
                   id="party-address"
@@ -2189,97 +2271,125 @@ export function EditPartyDialog({
                   />
                 </Row>
               </div>
-            </FormCardBody>
-          </FormCard>
+          </FormWell>
 
-          <FormCard>
-            <FormCardHeader
-              title="Commercial terms"
-              info="Opening balance, credit limit, and payment due window."
-            />
-            <FormCardBody>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Row label="Opening balance (₹)" id="party-opening-balance">
-                  <Input
-                    id="party-opening-balance"
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    value={form.openingBalance ?? ""}
-                    onChange={(e) => set({ openingBalance: e.target.value })}
-                  />
-                </Row>
-                <Row label="Opening Dr / Cr" id="party-opening-drcr">
-                  <Select
-                    items={[
-                      { value: "Dr", label: "Dr (Receivable)" },
-                      { value: "Cr", label: "Cr (Payable)" },
-                    ]}
-                    value={
-                      form.openingBalanceType ??
-                      (formSide === "creditor" ? "Cr" : "Dr")
-                    }
-                    onValueChange={(val) => {
-                      if (val === "Dr" || val === "Cr") {
-                        set({ openingBalanceType: val });
-                      }
-                    }}
-                  >
-                    <SelectTrigger
-                      aria-label="Opening Dr or Cr"
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectPopup>
-                      <SelectItem value="Dr">Dr (Receivable)</SelectItem>
-                      <SelectItem value="Cr">Cr (Payable)</SelectItem>
-                    </SelectPopup>
-                  </Select>
-                </Row>
-                <Row label="Credit limit" id="party-credit-limit">
-                  <Input
-                    id="party-credit-limit"
-                    inputMode="decimal"
-                    value={form.creditLimit ?? ""}
-                    onChange={(e) => set({ creditLimit: e.target.value })}
-                  />
-                </Row>
-                <Row label="Credit days" id="party-credit-days">
-                  <Input
-                    id="party-credit-days"
-                    inputMode="numeric"
-                    ai={aiAutofill.isAiField("creditPeriodDays")}
-                    value={
-                      form.creditPeriodDays === null
-                        ? ""
-                        : String(form.creditPeriodDays ?? "")
-                    }
-                    onChange={(e) =>
-                      set({
-                        creditPeriodDays: e.target.value.trim()
-                          ? Number(e.target.value)
-                          : null,
-                      })
-                    }
-                  />
-                </Row>
-              </div>
-            </FormCardBody>
-          </FormCard>
-
-          <FormCardCollapsible
-            title="Bank, PAN, MSME & TDS/TCS compliance (optional)"
-            description="PAN, Udyam Sec. 43B(h), bank beneficiary, TDS/TCS defaults, and bill-wise tracking."
-            defaultOpen={Boolean(
-              party ||
-              form.pan ||
-              form.bankAccountNumber ||
-              form.msmeNumber ||
-              form.defaultTdsSection ||
-              form.defaultTcsSection,
-            )}
+          <FormWell
+            title="Commercial terms"
+            description="Credit limits, opening balance, banking, and statutory defaults."
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+              {(creditTermsVisible || openingBalanceVisible) && (
+                <div className="grid gap-4 sm:grid-cols-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                  {openingBalanceVisible && (
+                    <>
+                      <Row
+                        label="Opening balance (₹)"
+                        id="party-opening-balance"
+                      >
+                        <Input
+                          id="party-opening-balance"
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          value={form.openingBalance ?? ""}
+                          onChange={(e) =>
+                            set({ openingBalance: e.target.value })
+                          }
+                        />
+                      </Row>
+                      <Row label="Opening Dr / Cr" id="party-opening-drcr">
+                        <Select
+                          items={[
+                            { value: "Dr", label: "Dr (Receivable)" },
+                            { value: "Cr", label: "Cr (Payable)" },
+                          ]}
+                          value={
+                            form.openingBalanceType ??
+                            (formSide === "creditor" ? "Cr" : "Dr")
+                          }
+                          onValueChange={(val) => {
+                            if (val === "Dr" || val === "Cr") {
+                              set({ openingBalanceType: val });
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            aria-label="Opening Dr or Cr"
+                            className="w-full"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectPopup>
+                            <SelectItem value="Dr">Dr (Receivable)</SelectItem>
+                            <SelectItem value="Cr">Cr (Payable)</SelectItem>
+                          </SelectPopup>
+                        </Select>
+                      </Row>
+                    </>
+                  )}
+                  {creditTermsVisible && (
+                    <>
+                      <Row label="Credit limit" id="party-credit-limit">
+                        <Input
+                          id="party-credit-limit"
+                          inputMode="decimal"
+                          value={form.creditLimit ?? ""}
+                          onChange={(e) =>
+                            set({ creditLimit: e.target.value })
+                          }
+                        />
+                      </Row>
+                      <Row label="Credit days" id="party-credit-days">
+                        <Input
+                          id="party-credit-days"
+                          inputMode="numeric"
+                          ai={aiAutofill.isAiField("creditPeriodDays")}
+                          value={
+                            form.creditPeriodDays === null
+                              ? ""
+                              : String(form.creditPeriodDays ?? "")
+                          }
+                          onChange={(e) =>
+                            set({
+                              creditPeriodDays: e.target.value.trim()
+                                ? Number(e.target.value)
+                                : null,
+                            })
+                          }
+                        />
+                      </Row>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {!isCaPro &&
+                (!creditTermsVisible ||
+                  !openingBalanceVisible ||
+                  !bankComplianceVisible) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {!creditTermsVisible && (
+                      <ProgressiveChip
+                        label="Credit limit & days"
+                        onClick={() => setShowCreditTerms(true)}
+                      />
+                    )}
+                    {!openingBalanceVisible && (
+                      <ProgressiveChip
+                        label="Opening balance"
+                        onClick={() => setShowOpeningBalance(true)}
+                      />
+                    )}
+                    {!bankComplianceVisible && (
+                      <ProgressiveChip
+                        label="Bank, PAN, MSME & TDS/TCS"
+                        onClick={() => setShowBankCompliance(true)}
+                      />
+                    )}
+                  </div>
+                )}
+
+              {bankComplianceVisible && (
+                <div className="flex flex-col gap-4 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                  <div className="grid gap-4 sm:grid-cols-2">
               <Row label="Bank name" id="party-bank-name">
                 <Input
                   id="party-bank-name"
@@ -2629,7 +2739,9 @@ export function EditPartyDialog({
                 : "Pre-fills departmental cost centre and profit centre on service bills and purchases when item selection is not specified."
             }
           />
-          </FormCardCollapsible>
+                </div>
+              )}
+          </FormWell>
         </DialogPanel>
         <DialogFooter>
           <Button

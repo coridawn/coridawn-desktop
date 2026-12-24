@@ -216,9 +216,9 @@ function HomeNavigationShortcuts() {
         <section
           aria-label="Shortcuts"
           data-home-shortcuts=""
-          className="flex flex-wrap items-center justify-between gap-2"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-5 py-3.5 shadow-container"
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="text-caption font-semibold text-muted-foreground">
               Shortcuts
             </span>
@@ -228,7 +228,7 @@ function HomeNavigationShortcuts() {
                 <Link
                   key={item.targetKey}
                   href={item.href}
-                  className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-100 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/70 px-3 py-1.5 text-caption font-medium text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Icon
                     className="size-3.5 text-muted-foreground"
@@ -254,7 +254,7 @@ function HomeNavigationShortcuts() {
         <section
           aria-label="Jump back in"
           data-home-jump-back=""
-          className="flex flex-wrap items-center gap-2"
+          className="flex flex-wrap items-center gap-2 rounded-2xl bg-card px-5 py-3.5 shadow-container"
         >
           <span className="text-caption font-semibold text-muted-foreground">
             Jump back in
@@ -265,7 +265,7 @@ function HomeNavigationShortcuts() {
               <Link
                 key={item.targetKey}
                 href={item.href}
-                className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-100 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/70 px-3 py-1.5 text-caption font-medium text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon
                   className="size-3.5 text-muted-foreground"
@@ -403,19 +403,19 @@ function CashFlowAnalyticsCard({
         ) : (
           <>
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="text-xs text-muted-foreground">Total in</div>
                 <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                   <Money value={totals.inflow} alignRight={false} />
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="text-xs text-muted-foreground">Total out</div>
                 <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                   <Money value={totals.outflow} alignRight={false} />
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="text-xs text-muted-foreground">Net cash</div>
                 <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                   <Money value={totals.net} alignRight={false} negativeDanger />
@@ -552,7 +552,7 @@ function ReceivablesPayablesDonutCard({
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs text-muted-foreground">
                     Customers owe
@@ -566,7 +566,7 @@ function ReceivablesPayablesDonutCard({
                   />
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs text-muted-foreground">
                     Suppliers due
@@ -801,7 +801,7 @@ function ProfitAndHealthCard({
       <FramePanel className="space-y-5">
         {/* Profit Flow Cascade */}
         <div className="grid grid-cols-2 gap-3 @2xl/main:grid-cols-4">
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">Income</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
               <Money
@@ -811,7 +811,7 @@ function ProfitAndHealthCard({
               />
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">Direct costs</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
               <Money
@@ -821,7 +821,7 @@ function ProfitAndHealthCard({
               />
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">Indirect exp</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
               <Money
@@ -831,7 +831,7 @@ function ProfitAndHealthCard({
               />
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">
               {profitFlow.isProfit ? "Net profit" : "Net loss"}
             </div>
@@ -2074,7 +2074,7 @@ export function HomeView({
                 key={card.id}
                 data-slot="card"
                 style={{ "--stagger-index": idx } as React.CSSProperties}
-                className="cd-card cd-card-interactive cd-stagger flex flex-col justify-between p-3.5"
+                className="cd-card-interactive cd-stagger flex flex-col justify-between rounded-2xl bg-card p-3.5 shadow-container"
               >
                 <div>
                   <div className="relative mb-3 flex h-28 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
@@ -2173,7 +2173,7 @@ export function HomeView({
           alignItems="center"
           justifyContent="space-between"
           gap="small-100"
-          className="cd-card w-full px-5 py-4"
+          className="w-full rounded-2xl bg-card px-5 py-4 shadow-container"
         >
           <div className="flex flex-col gap-0.5">
             <h2 className="text-sm font-semibold text-foreground">

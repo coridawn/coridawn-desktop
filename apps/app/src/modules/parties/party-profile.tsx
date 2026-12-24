@@ -13,6 +13,7 @@ import type {
 } from "@coridawn/services/parties";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { formatINR } from "@coridawn/i18n";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
@@ -48,6 +49,10 @@ import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-
 import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
 import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import {
+  InlineNoteCallout,
+  SegmentHealthBar,
+} from "@coridawn/ui/components/ui/inspector-rail";
 import { Section } from "@coridawn/ui/components/patterns/section";
 import {
   DetailPage,
@@ -339,6 +344,30 @@ export function PartyProfileView({
     party.creditLimit !== null &&
     new Decimal(party.outstanding).gt(party.creditLimit);
   const hasOverdue = new Decimal(party.overdue || "0").gt(0);
+  const creditUtilization = (() => {
+    if (party.creditLimit === null) return null;
+    try {
+      const limit = new Decimal(party.creditLimit);
+      if (limit.lte(0)) return null;
+      return new Decimal(party.outstanding || "0").abs().div(limit);
+    } catch {
+      return null;
+    }
+  })();
+  const approachingLimit =
+    !overLimit &&
+    !hasOverdue &&
+    creditUtilization !== null &&
+    creditUtilization.gte("0.8");
+  const creditHealthLevel: 0 | 1 | 2 =
+    overLimit || hasOverdue ? 2 : approachingLimit ? 1 : 0;
+  const creditHealthSummary = overLimit
+    ? "Party balance exceeds configured credit limit."
+    : hasOverdue
+      ? `Overdue balance of ${formatINR(party.overdue || "0")} requires follow-up.`
+      : approachingLimit && creditUtilization
+        ? `At ${creditUtilization.times(100).toDecimalPlaces(0).toString()}% of configured credit limit.`
+        : "Within normal credit terms. Ready for invoicing.";
 
   const totalDebit = profile.entries
     .reduce((acc, e) => acc.plus(new Decimal(e.debit || "0")), new Decimal(0))
@@ -456,6 +485,7 @@ export function PartyProfileView({
   return (
     <>
       <DetailPage
+        className="max-w-6xl"
         header={
           <SceneHeader
             variant="detail"
@@ -554,11 +584,9 @@ export function PartyProfileView({
         main={
           <>
             {party.notes && (
-              <Section title="Note on party" surface>
-                <p className="text-sm leading-relaxed text-foreground">
-                  {party.notes}
-                </p>
-              </Section>
+              <InlineNoteCallout label="Note on party">
+                {party.notes}
+              </InlineNoteCallout>
             )}
 
             <Section
@@ -839,48 +867,14 @@ export function PartyProfileView({
               </div>
             </RailSection>
 
-            <RailSection title="Credit risk">
-              <p className="text-xs text-foreground">
-                {overLimit
-                  ? "Party balance exceeds configured credit limit."
-                  : "Within normal credit terms. Ready for invoicing."}
+            <RailSection title="Credit & ageing health">
+              <p className="text-caption text-foreground">
+                {creditHealthSummary}
               </p>
-              <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-muted-foreground">
-                <div className="flex flex-col gap-1">
-                  <div
-                    className={
-                      !overLimit
-                        ? "h-1.5 rounded-full bg-success"
-                        : "h-1.5 rounded-full bg-surface-secondary"
-                    }
-                  />
-                  <span
-                    className={
-                      !overLimit ? "font-semibold text-foreground" : ""
-                    }
-                  >
-                    Low
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div
-                    className={
-                      overLimit
-                        ? "h-1.5 rounded-full bg-warning"
-                        : "h-1.5 rounded-full bg-surface-secondary"
-                    }
-                  />
-                  <span
-                    className={overLimit ? "font-semibold text-foreground" : ""}
-                  >
-                    Medium
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="h-1.5 rounded-full bg-surface-secondary" />
-                  <span>High</span>
-                </div>
-              </div>
+              <SegmentHealthBar
+                level={creditHealthLevel}
+                labels={["Healthy", "Approaching", "Overdue"]}
+              />
             </RailSection>
 
             <RailSection title="Account classification">

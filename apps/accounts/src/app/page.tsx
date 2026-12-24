@@ -83,22 +83,25 @@ export default async function SignInPage({
         />
       </div>
 
-      <footer className="mt-8 flex flex-col items-center gap-3 w-lg text-center text-xs text-nav-fg-muted/75">
-        <a href={wwwUrl("/contact", process.env)} className="hover:underline text-nav-fg">
+      <footer className="mt-8 flex w-full max-w-lg flex-col items-center gap-3 text-center text-xs text-invert-muted">
+        <a
+          href={wwwUrl("/contact", process.env)}
+          className="font-medium text-invert-foreground underline-offset-4 hover:underline"
+        >
           Need Help?
         </a>
         <div>
           By clicking create account, you agree to the{" "}
           <a
             href={wwwUrl("/terms", process.env)}
-            className="hover:underline text-nav-fg"
+            className="font-medium text-invert-foreground underline-offset-4 hover:underline"
           >
             Terms
           </a>{" "}
           and{" "}
           <a
             href={wwwUrl("/privacy", process.env)}
-            className="hover:underline text-nav-fg"
+            className="font-medium text-invert-foreground underline-offset-4 hover:underline"
           >
             Privacy Policy
           </a>

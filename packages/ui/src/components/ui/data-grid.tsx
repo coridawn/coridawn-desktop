@@ -220,10 +220,12 @@ interface PersistedViewState {
   density?: TableDensity;
 }
 
+const VIEW_STORAGE_PREFIX = "cd-grid-view-v2:";
+
 function readPersistedView(key?: string): PersistedViewState | null {
   if (!key || typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(`cd-grid-view:${key}`);
+    const raw = window.localStorage.getItem(`${VIEW_STORAGE_PREFIX}${key}`);
     return raw ? (JSON.parse(raw) as PersistedViewState) : null;
   } catch {
     return null;
@@ -869,6 +871,7 @@ const DataGridImpl = forwardRef<
     getRowId: getRowIdProp,
     onRowClick,
     savedViews: savedViewsProp,
+    headerTabs,
     activeViewId: controlledActiveViewId,
     onActiveViewChange,
     onSaveView,
@@ -1005,13 +1008,9 @@ const DataGridImpl = forwardRef<
   );
 
   // --------------------------------------------------------------------------
-  // Persisted view hydration
+  // Persisted view hydration (post-mount to keep SSR and initial CSR identical)
   // --------------------------------------------------------------------------
-  const initialPersisted = useMemo(
-    () => readPersistedView(viewStorageKey),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const hydratedViewKeyRef = useRef<string | null>(null);
 
   const leadingUtilityIds = useMemo<string[]>(() => {
     const ids: string[] = [];
@@ -1094,11 +1093,9 @@ const DataGridImpl = forwardRef<
   );
 
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(
-    () => initialPersisted?.columnVisibility ?? defaultVisibility,
+    () => defaultVisibility,
   );
-  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>(
-    () => initialPersisted?.columnSizing ?? {},
-  );
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
   const [columnResizing, setColumnResizing] =
     useState<ColumnResizingSlice>({
       startOffset: null,
@@ -1109,18 +1106,10 @@ const DataGridImpl = forwardRef<
       columnSizingStart: [],
     });
   const [columnOrder, setColumnOrder] = useState<string[]>(() =>
-    normalizeColumnOrder(
-      initialPersisted?.columnOrder,
-      defaultOrder,
-      leadingUtilityIds,
-    ),
+    normalizeColumnOrder(undefined, defaultOrder, leadingUtilityIds),
   );
-  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(() =>
-    normalizeColumnPinning(
-      initialPersisted?.columnPinning ?? defaultPinning,
-      leadingUtilityIds,
-      hasActionsColumn,
-    ),
+  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(
+    () => defaultPinning,
   );
   const [internalRowSelection, setInternalRowSelection] =
     useState<RowSelectionState>({});
@@ -1159,11 +1148,55 @@ const DataGridImpl = forwardRef<
   );
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const [densityState, setDensityState] = useState<TableDensity>(
-    densityProp ?? initialPersisted?.density ?? "comfortable",
+    densityProp ?? "comfortable",
   );
   useEffect(() => {
     if (densityProp) setDensityState(densityProp);
   }, [densityProp]);
+
+  useEffect(() => {
+    if (!viewStorageKey) {
+      hydratedViewKeyRef.current = null;
+      return;
+    }
+    const persisted = readPersistedView(viewStorageKey);
+    if (persisted) {
+      if (persisted.columnVisibility) {
+        setColumnVisibility(persisted.columnVisibility);
+      }
+      if (persisted.columnSizing) {
+        setColumnSizing(persisted.columnSizing);
+      }
+      if (persisted.columnOrder) {
+        setColumnOrder(
+          normalizeColumnOrder(
+            persisted.columnOrder,
+            defaultOrder,
+            leadingUtilityIds,
+          ),
+        );
+      }
+      if (persisted.columnPinning) {
+        setColumnPinning(
+          normalizeColumnPinning(
+            persisted.columnPinning,
+            leadingUtilityIds,
+            hasActionsColumn,
+          ),
+        );
+      }
+      if (!densityProp && persisted.density) {
+        setDensityState(persisted.density);
+      }
+    }
+    hydratedViewKeyRef.current = viewStorageKey;
+  }, [
+    viewStorageKey,
+    defaultOrder,
+    leadingUtilityIds,
+    hasActionsColumn,
+    densityProp,
+  ]);
 
   const handleDensityChange = useCallback(
     (next: TableDensity) => {
@@ -1223,6 +1256,7 @@ const DataGridImpl = forwardRef<
   // Persist view preferences debounced 250ms
   useEffect(() => {
     if (!viewStorageKey || typeof window === "undefined") return;
+    if (hydratedViewKeyRef.current !== viewStorageKey) return;
     const timer = window.setTimeout(() => {
       try {
         const payload: PersistedViewState = {
@@ -1233,7 +1267,7 @@ const DataGridImpl = forwardRef<
           density: densityState,
         };
         window.localStorage.setItem(
-          `cd-grid-view:${viewStorageKey}`,
+          `${VIEW_STORAGE_PREFIX}${viewStorageKey}`,
           JSON.stringify(payload),
         );
       } catch {
@@ -2246,7 +2280,7 @@ const DataGridImpl = forwardRef<
     setDensityState(densityProp ?? "comfortable");
     if (viewStorageKey && typeof window !== "undefined") {
       try {
-        window.localStorage.removeItem(`cd-grid-view:${viewStorageKey}`);
+        window.localStorage.removeItem(`${VIEW_STORAGE_PREFIX}${viewStorageKey}`);
       } catch {
         // ignore
       }
@@ -2538,6 +2572,16 @@ const DataGridImpl = forwardRef<
           <span>Offline mode — showing cached records</span>
         </div>
       )}
+
+      {/* Unified Saved View Tabs header strip inside `.cd-grid-shell` */}
+      {headerTabs ? (
+        <div
+          data-slot="data-grid-header-tabs"
+          className="border-b border-border-subdued bg-surface-secondary/50 px-3 py-2"
+        >
+          {headerTabs}
+        </div>
+      ) : null}
 
       {/* Toolbar */}
       {showToolbar &&
@@ -3329,6 +3373,7 @@ const DataGridImpl = forwardRef<
                                     "ring-2 ring-inset ring-primary",
                                   isCellEditing && "bg-card p-1",
                                   editState?.error && "ring-2 ring-inset ring-destructive",
+                                  "group/cell",
                                   pinned.edgeClass,
                                 )}
                               >
@@ -3343,10 +3388,10 @@ const DataGridImpl = forwardRef<
                                         e.stopPropagation();
                                         handleStartEdit(rowId, col.id);
                                       }}
-                                      className="cd-ref-jump absolute end-1 top-1/2 -translate-y-1/2 inline-flex size-5 items-center justify-center rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                                      className="cd-ref-jump absolute end-1 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-control bg-linear-to-l from-grid-row-hover via-grid-row-hover to-transparent pl-1 text-muted-foreground opacity-0 pointer-events-none group-hover/cell:opacity-100 group-hover/cell:pointer-events-auto group-focus-within/cell:opacity-100 group-focus-within/cell:pointer-events-auto hover:text-foreground"
                                     >
                                       <EditIcon
-                                        className="size-3"
+                                        className="size-3.5"
                                         aria-hidden="true"
                                       />
                                     </button>
@@ -3411,6 +3456,7 @@ const DataGridImpl = forwardRef<
                     setAggregateOverrides((prev) => ({ ...prev, [colId]: fn }))
                   }
                   showGridlines={showGridlines}
+                  showRowCount={!(showPagination && features.pagination && displayTotal > 0)}
                   getPinnedStyle={(col) =>
                     getPinnedColumnStyles(col, isScrolledLeft, isScrolledRight)
                   }

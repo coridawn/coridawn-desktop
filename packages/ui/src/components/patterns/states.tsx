@@ -41,7 +41,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-full bg-tint text-muted-foreground mb-3 shrink-0">
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-secondary text-muted-foreground mb-3 shrink-0">
         <Icon className="size-6" />
       </div>
       <h3 className="text-section font-semibold text-foreground tracking-tight mb-1">
