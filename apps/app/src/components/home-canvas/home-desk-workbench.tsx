@@ -216,16 +216,16 @@ export function HomeDeskWorkbench({
     <section
       id={sectionId}
       aria-label="Daily tasks and business insights"
-      className="grid w-full grid-cols-1 gap-4 lg:grid-cols-12"
+      className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12"
     >
       {/* LEFT 6 COLS: CORIDAWN WORKSPACE TASKS / QUICK-FIX / AUTOMATIONS */}
       <div
         data-testid="home-my-day-card"
-        className="cd-card flex flex-col overflow-hidden lg:col-span-6"
+        className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-container lg:col-span-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-heading-sm font-semibold text-foreground">
               Today&apos;s queue
             </h2>
             {todayLabel && (
@@ -236,10 +236,10 @@ export function HomeDeskWorkbench({
           </div>
           <Link
             href={hrefFor("/work")}
-            className="inline-flex items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 text-caption font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground"
           >
             Work Hub
-            <ArrowRightIcon className="size-3" aria-hidden="true" />
+            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -432,9 +432,9 @@ export function HomeDeskWorkbench({
       </div>
 
       {/* RIGHT 6 COLS: SCOUT PULSE (COMPACT WHEN CLEAR) + REDESIGNED BUSINESS SCORE */}
-      <div className="flex flex-col gap-4 lg:col-span-6">
+      <div className="flex flex-col gap-6 lg:col-span-6">
         {pulseItems.length === 0 ? (
-          <div className="cd-card flex items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-card px-5 py-3.5 shadow-container">
             <div className="flex items-center gap-2.5">
               <CheckCircle2Icon
                 className="size-4 shrink-0 text-success"
@@ -450,11 +450,11 @@ export function HomeDeskWorkbench({
             </Badge>
           </div>
         ) : (
-          <div className="cd-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-border-subdued px-5 py-3">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-container">
+            <div className="flex items-center justify-between gap-2 border-b border-border-subdued px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <SparklesIcon className="size-4 text-ai" aria-hidden="true" />
-                <h2 className="text-sm font-semibold text-foreground">
+                <h2 className="text-heading-sm font-semibold text-foreground">
                   Needs your attention
                 </h2>
               </div>
