@@ -43,6 +43,11 @@ import {
   ClockIcon,
   AlertTriangleIcon,
 } from "@coridawn/ui/components/ui/icons";
+import {
+  FormWell,
+  ProgressiveChip,
+} from "@coridawn/ui/components/ui/progressive-well";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { BillAllocationModal } from "./bill-allocation-modal";
 import { InventoryLinesTable } from "./inventory-lines-table";
 import { VoucherPreviewModal } from "./voucher-preview-modal";
@@ -149,6 +154,8 @@ export function VoucherEntryForm({
   godowns = [],
 }: VoucherEntryFormProps) {
   const router = useRouter();
+  const shell = useOptionalShell();
+  const isCaPro = shell?.workspaceMode === "ca_pro";
   const [isPending, startTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState<
     "preview" | "draft" | "post" | null
@@ -176,6 +183,18 @@ export function VoucherEntryForm({
   const [effectiveDate, setEffectiveDate] = useState<string>(
     initialVoucher?.voucher?.effectiveDate || "",
   );
+  const [showRefFields, setShowRefFields] = useState<boolean>(() =>
+    Boolean(
+      initialVoucher?.voucher?.referenceNo ||
+        initialVoucher?.voucher?.effectiveDate ||
+        initialVoucher?.voucher?.isPostDated,
+    ),
+  );
+  const [showNarration, setShowNarration] = useState<boolean>(() =>
+    Boolean(initialVoucher?.voucher?.narration?.trim()),
+  );
+  const refFieldsVisible = isCaPro || showRefFields || isPostDated;
+  const narrationVisible = isCaPro || showNarration;
 
   // Single-entry mode toggle
   const [isSingleEntry] = useState<boolean>(false);
@@ -595,85 +614,103 @@ export function VoucherEntryForm({
       )}
 
       {/* Main Form Fields */}
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 mx-auto w-full max-w-4xl flex flex-col gap-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rounded-card border-0 bg-card p-card-pad shadow-container">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-muted-foreground">
-              Date (dd/mm/yyyy)
-            </label>
-            <DateField
-              value={date}
-              onChange={(val) => setDate(val)}
-              className="w-full"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-muted-foreground">
-              Ref / Supplier Invoice No.
-            </label>
-            <Input
-              value={referenceNo}
-              onChange={(e) => setReferenceNo(e.target.value)}
-              placeholder="e.g. INV-908"
-              className="h-8 text-xs"
-            />
-          </div>
-
-          {isSingleEntry && (
-            <div className="flex flex-col gap-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 mx-auto w-full max-w-4xl flex flex-col gap-5">
+        <FormWell
+          title="Document details"
+          cardClassName="gap-4"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted-foreground">
-                Account (Bank / Cash)
-              </label>
-              <Select
-                items={accounts.map((acc) => ({
-                  value: acc.id,
-                  label: `${acc.name} (₹${acc.balance} ${acc.balanceType})`,
-                }))}
-                value={sourceAccountId}
-                onValueChange={(val) => val && setSourceAccountId(val)}
-              >
-                <SelectTrigger className="w-full h-8 text-xs font-medium">
-                  <SelectValue placeholder="Choose account" />
-                </SelectTrigger>
-                <SelectPopup>
-                  {accounts.map((acc) => (
-                    <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name} (₹{acc.balance} {acc.balanceType})
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
-          )}
-
-          {isPostDated && (
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                Effective Date
+                Date (dd/mm/yyyy)
               </label>
               <DateField
-                value={effectiveDate}
-                onChange={(val) => setEffectiveDate(val)}
+                value={date}
+                onChange={(val) => setDate(val)}
                 className="w-full"
               />
             </div>
+
+            {refFieldsVisible && (
+              <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Ref / Supplier Invoice No.
+                </label>
+                <Input
+                  value={referenceNo}
+                  onChange={(e) => setReferenceNo(e.target.value)}
+                  placeholder="e.g. INV-908"
+                  className="text-xs"
+                />
+              </div>
+            )}
+
+            {isSingleEntry && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Account (Bank / Cash)
+                </label>
+                <Select
+                  items={accounts.map((acc) => ({
+                    value: acc.id,
+                    label: `${acc.name} (₹${acc.balance} ${acc.balanceType})`,
+                  }))}
+                  value={sourceAccountId}
+                  onValueChange={(val) => val && setSourceAccountId(val)}
+                >
+                  <SelectTrigger className="w-full text-xs font-medium">
+                    <SelectValue placeholder="Choose account" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {accounts.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id}>
+                        {acc.name} (₹{acc.balance} {acc.balanceType})
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+            )}
+
+            {isPostDated && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Effective Date
+                </label>
+                <DateField
+                  value={effectiveDate}
+                  onChange={(val) => setEffectiveDate(val)}
+                  className="w-full"
+                />
+              </div>
+            )}
+          </div>
+
+          {!isCaPro && (!refFieldsVisible || !narrationVisible) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {!refFieldsVisible && (
+                <ProgressiveChip
+                  label="Reference / Invoice No."
+                  onClick={() => setShowRefFields(true)}
+                />
+              )}
+              {!narrationVisible && (
+                <ProgressiveChip
+                  label="Voucher narration"
+                  onClick={() => setShowNarration(true)}
+                />
+              )}
+            </div>
           )}
-        </div>
+        </FormWell>
 
         {/* Double-Entry Ledger Lines Grid */}
-        <section
+        <FormWell
           id="accounting-lines"
-          className="rounded-card border-0 bg-card p-card-pad shadow-container"
+          title="Accounting particulars"
+          description="Press Tab or Enter to navigate rows."
+          cardClassName="p-0 overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Accounting Particulars (Double-Entry)
-            </h3>
-            <span className="text-xs text-muted-foreground">
-              Press Tab or Enter to navigate rows
-            </span>
-          </div>
 
           <Table className="w-full min-w-max text-xs border-collapse">
             <TableHeader>
@@ -849,7 +886,7 @@ export function VoucherEntryForm({
               </TableRow>
             </TableFooter>
           </Table>
-        </section>
+        </FormWell>
 
         {/* Inventory Lines Table (if applicable) */}
         {INVENTORY_VOUCHER_TYPES.has(voucherType) && (
@@ -862,17 +899,16 @@ export function VoucherEntryForm({
         )}
 
         {/* Overall Narration Field */}
-        <section className="flex flex-col gap-3 rounded-card border-0 bg-card p-card-pad shadow-container">
-          <label className="text-xs font-semibold text-foreground uppercase tracking-wider">
-            Voucher Narration
-          </label>
-          <Input
-            value={narration}
-            onChange={(e) => setNarration(e.target.value)}
-            placeholder="Detailed description of the transaction..."
-            className="text-xs"
-          />
-        </section>
+        {narrationVisible && (
+          <FormWell title="Voucher narration" cardClassName="gap-2">
+            <Input
+              value={narration}
+              onChange={(e) => setNarration(e.target.value)}
+              placeholder="Detailed description of the transaction..."
+              className="text-xs"
+            />
+          </FormWell>
+        )}
       </div>
 
       {/* Bill Allocation Modal */}

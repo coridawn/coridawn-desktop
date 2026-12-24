@@ -1149,7 +1149,7 @@ export function QuickItemServiceDialog({
                   Stock quantities and opening balances are stored in this unit.
                 </p>
                 {quickUnitOpen && (
-                  <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                  <div className="flex flex-col gap-1.5 rounded-xl bg-surface-secondary p-2.5">
                     <Input
                       aria-label="New unit name"
                       size="sm"
@@ -1215,7 +1215,7 @@ export function QuickItemServiceDialog({
                   </SelectPopup>
                 </Select>
                 {quickGroupOpen && (
-                  <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-surface-secondary p-2.5">
                     <Input
                       aria-label="New stock group name"
                       size="sm"

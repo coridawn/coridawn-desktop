@@ -93,16 +93,16 @@ export function DetailPage({
     >
       {header}
       {banner}
-      <div className="grid grid-cols-1 items-start gap-8 @detail-split/detail:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-8 @[54rem]/detail:grid-cols-3">
         <div
           data-slot="detail-main"
-          className="flex min-w-0 flex-col gap-6 @detail-split/detail:col-span-2"
+          className="flex min-w-0 flex-col gap-6 @[54rem]/detail:col-span-2"
         >
           {main}
         </div>
         <aside
           data-slot="detail-rail"
-          className="flex min-w-0 flex-col divide-y divide-border-subdued @detail-split/detail:border-l @detail-split/detail:border-border-subdued @detail-split/detail:pl-6 print:hidden"
+          className="flex min-w-0 flex-col divide-y divide-border-subdued @[54rem]/detail:border-l @[54rem]/detail:border-border-subdued @[54rem]/detail:pl-6 print:hidden"
         >
           {rail}
         </aside>

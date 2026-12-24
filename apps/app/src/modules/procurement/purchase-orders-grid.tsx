@@ -182,6 +182,8 @@ export function PurchaseOrdersGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="PO Date" />
         ),
+        size: 108,
+        minSize: 96,
         cell: ({ row }) => <DateText value={row.original.poDate} />,
       },
       {
@@ -189,6 +191,8 @@ export function PurchaseOrdersGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="PO #" />
         ),
+        size: 112,
+        minSize: 96,
         cell: ({ row }) => (
           <Link
             href={`/purchases/orders/${row.original.id}`}
@@ -203,8 +207,8 @@ export function PurchaseOrdersGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Supplier" />
         ),
-        size: 210,
-        minSize: 150,
+        size: 168,
+        minSize: 132,
         cell: ({ row }) => (
           <span
             className="block min-w-0 truncate font-medium text-foreground"
@@ -217,8 +221,10 @@ export function PurchaseOrdersGrid({
       {
         accessorKey: "expectedDeliveryDate",
         header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Expected delivery" />
+          <DataGridColumnHeader column={column} title="Delivery" />
         ),
+        size: 108,
+        minSize: 96,
         cell: ({ row }) =>
           row.original.expectedDeliveryDate ? (
             <DateText value={row.original.expectedDeliveryDate} />
@@ -228,20 +234,22 @@ export function PurchaseOrdersGrid({
       },
       {
         id: "progress",
-        header: "Ordered / Recv / Billed",
+        header: "Ord / Recv / Bill",
+        size: 132,
+        minSize: 116,
         cell: ({ row }) => (
           <span className="text-xs tabular-nums text-muted-foreground">
-            <Quantity decimals={2} value={row.original.orderedQtyTotal} /> /{" "}
-            <Quantity decimals={2} value={row.original.receivedQtyTotal} /> /{" "}
-            <Quantity decimals={2} value={row.original.billedQtyTotal} />
+            <Quantity decimals={0} value={row.original.orderedQtyTotal} /> /{" "}
+            <Quantity decimals={0} value={row.original.receivedQtyTotal} /> /{" "}
+            <Quantity decimals={0} value={row.original.billedQtyTotal} />
           </span>
         ),
       },
       {
         accessorKey: "status",
         header: "Status",
-        size: 160,
-        minSize: 140,
+        size: 128,
+        minSize: 112,
         cell: ({ row }) => (
           <Badge
             variant={PO_STATUS_VARIANT[row.original.status]}
@@ -256,6 +264,8 @@ export function PurchaseOrdersGrid({
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="Amount" />
         ),
+        size: 124,
+        minSize: 108,
         cell: ({ row }) => (
           <div className="text-right">
             <Money value={row.original.totalAmount} tabular />
@@ -267,22 +277,22 @@ export function PurchaseOrdersGrid({
       {
         id: "actions",
         header: "",
-        size: 190,
-        minSize: 175,
+        size: 152,
+        minSize: 140,
         enableResizing: false,
         cell: ({ row }) => {
           const r = row.original;
           const canReceive =
             r.status === "approved" || r.status === "partially_received";
           return (
-            <div className="flex items-center justify-end gap-1">
+            <div className="flex items-center justify-end gap-1 whitespace-nowrap">
               {canReceive && (
                 <Button
                   size="sm"
                   variant="secondary"
                   render={<Link href={`/purchases/grn/new?poId=${r.id}`} />}
                 >
-                  Receive GRN
+                  Receive
                 </Button>
               )}
               <Button
@@ -393,58 +403,66 @@ export function PurchaseOrdersGrid({
         </Alert>
       )}
 
-      <SavedViewTabs
-        value={tab}
-        onValueChange={setTab}
-        tabs={tabs}
-        storageKey="po-list"
-      />
+      <div className="overflow-hidden rounded-2xl bg-card shadow-container">
+        <div className="border-b border-border-subdued px-4 py-2">
+          <SavedViewTabs
+            value={tab}
+            onValueChange={setTab}
+            tabs={tabs}
+            storageKey="po-list"
+          />
+        </div>
 
-      <DataToolbar
-        search={search}
-        onSearchChange={setSearch}
-        recordCount={filtered.length}
-        searchPlaceholder="Search PO number, supplier, GSTIN..."
-        filterFields={filterFields}
-        activeFilters={activeFilters}
-        onFiltersChange={setActiveFilters}
-        sortableColumns={[
-          { id: "poDate", label: "PO Date" },
-          { id: "poNumber", label: "PO #" },
-          { id: "supplierName", label: "Supplier" },
-          { id: "totalAmount", label: "Amount" },
-        ]}
-        sorts={sorts}
-        onSortsChange={setSorts}
-        onExportCsv={exportCsv}
-      />
-
-      {filtered.length === 0 ? (
-        <EmptyState
-          icon={FileTextIcon}
-          title="No purchase orders yet"
-          description="Issue a purchase order to approve quantities, rates, and expected delivery before goods arrive."
-          primaryAction={
-            <Button size="sm" render={<Link href="/purchases/orders/new" />}>
-              <PlusIcon className="size-4" aria-hidden="true" />
-              Create purchase order
-            </Button>
-          }
-        />
-      ) : (
-        <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-          <DataGrid
-            table={table}
+        <div className="border-b border-border-subdued px-4 py-2.5">
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
             recordCount={filtered.length}
-            tableLayout={RECORD_TABLE_LAYOUT}
-          >
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-            <DataGridPagination />
-          </DataGrid>
-        </DataGridContainer>
-      )}
+            searchPlaceholder="Search PO number, supplier, GSTIN..."
+            filterFields={filterFields}
+            activeFilters={activeFilters}
+            onFiltersChange={setActiveFilters}
+            sortableColumns={[
+              { id: "poDate", label: "PO Date" },
+              { id: "poNumber", label: "PO #" },
+              { id: "supplierName", label: "Supplier" },
+              { id: "totalAmount", label: "Amount" },
+            ]}
+            sorts={sorts}
+            onSortsChange={setSorts}
+            onExportCsv={exportCsv}
+          />
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              icon={FileTextIcon}
+              title="No purchase orders yet"
+              description="Issue a purchase order to approve quantities, rates, and expected delivery before goods arrive."
+              primaryAction={
+                <Button size="sm" render={<Link href="/purchases/orders/new" />}>
+                  <PlusIcon className="size-4" aria-hidden="true" />
+                  Create purchase order
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <DataGridContainer className="border-0 bg-transparent shadow-none">
+            <DataGrid
+              table={table}
+              recordCount={filtered.length}
+              tableLayout={RECORD_TABLE_LAYOUT}
+            >
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+              <DataGridPagination />
+            </DataGrid>
+          </DataGridContainer>
+        )}
+      </div>
     </div>
   );
 }

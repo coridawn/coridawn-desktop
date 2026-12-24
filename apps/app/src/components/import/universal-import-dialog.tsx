@@ -24,10 +24,12 @@ import {
 import { GuidedImportWizard } from "@/components/import/guided-import-wizard";
 
 const ERP_SOURCES = [
-  { id: "excel", title: "Excel / CSV", desc: "Upload .xlsx or .csv sheets" },
-  { id: "tally", title: "TallyPrime XML", desc: "Masters & vouchers export" },
-  { id: "busy", title: "BUSY ERP", desc: "Item & ledger Excel export" },
-  { id: "zoho", title: "Zoho Books", desc: "Standard CSV export" },
+  { id: "tally", title: "TallyPrime XML", desc: "Masters, groups & vouchers export" },
+  { id: "busy", title: "BUSY ERP", desc: "Item, party & ledger Excel export" },
+  { id: "zoho", title: "Zoho Books", desc: "Standard CSV migration export" },
+  { id: "marg", title: "Marg ERP", desc: "Pharmacy & retail stock/party export" },
+  { id: "excel", title: "Excel / CSV", desc: "Upload .xlsx, .xls, or .csv sheets" },
+  { id: "gstr2b", title: "GSTR-2B JSON", desc: "Reconcile portal purchase credits" },
 ] as const;
 
 export interface UniversalImportDialogProps {
@@ -109,16 +111,35 @@ export function UniversalImportDialog({
           </DialogHeader>
 
           <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6 pt-2">
+            <GuidedImportWizard
+              embedded
+              lockedEntity={entityType}
+              initialEntityType={entityType}
+              canWrite={!disabled}
+              companyName="Your Company"
+              onComplete={() => {
+                onSuccess?.();
+                router.refresh();
+              }}
+              onClose={() => setOpen(false)}
+            />
+
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-border-subdued" />
+              <span className="text-caption text-muted-foreground">or</span>
+              <div className="h-px flex-1 bg-border-subdued" />
+            </div>
+
             <div className="flex flex-col gap-2.5">
               <span className="text-caption font-medium text-muted-foreground">
-                Source format
+                Migrate from another accounting platform
               </span>
-              <ChoiceCardGroup columns={4} aria-label="Import source format">
+              <ChoiceCardGroup columns={2} aria-label="Import source format">
                 {ERP_SOURCES.map((src) => {
                   const Icon =
                     src.id === "excel"
                       ? SpreadsheetIcon
-                      : src.id === "tally"
+                      : src.id === "tally" || src.id === "gstr2b"
                         ? TaxesIcon
                         : FileTextIcon;
                   return (
@@ -134,19 +155,6 @@ export function UniversalImportDialog({
                 })}
               </ChoiceCardGroup>
             </div>
-
-            <GuidedImportWizard
-              embedded
-              lockedEntity={entityType}
-              initialEntityType={entityType}
-              canWrite={!disabled}
-              companyName="Your Company"
-              onComplete={() => {
-                onSuccess?.();
-                router.refresh();
-              }}
-              onClose={() => setOpen(false)}
-            />
           </div>
         </DialogPopup>
       </Dialog>

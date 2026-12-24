@@ -972,7 +972,11 @@ export function GuidedImportWizard({
       {/* 5-Step (contextual) or 6-Step (hub) Progress Header */}
       <nav
         aria-label="Import progress"
-        className="rounded-2xl bg-card p-3.5 shadow-container overflow-x-auto"
+        className={
+          embedded
+            ? "overflow-x-auto border-b border-border-subdued pb-3"
+            : "rounded-2xl bg-card p-3.5 shadow-container overflow-x-auto"
+        }
       >
         <ol className="flex items-center gap-2 min-w-max">
           {stepLabels.map((item, idx) => {

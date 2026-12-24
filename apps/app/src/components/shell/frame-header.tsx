@@ -464,9 +464,11 @@ export function FrameHeader({
           className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5"
         />
 
-        <WorkspaceModeSwitcher />
+        <WorkspaceModeSwitcher className="max-sm:hidden" />
         <ScannerIndicator
-          className={topBar?.isSaveBarActive ? "max-xl:hidden" : undefined}
+          className={
+            topBar?.isSaveBarActive ? "max-xl:hidden" : "max-2xl:hidden"
+          }
         />
         <DemoHeaderControls
           isDemo={isDemo}

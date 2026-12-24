@@ -756,46 +756,52 @@ export function BankScreen({
         </div>
       </div>
 
-      {/* Tabs */}
-      <SavedViewTabs
-        value={activeTab}
-        tabs={tabs}
-        onValueChange={setActiveTab}
-        storageKey="banking"
-      />
+      <div className="overflow-hidden rounded-2xl bg-card shadow-container">
+        <div className="border-b border-border-subdued px-4 py-2">
+          <SavedViewTabs
+            value={activeTab}
+            tabs={tabs}
+            onValueChange={setActiveTab}
+            storageKey="banking"
+          />
+        </div>
 
-      <DataToolbar
-        search={search}
-        onSearchChange={setSearch}
-        recordCount={filteredRows.length}
-        searchPlaceholder="Search statement lines by description or reference, or type amount:>5000..."
-        filterFields={filterFields}
-        activeFilters={activeFilters}
-        onFiltersChange={setActiveFilters}
-        sortableColumns={[
-          { id: "txnDate", label: "Date" },
-          { id: "description", label: "Description" },
-          { id: "credit", label: "Money in" },
-          { id: "debit", label: "Money out" },
-          { id: "status", label: "Status" },
-        ]}
-        sorts={sorts}
-        onSortsChange={setSorts}
-        density={density}
-        onDensityChange={setDensity}
-        onExportCsv={exportBankCsv}
-        onExportExcel={exportBankCsv}
-      />
+        <div className="border-b border-border-subdued px-4 py-2.5">
+          <DataToolbar
+            search={search}
+            onSearchChange={setSearch}
+            recordCount={filteredRows.length}
+            searchPlaceholder="Search statement lines by description or reference, or type amount:>5000..."
+            filterFields={filterFields}
+            activeFilters={activeFilters}
+            onFiltersChange={setActiveFilters}
+            sortableColumns={[
+              { id: "txnDate", label: "Date" },
+              { id: "description", label: "Description" },
+              { id: "credit", label: "Money in" },
+              { id: "debit", label: "Money out" },
+              { id: "status", label: "Status" },
+            ]}
+            sorts={sorts}
+            onSortsChange={setSorts}
+            density={density}
+            onDensityChange={setDensity}
+            onExportCsv={exportBankCsv}
+            onExportExcel={exportBankCsv}
+          />
+        </div>
 
-      {/* Statement Lines Table */}
-      {overview.rows.length === 0 ? (
-        <EmptyScene
-          icon={LandmarkIcon}
-          title="No statement lines"
-          description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
-        />
-      ) : (
-        <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
+        {/* Statement Lines Table */}
+        {overview.rows.length === 0 ? (
+          <div className="p-6">
+            <EmptyScene
+              icon={LandmarkIcon}
+              title="No statement lines"
+              description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
+            />
+          </div>
+        ) : (
+          <DataGridContainer className="border-0 bg-transparent shadow-none">
           <DataGrid
             table={table}
             recordCount={filteredRows.length}
@@ -867,6 +873,7 @@ export function BankScreen({
           </DataGrid>
         </DataGridContainer>
       )}
+      </div>
 
       {/* Import Statement Dialog */}
       <Dialog open={importOpen} onOpenChange={setImportOpen}>

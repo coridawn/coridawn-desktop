@@ -431,6 +431,7 @@ export function VoucherDetailClient({
   return (
     <main>
       <DetailPage
+        className="max-w-6xl"
         header={
           <SceneHeader
             variant="detail"
@@ -536,49 +537,6 @@ export function VoucherDetailClient({
                 >
                   <PrinterIcon className="size-3.5" />
                 </Button>
-                {voucher.voucherType === "sales" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Credit note</span>
-                  </Button>
-                )}
-                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Debit note</span>
-                  </Button>
-                )}
-                {matchedFlow && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    title="Duplicate entry"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=${matchedFlow.id}&cloneFromId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <CopyIcon className="size-3.5" aria-hidden="true" />
-                    <span>Clone</span>
-                  </Button>
-                )}
                 <Button
                   type="button"
                   variant="secondary"
@@ -596,49 +554,6 @@ export function VoucherDetailClient({
                 >
                   <DownloadIcon className="size-3.5" />
                 </Button>
-                {voucher.voucherType === "sales" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Credit note</span>
-                  </Button>
-                )}
-                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Debit note</span>
-                  </Button>
-                )}
-                {matchedFlow && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    title="Duplicate entry"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=${matchedFlow.id}&cloneFromId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <CopyIcon className="size-3.5" aria-hidden="true" />
-                    <span>Clone</span>
-                  </Button>
-                )}
                 <Button
                   type="button"
                   variant="secondary"
@@ -1666,6 +1581,59 @@ export function VoucherDetailClient({
                     </RailSection>
                   )}
                 </>
+              );
+            })()}
+
+            {(() => {
+              const isTradeDoc =
+                voucher.voucherType === "sales" ||
+                voucher.voucherType === "purchase" ||
+                voucher.voucherType === "credit_note" ||
+                voucher.voucherType === "debit_note";
+              if (!isTradeDoc) return null;
+              const todayIso = new Date().toISOString().slice(0, 10) as IsoDate;
+              const dueDates = billAllocations
+                .map((b) => b.dueDate as IsoDate | null)
+                .filter((d): d is IsoDate => Boolean(d));
+              let minDaysRemaining: number | null = null;
+              for (const d of dueDates) {
+                const days = diffDaysIso(todayIso, d);
+                if (minDaysRemaining === null || days < minDaysRemaining) {
+                  minDaysRemaining = days;
+                }
+              }
+              const paymentHealthLevel: 0 | 1 | 2 =
+                voucher.status === "reversed" || voucher.status === "cancelled"
+                  ? 0
+                  : minDaysRemaining !== null && minDaysRemaining < 0
+                    ? 2
+                    : minDaysRemaining !== null && minDaysRemaining <= 7
+                      ? 1
+                      : 0;
+              const paymentHealthText =
+                voucher.status === "reversed" || voucher.status === "cancelled"
+                  ? "Entry closed or reversed."
+                  : minDaysRemaining === null
+                    ? voucher.status === "draft"
+                      ? "Draft voucher — due terms activate on posting."
+                      : "No overdue due date recorded on this document."
+                    : minDaysRemaining < 0
+                      ? `Past due by ${Math.abs(minDaysRemaining)} ${Math.abs(minDaysRemaining) === 1 ? "day" : "days"}.`
+                      : minDaysRemaining === 0
+                        ? "Payment due today."
+                        : minDaysRemaining <= 7
+                          ? `Payment due in ${minDaysRemaining} ${minDaysRemaining === 1 ? "day" : "days"}.`
+                          : `Within terms (${minDaysRemaining} days remaining).`;
+              return (
+                <RailSection title="Payment & ageing">
+                  <p className="text-caption text-foreground">
+                    {paymentHealthText}
+                  </p>
+                  <SegmentHealthBar
+                    level={paymentHealthLevel}
+                    labels={["Within Terms", "Due Soon", "Overdue"]}
+                  />
+                </RailSection>
               );
             })()}
 

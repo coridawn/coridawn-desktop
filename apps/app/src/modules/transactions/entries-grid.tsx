@@ -98,25 +98,58 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Number",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 128,
+    defaultWidth: 120,
+    minWidth: 108,
   },
-  { id: "date", label: "Date", defaultVisible: true, defaultWidth: 108 },
-  { id: "voucherType", label: "Type", defaultVisible: true, defaultWidth: 108 },
-  { id: "partyName", label: "Party", defaultVisible: true, defaultWidth: 180 },
+  {
+    id: "date",
+    label: "Date",
+    defaultVisible: true,
+    defaultWidth: 104,
+    minWidth: 96,
+  },
+  {
+    id: "voucherType",
+    label: "Type",
+    defaultVisible: true,
+    defaultWidth: 108,
+    minWidth: 96,
+  },
+  {
+    id: "partyName",
+    label: "Party",
+    defaultVisible: true,
+    defaultWidth: 164,
+    minWidth: 132,
+  },
   {
     id: "referenceNo",
     label: "Reference",
     defaultVisible: false,
-    defaultWidth: 130,
+    defaultWidth: 124,
+    minWidth: 104,
   },
-  { id: "narration", label: "Note", defaultVisible: true, defaultWidth: 190 },
+  {
+    id: "narration",
+    label: "Note",
+    defaultVisible: true,
+    defaultWidth: 104,
+    minWidth: 92,
+  },
   {
     id: "totalAmount",
     label: "Amount",
     defaultVisible: true,
-    defaultWidth: 130,
+    defaultWidth: 140,
+    minWidth: 128,
   },
-  { id: "status", label: "Status", defaultVisible: true, defaultWidth: 100 },
+  {
+    id: "status",
+    label: "Status",
+    defaultVisible: true,
+    defaultWidth: 112,
+    minWidth: 104,
+  },
   {
     id: "actions",
     label: "Actions",
@@ -492,8 +525,8 @@ export function EntriesGrid({
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
-        size: 210,
-        minSize: 140,
+        size: 104,
+        minSize: 92,
         meta: { headerTitle: "Note", dataType: "text" },
       },
       {
@@ -502,9 +535,8 @@ export function EntriesGrid({
         label: "Amount",
         header: "Amount",
         cell: ({ row }) => <Money value={row.original.totalAmount} tabular />,
-        size: 144,
-        minSize: 120,
-        pin: "right",
+        size: 140,
+        minSize: 128,
         aggregate: "sum",
         meta: {
           headerTitle: "Amount",
@@ -532,6 +564,7 @@ export function EntriesGrid({
                   : "Draft";
           return (
             <Badge
+              className="shrink-0 whitespace-nowrap"
               variant={
                 statusTitle === "Posted"
                   ? "success-light"
@@ -544,8 +577,8 @@ export function EntriesGrid({
             </Badge>
           );
         },
-        size: 108,
-        minSize: 92,
+        size: 112,
+        minSize: 104,
         meta: { headerTitle: "Status", dataType: "status" },
       },
       {
@@ -554,10 +587,9 @@ export function EntriesGrid({
         header: () => null,
         enableSorting: false,
         enableHiding: false,
-        pin: "right",
-        size: 56,
-        minSize: 48,
-        maxSize: 64,
+        size: 48,
+        minSize: 44,
+        maxSize: 52,
         cell: ({ row }) => (
           <Button
             variant="tertiary"
