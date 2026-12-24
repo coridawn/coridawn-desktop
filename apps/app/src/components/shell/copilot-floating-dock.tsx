@@ -32,7 +32,14 @@ export function CopilotFloatingDock({
     }
   }, [draft, draftInput, open]);
 
-  if (open || companyPathname.startsWith("/assistant")) return null;
+  if (
+    open ||
+    companyPathname === "/" ||
+    companyPathname === "" ||
+    companyPathname.startsWith("/assistant")
+  ) {
+    return null;
+  }
 
   const dockToPanel = () => {
     if (draft.trim()) {
