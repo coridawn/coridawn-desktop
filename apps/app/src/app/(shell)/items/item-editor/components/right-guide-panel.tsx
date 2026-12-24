@@ -203,21 +203,40 @@ export function RightGuidePanel() {
     }
   };
 
-  return (
-    <aside className="flex w-full shrink-0 flex-col gap-3">
-      <div className="relative flex flex-col gap-3 overflow-hidden rounded-lg bg-card p-card-pad">
-        {/* Header synced to global Founder / CA Pro workspace mode */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-foreground">
-            {isCaPro ? "CA Pro Guide" : "Setup Checklist"}
-          </span>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {steps.filter((s) => s.isCompleted).length}/{steps.length}
-          </span>
-        </div>
+  const completedCount = steps.filter((s) => s.isCompleted).length;
+  const totalCount = steps.length;
+  const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const [expanded, setExpanded] = React.useState(completedCount < totalCount);
 
-        {/* Steps List */}
-        <div className="flex w-full flex-col gap-0.5 overflow-y-auto pr-1">
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {/* Sleek compact readiness meter */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption font-medium text-foreground tabular-nums">
+            {completedCount}/{totalCount} essentials ready
+          </span>
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            onClick={() => setExpanded((prev) => !prev)}
+            className="h-6 px-2 text-caption text-muted-foreground hover:text-foreground"
+          >
+            {expanded ? "Hide" : "Show"}
+          </Button>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
+          <div
+            className="h-full rounded-full bg-success transition-[width] duration-normal ease-standard motion-reduce:transition-none"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Collapsible jump links */}
+      {expanded && (
+        <div className="flex w-full flex-col gap-0.5">
           {steps.map((step) => {
             const isSelected = selectedStepId === step.id;
 
@@ -226,10 +245,11 @@ export function RightGuidePanel() {
                 key={step.id}
                 onClick={() => handleStepClick(step)}
                 variant="tertiary"
+                size="sm"
                 className={cn(
-                  "flex w-full items-center justify-between rounded-lg px-2 text-left text-label font-medium transition-colors outline-none [&>span]:w-full",
+                  "flex w-full items-center justify-between rounded-lg px-2 text-left text-caption font-medium transition-colors outline-none [&>span]:w-full",
                   step.parentId && "pl-4",
-                  isSelected && "bg-muted",
+                  isSelected && "bg-surface-secondary text-foreground",
                 )}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -250,29 +270,29 @@ export function RightGuidePanel() {
                 </span>
 
                 {step.isCompleted ? (
-                  <CheckCircle2Icon className="ml-auto size-4 shrink-0 text-success" />
+                  <CheckCircle2Icon className="ml-auto size-3.5 shrink-0 text-success" />
                 ) : (
-                  <CircleDashed2Icon className="ml-auto size-4 shrink-0 text-muted-foreground" />
+                  <CircleDashed2Icon className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
                 )}
               </Button>
             );
           })}
         </div>
+      )}
 
-        {!isCaPro && (
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={() => setShowAllFields((prev) => !prev)}
-            className="w-full justify-start text-xs text-muted-foreground hover:text-foreground"
-          >
-            {showAllFields
-              ? "Hide accounting & controlling fields"
-              : "Show all accounting & controlling fields"}
-          </Button>
-        )}
-      </div>
-    </aside>
+      {!isCaPro && (
+        <Button
+          type="button"
+          variant="tertiary"
+          size="sm"
+          onClick={() => setShowAllFields((prev) => !prev)}
+          className="w-full justify-start px-2 text-caption text-muted-foreground hover:text-foreground"
+        >
+          {showAllFields
+            ? "Hide accounting & controlling fields"
+            : "Show all accounting & controlling fields"}
+        </Button>
+      )}
+    </div>
   );
 }
