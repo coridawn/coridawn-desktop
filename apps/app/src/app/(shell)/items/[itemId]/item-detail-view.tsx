@@ -328,6 +328,7 @@ export function ItemDetailView({
           >
             <SegmentHealthBar
               level={
+                new Decimal(quantity).lte(0) ||
                 reorderSuggestion.status === "out_of_stock"
                   ? 2
                   : reorderSuggestion.status === "reorder_required"

@@ -184,7 +184,14 @@ export function OpeningStockDistributionCard() {
   const distinctGodownCount = React.useMemo(() => {
     const ids = new Set(
       rows
-        .filter((r) => Number(r.quantity || "0") > 0)
+        .filter((r) => {
+          if (r.godownId) return true;
+          try {
+            return new Decimal(r.quantity || "0").gt(0);
+          } catch {
+            return false;
+          }
+        })
         .map((r) => r.godownId ?? "__primary__"),
     );
     return ids.size;
