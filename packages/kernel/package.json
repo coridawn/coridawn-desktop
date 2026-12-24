@@ -7,7 +7,8 @@
   "description": "Double-entry voucher kernel. The only module allowed to write vouchers.",
   "exports": {
     ".": "./src/index.ts",
-    "./client": "./src/client.ts"
+    "./client": "./src/client.ts",
+    "./document-type-compiler": "./src/document-type-compiler.ts"
   },
   "scripts": {
     "lint": "eslint .",

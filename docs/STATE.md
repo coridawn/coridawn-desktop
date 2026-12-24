@@ -1,26 +1,24 @@
 # Coridawn Autonomous Build State
 
-- **Active Integration Branch:** `main` + `coridawn/integration` (merged from `feat/production-polish-and-full-activation`)
-- **Last Completed Pass:** Overnight Production Hardening, Scanner/Barcode Overhaul, UI/UX Unification & Pass 1–3 Feature Activation
-- **Next Queued Task:** Live signed-in Playwright visual sweep across seeded demo companies, remaining 4 moderate transitive audit advisories (`uuid`, `minimatch`, `glob`), and CA/CMA sign-off items (`docs/ca-signoff.md`).
-- **Blocked / Needs Human:** None
+- **Active Integration Branch:** `coridawn/p4-document-studio` (branched from `coridawn/integration`; never touched `main`)
+- **Last Completed Pass:** Coridawn Document Studio Redesign (Catalog Hub, Full-Bleed Split-Screen Studio, Decimal.js AST & DAG Compiler, `@xyflow/react` v13 Node Board, Live Interactive Preview & AI Document Architect)
+- **Next Queued Task:** Run signed-in Playwright spec (`apps/app/e2e/document-studio.spec.ts`) in QA environment with `CORIDAWN_QA_SESSION` + QA DB, and review default GST/TDS blueprints in `docs/ca-signoff.md`.
+- **Blocked / Needs Human:** Signed-in Playwright visual sweep requires QA session env vars (`CORIDAWN_QA_*`).
 - **CA/CMA Sign-Off Pending:** See `docs/ca-signoff.md` (`CAS-031`–`CAS-035` remain `UNRESOLVED`)
 
-## Verification Scorecard (`feat/production-polish-and-full-activation`)
+## Verification Scorecard (`coridawn/p4-document-studio`)
 
 | Gate | Status | Verified Result |
 | --- | --- | --- |
-| `pnpm typecheck` | PASS (`0`) | 18/18 packages (17 full + `@coridawn/app` re-verified `0` errors) |
-| `pnpm lint` | PASS (`0`) | 16/16 packages (0 errors); `check-colors` OK (1,547 files, 0 violations); `check-privacy` OK (480 files, 0 violations) |
 | `pnpm verify:schema-drift` | PASS (`0`) | 254 SQL tables vs 254 Drizzle TS tables, 0 divergences |
 | `pnpm verify:rls` | PASS (`0`) | 254 tables, 11 views, 12 `SECURITY DEFINER` functions, 0 violations |
-| `pnpm verify:invariants` | PASS (`0`) | 18/18 tests across 4 files |
-| `pnpm test:audit` | PASS (`0`) | 32/32 passed (`kernel` 8/8, `tax` 3/3, `services` 21/21, 0 skipped) |
-| `pnpm exec turbo run test --concurrency=2` | PASS (`0`) | 15/15 workspace packages (`services` 161/161 files, 996/996 tests; `kernel` 17/17 files, 91/91 tests) + `safe-error` (4/4) + `barcode-lookup` (6/6) |
-| `pnpm build` | PASS (`0`) | `@coridawn/accounts` + `@coridawn/app` (`101/101` pages; `exceljs`/`unzipper` externalized for Turbopack) |
-| `node scripts/gen-modules.mjs --check` | PASS (`0`) | 6 modules up to date |
-| `pnpm qa:bundle-check` | PASS (`0`) | No QA session route or secret marker in either production bundle |
-| Playwright Overnight QA (`overnight-qa.spec.ts`) | PASS (`0`) | 3/3 passed against built `localhost:3000`: Desktop (`1440x900`) & Mobile (`402x874`) `/demo` HTTP `200`, 0 errors, 0 overflow, 0 raw SQL; 11 protected routes fail closed without 500 |
+| `pnpm db:migrate:lanes` | PASS (`0`) | Applied `202612241130_docstudio_blueprint-and-graph.sql` (107 known) |
+| `packages/kernel` tests | PASS (`0`) | 18/18 files, 98/98 tests (`document-type-compiler.test.ts` 7/7) |
+| `packages/services` doc-studio tests | PASS (`0`) | `document-studio-catalog.test.ts` 2/2; `workhub-u4-custom-docs.test.ts` 2/2 |
+| Typecheck (`kernel`, `db`, `services`, `app`) | PASS (`0`) | 0 errors across all 4 modified packages |
+| Targeted ESLint + `check:colors` + `check:privacy` | PASS (`0`) | 0 errors, 0 warnings; `check-colors` 1559 files OK; `check-privacy` 483 files OK |
+| `pnpm --filter @coridawn/app build` | PASS (`0`) | Next.js 16.4.6 Turbopack compiled in 75s; 101/101 static pages |
+| Smoke test (built `localhost:3000`) | PASS (`0`) | `/settings/document-types`, `/new`, `/studio/*` → `307`; `POST /api/document-types/ai-generate` → `401`; `/demo` → `200` |
 
 ## Summary of Changes
 

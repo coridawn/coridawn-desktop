@@ -42,6 +42,8 @@ export interface ShellContextValue {
   prefs: ShellPrefs;
   /** True when pathname starts with /settings */
   isSettingsMode: boolean;
+  /** True on full-bleed Document Studio routes (/settings/document-types/new, /studio/[id], /[id]/edit) */
+  isStudioLayout: boolean;
   /** True on distraction-free focus flows (/billing/plans, /billing/checkout, /import) */
   isFocusLayout: boolean;
   /** Active primary group ID ("home" | "business" | "books" | null) */
@@ -109,6 +111,14 @@ export interface ShellContextValue {
 
 const ShellContext = React.createContext<ShellContextValue | null>(null);
 
+export function isDocumentStudioRoute(pathname: string): boolean {
+  return (
+    pathname === "/settings/document-types/new" ||
+    pathname.startsWith("/settings/document-types/studio/") ||
+    /^\/settings\/document-types\/[^/]+\/edit$/.test(pathname)
+  );
+}
+
 export function isFocusLayoutRoute(pathname: string): boolean {
   return (
     pathname === "/billing/plans" ||
@@ -156,7 +166,8 @@ export function ShellProvider({
     [companyHandle],
   );
   const router = useRouter();
-  const isSettingsMode = pathname.startsWith("/settings");
+  const isStudioLayout = isDocumentStudioRoute(pathname);
+  const isSettingsMode = pathname.startsWith("/settings") && !isStudioLayout;
   const isFocusLayout = isFocusLayoutRoute(pathname);
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
@@ -554,6 +565,7 @@ export function ShellProvider({
     () => ({
       prefs,
       isSettingsMode,
+      isStudioLayout,
       isFocusLayout,
       activeGroupId,
       activeSectionId,
@@ -605,6 +617,7 @@ export function ShellProvider({
     [
       prefs,
       isSettingsMode,
+      isStudioLayout,
       isFocusLayout,
       activeGroupId,
       activeSectionId,

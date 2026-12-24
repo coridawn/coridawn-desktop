@@ -3661,3 +3661,4 @@ export * from "./migration/tally";
 export * from "./migration/tally-json";
 export * from "./migration/busy";
 export * from "./migration/commit";
+export * from "./document-type-compiler";

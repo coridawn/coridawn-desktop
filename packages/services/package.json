@@ -25,6 +25,7 @@
     "./stock/batch-utils": "./src/stock/batch-utils.ts",
     "./custom-document-types": "./src/custom-document-types/index.ts",
     "./custom-document-types/schema": "./src/custom-document-types/schema.ts",
+    "./custom-document-types/system-catalog": "./src/custom-document-types/system-catalog.ts",
     "./duplicates": "./src/duplicates/index.ts",
     "./work-hub": "./src/work-hub/index.ts",
     "./work-score": "./src/work-score/index.ts",

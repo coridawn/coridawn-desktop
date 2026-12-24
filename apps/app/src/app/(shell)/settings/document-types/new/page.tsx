@@ -6,21 +6,30 @@ import {
   checkCustomDocumentTypesEntitlement,
   resolvePeriod,
 } from "@coridawn/services";
+import { listCostCentres } from "@coridawn/services/cpc";
+import {
+  findCatalogBlueprint,
+  STUDIO_STARTER_BLUEPRINTS,
+} from "@coridawn/services/custom-document-types";
 import { createTransactionService } from "@coridawn/services/transactions";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { UpgradeGate } from "@/components/billing/upgrade-gate";
-import { CustomDocWizard } from "@/modules/custom-docs/custom-doc-wizard";
+import { DocumentStudio } from "@/modules/custom-docs/studio/document-studio";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "New custom document type — Coridawn",
+  title: "New Document Type — Document Studio — Coridawn",
 };
 
 const ACCOUNTS_URL = accountsUrl("", process.env);
 const txService = createTransactionService();
 
-export default async function NewCustomDocumentTypePage() {
+export default async function NewCustomDocumentTypePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ template?: string; ai?: string }>;
+}) {
   const resolved = await resolveTenant();
   if (!resolved.ok) {
     if (resolved.block === "signed-out") {
@@ -44,8 +53,33 @@ export default async function NewCustomDocumentTypePage() {
     );
   }
 
+  const sp = await searchParams;
   const scope = reportScope(tenant, resolvePeriod(systemClock, "this_fy"));
-  const accounts = await txService.listAccounts(scope);
+  const [accounts, costCentres] = await Promise.all([
+    txService.listAccounts(scope),
+    listCostCentres(scope).catch(() => []),
+  ]);
 
-  return <CustomDocWizard accounts={accounts} />;
+  const templateItem = sp.template ? findCatalogBlueprint(sp.template) : null;
+  const baseBlueprint =
+    templateItem?.blueprint ?? STUDIO_STARTER_BLUEPRINTS[0]!.blueprint;
+  const forkedBlueprint = templateItem
+    ? {
+        ...baseBlueprint,
+        code: `${baseBlueprint.code}-custom`,
+        name: `${baseBlueprint.name} (Custom)`,
+        prefix: `${baseBlueprint.prefix.slice(0, 6)}C`,
+      }
+    : baseBlueprint;
+
+  return (
+    <DocumentStudio
+      initialBlueprint={forkedBlueprint}
+      accounts={accounts}
+      costCentres={costCentres.map((c) => ({ id: c.id, name: c.name }))}
+      companyStateCode={tenant.stateCode ?? undefined}
+      autoFocusAi={sp.ai === "1"}
+      sourceTemplateCode={templateItem?.code ?? null}
+    />
+  );
 }
