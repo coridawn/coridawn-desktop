@@ -488,7 +488,12 @@ export function LiveBusinessOverviewStrip({
             </div>
 
             <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer
+                width="100%"
+                height="100%"
+                minWidth={0}
+                initialDimension={{ width: 640, height: 180 }}
+              >
                 <AreaChart
                   data={activeMetric.series}
                   margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
