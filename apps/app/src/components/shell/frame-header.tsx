@@ -263,7 +263,7 @@ export function FrameHeader({
       data-print-hide
       data-slot="unified-top-bar"
       className={cn(
-        "sticky top-0 z-20 flex min-h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 py-1.5 text-frame-text transition-[background-color,border-color] duration-fast md:gap-3 print:hidden",
+        "sticky top-0 z-20 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 text-frame-text transition-[background-color,border-color] duration-fast md:gap-3 print:hidden",
         scrolled
           ? "border-border/60 bg-page-bg/92 backdrop-blur-sm"
           : "border-transparent bg-page-bg",

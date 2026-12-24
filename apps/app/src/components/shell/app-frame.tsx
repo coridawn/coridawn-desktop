@@ -9,7 +9,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useSearchParams } from "next/navigation";
@@ -26,6 +25,7 @@ import type { Tenant } from "@/lib/tenant-context";
 import type { ShellPrefs } from "@/lib/shell-preferences";
 import type { BillingSummary } from "@/modules/billing/types";
 import { AiPanel } from "./ai-panel";
+import { CopilotFloatingDock } from "./copilot-floating-dock";
 import { CommandPalette } from "./command-palette";
 import { StaleActionRecovery } from "./stale-action-recovery";
 import { SidekickPal } from "@/components/assistant/sidekick-pal";
@@ -174,7 +174,9 @@ function AppFrameContent({
     isSettingsMode,
     isStudioLayout,
     isRail,
+    setScoutAutoRail,
     hideAdvanced,
+    homeHeroComposerVisible,
     mobileDrawerOpen,
     setMobileDrawerOpen,
   } = useShell();
@@ -289,10 +291,7 @@ function AppFrameContent({
 
   const [aiPanelWidth, setAiPanelWidth] = useState(396);
   const [viewportWidth, setViewportWidth] = useState<number>(1440);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const userPreferredSidebarOpenRef = useRef(true);
-  const autoCollapsedRef = useRef(false);
-  const manualOverrideInCrampRef = useRef(false);
+  const [manualOverrideInCramp, setManualOverrideInCramp] = useState(false);
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
@@ -301,37 +300,33 @@ function AppFrameContent({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const isDesktop = viewportWidth >= 768;
-  const isSmudged =
-    isDesktop && viewportWidth - (open ? aiPanelWidth : 0) - 220 < 900;
+  const shouldAutoRailForScout =
+    open && viewportWidth >= 1024 && viewportWidth < 1600;
 
   useEffect(() => {
-    if (isSmudged) {
-      if (!manualOverrideInCrampRef.current && sidebarOpen) {
-        autoCollapsedRef.current = true;
-        setSidebarOpen(false);
-      }
-    } else {
-      manualOverrideInCrampRef.current = false;
-      if (autoCollapsedRef.current && userPreferredSidebarOpenRef.current) {
-        autoCollapsedRef.current = false;
-        setSidebarOpen(true);
-      }
+    if (!shouldAutoRailForScout) {
+      setManualOverrideInCramp(false);
+      setScoutAutoRail(false);
+      return;
     }
-  }, [isSmudged, sidebarOpen]);
+    if (!manualOverrideInCramp) {
+      setScoutAutoRail(true);
+    }
+  }, [shouldAutoRailForScout, manualOverrideInCramp, setScoutAutoRail]);
 
   const handleSidebarOpenChange = useCallback(
     (nextOpen: boolean) => {
-      userPreferredSidebarOpenRef.current = nextOpen;
-      if (isSmudged && nextOpen) {
-        manualOverrideInCrampRef.current = true;
-        autoCollapsedRef.current = false;
-      } else if (!nextOpen) {
-        autoCollapsedRef.current = false;
+      if (shouldAutoRailForScout) {
+        if (nextOpen) {
+          setManualOverrideInCramp(true);
+          setScoutAutoRail(false);
+        } else {
+          setManualOverrideInCramp(false);
+          setScoutAutoRail(true);
+        }
       }
-      setSidebarOpen(nextOpen);
     },
-    [isSmudged],
+    [shouldAutoRailForScout, setScoutAutoRail],
   );
 
   const ai = useMemo<AiPanelContextValue>(
@@ -436,7 +431,7 @@ function AppFrameContent({
                     className={
                       isStudioLayout
                         ? "flex h-dvh min-w-0 flex-1 flex-row gap-0 overflow-hidden bg-page-bg p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
-                        : "flex h-dvh min-w-0 flex-1 flex-row gap-1 overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
+                        : "flex h-dvh min-w-0 flex-1 flex-row gap-shell-gutter overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
                     }
                   >
                     <div
@@ -536,6 +531,11 @@ function AppFrameContent({
                         <AppFrameMainContainer aiOpen={open}>
                           {children}
                         </AppFrameMainContainer>
+                        {!isStudioLayout && (
+                          <CopilotFloatingDock
+                            hiddenByHero={homeHeroComposerVisible}
+                          />
+                        )}
                       </div>
                     </div>
                     <AiPanel
@@ -595,7 +595,7 @@ function AppFrameMainContainer({
       onScroll={(e) => {
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
-      className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg pb-24 lg:pb-0 print:h-auto print:overflow-visible print:bg-print-surface print:pb-0"
+      className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg cd-scroll-pb print:h-auto print:overflow-visible print:bg-print-surface print:pb-0"
     >
       <PageTransitionShell>{children}</PageTransitionShell>
     </div>
