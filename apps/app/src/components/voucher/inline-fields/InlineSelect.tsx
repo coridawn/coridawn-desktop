@@ -80,7 +80,7 @@ export function InlineSelect({
   aiFilled = false,
   ariaLabel,
   dataTestId,
-  popoverWidthClass = "w-64",
+  popoverWidthClass = "w-80 min-w-80",
   errorMessage,
   onRetry,
 }: InlineSelectProps) {
@@ -256,37 +256,42 @@ export function InlineSelect({
                   key={opt.value}
                   type="button"
                   variant="tertiary"
+                  multiline
                   disabled={opt.disabled}
                   onClick={() => {
                     handleSelect(opt.value);
                     setOpen(false);
                   }}
                   className={cn(
-                    "h-auto w-full justify-between rounded-control px-2.5 py-1.5 text-left text-body font-normal",
+                    "w-full rounded-control px-2.5 py-2 text-left text-body font-normal leading-snug",
                     isSelected
                       ? "bg-surface-secondary font-medium text-foreground"
                       : "text-foreground hover:bg-surface-hover",
                     opt.disabled && "cursor-not-allowed opacity-60",
                   )}
                 >
-                  <div className="flex min-w-0 flex-1 flex-col items-start">
-                    <span className="truncate max-w-full">{opt.label}</span>
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                    <div className="flex w-full min-w-0 items-center justify-between gap-2">
+                      <span className="truncate font-medium text-foreground">
+                        {opt.label}
+                      </span>
+                      {opt.badge && (
+                        <Badge className="shrink-0" variant={opt.badge.variant}>
+                          {opt.badge.label}
+                        </Badge>
+                      )}
+                    </div>
                     {opt.description && (
-                      <span className="truncate max-w-full text-caption text-muted-foreground">
+                      <span className="line-clamp-2 max-w-full text-caption leading-snug text-muted-foreground">
                         {opt.description}
                       </span>
                     )}
                     {opt.hint && (
-                      <span className="truncate max-w-full text-caption text-muted-foreground">
+                      <span className="line-clamp-1 max-w-full text-caption text-muted-foreground">
                         {opt.hint}
                       </span>
                     )}
                   </div>
-                  {opt.badge && (
-                    <Badge className="shrink-0" variant={opt.badge.variant}>
-                      {opt.badge.label}
-                    </Badge>
-                  )}
                   {isSelected && (
                     <CheckIcon className="size-3.5 shrink-0 text-primary" />
                   )}

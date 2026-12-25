@@ -22,6 +22,10 @@ export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   templateId?: string;
   assistantTrigger?: React.ReactNode;
   isMobileStacked?: boolean;
+  primaryPendingLabel?: string;
+  postTooltip?: string;
+  importAction?: React.ReactNode;
+  entryModeControl?: React.ReactNode;
   mobileFormContent?: React.ReactNode;
   customCanvas?: React.ReactNode;
   className?: string;
@@ -52,6 +56,8 @@ export function EntryStudio({
   primaryActionLabel,
   primaryPendingLabel,
   postTooltip,
+  importAction,
+  entryModeControl,
   onReplayTour,
   children,
   railContent,
@@ -59,7 +65,7 @@ export function EntryStudio({
   totalPages = 1,
   onPageChange,
   templateId = "modern-gst-a4",
-  assistantTrigger,
+  assistantTrigger: _assistantTrigger,
   isMobileStacked: _isMobileStacked = false,
   mobileFormContent,
   customCanvas,
@@ -134,6 +140,8 @@ export function EntryStudio({
         primaryActionLabel={primaryActionLabel}
         primaryPendingLabel={primaryPendingLabel}
         postTooltip={postTooltip}
+        importAction={importAction}
+        entryModeControl={entryModeControl}
       />
 
       {/* Main Studio Viewport (Remaining Height) */}
@@ -164,13 +172,6 @@ export function EntryStudio({
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {customCanvas}
               </div>
-              {assistantTrigger && (
-                <div className="relative z-20 flex shrink-0 justify-center border-t border-border/50 bg-card/90 px-4 py-2 voucher-no-print">
-                  <div className="flex w-full max-w-2xl justify-center">
-                    {assistantTrigger}
-                  </div>
-                </div>
-              )}
             </div>
           ) : (
             <Desk
@@ -178,7 +179,6 @@ export function EntryStudio({
               totalPages={totalPages}
               onPageChange={onPageChange}
               templateId={templateId}
-              assistantTrigger={assistantTrigger}
             >
               {children}
             </Desk>
