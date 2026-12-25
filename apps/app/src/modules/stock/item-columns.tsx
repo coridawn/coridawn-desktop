@@ -17,6 +17,7 @@ import {
   MenuPopup,
   MenuItem,
 } from "@coridawn/ui/components/ui/menu";
+import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
 import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 
@@ -120,6 +121,8 @@ export function buildItemColumns({
   setConfirm,
   warehouseNamesById = {},
   ledgerNamesById = {},
+  costCentreNamesById = {},
+  profitCentreNamesById = {},
 }: {
   canWrite: boolean;
   openEdit: (item: StockItemRow) => void;
@@ -127,6 +130,8 @@ export function buildItemColumns({
   setConfirm: (item: StockItemRow) => void;
   warehouseNamesById?: Record<string, string>;
   ledgerNamesById?: Record<string, string>;
+  costCentreNamesById?: Record<string, string>;
+  profitCentreNamesById?: Record<string, string>;
 }): DataGridColumnDef<StockItemRow>[] {
   return [
     {
@@ -247,6 +252,84 @@ export function buildItemColumns({
       size: 156,
       minSize: 120,
       meta: { headerTitle: "Ledger", dataType: "reference" },
+    },
+    {
+      id: "units",
+      accessorFn: (item) => item.unitSymbol ?? item.unitName ?? "Nos",
+      label: "Units",
+      header: "Units",
+      cell: ({ row }) => {
+        const item = row.original;
+        return (
+          <ItemUnitDisplay
+            baseUnitSymbol={item.unitSymbol}
+            baseUnitName={item.unitName}
+            conversions={item.unitConversions}
+            defaultPurchaseUnit={item.defaultPurchaseUnit}
+            defaultSalesUnit={item.defaultSalesUnit}
+            compact={false}
+          />
+        );
+      },
+      size: 168,
+      minSize: 132,
+      meta: { headerTitle: "Units", dataType: "enum" },
+    },
+    {
+      id: "costCentre",
+      accessorFn: (item) => {
+        const id = item.defaultCostCentreId ?? item.resolvedGroupCostCentreId;
+        return id ? (costCentreNamesById[id] ?? "") : "";
+      },
+      label: "Cost Centre",
+      header: "Cost Centre",
+      hiddenByDefault: true,
+      cell: ({ row }) => {
+        const item = row.original;
+        const id = item.defaultCostCentreId ?? item.resolvedGroupCostCentreId;
+        const label = id
+          ? (costCentreNamesById[id] ??
+            item.resolvedGroupCostCentreName ??
+            "—")
+          : "—";
+        return (
+          <span className="truncate text-xs text-muted-foreground">
+            {label}
+          </span>
+        );
+      },
+      size: 148,
+      minSize: 112,
+      meta: { headerTitle: "Cost Centre", dataType: "reference" },
+    },
+    {
+      id: "profitCentre",
+      accessorFn: (item) => {
+        const id =
+          item.defaultProfitCentreId ?? item.resolvedGroupProfitCentreId;
+        return id ? (profitCentreNamesById[id] ?? "") : "";
+      },
+      label: "Profit Centre",
+      header: "Profit Centre",
+      hiddenByDefault: true,
+      cell: ({ row }) => {
+        const item = row.original;
+        const id =
+          item.defaultProfitCentreId ?? item.resolvedGroupProfitCentreId;
+        const label = id
+          ? (profitCentreNamesById[id] ??
+            item.resolvedGroupProfitCentreName ??
+            "—")
+          : "—";
+        return (
+          <span className="truncate text-xs text-muted-foreground">
+            {label}
+          </span>
+        );
+      },
+      size: 148,
+      minSize: 112,
+      meta: { headerTitle: "Profit Centre", dataType: "reference" },
     },
     {
       id: "type",

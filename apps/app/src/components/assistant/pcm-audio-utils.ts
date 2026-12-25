@@ -79,6 +79,7 @@ export interface PcmAudioBufferLike {
 
 export interface PcmBufferSourceLike {
   buffer: PcmAudioBufferLike | null;
+  playbackRate?: { value: number };
   connect(node: unknown): void;
   start(when?: number): void;
   stop(): void;
@@ -97,6 +98,8 @@ export interface PcmAudioContextLike {
 
 export interface PcmPlaybackQueue {
   enqueue(base64Pcm24k: string, onEmpty?: () => void): boolean;
+  setPlaybackRate(rate: number): void;
+  getPlaybackRate(): number;
   interrupt(): void;
   activeCount(): number;
 }
@@ -111,6 +114,7 @@ export function createPcmPlaybackQueue(
   sampleRate = 24000,
 ): PcmPlaybackQueue {
   let nextStartTime = 0;
+  let currentRate = 1;
   const activeSources = new Set<PcmBufferSourceLike>();
 
   return {
@@ -126,11 +130,14 @@ export function createPcmPlaybackQueue(
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
+      if (source.playbackRate) {
+        source.playbackRate.value = currentRate;
+      }
       source.connect(destination);
 
       const now = ctx.currentTime;
       const startAt = Math.max(now + 0.02, nextStartTime);
-      nextStartTime = startAt + buffer.duration;
+      nextStartTime = startAt + buffer.duration / currentRate;
 
       activeSources.add(source);
       source.onended = () => {
@@ -141,6 +148,18 @@ export function createPcmPlaybackQueue(
       };
       source.start(startAt);
       return true;
+    },
+    setPlaybackRate(rate: number): void {
+      if (!Number.isFinite(rate)) return;
+      currentRate = Math.max(0.7, Math.min(1.5, rate));
+      for (const src of activeSources) {
+        if (src.playbackRate) {
+          src.playbackRate.value = currentRate;
+        }
+      }
+    },
+    getPlaybackRate(): number {
+      return currentRate;
     },
     interrupt(): void {
       for (const src of activeSources) {

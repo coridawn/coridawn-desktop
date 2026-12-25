@@ -874,11 +874,24 @@ export async function validateItemsForImport(
   }
 
   const stockMasters = createStockMasters();
-  const [godowns, multiGodownFlag] = await Promise.all([
-    stockMasters.listGodowns(scope).catch(() => []),
-    isCompanyMultiGodownEnabled(scope),
-  ]);
+  const [godowns, multiGodownFlag, existingCostCentres, existingProfitCentres] =
+    await Promise.all([
+      stockMasters.listGodowns(scope).catch(() => []),
+      isCompanyMultiGodownEnabled(scope),
+      listCostCentres(scope).catch(() => []),
+      listProfitCentres(scope).catch(() => []),
+    ]);
   const byName = new Map(godowns.map((g) => [g.name.trim().toLowerCase(), g]));
+  const ccLookup = new Set<string>();
+  for (const cc of existingCostCentres) {
+    if (cc.name?.trim()) ccLookup.add(cc.name.trim().toLowerCase());
+    if (cc.code?.trim()) ccLookup.add(cc.code.trim().toLowerCase());
+  }
+  const pcLookup = new Set<string>();
+  for (const pc of existingProfitCentres) {
+    if (pc.name?.trim()) pcLookup.add(pc.name.trim().toLowerCase());
+    if (pc.code?.trim()) pcLookup.add(pc.code.trim().toLowerCase());
+  }
 
   // Count distinct new godowns across BOTH Items rows and Opening Stock allocations.
   const distinctNewGodownKeys = new Set<string>();
@@ -1009,6 +1022,27 @@ export async function validateItemsForImport(
     reconciliationsByRow[r.rowNumber] = reconcile;
     rowErrs.push(...reconcile.errors);
     rowWarns.push(...reconcile.warnings);
+
+    const rawCc = (
+      r.values["defaultCostCentre"] ??
+      r.values["costCentre"] ??
+      ""
+    ).trim();
+    if (rawCc && !ccLookup.has(rawCc.toLowerCase())) {
+      rowWarns.push(
+        `Row ${r.rowNumber}: Cost Centre "${rawCc}" was not found (matched by name or code). Create it first or map it so it isn't left blank.`,
+      );
+    }
+    const rawPc = (
+      r.values["defaultProfitCentre"] ??
+      r.values["profitCentre"] ??
+      ""
+    ).trim();
+    if (rawPc && !pcLookup.has(rawPc.toLowerCase())) {
+      rowWarns.push(
+        `Row ${r.rowNumber}: Profit Centre "${rawPc}" was not found (matched by name or code). Create it first or map it so it isn't left blank.`,
+      );
+    }
 
     // Enforce Godown direct-stock & multi-godown rules on every resolved allocation
     for (const alloc of reconcile.resolvedAllocations) {
@@ -1762,6 +1796,8 @@ export async function commitExtendedMasterRows(params: {
       existingCats,
       existingGodowns,
       multiGodownFlag,
+      existingCostCentres,
+      existingProfitCentres,
     ] = await Promise.all([
       stockMasters.listItems(scope),
       stockMasters.listUnits(scope),
@@ -1769,7 +1805,19 @@ export async function commitExtendedMasterRows(params: {
       stockMasters.listStockCategories(scope),
       stockMasters.listGodowns(scope),
       isCompanyMultiGodownEnabled(scope),
+      listCostCentres(scope).catch(() => []),
+      listProfitCentres(scope).catch(() => []),
     ]);
+    const ccByKey = new Map<string, string>();
+    for (const cc of existingCostCentres) {
+      if (cc.name?.trim()) ccByKey.set(cc.name.trim().toLowerCase(), cc.id);
+      if (cc.code?.trim()) ccByKey.set(cc.code.trim().toLowerCase(), cc.id);
+    }
+    const pcByKey = new Map<string, string>();
+    for (const pc of existingProfitCentres) {
+      if (pc.name?.trim()) pcByKey.set(pc.name.trim().toLowerCase(), pc.id);
+      if (pc.code?.trim()) pcByKey.set(pc.code.trim().toLowerCase(), pc.id);
+    }
     const itemByName = new Map(
       existingItems.map((it) => [it.name.trim().toLowerCase(), it]),
     );
@@ -2058,6 +2106,31 @@ export async function commitExtendedMasterRows(params: {
         ? Number.parseInt(row.values["expiryAlertDays"], 10)
         : NaN;
 
+      const rawCcVal = (
+        row.values["defaultCostCentre"] ??
+        row.values["costCentre"] ??
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      const rawPcVal = (
+        row.values["defaultProfitCentre"] ??
+        row.values["profitCentre"] ??
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      const resolvedCostCentreId = rawCcVal
+        ? (ccByKey.get(rawCcVal) ?? null)
+        : null;
+      const resolvedProfitCentreId = rawPcVal
+        ? (pcByKey.get(rawPcVal) ?? null)
+        : null;
+      const firstConv = unitConversions?.[0] ?? null;
+      const firstConvUnit = firstConv
+        ? existingUnits.find((u) => u.id === firstConv.altUnitId)
+        : undefined;
+
       const itemInput = {
         name,
         sku: row.values["sku"] || null,
@@ -2068,7 +2141,12 @@ export async function commitExtendedMasterRows(params: {
         stockGroupId: group?.id ?? null,
         stockCategoryId: category?.id ?? null,
         defaultGodownId: matchedGodown?.id ?? null,
+        defaultCostCentreId: resolvedCostCentreId,
+        defaultProfitCentreId: resolvedProfitCentreId,
         unitId: unit.id,
+        altUnit: firstConvUnit?.symbol ?? firstConvUnit?.name ?? null,
+        alternateUnitId: firstConv?.altUnitId ?? null,
+        altConversion: firstConv?.factor ?? null,
         defaultPurchaseUnitId: isService
           ? null
           : (defPurchaseUnitRow?.id ?? unit.id),

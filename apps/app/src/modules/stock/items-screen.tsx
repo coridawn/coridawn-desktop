@@ -482,6 +482,21 @@ export function ItemsScreen({
     [bundle.ledgers.income, bundle.ledgers.expense],
   );
 
+  const costCentreNamesById = useMemo(
+    () =>
+      Object.fromEntries(
+        (bundle.cpc?.costCentres ?? []).map((cc) => [cc.id, cc.name]),
+      ),
+    [bundle.cpc?.costCentres],
+  );
+  const profitCentreNamesById = useMemo(
+    () =>
+      Object.fromEntries(
+        (bundle.cpc?.profitCentres ?? []).map((pc) => [pc.id, pc.name]),
+      ),
+    [bundle.cpc?.profitCentres],
+  );
+
   const columns = useMemo(
     () =>
       buildItemColumns({
@@ -491,8 +506,18 @@ export function ItemsScreen({
         setConfirm,
         warehouseNamesById,
         ledgerNamesById,
+        costCentreNamesById,
+        profitCentreNamesById,
       }),
-    [canWrite, openEdit, toggleActive, warehouseNamesById, ledgerNamesById],
+    [
+      canWrite,
+      openEdit,
+      toggleActive,
+      warehouseNamesById,
+      ledgerNamesById,
+      costCentreNamesById,
+      profitCentreNamesById,
+    ],
   );
 
   const initialGridResult = useMemo<GridResult<StockItemRow>>(

@@ -84,4 +84,37 @@ describe("pcm-audio-utils", () => {
     expect(created[1]?.stopped).toBe(true);
     expect(onEmpty).not.toHaveBeenCalled();
   });
+
+  it("scales buffer duration and playbackRate via setPlaybackRate()", () => {
+    const created: Array<PcmBufferSourceLike & { startedAt?: number }> = [];
+    const ctx: PcmAudioContextLike = {
+      currentTime: 0,
+      createBuffer: (_c, length, sampleRate) => ({
+        duration: length / sampleRate,
+        copyToChannel: vi.fn(),
+      }),
+      createBufferSource: () => {
+        const node: PcmBufferSourceLike & { startedAt?: number } = {
+          buffer: null,
+          playbackRate: { value: 1 },
+          connect: vi.fn(),
+          start: vi.fn((when?: number) => {
+            node.startedAt = when;
+          }),
+          stop: vi.fn(),
+          onended: null,
+        };
+        created.push(node);
+        return node;
+      },
+    };
+    const queue = createPcmPlaybackQueue(ctx, {}, 24000);
+    queue.setPlaybackRate(1.25);
+    expect(queue.getPlaybackRate()).toBe(1.25);
+    const chunk = encodeInt16ToBase64(new Int16Array(2400)); // 0.1s
+    queue.enqueue(chunk);
+    queue.enqueue(chunk);
+    expect(created[0]?.playbackRate?.value).toBe(1.25);
+    expect(created[1]?.startedAt).toBeCloseTo(0.02 + 0.1 / 1.25, 3);
+  });
 });

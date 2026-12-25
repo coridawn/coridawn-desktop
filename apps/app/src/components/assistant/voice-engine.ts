@@ -10,6 +10,188 @@ import {
 
 export const VOICE_DEVICE_STORAGE_KEY = "coridawn.scout.voiceDeviceId";
 export const VOICE_SCRIPT_STORAGE_KEY = "coridawn.scout.voiceScript";
+export const VOICE_PREFS_STORAGE_KEY = "coridawn.scout.voicePrefs";
+
+export type ScoutVoicePresetId = "aarav" | "aria" | "clara";
+export type NoiseEliminationMode = "off" | "standard" | "shop_pro";
+export type VadSensitivity = "low" | "balanced" | "high";
+export type VoiceInteractionMode = "hands_free" | "push_to_talk";
+export type VoiceCaptionSize = "off" | "standard" | "large";
+
+export interface ScoutVoicePreset {
+  id: ScoutVoicePresetId;
+  name: string;
+  subtitle: string;
+  voiceName: "Puck" | "Kore" | "Aoede";
+  accentPrompt: string;
+  sampleLine: string;
+}
+
+export const SCOUT_VOICE_PRESETS: readonly ScoutVoicePreset[] = [
+  {
+    id: "aarav",
+    name: "Aarav",
+    subtitle: "Indian English & Hinglish · Warm Co-Pilot",
+    voiceName: "Puck",
+    accentPrompt:
+      "Speak with a warm, natural Indian business English and Hinglish cadence.",
+    sampleLine:
+      "Namaste! I am Aarav, ready to check your GST, stock, and invoices.",
+  },
+  {
+    id: "aria",
+    name: "Aria",
+    subtitle: "Clear Global English · Crisp & Fast",
+    voiceName: "Kore",
+    accentPrompt:
+      "Speak in crisp, neutral international English at a brisk, helpful pace.",
+    sampleLine:
+      "Hello! I am Aria, your fast real-time accounting co-pilot.",
+  },
+  {
+    id: "clara",
+    name: "Clara",
+    subtitle: "British Executive · Calm Advisory",
+    voiceName: "Aoede",
+    accentPrompt:
+      "Speak with a calm, composed British executive advisory tone suited for CA reviews.",
+    sampleLine:
+      "Good afternoon. I am Clara, ready to review your books and reports.",
+  },
+] as const;
+
+export interface ScoutVoicePrefs {
+  voicePreset: ScoutVoicePresetId;
+  speechRate: number;
+  noiseElimination: NoiseEliminationMode;
+  vadSensitivity: VadSensitivity;
+  bargeInEnabled: boolean;
+  interactionMode: VoiceInteractionMode;
+  autoOpenForms: boolean;
+  captionSize: VoiceCaptionSize;
+  extendedPatience: boolean;
+  earconsEnabled: boolean;
+  highContrastWave: boolean;
+}
+
+export const DEFAULT_SCOUT_VOICE_PREFS: ScoutVoicePrefs = {
+  voicePreset: "aarav",
+  speechRate: 1,
+  noiseElimination: "standard",
+  vadSensitivity: "balanced",
+  bargeInEnabled: true,
+  interactionMode: "hands_free",
+  autoOpenForms: true,
+  captionSize: "standard",
+  extendedPatience: false,
+  earconsEnabled: true,
+  highContrastWave: false,
+};
+
+export function getSavedScoutVoicePrefs(): ScoutVoicePrefs {
+  if (typeof window === "undefined") return { ...DEFAULT_SCOUT_VOICE_PREFS };
+  try {
+    const raw = window.localStorage.getItem(VOICE_PREFS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SCOUT_VOICE_PREFS };
+    const parsed = JSON.parse(raw) as Partial<ScoutVoicePrefs>;
+    return { ...DEFAULT_SCOUT_VOICE_PREFS, ...parsed };
+  } catch {
+    return { ...DEFAULT_SCOUT_VOICE_PREFS };
+  }
+}
+
+export function saveScoutVoicePrefs(prefs: ScoutVoicePrefs): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(VOICE_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore quota / privacy mode restrictions.
+  }
+}
+
+/**
+ * Builds a Web Audio DSP noise-elimination chain:
+ * - "off" / "standard": pass-through (WebRTC handles standard suppression)
+ * - "shop_pro": HighPass(85Hz) -> Notch(50Hz mains hum) -> Peaking(3.8kHz +3dB presence) -> DynamicsCompressor
+ */
+export function attachNoiseEliminationChain(
+  ctx: AudioContext,
+  source: AudioNode,
+  mode: NoiseEliminationMode,
+): AudioNode {
+  if (mode !== "shop_pro") {
+    return source;
+  }
+  const highPass = ctx.createBiquadFilter();
+  highPass.type = "highpass";
+  highPass.frequency.value = 85;
+  highPass.Q.value = 0.707;
+
+  const notch = ctx.createBiquadFilter();
+  notch.type = "notch";
+  notch.frequency.value = 50;
+  notch.Q.value = 10;
+
+  const presence = ctx.createBiquadFilter();
+  presence.type = "peaking";
+  presence.frequency.value = 3800;
+  presence.Q.value = 1.2;
+  presence.gain.value = 3;
+
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -24;
+  compressor.knee.value = 18;
+  compressor.ratio.value = 4;
+  compressor.attack.value = 0.006;
+  compressor.release.value = 0.14;
+
+  source.connect(highPass);
+  highPass.connect(notch);
+  notch.connect(presence);
+  presence.connect(compressor);
+  return compressor;
+}
+
+/**
+ * Subtle synthesized earcon for ready / action-applied / error cues.
+ */
+export function playVoiceEarcon(kind: "ready" | "action" | "error"): void {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    const now = ctx.currentTime;
+    if (kind === "ready") {
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+    } else if (kind === "action") {
+      osc.frequency.setValueAtTime(640, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+    } else {
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+    }
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 350);
+  } catch {
+    // Ignore autoplay/audio-device errors.
+  }
+}
 
 export interface AudioFrequencyBands {
   energy: number; // 0..1 overall gated speech level

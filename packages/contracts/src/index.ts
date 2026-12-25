@@ -21,3 +21,12 @@ export * from "./opening-reconciliation";
 export * from "./capture";
 export * from "./field-registry";
 export * from "./doc-type-capabilities";
+export {
+  computeBaseQuantity,
+  computeBaseRateFromUnit,
+  computeUnitRateFromBase,
+  formatConversionRatioLabel,
+  formatMultiUnitBreakdown,
+  type UnitBreakdownPart,
+  type UnitConversionEntry,
+} from "./unit-conversion";

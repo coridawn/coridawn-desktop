@@ -9,6 +9,10 @@ import React, {
   useRef,
   useState,
 } from "react";
+import {
+  getScoutDraft,
+  subscribeScoutCommands,
+} from "@/lib/ai/scout-live-bridge";
 import { useRouter } from "next/navigation";
 import {
   createDefaultItemFormData,
@@ -258,6 +262,99 @@ export function ItemContextProvider({
   const dismissBarcodeAutofillBanner = useCallback(() => {
     setBarcodeAutofillBanner((prev) => ({ ...prev, show: false }));
   }, []);
+
+  // Hydrate /items/new?scoutDraft=<id> and live-apply Scout patch_form_fields commands without reload
+  useEffect(() => {
+    const applyPatch = (patch: Record<string, unknown>) => {
+      const allowedKeys = new Set<keyof ItemFormData>([
+        "name",
+        "description",
+        "sku",
+        "barcode",
+        "hsnSac",
+        "gstRate",
+        "sellingPrice",
+        "buyingPrice",
+        "mrp",
+        "openingQuantity",
+        "openingRate",
+        "brand",
+        "alias",
+      ]);
+      for (const [rawKey, rawVal] of Object.entries(patch)) {
+        const key = (rawKey === "title" ? "name" : rawKey) as keyof ItemFormData;
+        if (!allowedKeys.has(key) || rawVal === undefined || rawVal === null) {
+          continue;
+        }
+        dispatch({
+          type: "SET_FIELD",
+          field: key,
+          value: String(rawVal) as never,
+        });
+        dispatch({
+          type: "SET_PROVENANCE",
+          field: key,
+          provenance: { source: "ai_suggested", confidence: 0.9 },
+        });
+      }
+      if (typeof patch.baseUnit === "string" && patch.baseUnit.trim()) {
+        const needle = patch.baseUnit.trim().toLowerCase();
+        const foundUnit = bundle.units.find(
+          (u) =>
+            u.symbol?.toLowerCase() === needle ||
+            u.name.toLowerCase() === needle,
+        );
+        if (foundUnit) {
+          dispatch({
+            type: "SET_FIELD",
+            field: "unitId",
+            value: foundUnit.id,
+          });
+          dispatch({
+            type: "SET_PROVENANCE",
+            field: "unitId",
+            provenance: { source: "ai_suggested", confidence: 0.9 },
+          });
+        }
+      }
+      if (typeof patch.stockGroupName === "string" && patch.stockGroupName.trim()) {
+        const needle = patch.stockGroupName.trim().toLowerCase();
+        const foundGrp = bundle.groups.find(
+          (g) => g.name.toLowerCase() === needle,
+        );
+        if (foundGrp) {
+          dispatch({
+            type: "SET_FIELD",
+            field: "stockGroupId",
+            value: foundGrp.id,
+          });
+          dispatch({
+            type: "SET_PROVENANCE",
+            field: "stockGroupId",
+            provenance: { source: "ai_suggested", confidence: 0.9 },
+          });
+        }
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      const draftId = new URLSearchParams(window.location.search).get(
+        "scoutDraft",
+      );
+      if (draftId) {
+        const draft = getScoutDraft(draftId);
+        if (draft && draft.entityType === "stock_item") {
+          applyPatch(draft.fields);
+        }
+      }
+    }
+
+    return subscribeScoutCommands((cmd) => {
+      if (cmd.type === "patch_form_fields" && cmd.entityType === "stock_item") {
+        applyPatch(cmd.patch);
+      }
+    });
+  }, [bundle.groups, bundle.units]);
 
   // Automatically enrich /items/new?barcode=... with product metadata, UOM & HSN
   useEffect(() => {

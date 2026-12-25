@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   executeTool: vi.fn(),
 }));
 
+vi.mock("@/features/capture/barcode-lookup", () => ({
+  lookupBarcodeWaterfall: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock("@/lib/ai/scout-live-tools", async () => {
   return await vi.importActual<typeof import("../../../../lib/ai/scout-live-tools")>(
     "../../../../lib/ai/scout-live-tools",

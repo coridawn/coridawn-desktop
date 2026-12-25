@@ -35,7 +35,7 @@ export function Desk({
   currentPage = 1,
   totalPages = 1,
   onPageChange,
-  assistantTrigger,
+  assistantTrigger: _assistantTrigger,
   templateId = "modern-gst-a4",
   paperWidthPx,
   className,
@@ -102,76 +102,64 @@ export function Desk({
     <div
       data-testid="voucher-desk"
       className={cn(
-        "relative flex h-full w-full flex-col overflow-hidden bg-desk print:overflow-visible print:bg-paper",
+        "relative flex h-full w-full flex-col overflow-hidden bg-surface-secondary print:overflow-visible print:bg-paper",
         className,
       )}
     >
-      {/* Dot-grid background + Scrollable Paper Viewport */}
+      {/* Dot-grid background + Scrollable Paper Viewport (100% scale by default, crisp breathable desk) */}
       <div
         ref={deskRef}
-        className="relative flex-1 overflow-y-auto overflow-x-hidden flex justify-center py-6 px-4 sm:px-8 print:overflow-visible print:p-0 print:block"
+        className="relative flex-1 overflow-y-auto overflow-x-auto flex justify-center py-6 px-4 sm:px-8 print:overflow-visible print:p-0 print:block"
         style={{ backgroundImage: V3_TOKENS.desk.dotGrid }}
       >
         <div
           data-testid="voucher-desk-paper-stage"
-          className="min-w-0 flex flex-col items-center pb-10 print:transform-none print:overflow-visible print:p-0 print:m-0"
+          className="min-w-0 flex flex-col items-center pb-24 print:transform-none print:overflow-visible print:p-0 print:m-0"
           style={scale < 0.995 || !isFitMode ? { zoom: scale } : undefined}
         >
           {children}
         </div>
       </div>
 
-      {/* Dedicated non-overlapping bottom dock above footer so CGST/SGST totals on paper are never obscured (D-10) */}
-      {assistantTrigger && (
-        <div
-          data-testid="floating-ai-assistant-dock"
-          className="relative z-20 flex shrink-0 justify-center border-t border-border/50 bg-card/90 px-4 py-2 backdrop-blur-sm print:hidden"
-        >
-          <div className="flex w-full max-w-2xl justify-center">
-            {assistantTrigger}
+      {/* Unobtrusive Floating Bottom-Right Zoom & Page Pill */}
+      <footer className="pointer-events-auto absolute bottom-3 right-3 z-20 flex h-8 items-center gap-1.5 rounded-full bg-card/95 px-2.5 text-caption text-muted-foreground shadow-popover backdrop-blur-sm print:hidden">
+        <span className="hidden font-medium text-foreground/75 sm:inline">
+          {paperLabel}
+        </span>
+
+        {totalPages > 1 && onPageChange && (
+          <div className="flex items-center gap-0.5 border-l border-border pl-1.5">
+            <Button
+              type="button"
+              variant="tertiary"
+              size="icon"
+              onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+              disabled={currentPage <= 1}
+              aria-label="Previous page"
+              className="size-6"
+            >
+              <ChevronLeftIcon className="size-3.5" />
+            </Button>
+            <span className="tabular-nums text-caption font-medium">
+              {currentPage}/{totalPages}
+            </span>
+            <Button
+              type="button"
+              variant="tertiary"
+              size="icon"
+              onClick={() =>
+                onPageChange(Math.min(totalPages, currentPage + 1))
+              }
+              disabled={currentPage >= totalPages}
+              aria-label="Next page"
+              className="size-6"
+            >
+              <ChevronRightIcon className="size-3.5" />
+            </Button>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Slim Bottom Canvas Status & Zoom Bar */}
-      <footer className="relative z-20 flex h-9 shrink-0 items-center justify-between border-t border-border/80 bg-card/95 px-4 text-caption text-muted-foreground backdrop-blur-sm print:hidden">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="font-medium text-foreground/80 truncate">
-            {paperLabel}
-          </span>
-
-          {totalPages > 1 && onPageChange && (
-            <div className="flex items-center gap-1 border-l border-border pl-3">
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-                disabled={currentPage <= 1}
-                aria-label="Previous page"
-              >
-                <ChevronLeftIcon className="size-3.5" />
-              </Button>
-              <span className="tabular-nums text-caption font-medium">
-                Page {currentPage} of {totalPages}
-              </span>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                onClick={() =>
-                  onPageChange(Math.min(totalPages, currentPage + 1))
-                }
-                disabled={currentPage >= totalPages}
-                aria-label="Next page"
-              >
-                <ChevronRightIcon className="size-3.5" />
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 border-l border-border pl-1.5">
           <Button
             type="button"
             variant="tertiary"
@@ -179,12 +167,13 @@ export function Desk({
             onClick={handleZoomOut}
             disabled={scale <= ZOOM_MIN}
             aria-label="Zoom out"
+            className="size-6"
           >
-            <MinusIcon className="size-3.5" />
+            <MinusIcon className="size-3" />
           </Button>
           <span
             data-testid="desk-zoom-readout"
-            className="min-w-12 text-center font-medium text-foreground tabular-nums text-caption"
+            className="min-w-10 text-center font-medium text-foreground tabular-nums text-caption"
           >
             {Math.round(scale * 100)}%
           </span>
@@ -195,15 +184,16 @@ export function Desk({
             onClick={handleZoomIn}
             disabled={scale >= ZOOM_MAX}
             aria-label="Zoom in"
+            className="size-6"
           >
-            <PlusIcon className="size-3.5" />
+            <PlusIcon className="size-3" />
           </Button>
           <Button
             type="button"
             variant={isFitMode ? "secondary" : "tertiary"}
             size="sm"
             onClick={handleFit}
-            className="ml-1 gap-1 px-2 text-caption"
+            className="ml-0.5 h-6 gap-1 px-2 text-caption"
             aria-label="Fit paper width"
           >
             <ViewIcon className="size-3" />

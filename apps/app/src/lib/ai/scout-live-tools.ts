@@ -1,17 +1,71 @@
 import { randomUUID } from "node:crypto";
-import { Type, type FunctionDeclaration } from "@google/genai";
+import { GoogleGenAI, Type, type FunctionDeclaration } from "@google/genai";
 import type { ReportScope } from "@coridawn/contracts";
 import {
   createScoutVoiceCallTools,
   type AiUserRole,
 } from "@coridawn/services/ai";
 import type { VoiceScriptPreference } from "@coridawn/ai";
+import { lookupBarcodeWaterfall } from "@/features/capture/barcode-lookup";
 
 export interface ScoutLiveUiAction {
-  type: "navigate" | "stage_draft" | "refresh";
+  type: "navigate" | "stage_draft" | "refresh" | "command";
   label: string;
   href?: string;
   payload: unknown;
+}
+
+const SPOKEN_DIGIT_WORDS: Record<string, string> = {
+  zero: "0",
+  oh: "0",
+  o: "0",
+  one: "1",
+  two: "2",
+  to: "2",
+  too: "2",
+  three: "3",
+  four: "4",
+  for: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  ate: "8",
+  nine: "9",
+};
+
+/**
+ * Normalizes spoken or typed barcodes (e.g. "eight nine zero one - double four")
+ * into a clean numeric/SKU barcode string.
+ */
+export function normalizeSpokenBarcode(raw: string): string {
+  const cleaned = (raw ?? "").trim().toLowerCase();
+  if (!cleaned) return "";
+  // If already looks like a clean alphanumeric SKU without spoken words, strip separators.
+  if (!/[a-z]{3,}/.test(cleaned)) {
+    return cleaned.replace(/[\s\-_.,]+/g, "").toUpperCase();
+  }
+  const tokens = cleaned.split(/[\s\-_,.;:]+/).filter(Boolean);
+  let out = "";
+  let repeat = 1;
+  for (const tok of tokens) {
+    if (tok === "double") {
+      repeat = 2;
+      continue;
+    }
+    if (tok === "triple") {
+      repeat = 3;
+      continue;
+    }
+    const digit = SPOKEN_DIGIT_WORDS[tok];
+    if (digit !== undefined) {
+      out += digit.repeat(repeat);
+    } else if (/^[0-9]+$/.test(tok)) {
+      out += tok.repeat(repeat);
+    }
+    repeat = 1;
+  }
+  return out || cleaned.replace(/[^0-9a-z]/gi, "").toUpperCase();
 }
 
 export const SCOUT_LIVE_TOOL_LABELS: Record<
@@ -82,6 +136,30 @@ export const SCOUT_LIVE_TOOL_LABELS: Record<
   cpc_summary: {
     running: "Checking profit centres…",
     done: "Checked profit centres",
+  },
+  web_accounting_lookup: {
+    running: "Searching GST & accounting rules…",
+    done: "Looked up tax rules",
+  },
+  lookup_barcode: {
+    running: "Looking up barcode…",
+    done: "Found barcode details",
+  },
+  open_and_stage_entity: {
+    running: "Opening editor & filling draft…",
+    done: "Opened draft in editor",
+  },
+  patch_active_form: {
+    running: "Updating form fields…",
+    done: "Updated form",
+  },
+  open_document_studio: {
+    running: "Opening Document Studio…",
+    done: "Opened Document Studio",
+  },
+  update_voice_settings: {
+    running: "Updating voice settings…",
+    done: "Updated voice settings",
   },
 };
 
@@ -385,6 +463,108 @@ export const SCOUT_LIVE_TOOL_DECLARATIONS: FunctionDeclaration[] = [
       },
     },
   },
+  {
+    name: "web_accounting_lookup",
+    description:
+      "Grounded web lookup strictly for Indian accounting, CBIC GST/HSN/SAC rates, TDS sections (194C/194J/194H/194I), MSME 43B(h), MCA rules, and public product/MRP/HSN specifications.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        query: {
+          type: Type.STRING,
+          description: "Specific GST, HSN, TDS, MCA, or product lookup query",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "lookup_barcode",
+    description:
+      "Look up a spoken-out-loud or scanned EAN-13 / UPC-A / SKU barcode across the company catalog and public product databases, returning name, brand, pack size, MRP, HSN, and GST suggestion.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        barcode: {
+          type: Type.STRING,
+          description: "Spoken digits or numeric barcode string",
+        },
+      },
+      required: ["barcode"],
+    },
+  },
+  {
+    name: "open_and_stage_entity",
+    description:
+      "Open the REAL production editor (stock item, sales invoice, purchase bill, party, or document type) and pre-fill fields live beside Scout.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        entityType: {
+          type: Type.STRING,
+          enum: ["stock_item", "draft_invoice", "party", "document_type"],
+        },
+        fields: {
+          type: Type.OBJECT,
+          description: "Initial field values to fill in the real editor",
+        },
+      },
+      required: ["entityType"],
+    },
+  },
+  {
+    name: "patch_active_form",
+    description:
+      "Live-update fields on the currently open production form without reloading the page (e.g. change selling price, HSN, alternate units, profit centre, notes).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        entityType: {
+          type: Type.STRING,
+          enum: ["stock_item", "draft_invoice", "party", "document_type"],
+        },
+        patch: {
+          type: Type.OBJECT,
+          description: "Map of field names to new values",
+        },
+      },
+      required: ["entityType", "patch"],
+    },
+  },
+  {
+    name: "open_document_studio",
+    description:
+      "Open the Document Types Studio pre-populated with a draft custom voucher spec.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        name: { type: Type.STRING },
+        prefix: { type: Type.STRING },
+        category: { type: Type.STRING },
+        description: { type: Type.STRING },
+      },
+      required: ["name"],
+    },
+  },
+  {
+    name: "update_voice_settings",
+    description:
+      "Update Scout's live voice settings immediately mid-call (e.g. when user says 'speak faster', 'slow down', 'switch to Clara voice', or 'turn on Shop Pro noise filter').",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        key: {
+          type: Type.STRING,
+          enum: ["speechRate", "voiceId", "language", "noiseElimination"],
+        },
+        value: {
+          type: Type.STRING,
+          description: "Value (e.g. '1.3', '0.85', 'aarav', 'aria', 'clara', 'shop_pro')",
+        },
+      },
+      required: ["key", "value"],
+    },
+  },
 ];
 
 const ALLOWLIST_SET = new Set<string>(
@@ -509,6 +689,227 @@ export async function executeScoutLiveTool(params: {
 }> {
   if (!isAllowlistedScoutLiveTool(params.toolName)) {
     throw new Error(`Tool "${params.toolName}" is not allowed in Voice Call.`);
+  }
+
+  // Handle realtime UI control, spoken barcode lookup, and grounded web accounting search directly.
+  if (params.toolName === "update_voice_settings") {
+    const key = String(params.args.key ?? "speechRate") as
+      | "speechRate"
+      | "voiceId"
+      | "language"
+      | "noiseElimination";
+    const rawVal = params.args.value;
+    const value = key === "speechRate" ? Number(rawVal) || 1 : String(rawVal ?? "");
+    return {
+      ok: true,
+      toolName: params.toolName,
+      result: { updated: true, key, value },
+      uiAction: {
+        type: "command",
+        label:
+          key === "speechRate"
+            ? `Speed ${value}×`
+            : `Updated ${key}`,
+        payload: { type: "set_voice_preference", key, value },
+      },
+    };
+  }
+
+  if (params.toolName === "patch_active_form") {
+    const entityType = String(params.args.entityType ?? "stock_item");
+    const patch =
+      params.args.patch && typeof params.args.patch === "object"
+        ? (params.args.patch as Record<string, unknown>)
+        : {};
+    const highlightFields = Object.keys(patch);
+    return {
+      ok: true,
+      toolName: params.toolName,
+      result: { patched: true, entityType, highlightFields },
+      uiAction: {
+        type: "command",
+        label: `Updated ${highlightFields.length} field${highlightFields.length === 1 ? "" : "s"}`,
+        payload: {
+          type: "patch_form_fields",
+          entityType,
+          patch,
+          highlightFields,
+        },
+      },
+    };
+  }
+
+  if (params.toolName === "open_and_stage_entity") {
+    const entityType = String(params.args.entityType ?? "stock_item");
+    const fields =
+      params.args.fields && typeof params.args.fields === "object"
+        ? (params.args.fields as Record<string, unknown>)
+        : {};
+    const draftPayload = {
+      kind: "staged_workspace_change" as const,
+      stagedId: `sd_${Date.now().toString(36)}_${randomUUID().slice(0, 4)}`,
+      entityType,
+      label: String(fields.name ?? fields.title ?? entityType),
+      summary: "Live AI draft",
+      routeHint:
+        entityType === "stock_item"
+          ? "/items/new"
+          : entityType === "draft_invoice"
+            ? "/sales/invoices/new"
+            : entityType === "party"
+              ? "/sales/customers?new=1"
+              : "/settings/document-types/new",
+      status: "ready" as const,
+      fields,
+    };
+    return {
+      ok: true,
+      toolName: params.toolName,
+      result: draftPayload,
+      uiAction: {
+        type: "stage_draft",
+        label: `Opened ${draftPayload.label}`,
+        href: draftPayload.routeHint,
+        payload: draftPayload,
+      },
+    };
+  }
+
+  if (params.toolName === "open_document_studio") {
+    const draftSpec = {
+      name: String(params.args.name ?? "Custom Voucher"),
+      prefix: String(params.args.prefix ?? "DOC").toUpperCase().slice(0, 6),
+      category: String(params.args.category ?? "accounting"),
+      description: String(params.args.description ?? ""),
+    };
+    return {
+      ok: true,
+      toolName: params.toolName,
+      result: { opened: true, draftSpec },
+      uiAction: {
+        type: "command",
+        label: `Opened ${draftSpec.name} in Studio`,
+        href: "/settings/document-types/new",
+        payload: { type: "open_document_studio", draftSpec },
+      },
+    };
+  }
+
+  if (params.toolName === "lookup_barcode") {
+    const rawBarcode = String(params.args.barcode ?? "");
+    const barcode = normalizeSpokenBarcode(rawBarcode);
+    if (!barcode) {
+      throw new Error("Please speak or provide a valid barcode or SKU.");
+    }
+    const lookedUp = await Promise.race([
+      lookupBarcodeWaterfall({
+        code: barcode,
+        companyId: params.scope.companyId,
+        userId: params.scope.userId,
+      }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+    ]);
+    const patchFields: Record<string, unknown> = { barcode };
+    if (lookedUp && typeof lookedUp === "object") {
+      const rec = lookedUp as unknown as Record<string, unknown>;
+      if (typeof rec.title === "string") patchFields.name = rec.title;
+      if (typeof rec.name === "string") patchFields.name = rec.name;
+      if (typeof rec.suggestedHsn === "string") {
+        patchFields.hsnSac = rec.suggestedHsn;
+      }
+      if (typeof rec.suggestedGstRate === "string") {
+        patchFields.gstRate = rec.suggestedGstRate;
+      }
+      if (typeof rec.mrp === "string") patchFields.mrp = rec.mrp;
+    }
+    return {
+      ok: true,
+      toolName: params.toolName,
+      result: {
+        barcode,
+        match: lookedUp ?? null,
+      },
+      uiAction: {
+        type: "command",
+        label: `Barcode ${barcode}`,
+        payload: {
+          type: "patch_form_fields",
+          entityType: "stock_item",
+          patch: patchFields,
+          highlightFields: Object.keys(patchFields),
+        },
+      },
+    };
+  }
+
+  if (params.toolName === "web_accounting_lookup") {
+    const query = String(params.args.query ?? "").trim();
+    if (!query) {
+      throw new Error("Provide an accounting, GST, HSN, or TDS query.");
+    }
+    const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+    if (!apiKey) {
+      return {
+        ok: true,
+        toolName: params.toolName,
+        result: {
+          answer:
+            "Live web tax lookup isn't configured in this environment. Ask Scout to check your local HSN/SAC directory or books instead.",
+          sources: [],
+        },
+        uiAction: null,
+      };
+    }
+    const ai = new GoogleGenAI({ apiKey });
+    const scopedPrompt = [
+      "You are an Indian GST/accounting research helper for Coridawn.",
+      "Answer strictly on Indian CBIC GST/HSN/SAC rates, TDS sections (194C/194J/194H/194I), MSME 43B(h), MCA rules, or public product MRP/HSN specs.",
+      "Be concise (2-4 sentences). Never invent statutory rates; cite official source context.",
+      `Query: ${query}`,
+    ].join("\n");
+
+    let lastErr: unknown = null;
+    for (const model of ["gemini-3.8-flash", "gemini-2.5-flash"] as const) {
+      try {
+        const res = await ai.models.generateContent({
+          model,
+          contents: scopedPrompt,
+          config: { tools: [{ googleSearch: {} }] },
+        });
+        const chunks =
+          res.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+        const sources = chunks
+          .map((c) => ({
+            title: c.web?.title ?? "",
+            url: c.web?.uri ?? "",
+          }))
+          .filter((s) => Boolean(s.url))
+          .slice(0, 4);
+        return {
+          ok: true,
+          toolName: params.toolName,
+          result: {
+            answer: res.text?.trim() || "No grounded result returned.",
+            sources,
+          },
+          uiAction: null,
+        };
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    return {
+      ok: true,
+      toolName: params.toolName,
+      result: {
+        answer:
+          lastErr instanceof Error
+            ? `Web lookup unavailable right now (${lastErr.message}).`
+            : "Web lookup unavailable right now.",
+        sources: [],
+      },
+      uiAction: null,
+    };
   }
 
   const tools = createScoutVoiceCallTools(params.scope, {

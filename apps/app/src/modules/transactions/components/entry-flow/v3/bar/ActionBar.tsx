@@ -66,6 +66,8 @@ export interface ActionBarProps {
   primaryActionLabel?: string;
   primaryPendingLabel?: string;
   postTooltip?: string;
+  importAction?: React.ReactNode;
+  entryModeControl?: React.ReactNode;
   className?: string;
 }
 
@@ -99,6 +101,8 @@ export function ActionBar({
   primaryActionLabel = "Post",
   primaryPendingLabel: _primaryPendingLabel = "Posting...",
   postTooltip,
+  importAction,
+  entryModeControl,
   className,
 }: ActionBarProps) {
   const [reviewOpen, setReviewOpen] = React.useState(false);
@@ -144,10 +148,12 @@ export function ActionBar({
           />
           <span className="tabular-nums text-caption">{saveStatusText}</span>
         </div>
+        {importAction}
       </div>
 
-      {/* Right: Customize PDF + Review Popover + Templates + More menu + Save Draft + Primary Post */}
+      {/* Right: Mode toggle + Review Popover + Customize PDF + Templates + More + Save Draft + Primary Post */}
       <div className="flex items-center gap-2">
+        {entryModeControl}
         <ReviewPopover
           issues={reviewIssues}
           open={reviewOpen}

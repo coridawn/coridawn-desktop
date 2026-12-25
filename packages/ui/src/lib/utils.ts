@@ -23,6 +23,8 @@ const twMerge = extendTailwindMerge({
             "button-inset",
             "button-disabled",
             "button-primary",
+            "btn-primary-emphasis-inset",
+            "btn-ai-inset",
             "button-critical",
             "button-success",
             "input",
@@ -47,6 +49,22 @@ const twMerge = extendTailwindMerge({
       size: [
         {
           size: [
+            "control-micro",
+            "control-compact",
+            "control-xs",
+            "control-sm",
+            "control",
+            "control-default",
+            "control-primary",
+            "control-md",
+            "control-lg",
+            "control-xl",
+          ],
+        },
+      ],
+      h: [
+        {
+          h: [
             "control-micro",
             "control-compact",
             "control-xs",

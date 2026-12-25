@@ -152,6 +152,7 @@ export async function POST(request: Request) {
     "Leda",
     "Charon",
     "Fenrir",
+    "Orus",
   ]);
   const voiceName =
     body.voiceName && allowedVoices.has(body.voiceName)

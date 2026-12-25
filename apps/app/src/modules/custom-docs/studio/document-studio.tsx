@@ -413,105 +413,189 @@ export function DocumentStudio({
         </Tabs>
       </div>
 
-      {/* Main Split-Screen Workspace */}
+      {/* Main Shopify Theme-Editor Workspace */}
       <div
         ref={containerRef}
         className="flex min-h-0 flex-1 overflow-hidden print:block print:h-auto print:overflow-visible"
       >
-        {/* Left Pane: Form Grid Builder + @xyflow/react Logic Board */}
-        <section
-          data-print-hide
-          style={{ width: `${splitPercent}%` }}
-          className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border-subdued max-lg:w-full! print:hidden ${
-            mobilePane === "preview" ? "max-lg:hidden" : ""
-          }`}
-        >
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subdued bg-card px-3 py-1.5">
-            <Tabs
-              value={leftTab}
-              onValueChange={(v) => setLeftTab(v as "form" | "logic")}
+        {leftTab === "form" ? (
+          <>
+            {/* Left 280–340px Outline Tree / Selected Field Inspector Rail */}
+            <section
+              data-print-hide
+              className={`flex w-full shrink-0 flex-col overflow-hidden border-r border-border-subdued bg-card lg:w-[296px] print:hidden ${
+                mobilePane === "preview" ? "max-lg:hidden" : ""
+              }`}
             >
-              <TabsList>
-                <TabsTab value="form">Form &amp; Grid Canvas</TabsTab>
-                <TabsTab value="logic">Accounting &amp; Logic Board</TabsTab>
-              </TabsList>
-            </Tabs>
-            <Badge variant="outline" className="hidden tabular-nums sm:inline-flex">
-              {blueprint.nodes.length} nodes · {blueprint.edges.length} wires
-            </Badge>
-          </div>
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subdued px-3 py-1.5">
+                <Tabs
+                  value={leftTab}
+                  onValueChange={(v) => setLeftTab(v as "form" | "logic")}
+                >
+                  <TabsList>
+                    <TabsTab value="form">Layout</TabsTab>
+                    <TabsTab value="logic">Logic</TabsTab>
+                  </TabsList>
+                </Tabs>
+                <Badge variant="outline" className="tabular-nums">
+                  {blueprint.fields.length} fields
+                </Badge>
+              </div>
+              <FormGridBuilder
+                fields={blueprint.fields}
+                selectedFieldId={selectedFieldId}
+                onSelectField={(id) => {
+                  setSelectedFieldId(id);
+                  if (id) setSelectedNodeId(null);
+                }}
+                onFieldsChange={(fields: StudioFieldDef[]) =>
+                  commitBlueprint({ ...blueprint, fields })
+                }
+              />
+            </section>
 
-          {leftTab === "form" ? (
-            <FormGridBuilder
-              fields={blueprint.fields}
-              selectedFieldId={selectedFieldId}
-              onSelectField={(id) => {
-                setSelectedFieldId(id);
-                if (id) setSelectedNodeId(null);
-              }}
-              onFieldsChange={(fields: StudioFieldDef[]) =>
-                commitBlueprint({ ...blueprint, fields })
-              }
-            />
-          ) : (
-            <AccountingNodeBoard
-              fields={blueprint.fields}
-              nodes={blueprint.nodes}
-              edges={blueprint.edges}
-              compiled={compiled}
-              accounts={accounts}
-              costCentres={costCentres}
-              selectedNodeId={selectedNodeId}
-              onSelectNode={(id) => {
-                setSelectedNodeId(id);
-                if (id) setSelectedFieldId(null);
-              }}
-              onGraphChange={(nodes: StudioNode[], edges: StudioEdge[]) =>
-                commitBlueprint({ ...blueprint, nodes, edges })
-              }
-              defaultMode={
-                shell?.workspaceMode === "founder" ? "founder" : "ca_pro"
-              }
-            />
-          )}
-        </section>
+            {/* Single Full-Width Direct-Manipulation Live Canvas (75%+ width) */}
+            <section
+              className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:w-full! print:overflow-visible ${
+                mobilePane === "builder" ? "max-lg:hidden" : ""
+              }`}
+            >
+              <LivePreviewPane
+                blueprint={blueprint}
+                compiled={compiled}
+                previewValues={previewValues}
+                onPreviewValuesChange={setPreviewValues}
+                onFillSample={() =>
+                  setPreviewValues({ ...(blueprint.sampleValues ?? {}) })
+                }
+                selectedFieldId={selectedFieldId}
+                onSelectField={(id) => {
+                  setSelectedFieldId(id);
+                  setLeftTab("form");
+                }}
+                onDuplicateField={(id) => {
+                  const src = blueprint.fields.find((f) => f.id === id);
+                  if (!src) return;
+                  const n = blueprint.fields.length + 1;
+                  const copy: StudioFieldDef = {
+                    ...src,
+                    id: `fld_${Date.now()}_${n}`,
+                    key: `${src.key}_${n}`,
+                    label: `${src.label} (${n})`,
+                    order: n,
+                  };
+                  commitBlueprint({
+                    ...blueprint,
+                    fields: [...blueprint.fields, copy],
+                  });
+                  setSelectedFieldId(copy.id);
+                }}
+                onResizeField={(id, colSpan) => {
+                  commitBlueprint({
+                    ...blueprint,
+                    fields: blueprint.fields.map((f) =>
+                      f.id === id ? { ...f, colSpan } : f,
+                    ),
+                  });
+                }}
+                onToggleHideField={(id) => {
+                  commitBlueprint({
+                    ...blueprint,
+                    fields: blueprint.fields.map((f) =>
+                      f.id === id
+                        ? {
+                            ...f,
+                            audience:
+                              f.audience === "ca_pro" ? "both" : "ca_pro",
+                          }
+                        : f,
+                    ),
+                  });
+                }}
+                onDeleteField={(id) => {
+                  const nextFields = blueprint.fields
+                    .filter((f) => f.id !== id)
+                    .map((f, idx) => ({ ...f, order: idx }));
+                  commitBlueprint({ ...blueprint, fields: nextFields });
+                  setSelectedFieldId(null);
+                }}
+                onAskAiForChanges={(field) => {
+                  setAiPrompt(`Improve "${field.label}" field: `);
+                  window.requestAnimationFrame(() =>
+                    aiInputRef.current?.focus(),
+                  );
+                }}
+                accounts={accounts}
+                costCentres={costCentres}
+              />
+            </section>
+          </>
+        ) : (
+          /* Full-Bleed Accounting & Logic Board + Collapsible Live Journal Preview */
+          <>
+            <section
+              data-print-hide
+              className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden print:hidden"
+            >
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subdued bg-card px-3 py-1.5">
+                <Tabs
+                  value={leftTab}
+                  onValueChange={(v) => setLeftTab(v as "form" | "logic")}
+                >
+                  <TabsList>
+                    <TabsTab value="form">Layout</TabsTab>
+                    <TabsTab value="logic">Logic</TabsTab>
+                  </TabsList>
+                </Tabs>
+                <Badge variant="outline" className="tabular-nums">
+                  {blueprint.nodes.length} nodes · {blueprint.edges.length}{" "}
+                  wires
+                </Badge>
+              </div>
+              <AccountingNodeBoard
+                fields={blueprint.fields}
+                nodes={blueprint.nodes}
+                edges={blueprint.edges}
+                compiled={compiled}
+                accounts={accounts}
+                costCentres={costCentres}
+                selectedNodeId={selectedNodeId}
+                onSelectNode={(id) => {
+                  setSelectedNodeId(id);
+                  if (id) setSelectedFieldId(null);
+                }}
+                onGraphChange={(nodes: StudioNode[], edges: StudioEdge[]) =>
+                  commitBlueprint({ ...blueprint, nodes, edges })
+                }
+                defaultMode={
+                  shell?.workspaceMode === "founder" ? "founder" : "ca_pro"
+                }
+              />
+            </section>
 
-        {/* Desktop Pointer Resizer */}
-        <div
-          data-print-hide
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize studio panes"
-          onPointerDown={() => {
-            draggingSplitRef.current = true;
-          }}
-          className="hidden w-1.5 shrink-0 cursor-col-resize bg-border transition-colors hover:bg-primary/40 lg:block print:hidden"
-        />
-
-        {/* Right Pane: Always-On Live Interactive Preview */}
-        <section
-          style={{ width: `${100 - splitPercent}%` }}
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-lg:w-full! print:block print:h-auto print:w-full! print:overflow-visible ${
-            mobilePane === "builder" ? "max-lg:hidden" : ""
-          }`}
-        >
-          <LivePreviewPane
-            blueprint={blueprint}
-            compiled={compiled}
-            previewValues={previewValues}
-            onPreviewValuesChange={setPreviewValues}
-            onFillSample={() =>
-              setPreviewValues({ ...(blueprint.sampleValues ?? {}) })
-            }
-            selectedFieldId={selectedFieldId}
-            onSelectField={(id) => {
-              setSelectedFieldId(id);
-              setLeftTab("form");
-            }}
-            accounts={accounts}
-            costCentres={costCentres}
-          />
-        </section>
+            <section
+              style={{ width: `${Math.min(40, 100 - splitPercent)}%` }}
+              className="hidden min-h-0 shrink-0 flex-col overflow-hidden border-l border-border-subdued xl:flex print:block print:h-auto print:w-full! print:overflow-visible"
+            >
+              <LivePreviewPane
+                blueprint={blueprint}
+                compiled={compiled}
+                previewValues={previewValues}
+                onPreviewValuesChange={setPreviewValues}
+                onFillSample={() =>
+                  setPreviewValues({ ...(blueprint.sampleValues ?? {}) })
+                }
+                selectedFieldId={selectedFieldId}
+                onSelectField={(id) => {
+                  setSelectedFieldId(id);
+                  setLeftTab("form");
+                }}
+                accounts={accounts}
+                costCentres={costCentres}
+              />
+            </section>
+          </>
+        )}
       </div>
     </div>
   );

@@ -82,7 +82,6 @@ import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   type InventoryMasters,
   type VoucherDetail,
-  quickCreateItemAction,
 } from "@/app/(shell)/vouchers/actions";
 import {
   amendFlowAction,
@@ -104,7 +103,6 @@ import {
   type FixWithIndiResult,
 } from "@/app/(shell)/vouchers/ai-actions";
 import { validateVoucherCandidate } from "@coridawn/validation";
-import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
@@ -125,6 +123,11 @@ import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -139,10 +142,6 @@ import {
   focusErrorTarget,
   type MappedErrorItem,
 } from "./components/entry-flow/v3/errors/error-mapper";
-import {
-  AssistantBar,
-  type ExtendedParsedVoucherResult,
-} from "./components/entry-flow/v3/assistant/AssistantBar";
 import { PostSuccessModal } from "./components/entry-flow/v3/post/PostSuccessModal";
 import { StudioTour } from "./components/entry-flow/v3/tour/StudioTour";
 import { EntryStudio } from "./components/entry-flow/v3/EntryStudio";
@@ -5331,313 +5330,101 @@ export function EntryFlowForm({
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}
-        assistantTrigger={
-          flow.hasItems ? (
-            <AssistantBar
-              parties={allParties.map((p) => ({
-                id: p.id,
-                name: p.name,
-                gstin: p.gstin,
-                partyType: p.partyType,
-              }))}
-              stockItems={allStockItems.map((s) => ({
-                id: s.id,
-                name: s.name,
-                baseUnit: s.baseUnit,
-                hsnSac: s.hsnSac,
-                standardRate: s.standardSellingPrice,
-              }))}
-              taxRates={taxRates.map((t) => ({
-                id: t.id,
-                label: t.label,
-                rate: t.rate,
-              }))}
-              onPartyCreated={(newP) => {
-                setCreatedParties((prev) => [
-                  ...prev,
-                  {
-                    id: newP.id,
-                    name: newP.name,
-                    isParty: true,
-                    partyType:
-                      flow.party === "supplier" ? "creditor" : "debtor",
-                    reservedKey: null,
-                    nature: flow.party === "supplier" ? "expense" : "income",
-                    balance: "0.00",
-                    balanceType: flow.party === "supplier" ? "Cr" : "Dr",
-                    creditPeriodDays: 30,
-                    stateCode: null,
-                    gstin: null,
-                  },
-                ]);
-                setPartyAccountId(newP.id);
-              }}
-              onItemCreated={(newItm) => {
-                setCreatedStockItems((prev) => [
-                  ...prev,
-                  {
-                    id: newItm.id,
-                    name: newItm.name,
-                    itemType: "stock",
-                    baseUnit: newItm.baseUnit,
-                    hsnSac: newItm.hsnSac,
-                    gstRate: "18",
-                    standardSellingPrice: null,
-                    standardCost: null,
-                    incomeAccountId: defaultLedger,
-                    expenseAccountId: null,
-                    allowNegativeStock: false,
-                    currentStock: "0",
-                    isActive: true,
-                    reorderLevel: null,
-                  },
-                ]);
-              }}
-              onApplyParsedVoucher={async (
-                parsed: ExtendedParsedVoucherResult,
-              ) => {
-                // Record full undo snapshot
-                setAiUndoSnapshot({
-                  partyAccountId,
-                  date,
-                  dueDate: dueDateOverride,
-                  paymentTermsDays,
-                  items: [...items],
-                  lineMeta: { ...lineMeta },
-                  amount,
-                  pos: placeOfSupplyStateCode,
-                  overallDiscount,
-                  discountMode,
-                });
-                setIsAiSuggested(true);
-                setAiFilledFields({
-                  party: Boolean(parsed.partyName),
-                  pos: Boolean(parsed.placeOfSupplyStateCode),
-                  dates: Boolean(parsed.date || parsed.creditDays),
-                  discount: Boolean(
-                    parsed.discountPercent || parsed.discountAmount,
-                  ),
-                });
-
-                // 1. Resolve or auto-create party
-                if (parsed.partyName) {
-                  const q = parsed.partyName.toLowerCase().trim();
-                  const match = allParties.find(
-                    (a) =>
-                      a.name.toLowerCase() === q ||
-                      a.name.toLowerCase().includes(q) ||
-                      q.includes(a.name.toLowerCase()),
-                  );
-                  if (match) {
-                    setPartyAccountId(match.id);
-                    if (
-                      !parsed.placeOfSupplyStateCode &&
-                      match.gstin &&
-                      match.gstin.length >= 2
-                    ) {
-                      setPlaceOfSupplyStateCode(match.gstin.slice(0, 2));
-                    } else if (
-                      !parsed.placeOfSupplyStateCode &&
-                      match.stateCode
-                    ) {
-                      setPlaceOfSupplyStateCode(match.stateCode);
-                    }
-                    if (
-                      typeof parsed.creditDays !== "number" &&
-                      match.creditPeriodDays
-                    ) {
-                      setPaymentTermsDays(match.creditPeriodDays);
-                    }
-                    setSupplyCategory(match.gstin ? "B2B" : "B2CS");
-                  } else {
-                    try {
-                      const res = await createPartyAction({
-                        name: parsed.partyName,
-                        partyType:
-                          flow.party === "supplier" ? "creditor" : "debtor",
-                        stateCode: parsed.placeOfSupplyStateCode ?? null,
-                      });
-                      if (res.ok && res.data) {
-                        const newParty = res.data;
-                        setCreatedParties((prev) => [
-                          ...prev,
-                          {
-                            id: newParty.id,
-                            name: newParty.name,
-                            isParty: true,
-                            partyType:
-                              flow.party === "supplier" ? "creditor" : "debtor",
-                            reservedKey: null,
-                            nature:
-                              flow.party === "supplier" ? "expense" : "income",
-                            balance: "0.00",
-                            balanceType:
-                              flow.party === "supplier" ? "Cr" : "Dr",
-                            creditPeriodDays: parsed.creditDays ?? 30,
-                            stateCode: parsed.placeOfSupplyStateCode ?? null,
-                            gstin: null,
-                          },
-                        ]);
-                        setPartyAccountId(newParty.id);
-                      }
-                    } catch (err) {
-                      console.error(
-                        "Auto-creating party from AI parse failed:",
-                        err,
-                      );
-                    }
-                  }
+        importAction={
+          (flow.id === "purchase" || flow.id === "sale") && mode === "create" ? (
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    shape="pill"
+                    className="whitespace-nowrap"
+                  />
                 }
-
-                // 2. Place of supply, dates, terms & document discount
-                if (parsed.placeOfSupplyStateCode) {
-                  setPlaceOfSupplyStateCode(parsed.placeOfSupplyStateCode);
-                }
-                const effDate = parsed.date || date || getTodayIst();
-                if (parsed.date) {
-                  setDate(parsed.date);
-                }
-                const effCreditDays =
-                  typeof parsed.creditDays === "number"
-                    ? parsed.creditDays
-                    : paymentTermsDays;
-                if (typeof parsed.creditDays === "number") {
-                  setPaymentTermsDays(effCreditDays);
-                }
-                setDueDateOverride(
-                  dueDateFrom(effDate, effCreditDays) ?? effDate,
-                );
-
-                if (parsed.discountPercent) {
-                  setDiscountMode("percent");
-                  setOverallDiscount(parsed.discountPercent);
-                } else if (parsed.discountAmount) {
-                  setDiscountMode("amount");
-                  setOverallDiscount(parsed.discountAmount);
-                }
-
-                // 3. Resolve or auto-create items
-                if (parsed.items.length > 0) {
-                  const resolvedLines: FlowLine[] = [];
-                  for (const l of parsed.items) {
-                    const q = l.description.toLowerCase().trim();
-                    let matchedStock = allStockItems.find(
-                      (s) =>
-                        s.name.toLowerCase() === q ||
-                        s.name.toLowerCase().includes(q) ||
-                        q.includes(s.name.toLowerCase()),
-                    );
-
-                    // Auto-create item in master catalog if not found
-                    if (!matchedStock) {
-                      try {
-                        const itemRes = await quickCreateItemAction({
-                          name: l.description,
-                          itemType: "stock",
-                          baseUnit: l.unit || "Nos",
-                          sellingPrice: l.rate,
-                          gstRate: String(l.gstPercent ?? 18),
-                          hsnSac: l.hsnSac,
-                        });
-                        if (itemRes.ok && itemRes.data) {
-                          matchedStock = itemRes.data;
-                          setCreatedStockItems((prev) => [
-                            ...prev,
-                            itemRes.data,
-                          ]);
-                        }
-                      } catch (err) {
-                        console.error(
-                          "Auto-creating item from AI parse failed:",
-                          err,
-                        );
-                      }
-                    }
-
-                    const gstRateNum = Number(l.gstPercent ?? 18);
-                    const matchedTax =
-                      taxRates.find((t) => Number(t.rate) === gstRateNum) ??
-                      taxRates.find((t) => Number(t.rate) === 18) ??
-                      taxRates[0];
-
-                    const lineAccount =
-                      matchedStock?.incomeAccountId ||
-                      matchedStock?.expenseAccountId ||
-                      defaultLedger;
-
-                    const lineKey = `item-${crypto.randomUUID()}`;
-                    resolvedLines.push({
-                      key: lineKey,
-                      accountId: lineAccount,
-                      description: matchedStock?.name ?? l.description,
-                      quantity:
-                        l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
-                      rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
-                      discount:
-                        parsed.discountPercent || parsed.discountAmount
-                          ? "0.00"
-                          : (l.discount ?? "0.00"),
-                      stockItemId: matchedStock?.id ?? null,
-                      taxRateId: matchedTax?.id ?? null,
-                    });
-
-                    setLineMeta((prev) => ({
-                      ...prev,
-                      [lineKey]: {
-                        hsnSac: matchedStock?.hsnSac ?? l.hsnSac ?? "",
-                        unit: matchedStock?.baseUnit ?? l.unit ?? "Nos",
-                        discountMode: "amount",
-                        discountPercent: "0",
-                      },
-                    }));
-                  }
-
-                  setItems((prev) =>
-                    parsed.partyName ||
-                    (prev.length === 1 && !prev[0]?.description.trim())
-                      ? resolvedLines
-                      : [...prev, ...resolvedLines],
-                  );
-                }
-
-                if (parsed.amount) {
-                  setAmount(parsed.amount);
-                }
-                setSaveStatus("dirty");
-              }}
-              onApplyLines={(parsedLines) => {
-                const newLines: FlowLine[] = parsedLines.map((l) => {
-                  const lineKey = `item-${crypto.randomUUID()}`;
-                  setLineMeta((prev) => ({
-                    ...prev,
-                    [lineKey]: {
-                      hsnSac: l.hsnSac || "",
-                      unit: l.unit || "Nos",
-                      discountMode: "amount",
-                      discountPercent: "0",
-                    },
-                  }));
-                  return {
-                    key: lineKey,
-                    accountId: defaultLedger,
-                    description: l.description,
-                    quantity:
-                      l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
-                    rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
-                    discount: l.discount,
-                    stockItemId: l.stockItemId,
-                    taxRateId: l.taxRateId,
-                  };
-                });
-                setItems((prev) =>
-                  prev.length === 1 && !prev[0]?.description.trim()
-                    ? newLines
-                    : [...prev, ...newLines],
-                );
-                setSaveStatus("dirty");
-              }}
-            />
-          ) : null
+              >
+                <span>
+                  {flow.id === "purchase"
+                    ? "Import PO / GRN"
+                    : salesSourceLabel
+                      ? `Linked: ${salesSourceLabel}`
+                      : "Import SO / Challan"}
+                </span>
+              </PopoverTrigger>
+              <PopoverPopup align="start" className="w-96 max-w-[90vw] p-3">
+                {flow.id === "purchase" ? (
+                  <PurchaseBillMatchPanel
+                    supplierAccountId={partyAccountId}
+                    initialPoId={initialPoId}
+                    initialGrnId={initialGrnId}
+                    currentLines={matchPanelCurrentLines}
+                    procurementLink={procurementLink}
+                    overrideReason={overrideReason}
+                    onOverrideReasonChange={setOverrideReason}
+                    onApplyImported={handleApplyImportedProcurement}
+                    onClearLink={() => {
+                      setProcurementLink(null);
+                      setOverrideReason("");
+                      setThreeWayRequiresOverride(false);
+                      setCpcConflictPrompt(null);
+                    }}
+                    onRequiresOverrideChange={setThreeWayRequiresOverride}
+                  />
+                ) : (
+                  <SalesInvoiceMatchPanel
+                    customerAccountId={partyAccountId}
+                    initialSoId={initialSoId}
+                    initialDeliveryNoteId={initialDeliveryNoteId}
+                    linkedLabel={salesSourceLabel}
+                    onApplyImported={handleApplyImportedSalesSources}
+                    onClearLink={() => {
+                      setSalesOrderId(null);
+                      setDeliveryNoteId(null);
+                      setSalesSourceLabel(null);
+                      setCpcConflictPrompt(null);
+                    }}
+                  />
+                )}
+              </PopoverPopup>
+            </Popover>
+          ) : undefined
+        }
+        entryModeControl={
+          flow.hasItems && (flow.id === "sale" || flow.id === "purchase") ? (
+            <div
+              role="group"
+              aria-label="Entry supply type"
+              className="hidden items-center rounded-full bg-surface-secondary p-0.5 sm:inline-flex"
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant={!isServiceVoucher ? "secondary" : "tertiary"}
+                shape="pill"
+                onClick={() => {
+                  setIsServiceVoucher(false);
+                  setSaveStatus("dirty");
+                }}
+                className="h-6 px-2.5 text-xs"
+              >
+                Goods
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={isServiceVoucher ? "secondary" : "tertiary"}
+                shape="pill"
+                onClick={() => {
+                  setIsServiceVoucher(true);
+                  setSaveStatus("dirty");
+                }}
+                className="h-6 px-2.5 text-xs"
+              >
+                Service
+              </Button>
+            </div>
+          ) : undefined
         }
         mobileFormContent={
           <MobileForm
@@ -5747,64 +5534,6 @@ export function EntryFlowForm({
           />
         }
       >
-        {((flow.id === "purchase" || flow.id === "sale") && mode === "create") ||
-        ((flow.id === "sale" || flow.id === "purchase") && !isVoucherPosted) ? (
-          <div
-            data-print-hide=""
-            className="mb-3 flex flex-col gap-2 voucher-no-print print:hidden"
-          >
-            {flow.id === "purchase" && mode === "create" && (
-              <PurchaseBillMatchPanel
-                supplierAccountId={partyAccountId}
-                initialPoId={initialPoId}
-                initialGrnId={initialGrnId}
-                currentLines={matchPanelCurrentLines}
-                procurementLink={procurementLink}
-                overrideReason={overrideReason}
-                onOverrideReasonChange={setOverrideReason}
-                onApplyImported={handleApplyImportedProcurement}
-                onClearLink={() => {
-                  setProcurementLink(null);
-                  setOverrideReason("");
-                  setThreeWayRequiresOverride(false);
-                  setCpcConflictPrompt(null);
-                }}
-                onRequiresOverrideChange={setThreeWayRequiresOverride}
-              />
-            )}
-            {flow.id === "sale" && mode === "create" && (
-              <SalesInvoiceMatchPanel
-                customerAccountId={partyAccountId}
-                initialSoId={initialSoId}
-                initialDeliveryNoteId={initialDeliveryNoteId}
-                linkedLabel={salesSourceLabel}
-                onApplyImported={handleApplyImportedSalesSources}
-                onClearLink={() => {
-                  setSalesOrderId(null);
-                  setDeliveryNoteId(null);
-                  setSalesSourceLabel(null);
-                  setCpcConflictPrompt(null);
-                }}
-              />
-            )}
-            {(flow.id === "sale" || flow.id === "purchase") &&
-              !isVoucherPosted && (
-                <RecommendedFieldsNudge
-                  entityType="voucher"
-                  values={{
-                    reference,
-                    placeOfSupplyStateCode,
-                  }}
-                  context={{
-                    companyStateCode: companyProfile.stateCode ?? null,
-                    partyStateCode: party?.stateCode ?? null,
-                    partyGstin: party?.gstin ?? null,
-                  }}
-                  onApplyPatch={(patch) => applyValidationPatch(patch)}
-                />
-              )}
-          </div>
-        ) : null}
         {isAiSuggested && (
           <div
             data-testid="ai-autofill-banner"
@@ -5902,7 +5631,7 @@ export function EntryFlowForm({
           <div
             data-testid="voucher-header-analysis-bar"
             data-print-hide=""
-            className="voucher-no-print print:hidden mb-3 flex flex-col gap-2 rounded-card bg-card px-4 py-2.5 text-xs shadow-container"
+            className="voucher-no-print print:hidden order-last mt-4 flex w-full max-w-3xl flex-col gap-2 rounded-card bg-card px-4 py-2.5 text-xs shadow-container"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -6244,74 +5973,66 @@ export function EntryFlowForm({
         )}
 
         {flow.hasItems ? (
-          <div className="flex flex-col pb-16 gap-6">
-            {(flow.id === "sale" || flow.id === "purchase") && (
-              <div className="voucher-no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id="service-voucher-toggle"
-                    checked={isServiceVoucher}
-                    onCheckedChange={(checked) => {
-                      setIsServiceVoucher(checked);
-                      setSaveStatus("dirty");
-                    }}
-                  />
-                  <Label
-                    htmlFor="service-voucher-toggle"
-                    className="text-xs font-medium cursor-pointer"
-                  >
-                    Service entry (SAC, no stock movement)
-                  </Label>
-                  {reverseCharge && (
-                    <Badge variant="warning-light">RCM Liability Active</Badge>
-                  )}
-                </div>
-                {isServiceVoucher && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Label
-                      htmlFor="service-billing-mode"
-                      className="text-xs text-muted-foreground"
-                    >
-                      Billing mode
-                    </Label>
-                    <Select
-                      value={serviceBillingMode}
-                      onValueChange={(v) =>
-                        v &&
-                        setServiceBillingMode(
-                          v as "one_time" | "recurring" | "milestone",
-                        )
-                      }
-                    >
-                      <SelectTrigger
-                        id="service-billing-mode"
-                        size="sm"
-                        className="w-36 text-xs"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="one_time">One-time</SelectItem>
-                        <SelectItem value="recurring">Recurring</SelectItem>
-                        <SelectItem value="milestone">Milestone</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {serviceBillingMode === "milestone" && (
-                      <Input
-                        aria-label="Milestone label"
-                        size="sm"
-                        value={serviceMilestoneLabel}
-                        onChange={(e) =>
-                          setServiceMilestoneLabel(e.target.value)
-                        }
-                        placeholder="e.g. Phase 1 Sign-off"
-                        className="w-44 text-xs"
-                      />
+          <div className="flex flex-col pb-12 gap-6">
+            {(flow.id === "sale" || flow.id === "purchase") &&
+              (isServiceVoucher || reverseCharge) && (
+                <div className="voucher-no-print order-last flex flex-wrap items-center justify-between gap-3 rounded-card bg-card px-4 py-2 text-xs shadow-container">
+                  <div className="flex items-center gap-2">
+                    {isServiceVoucher && (
+                      <Badge variant="info-light">Service entry (SAC)</Badge>
+                    )}
+                    {reverseCharge && (
+                      <Badge variant="warning-light">
+                        RCM Liability Active
+                      </Badge>
                     )}
                   </div>
-                )}
-              </div>
-            )}
+                  {isServiceVoucher && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Label
+                        htmlFor="service-billing-mode"
+                        className="text-xs text-muted-foreground"
+                      >
+                        Billing mode
+                      </Label>
+                      <Select
+                        value={serviceBillingMode}
+                        onValueChange={(v) =>
+                          v &&
+                          setServiceBillingMode(
+                            v as "one_time" | "recurring" | "milestone",
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          id="service-billing-mode"
+                          size="sm"
+                          className="w-36 text-xs"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="one_time">One-time</SelectItem>
+                          <SelectItem value="recurring">Recurring</SelectItem>
+                          <SelectItem value="milestone">Milestone</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {serviceBillingMode === "milestone" && (
+                        <Input
+                          aria-label="Milestone label"
+                          size="sm"
+                          value={serviceMilestoneLabel}
+                          onChange={(e) =>
+                            setServiceMilestoneLabel(e.target.value)
+                          }
+                          placeholder="e.g. Phase 1 Sign-off"
+                          className="w-44 text-xs"
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             {paginated.pages.map((pg) => (
               <Paper
                 key={pg.pageNumber}

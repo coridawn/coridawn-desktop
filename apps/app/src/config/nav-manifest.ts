@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isBillingFlagEnabled } from "@coridawn/config/plans";
 import { reportCatalogue } from "../lib/report-catalogue";
 
 export const NAV_ICON_NAMES = [
@@ -2021,27 +2020,15 @@ export function getSidebarSectionEntries(
 
 /**
  * Resolves presentation style ("inline" accordion vs "secondary" sidebar) for a parent entry.
- * Stable across Beginner and Advanced modes: calculated against declared children in manifest.
+ * Shopify Sep-2026 unified single-sidebar architecture: all workspace sections expand inline
+ * directly inside the 220px sidebar with zero dual-rail collision.
  */
 export function resolvePresentation(
-  parent: NavEntry,
-  allEntries: readonly NavEntry[] = NAV_MANIFEST,
+  _parent: NavEntry,
+  _allEntries: readonly NavEntry[] = NAV_MANIFEST,
 ): "inline" | "secondary" {
-  if (process.env.NEXT_PUBLIC_SECTION_SIDEBAR === "off") return "inline";
-  const billingEnabled = isBillingFlagEnabled();
-
-  const declaredChildren = allEntries.filter((e) => {
-    if (e.parentId !== parent.id || e.sidebarHidden) return false;
-    if (e.id === "settings.billing" && !billingEnabled) return false;
-    return true;
-  });
-
-  if (declaredChildren.length >= SECONDARY_NAV_MIN_CHILDREN) {
-    return "secondary";
-  }
-  if (parent.presentation === "inline" || parent.presentation === "secondary") {
-    return parent.presentation;
-  }
+  void _parent;
+  void _allEntries;
   return "inline";
 }
 

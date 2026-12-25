@@ -202,42 +202,31 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     );
   });
 
-  it("verifies presentation rules: Sales, Purchases, Accounting, Inventory (>=5 children) -> secondary", () => {
+  it("verifies unified single-sidebar presentation: Sales, Purchases, Accounting, Inventory -> inline", () => {
     const sales = NAV_BY_ID.get("sales")!;
     const purchases = NAV_BY_ID.get("purchases")!;
     const accounting = NAV_BY_ID.get("accounting")!;
     const inventory = NAV_BY_ID.get("inventory")!;
 
-    assert.equal(resolvePresentation(sales), "secondary");
-    assert.equal(isSecondaryParent(sales), true);
+    assert.equal(resolvePresentation(sales), "inline");
+    assert.equal(isSecondaryParent(sales), false);
 
-    assert.equal(resolvePresentation(purchases), "secondary");
-    assert.equal(isSecondaryParent(purchases), true);
+    assert.equal(resolvePresentation(purchases), "inline");
+    assert.equal(isSecondaryParent(purchases), false);
 
-    assert.equal(resolvePresentation(accounting), "secondary");
-    assert.equal(isSecondaryParent(accounting), true);
+    assert.equal(resolvePresentation(accounting), "inline");
+    assert.equal(isSecondaryParent(accounting), false);
 
-    assert.equal(resolvePresentation(inventory), "secondary");
-    assert.equal(isSecondaryParent(inventory), true);
+    assert.equal(resolvePresentation(inventory), "inline");
+    assert.equal(isSecondaryParent(inventory), false);
 
-    // Hard global invariant: ANY visible primary parent with >= 5 declared children MUST open Secondary Sidebar
     for (const group of getPrimaryGroups()) {
       for (const parent of group.entries) {
-        const children = getSidebarChildren(parent.id);
-        if (children.length >= SECONDARY_NAV_MIN_CHILDREN) {
-          assert.equal(
-            resolvePresentation(parent),
-            "secondary",
-            `Expected parent ${parent.id} (${children.length} children >= ${SECONDARY_NAV_MIN_CHILDREN}) to use secondary sidebar`,
-          );
-          assert.equal(
-            resolveParentRenderMode(parent, {
-              hideAdvanced: false,
-              cpcEnabled: false,
-            }).mode,
-            "secondary",
-          );
-        }
+        assert.equal(
+          resolvePresentation(parent),
+          "inline",
+          `Expected parent ${parent.id} to expand inline inside the unified 220px sidebar`,
+        );
       }
     }
   });
@@ -332,20 +321,18 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     const fiveChildren: NavEntry[] = [...fourChildren, makeMockChild("c5")];
 
     assert.equal(resolvePresentation(mockParent, fourChildren), "inline");
-    assert.equal(resolvePresentation(mockParent, fiveChildren), "secondary");
+    assert.equal(resolvePresentation(mockParent, fiveChildren), "inline");
   });
 
   it("ensures presentation is stable in Beginner mode (does not flip when filters change)", () => {
     const accounting = NAV_BY_ID.get("accounting")!;
-    // Accounting has 5 declared children, 2 of which are advanced.
-    // In Beginner mode, visible children is 3 (< 5), but resolved presentation must remain "secondary"
-    assert.equal(resolvePresentation(accounting), "secondary");
+    assert.equal(resolvePresentation(accounting), "inline");
 
     const renderModeBeginner = resolveParentRenderMode(accounting, {
       hideAdvanced: true,
     });
-    assert.equal(renderModeBeginner.mode, "secondary");
-    if (renderModeBeginner.mode === "secondary") {
+    assert.equal(renderModeBeginner.mode, "inline");
+    if (renderModeBeginner.mode === "inline") {
       assert.equal(renderModeBeginner.children.length, 3);
       assert.ok(renderModeBeginner.children.every((c) => !c.advanced));
     }
@@ -353,8 +340,8 @@ describe("nav-manifest integrity & 5-item secondary threshold", () => {
     const renderModeAdvanced = resolveParentRenderMode(accounting, {
       hideAdvanced: false,
     });
-    assert.equal(renderModeAdvanced.mode, "secondary");
-    if (renderModeAdvanced.mode === "secondary") {
+    assert.equal(renderModeAdvanced.mode, "inline");
+    if (renderModeAdvanced.mode === "inline") {
       assert.equal(renderModeAdvanced.children.length, 5);
     }
   });

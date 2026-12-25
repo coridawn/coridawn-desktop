@@ -3,6 +3,15 @@
 import * as React from "react";
 import { GoogleGenAI, type LiveServerMessage, type Session } from "@google/genai";
 import {
+  emitScoutCommand,
+  type ScoutWorkspaceCommand,
+} from "@/lib/ai/scout-live-bridge";
+import {
+  attachNoiseEliminationChain,
+  playVoiceEarcon,
+  type NoiseEliminationMode,
+} from "./voice-engine";
+import {
   createPcmPlaybackQueue,
   downsampleTo16k,
   encodeInt16ToBase64,
@@ -27,7 +36,7 @@ export interface LiveToolActivity {
 }
 
 export interface LiveUiAction {
-  type: "navigate" | "stage_draft" | "refresh";
+  type: "navigate" | "stage_draft" | "refresh" | "command";
   label: string;
   href?: string;
   payload: unknown;
@@ -36,6 +45,9 @@ export interface LiveUiAction {
 export interface UseScoutGeminiLiveOptions {
   chatId: string | null;
   deviceId?: string | null;
+  noiseElimination?: NoiseEliminationMode;
+  speechRate?: number;
+  earconsEnabled?: boolean;
   onCommitTurn: (role: "user" | "assistant", text: string) => void;
   onNavigate?: (href: string) => void;
   onStagedChange?: (payload: Record<string, unknown>) => void;
@@ -286,7 +298,14 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
               };
 
               if (data.uiAction) {
-                if (
+                if (data.uiAction.type === "command" && data.uiAction.payload) {
+                  emitScoutCommand(
+                    data.uiAction.payload as ScoutWorkspaceCommand,
+                  );
+                  if (data.uiAction.href) {
+                    optionsRef.current.onNavigate?.(data.uiAction.href);
+                  }
+                } else if (
                   data.uiAction.type === "navigate" &&
                   data.uiAction.href
                 ) {
@@ -305,7 +324,10 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
                   label: data.uiAction.label,
                   status: "done",
                   href: data.uiAction.href,
-                  actionType: data.uiAction.type,
+                  actionType:
+                    data.uiAction.type === "command"
+                      ? "navigate"
+                      : data.uiAction.type,
                   stagedPayload:
                     data.uiAction.type === "stage_draft" &&
                     data.uiAction.payload &&
@@ -451,11 +473,18 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
           outAnalyser,
           24000,
         );
+        if (optionsRef.current.speechRate) {
+          playbackQueueRef.current.setPlaybackRate(
+            optionsRef.current.speechRate,
+          );
+        }
 
+        const noiseMode = optionsRef.current.noiseElimination ?? "standard";
         const audioConstraints: MediaTrackConstraints = {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
+          echoCancellation: noiseMode !== "off",
+          noiseSuppression: noiseMode !== "off",
+          autoGainControl: noiseMode !== "off",
+          channelCount: 1,
           ...(optionsRef.current.deviceId
             ? { deviceId: { exact: optionsRef.current.deviceId } }
             : {}),
@@ -470,10 +499,15 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
         streamRef.current = stream;
 
         const sourceNode = audioCtx.createMediaStreamSource(stream);
+        const processedNode = attachNoiseEliminationChain(
+          audioCtx,
+          sourceNode,
+          noiseMode,
+        );
         const inAnalyser = audioCtx.createAnalyser();
         inAnalyser.fftSize = 128;
         inAnalyser.smoothingTimeConstant = 0.7;
-        sourceNode.connect(inAnalyser);
+        processedNode.connect(inAnalyser);
         setMicAnalyser(inAnalyser);
 
         const ai = new GoogleGenAI({
@@ -500,6 +534,9 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
                 connectTimeoutRef.current = null;
               }
               if (!stoppedRef.current) {
+                if (optionsRef.current.earconsEnabled) {
+                  playVoiceEarcon("ready");
+                }
                 setState(mutedRef.current ? "muted" : "listening");
               }
             },
@@ -561,7 +598,7 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
             worklet.port.onmessage = (ev: MessageEvent<Float32Array>) => {
               if (ev.data) sendFloatChunk(ev.data);
             };
-            sourceNode.connect(worklet);
+            processedNode.connect(worklet);
             workletNodeRef.current = worklet;
             return true;
           } catch {
@@ -573,7 +610,7 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
         processor.onaudioprocess = (event: AudioProcessingEvent) => {
           sendFloatChunk(event.inputBuffer.getChannelData(0));
         };
-        sourceNode.connect(processor);
+        processedNode.connect(processor);
         // Connect to a zero-gain sink so onaudioprocess fires without local echo.
         const silentGain = audioCtx.createGain();
         silentGain.gain.value = 0;
@@ -592,6 +629,10 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
     [handleServerMessage, stop],
   );
 
+  const setSpeechRate = React.useCallback((rate: number) => {
+    playbackQueueRef.current?.setPlaybackRate(rate);
+  }, []);
+
   React.useEffect(() => stop, [stop]);
 
   return {
@@ -608,5 +649,6 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
     stop,
     toggleMute,
     interrupt,
+    setSpeechRate,
   };
 }

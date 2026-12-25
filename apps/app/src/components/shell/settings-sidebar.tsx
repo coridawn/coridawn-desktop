@@ -26,8 +26,10 @@ import { SecondarySidebarShell } from "./secondary-sidebar-shell";
 
 export function SettingsSidebar({
   initialTenant,
+  widthClassName = "w-nav",
 }: {
   initialTenant?: Tenant | null;
+  widthClassName?: string;
 }) {
   const rawPathname = useCompanyPathname();
   const pathname = rawPathname === "/" ? "/settings/profile" : rawPathname;
@@ -83,6 +85,8 @@ export function SettingsSidebar({
     <SecondarySidebarShell
       ariaLabel="Settings navigation"
       entering={mounted}
+      widthClassName={widthClassName}
+      className="border-l-0 border-r border-shell-border"
       header={
         <>
           {/* Back header */}
