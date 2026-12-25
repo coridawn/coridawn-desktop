@@ -375,7 +375,7 @@ async function runCli(argv: string[]): Promise<void> {
           `Seed ${spec.slug} live demo company`,
           () => seedTrioCompany(sql, spec, companyDataset),
           (r) =>
-            `${r.godownCount} godowns, ${r.itemCount} items, ${r.vouchersPosted} posted, ${r.vouchersDraft} drafts`,
+            `${r.godownCount} godowns, ${r.dense.parties} parties, ${r.itemCount} items, ${r.dense.batches} batches, ${r.vouchersPosted} posted, ${r.vouchersDraft} drafts, ${r.dense.purchaseOrders} POs, ${r.dense.salesOrders} SOs, ${r.dense.bankStatementRows} bank rows, ${r.dense.gstr2bLines} GSTR-2B, ${r.dense.workTasks} tasks, ${r.dense.automations} auto, ${r.dense.captureDocs} OCR, ${r.dense.aiChats} chats, ${r.dense.aiStagedDrafts} AI drafts`,
         );
         await markDemoSeedCompleted(sql, spec.companyId, trio.ownerUserId, {
           slug: spec.slug,
@@ -389,6 +389,7 @@ async function runCli(argv: string[]): Promise<void> {
           items: trio.itemCount,
           vouchersPosted: trio.vouchersPosted,
           vouchersDraft: trio.vouchersDraft,
+          ...trio.dense,
         };
       } else {
         const starter = await logger.phase(
