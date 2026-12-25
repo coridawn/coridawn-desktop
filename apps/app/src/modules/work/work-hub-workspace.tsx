@@ -76,11 +76,15 @@ import { WorkPeekPanel } from "./work-peek-panel";
 import { BusinessScoreCard } from "./business-score-card";
 import { subscribeWorkRealtime } from "./work-realtime-client";
 
-const COLUMNS: Array<{ status: WorkTaskStatus; label: string }> = [
-  { status: "todo", label: "To do" },
-  { status: "doing", label: "In progress" },
-  { status: "review", label: "In review" },
-  { status: "done", label: "Done" },
+const COLUMNS: Array<{
+  status: WorkTaskStatus;
+  label: string;
+  dotClass: string;
+}> = [
+  { status: "todo", label: "To do", dotClass: "bg-muted-foreground/60" },
+  { status: "doing", label: "In progress", dotClass: "bg-warning" },
+  { status: "review", label: "In review", dotClass: "bg-info" },
+  { status: "done", label: "Done", dotClass: "bg-success" },
 ];
 
 const PRIORITY_BADGE: Record<
@@ -153,7 +157,7 @@ function KanbanTaskCard({
       style={style}
       data-testid={`work-card-${task.id}`}
       className={cn(
-        "flex flex-col gap-2 rounded-lg bg-card p-3 shadow-xs transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        "flex flex-col gap-2 rounded-xl bg-card p-3 shadow-100 transition-[box-shadow,opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-200 motion-reduce:transition-none",
         isDragging && "opacity-45",
       )}
     >
@@ -240,17 +244,29 @@ function KanbanColumn({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${status}` });
 
+  const colDef = COLUMNS.find((c) => c.status === status);
   return (
     <div
       ref={setNodeRef}
       data-testid={`work-col-${status}`}
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-xl bg-surface-secondary p-3 transition-colors",
+        "flex min-w-0 flex-col gap-3 rounded-xl bg-surface-secondary/75 p-3 transition-colors",
         isOver && "ring-1 ring-primary bg-surface-selected/60",
       )}
     >
       <div className="flex items-center justify-between gap-2 px-0.5">
-        <span className="text-sm font-semibold text-foreground">{label}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-2 shrink-0 rounded-full",
+              colDef?.dotClass ?? "bg-muted-foreground/60",
+            )}
+          />
+          <span className="truncate text-sm font-semibold text-foreground">
+            {label}
+          </span>
+        </div>
         <Badge variant="secondary">{tasks.length}</Badge>
       </div>
 

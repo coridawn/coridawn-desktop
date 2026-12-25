@@ -1272,6 +1272,9 @@
   --color-grid-row-hover: var(--grid-row-hover);
   --color-grid-row-selected: var(--grid-row-selected);
   --color-grid-border: var(--grid-border);
+  --color-grid-border-strong: var(--grid-border-strong);
+  --color-grid-cell-divider: var(--grid-cell-divider);
+  --color-grid-cell-focus: var(--grid-cell-focus);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
 
@@ -2030,11 +2033,14 @@
   --invert-border: var(--color-white-alpha-400);
   --top-bar-h: 3.25rem; /* 52px unified Shopify 2026 top bar */
 
-  /* Data grid tokens */
-  --grid-header-bg: var(--surface-secondary);
-  --grid-row-hover: color-mix(in oklch, var(--muted) 50%, transparent);
-  --grid-row-selected: color-mix(in oklch, var(--primary) 7%, transparent);
-  --grid-border: var(--border-subdued);
+  /* Data grid tokens (Airtable × Notion crisp Chalkhill Daylight contrast) */
+  --grid-header-bg: var(--color-stone-50);
+  --grid-row-hover: color-mix(in oklch, var(--color-sky-100) 45%, var(--color-stone-50));
+  --grid-row-selected: color-mix(in oklch, var(--primary) 8%, transparent);
+  --grid-border: var(--color-stone-200);
+  --grid-border-strong: var(--color-stone-300);
+  --grid-cell-divider: color-mix(in oklch, var(--color-stone-200) 75%, transparent);
+  --grid-cell-focus: var(--primary);
 
   /* Typography Colors (WCAG AA >= 4.5:1 on #ffffff and #f7f7f7) */
   --text: var(--color-stone-800);

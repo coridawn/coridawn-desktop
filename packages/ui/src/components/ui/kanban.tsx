@@ -13,6 +13,7 @@ export interface KanbanItem {
 export interface KanbanColumnDef {
   id: string;
   title: string;
+  dotClassName?: string;
   items: KanbanItem[];
 }
 
@@ -31,13 +32,22 @@ export function Kanban({ columns, onItemClick, className }: KanbanProps) {
       {columns.map((column) => (
         <div
           key={column.id}
-          className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3"
+          className="flex flex-col gap-2.5 rounded-xl bg-surface-secondary/70 p-3"
         >
-          <div className="flex items-center justify-between border-b border-border pb-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {column.title}
-            </span>
-            <span className="text-xs tabular-nums text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 pb-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  column.dotClassName ?? "bg-muted-foreground/60",
+                )}
+              />
+              <span className="truncate text-xs font-semibold text-foreground">
+                {column.title}
+              </span>
+            </div>
+            <span className="rounded-full bg-card px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
               {column.items.length}
             </span>
           </div>
@@ -54,7 +64,7 @@ export function Kanban({ columns, onItemClick, className }: KanbanProps) {
                     onItemClick?.(item, column.id);
                   }
                 }}
-                className="flex flex-col gap-1 rounded-md border border-border bg-surface p-2.5 text-left transition-colors hover:bg-muted/50"
+                className="flex flex-col gap-1 rounded-xl bg-card p-3 text-left shadow-100 transition-[box-shadow,background-color] duration-fast ease-standard hover:shadow-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="text-sm font-medium text-foreground">
                   {item.title}
