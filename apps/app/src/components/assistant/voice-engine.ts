@@ -569,16 +569,21 @@ export async function startNoiseResilientVoiceCapture(options: {
 }
 
 export interface VoiceCallAudioHandle {
+  analyser: AnalyserNode;
   setMuted: (muted: boolean) => void;
   setAssistantSpeaking: (speaking: boolean) => void;
   setProcessing: (processing: boolean) => void;
+  resetTranscriptBuffers: () => void;
+  consumeAudioClip: () => Promise<Blob | null>;
   dispose: () => void;
 }
 
 /**
  * Hands-free turn-based audio loop for Scout Voice Call:
- * - Runs DSP noise-suppression + 3-band FFT frequency bands at 60fps for the rainbow orb/waves.
- * - Detects speech start, trails 1050ms silence, then hands denoised audio + interim hint to /turn.
+ * - Resumes AudioContext automatically (prevents suspended all-zero FFT deadlock).
+ * - Dual-signal end-of-turn: emits live Web Speech transcripts immediately via `onTranscript`
+ *   AND runs adaptive DSP VAD (400ms ambient noise calibration + 1300ms silence flush).
+ * - Exposes live `AnalyserNode` for the bottom-edge user pixelated waveform.
  * - Detects sustained user barge-in while Scout is speaking so calls feel natural.
  */
 export async function startScoutVoiceCallAudio(options: {
@@ -586,6 +591,7 @@ export async function startScoutVoiceCallAudio(options: {
   language?: "en-IN" | "hi-IN";
   scriptPreference?: VoiceScriptPreference;
   onBands: (bands: AudioFrequencyBands) => void;
+  onTranscript?: (fullText: string, isFinal: boolean) => void;
   onSpeechStart?: () => void;
   onBargeIn?: () => void;
   onUtterance: (blob: Blob, interimHint: string) => Promise<void> | void;
@@ -601,6 +607,17 @@ export async function startScoutVoiceCallAudio(options: {
     (window as unknown as { webkitAudioContext: typeof AudioContext })
       .webkitAudioContext;
   const audioCtx = new AudioCtx();
+  if (audioCtx.state === "suspended") {
+    void audioCtx.resume().catch(() => {});
+  }
+  const resumeOnGesture = () => {
+    if (audioCtx.state === "suspended") {
+      void audioCtx.resume().catch(() => {});
+    }
+  };
+  window.addEventListener("pointerdown", resumeOnGesture, { passive: true });
+  window.addEventListener("keydown", resumeOnGesture, { passive: true });
+
   const dsp = createSpeechDspPipeline(audioCtx, stream);
 
   const recorderMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -615,12 +632,41 @@ export async function startScoutVoiceCallAudio(options: {
   let speechStartAt = 0;
   let lastSpeechAt = 0;
   let bargeInStartAt = 0;
+  const bootedAt = Date.now();
+  let ambientSum = 0;
+  let ambientCount = 0;
+  let calibratedFloor = 0.04;
 
   let activeRecorder: MediaRecorder | null = null;
   let activeChunks: Blob[] = [];
   let committedSegments: string[] = [];
   let activeInterim = "";
   let recognition: SpeechRecognitionInstance | null = null;
+
+  const resetTranscriptBuffers = () => {
+    committedSegments = [];
+    activeInterim = "";
+  };
+
+  const stopRecorderAndSnapshot = async (): Promise<Blob | null> => {
+    const rec = activeRecorder;
+    activeRecorder = null;
+    recordingSpeech = false;
+    const chunksSnapshot = activeChunks;
+    activeChunks = [];
+    if (rec && rec.state !== "inactive") {
+      await new Promise<void>((resolve) => {
+        rec.onstop = () => resolve();
+        try {
+          rec.stop();
+        } catch {
+          resolve();
+        }
+      });
+    }
+    if (chunksSnapshot.length === 0) return null;
+    return new Blob(chunksSnapshot, { type: recorderMime });
+  };
 
   const startRecognition = () => {
     const SpeechCtor = getSpeechRecognitionCtor();
@@ -644,6 +690,20 @@ export async function startScoutVoiceCallAudio(options: {
           mergeRecognitionSegments(committedSegments, finalized);
         }
         activeInterim = normalizeWhitespace(interim);
+        const combined = normalizeWhitespace(
+          `${committedSegments.join(" ")} ${activeInterim}`,
+        );
+        if (combined) {
+          lastSpeechAt = Date.now();
+          if (!recordingSpeech) {
+            beginUtteranceCapture();
+          }
+          const normalized = normalizeDictationOutput(combined, scriptPref);
+          options.onTranscript?.(
+            normalized || combined,
+            Boolean(finalized.trim() && !activeInterim),
+          );
+        }
       };
       rec.onerror = () => {};
       rec.onend = () => {
@@ -697,29 +757,18 @@ export async function startScoutVoiceCallAudio(options: {
 
   const finishUtteranceCapture = async () => {
     if (!recordingSpeech) return;
-    recordingSpeech = false;
-    const rec = activeRecorder;
-    activeRecorder = null;
-    const chunksSnapshot = activeChunks;
-    activeChunks = [];
     const hintRaw = normalizeWhitespace(
       `${committedSegments.join(" ")} ${activeInterim}`,
     );
-    committedSegments = [];
-    activeInterim = "";
-
-    if (rec && rec.state !== "inactive") {
-      await new Promise<void>((resolve) => {
-        rec.onstop = () => resolve();
-        rec.stop();
-      });
-    }
-
-    if (disposed || muted) return;
-    const blob = new Blob(chunksSnapshot, { type: recorderMime });
+    resetTranscriptBuffers();
+    const blob = await stopRecorderAndSnapshot();
+    if (disposed || muted || processingTurn) return;
     const hint = hintRaw ? normalizeDictationOutput(hintRaw, scriptPref) : "";
-    if (blob.size < 1600 && !hint) return;
-    await options.onUtterance(blob, hint);
+    if ((!blob || blob.size < 1600) && !hint) return;
+    await options.onUtterance(
+      blob ?? new Blob([], { type: recorderMime }),
+      hint,
+    );
   };
 
   let rafId = 0;
@@ -727,6 +776,17 @@ export async function startScoutVoiceCallAudio(options: {
     if (disposed) return;
 
     const bands = dsp.sampleBands();
+    const now = Date.now();
+
+    // Calibrate ambient noise floor over the first 400ms (fan/AC safe)
+    if (now - bootedAt < 400 && !muted) {
+      ambientSum += bands.energy;
+      ambientCount += 1;
+      calibratedFloor = Math.min(0.25, ambientSum / ambientCount);
+    } else if (!recordingSpeech && !assistantSpeaking && !muted && bands.energy < calibratedFloor + 0.03) {
+      calibratedFloor = calibratedFloor * 0.992 + bands.energy * 0.008;
+    }
+
     if (muted) {
       options.onBands({
         energy: 0,
@@ -739,12 +799,14 @@ export async function startScoutVoiceCallAudio(options: {
       options.onBands(bands);
     }
 
-    const now = Date.now();
+    const speechDetected =
+      bands.isSpeech || bands.energy > calibratedFloor + 0.035;
+
     if (!muted) {
       if (assistantSpeaking) {
-        if (bands.energy > 0.22) {
+        if (bands.energy > Math.max(0.22, calibratedFloor + 0.14)) {
           if (bargeInStartAt === 0) bargeInStartAt = now;
-          if (now - bargeInStartAt >= 260) {
+          if (now - bargeInStartAt >= 280) {
             bargeInStartAt = 0;
             assistantSpeaking = false;
             options.onBargeIn?.();
@@ -753,7 +815,10 @@ export async function startScoutVoiceCallAudio(options: {
           bargeInStartAt = 0;
         }
       } else if (!processingTurn) {
-        if (bands.isSpeech) {
+        const hasTranscript = Boolean(
+          committedSegments.length > 0 || activeInterim,
+        );
+        if (speechDetected) {
           if (!recordingSpeech) {
             beginUtteranceCapture();
           } else {
@@ -762,7 +827,10 @@ export async function startScoutVoiceCallAudio(options: {
         } else if (recordingSpeech) {
           const silenceMs = now - lastSpeechAt;
           const totalMs = now - speechStartAt;
-          if ((silenceMs >= 1050 && totalMs >= 550) || totalMs >= 20_000) {
+          if (
+            (silenceMs >= 1300 && (totalMs >= 450 || hasTranscript)) ||
+            totalMs >= 20_000
+          ) {
             void finishUtteranceCapture();
           }
         }
@@ -775,12 +843,16 @@ export async function startScoutVoiceCallAudio(options: {
   rafId = requestAnimationFrame(tick);
 
   return {
+    analyser: dsp.analyser,
+    resetTranscriptBuffers,
+    consumeAudioClip: stopRecorderAndSnapshot,
     setMuted: (nextMuted: boolean) => {
       muted = nextMuted;
       stream.getAudioTracks().forEach((track) => {
         track.enabled = !nextMuted;
       });
       if (nextMuted) {
+        resetTranscriptBuffers();
         if (activeRecorder && activeRecorder.state !== "inactive") {
           activeRecorder.stop();
         }
@@ -788,6 +860,9 @@ export async function startScoutVoiceCallAudio(options: {
         activeRecorder = null;
         stopRecognition();
       } else {
+        if (audioCtx.state === "suspended") {
+          void audioCtx.resume().catch(() => {});
+        }
         startRecognition();
       }
     },
@@ -804,10 +879,17 @@ export async function startScoutVoiceCallAudio(options: {
     },
     setProcessing: (processing: boolean) => {
       processingTurn = processing;
+      if (!processing && !muted) {
+        if (audioCtx.state === "suspended") {
+          void audioCtx.resume().catch(() => {});
+        }
+      }
     },
     dispose: () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      window.removeEventListener("pointerdown", resumeOnGesture);
+      window.removeEventListener("keydown", resumeOnGesture);
       stopRecognition();
       if (activeRecorder && activeRecorder.state !== "inactive") {
         activeRecorder.stop();
