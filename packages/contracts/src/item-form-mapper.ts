@@ -887,14 +887,17 @@ export function mapFormDataToItemSavePayload(
       trimOrNull(validData.defaultGodownId) ?? primaryOpeningGodownId,
     unitId: trimOrNull(validData.unitId),
     altUnit:
-      trimOrNull(validData.altUnit) ??
-      firstConvUnit?.symbol ??
-      firstConvUnit?.name ??
-      null,
+      validData.unitConversions.length > 0
+        ? (firstConvUnit?.symbol ?? firstConvUnit?.name ?? null)
+        : null,
     alternateUnitId:
-      trimOrNull(validData.altUnitId) ?? firstConv?.altUnitId ?? null,
+      validData.unitConversions.length > 0
+        ? (firstConv?.altUnitId ?? null)
+        : null,
     altConversion:
-      trimOrNull(validData.altConversion) ?? firstConv?.factor ?? null,
+      validData.unitConversions.length > 0
+        ? (firstConv?.factor ?? null)
+        : null,
     altRatioNumerator: validData.altRatioNumerator ?? null,
     altRatioDenominator: validData.altRatioDenominator ?? null,
     unitConversions: validData.unitConversions.map((c, idx) => ({

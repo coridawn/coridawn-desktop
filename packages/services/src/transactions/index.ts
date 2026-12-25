@@ -3039,8 +3039,13 @@ export function createTransactionService(deps?: {
       }
 
       // Skip services — services do not have physical inventory movements
-      const itemRows = await tx.execute<{ item_type: string | null }>(sql`
-        SELECT item_type FROM stock_item
+      const itemRows = await tx.execute<{
+        item_type: string | null;
+        base_unit: string | null;
+        unit_id: string | null;
+      }>(sql`
+        SELECT item_type, base_unit, unit_id::text
+        FROM stock_item
         WHERE company_id = ${scope.companyId} AND id = ${row.stock_item_id}::uuid
         LIMIT 1
       `);
@@ -3048,20 +3053,54 @@ export function createTransactionService(deps?: {
         continue;
       }
 
-      const grnMatch = grnCoveredByItemIndex?.get(matchIdx);
-      const fullQty = new Decimal(source.quantity);
-      const effectiveQty = grnMatch
-        ? Decimal.max(new Decimal(0), fullQty.minus(grnMatch.grnCoveredQty))
-        : fullQty;
-      if (effectiveQty.lte(0)) {
-        continue;
+      // Convert alternate-unit transaction quantities/rates into canonical base unit via Decimal.js
+      let unitFactor = new Decimal(1);
+      const lineUnitSym = (source.unitSymbol ?? "").trim().toLowerCase();
+      const baseUnitSym = (itemRows[0]?.base_unit ?? "").trim().toLowerCase();
+      if (lineUnitSym && baseUnitSym && lineUnitSym !== baseUnitSym) {
+        const convRows = await tx.execute<{ factor: string }>(sql`
+          SELECT c.factor::text AS factor
+          FROM item_unit_conversion c
+          JOIN unit u ON u.id = c.alt_unit_id AND u.company_id = c.company_id
+          WHERE c.company_id = ${scope.companyId}::uuid
+            AND c.item_id = ${row.stock_item_id}::uuid
+            AND (LOWER(COALESCE(u.symbol, '')) = ${lineUnitSym}
+                 OR LOWER(u.name) = ${lineUnitSym})
+          LIMIT 1
+        `);
+        if (convRows[0]?.factor) {
+          const parsedFactor = new Decimal(convRows[0].factor);
+          if (parsedFactor.isFinite() && parsedFactor.gt(0)) {
+            unitFactor = parsedFactor;
+          }
+        }
       }
 
+      const grnMatch = grnCoveredByItemIndex?.get(matchIdx);
+      const enteredFullQty = new Decimal(source.quantity);
+      const enteredEffectiveQty = grnMatch
+        ? Decimal.max(
+            new Decimal(0),
+            enteredFullQty.minus(grnMatch.grnCoveredQty),
+          )
+        : enteredFullQty;
+      if (enteredEffectiveQty.lte(0)) {
+        continue;
+      }
+      const effectiveQty = enteredEffectiveQty
+        .mul(unitFactor)
+        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+
       const effectiveAmount = grnMatch
-        ? formatMoney(effectiveQty.times(D(source.rate || "0")))
+        ? formatMoney(enteredEffectiveQty.times(D(source.rate || "0")))
         : source.amount;
 
-      let movementRate = source.rate;
+      let movementRate = unitFactor.eq(1)
+        ? source.rate
+        : D(source.rate || "0")
+            .div(unitFactor)
+            .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+            .toString();
       let movementAmount = effectiveAmount;
       let purchaseReturnOrigRate: string | null = null;
       if (submission.flow.id === "sale-return" && source.direction === "in") {

@@ -115,6 +115,7 @@ export function StockUnitForm({
     () =>
       units.filter(
         (u) =>
+          u.isSimple &&
           u.isActive &&
           (!initial || u.id !== initial.id) &&
           (!values.baseUnitId || u.id !== values.baseUnitId),

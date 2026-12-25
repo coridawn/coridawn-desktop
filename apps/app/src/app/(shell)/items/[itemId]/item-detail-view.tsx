@@ -147,9 +147,16 @@ export function ItemDetailView({
             <>
               {item.hsnSac ? `HSN/SAC ${item.hsnSac} • ` : "Standard GST • "}
               Base unit: {item.unitSymbol || item.unitName || "Nos"}
-              {item.altUnit && item.altConversion
-                ? ` (1 ${item.unitSymbol || "Unit"} = ${item.altConversion} ${item.altUnit})`
-                : ""}
+              {item.unitConversions && item.unitConversions.length > 0
+                ? ` (${item.unitConversions
+                    .map(
+                      (c) =>
+                        `1 ${c.altUnitSymbol || c.altUnitName || "Alt"} = ${c.factor} ${item.unitSymbol || item.unitName || "Nos"}`,
+                    )
+                    .join(" · ")})`
+                : item.altUnit && item.altConversion
+                  ? ` (1 ${item.altUnit} = ${item.altConversion} ${item.unitSymbol || item.unitName || "Unit"})`
+                  : ""}
             </>
           }
           actions={

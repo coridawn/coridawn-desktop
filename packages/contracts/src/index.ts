@@ -21,3 +21,4 @@ export * from "./opening-reconciliation";
 export * from "./capture";
 export * from "./field-registry";
 export * from "./doc-type-capabilities";
+export * from "./unit-conversion";
