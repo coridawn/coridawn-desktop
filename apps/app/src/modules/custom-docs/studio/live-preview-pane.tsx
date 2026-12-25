@@ -40,6 +40,7 @@ import {
   PlusIcon,
   PrinterIcon,
   RefreshCwIcon,
+  SparklesIcon,
   TrashIcon,
   UploadIcon,
 } from "@coridawn/ui/components/ui/icons";

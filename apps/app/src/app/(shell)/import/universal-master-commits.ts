@@ -2126,7 +2126,7 @@ export async function commitExtendedMasterRows(params: {
       const resolvedProfitCentreId = rawPcVal
         ? (pcByKey.get(rawPcVal) ?? null)
         : null;
-      const firstConv = unitConversions[0] ?? null;
+      const firstConv = unitConversions?.[0] ?? null;
       const firstConvUnit = firstConv
         ? existingUnits.find((u) => u.id === firstConv.altUnitId)
         : undefined;

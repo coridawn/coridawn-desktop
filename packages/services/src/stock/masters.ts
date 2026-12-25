@@ -1947,9 +1947,10 @@ export function createStockMasters(): StockMasters {
               altUnitSymbol: string | null;
               altUnitName: string;
               baseUnitId: string;
+              baseUnitSymbol: string | null;
+              baseUnitName: string;
               factor: string;
               role: "both" | "purchase" | "sales" | "packaging";
-              barcode: string | null;
               sortOrder: number;
             }>(sql`
               SELECT c.id::text AS id,
@@ -1958,12 +1959,14 @@ export function createStockMasters(): StockMasters {
                      u.symbol AS "altUnitSymbol",
                      u.name AS "altUnitName",
                      c.base_unit_id::text AS "baseUnitId",
+                     bu.symbol AS "baseUnitSymbol",
+                     bu.name AS "baseUnitName",
                      c.factor::text AS factor,
                      c.role,
-                     c.barcode,
                      c.sort_order::int AS "sortOrder"
               FROM item_unit_conversion c
               JOIN unit u ON u.id = c.alt_unit_id AND u.company_id = c.company_id
+              LEFT JOIN unit bu ON bu.id = c.base_unit_id AND bu.company_id = c.company_id
               WHERE c.company_id = ${scope.companyId}::uuid
               ORDER BY c.sort_order ASC, c.created_at ASC
             `),
@@ -1976,13 +1979,15 @@ export function createStockMasters(): StockMasters {
         const list = convByItem.get(conv.itemId);
         const entry: ItemUnitConversionRow = {
           id: conv.id,
+          itemId: conv.itemId,
           altUnitId: conv.altUnitId,
-          altUnitSymbol: conv.altUnitSymbol ?? undefined,
+          altUnitSymbol: conv.altUnitSymbol ?? null,
           altUnitName: conv.altUnitName,
           baseUnitId: conv.baseUnitId,
+          baseUnitSymbol: conv.baseUnitSymbol ?? null,
+          baseUnitName: conv.baseUnitName ?? "",
           factor: conv.factor,
           role: conv.role,
-          barcode: conv.barcode,
           sortOrder: conv.sortOrder,
         };
         if (list) list.push(entry);

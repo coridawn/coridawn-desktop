@@ -802,7 +802,11 @@ export async function executeScoutLiveTool(params: {
       throw new Error("Please speak or provide a valid barcode or SKU.");
     }
     const lookedUp = await Promise.race([
-      lookupBarcodeWaterfall(params.scope.companyId, barcode),
+      lookupBarcodeWaterfall({
+        code: barcode,
+        companyId: params.scope.companyId,
+        userId: params.scope.userId,
+      }),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
     ]);
     const patchFields: Record<string, unknown> = { barcode };

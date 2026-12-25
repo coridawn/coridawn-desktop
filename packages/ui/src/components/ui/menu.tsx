@@ -97,7 +97,7 @@ export function MenuItem({
   variant?: "default" | "destructive";
   tone?: ButtonProps["tone"];
 }): React.ReactElement {
-  const effectiveTone: "neutral" | "critical" =
+  const effectiveTone: "neutral" | "critical" | "ai" =
     tone && tone !== "auto"
       ? tone
       : variant === "destructive"

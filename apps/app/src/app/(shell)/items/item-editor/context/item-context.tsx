@@ -290,7 +290,11 @@ export function ItemContextProvider({
           type: "SET_FIELD",
           field: key,
           value: String(rawVal) as never,
-          provenance: { source: "ai", confidence: 0.9 },
+        });
+        dispatch({
+          type: "SET_PROVENANCE",
+          field: key,
+          provenance: { source: "ai_suggested", confidence: 0.9 },
         });
       }
       if (typeof patch.baseUnit === "string" && patch.baseUnit.trim()) {
@@ -305,7 +309,11 @@ export function ItemContextProvider({
             type: "SET_FIELD",
             field: "unitId",
             value: foundUnit.id,
-            provenance: { source: "ai", confidence: 0.9 },
+          });
+          dispatch({
+            type: "SET_PROVENANCE",
+            field: "unitId",
+            provenance: { source: "ai_suggested", confidence: 0.9 },
           });
         }
       }
@@ -319,7 +327,11 @@ export function ItemContextProvider({
             type: "SET_FIELD",
             field: "stockGroupId",
             value: foundGrp.id,
-            provenance: { source: "ai", confidence: 0.9 },
+          });
+          dispatch({
+            type: "SET_PROVENANCE",
+            field: "stockGroupId",
+            provenance: { source: "ai_suggested", confidence: 0.9 },
           });
         }
       }

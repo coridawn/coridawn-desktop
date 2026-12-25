@@ -4,7 +4,7 @@ import * as React from "react";
 import {
   formatConversionRatioLabel,
   formatMultiUnitBreakdown,
-} from "@coridawn/contracts/unit-conversion";
+} from "@coridawn/contracts";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { cn } from "@coridawn/ui/lib/utils";
 
