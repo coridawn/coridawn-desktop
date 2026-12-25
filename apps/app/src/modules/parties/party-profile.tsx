@@ -54,8 +54,6 @@ import {
   MiddleTruncate,
   RailSection,
   SurfaceTable,
-  useResponsiveColumnVisibility,
-  type ColumnPriority,
 } from "@coridawn/ui/components/patterns/surface";
 import {
   Select,
@@ -83,15 +81,6 @@ const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
 ];
 
 type PartyEntry = PartyProfile["entries"][number];
-
-const PARTY_ENTRIES_PRIORITIES: Record<string, ColumnPriority> = {
-  date: "high",
-  document: "high",
-  narration: "low",
-  debit: "high",
-  credit: "medium",
-  balance: "high",
-};
 
 function PartyEntriesGrid({ entries }: { entries: PartyEntry[] }) {
   const columns = useMemo<DataTableColumn<PartyEntry>[]>(

@@ -71,7 +71,6 @@ import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
 import type { BooksHealthReport } from "@coridawn/kernel";
 import { ROLE_MATRIX } from "@coridawn/services/security";
 import type { NegativeStockPolicy } from "@coridawn/services/stock";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 function CopyReadonlyField({
   label,
