@@ -203,7 +203,11 @@ export function PartyBlock({
         <InlineEntityCombobox
           id="party-picker-button"
           label={blockTitle}
-          placeholder="Select a Client or Enter GSTIN"
+          placeholder={
+            blueprint.partyRole === "supplier"
+              ? "Select a Supplier or Enter GSTIN"
+              : "Select a Client or Enter GSTIN"
+          }
           entities={entities}
           selectedId={selectedPartyId}
           onSelect={onSelectPartyId}

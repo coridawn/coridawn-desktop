@@ -145,7 +145,7 @@ export function EntryStudio({
       />
 
       {/* Main Studio Viewport (Remaining Height) */}
-      <div className="relative flex flex-1 overflow-hidden print:overflow-visible">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden print:overflow-visible">
         {/* Mobile View (< 768px): Stacked Cards Form */}
         {mobileFormContent && (
           <div className="flex md:hidden flex-1 flex-col overflow-y-auto overflow-x-hidden w-full bg-background">
@@ -163,7 +163,7 @@ export function EntryStudio({
         {/* Desktop / Tablet Viewport: Paper Desk (or custom canvas for fallback entry form) */}
         <div
           className={cn(
-            "flex-1 overflow-hidden relative print:overflow-visible",
+            "relative min-h-0 min-w-0 flex-1 overflow-hidden print:overflow-visible",
             mobileFormContent ? "hidden md:flex" : "flex",
           )}
         >

@@ -117,6 +117,22 @@ export function PageHeader({
     [blueprint.copyLabels],
   );
 
+  const safeDocumentTitle = React.useMemo(
+    () =>
+      titleOptions.some((o) => o.value === documentTitle)
+        ? documentTitle
+        : (titleOptions[0]?.value ?? documentTitle),
+    [titleOptions, documentTitle],
+  );
+
+  const safeCopyLabel = React.useMemo(
+    () =>
+      copyOptions.some((o) => o.value === selectedCopyLabel)
+        ? selectedCopyLabel
+        : (copyOptions[0]?.value ?? selectedCopyLabel),
+    [copyOptions, selectedCopyLabel],
+  );
+
   // 1. Thermal POS Receipt Header (centered tabular)
   if (isThermalTemplate(canonicalTemplate)) {
     return (
@@ -396,7 +412,7 @@ export function PageHeader({
         <InlineSelect
           id="document-title-select"
           ariaLabel="Document title"
-          value={documentTitle}
+          value={safeDocumentTitle}
           options={titleOptions}
           onChange={onDocumentTitleChange}
           align="end"
@@ -409,7 +425,7 @@ export function PageHeader({
         <div className="flex flex-wrap items-center justify-end gap-2">
           <InlineSelect
             ariaLabel="Print copy label"
-            value={selectedCopyLabel}
+            value={safeCopyLabel}
             options={copyOptions}
             onChange={(val: string) => onCopyLabelChange(val as PrintCopyLabel)}
             align="end"

@@ -25,7 +25,6 @@ import type { Tenant } from "@/lib/tenant-context";
 import type { ShellPrefs } from "@/lib/shell-preferences";
 import type { BillingSummary } from "@/modules/billing/types";
 import { AiPanel } from "./ai-panel";
-import { CopilotFloatingDock } from "./copilot-floating-dock";
 import { CommandPalette } from "./command-palette";
 import { StaleActionRecovery } from "./stale-action-recovery";
 import { SidekickPal } from "@/components/assistant/sidekick-pal";
@@ -33,7 +32,11 @@ import { WorkspaceReviewFrame } from "@/components/assistant/workspace-review-fr
 import { FavoritesProvider, useFavorites } from "./favorites-context";
 import { KeyboardShortcutsModal } from "./modals/keyboard-shortcuts-modal";
 import { StarredManagerModal } from "./modals/starred-manager-modal";
-import { PrimarySidebar } from "./primary-sidebar";
+import {
+  PrimarySidebar,
+  ShellTrialAurora,
+  shouldShowTrialAurora,
+} from "./primary-sidebar";
 import { SettingsSidebar } from "./settings-sidebar";
 import {
   isVoucherStudioRoute,
@@ -184,7 +187,6 @@ function AppFrameContent({
     isRail,
     setScoutAutoRail,
     hideAdvanced,
-    homeHeroComposerVisible,
     mobileDrawerOpen,
     setMobileDrawerOpen,
   } = useShell();
@@ -309,6 +311,12 @@ function AppFrameContent({
   }, []);
 
   const isVoucherStudio = isVoucherStudioRoute(pathname);
+  const isEntryStudio =
+    pathname === "/sales/invoices/new" ||
+    pathname === "/purchases/bills/new" ||
+    pathname === "/vouchers/new" ||
+    pathname === "/sales/credit-notes/new" ||
+    pathname === "/purchases/debit-notes/new";
   const shouldAutoRailForScout =
     (open && viewportWidth >= 1024 && viewportWidth < 1600) ||
     (isVoucherStudio && viewportWidth >= 1024 && viewportWidth < 1500);
@@ -388,28 +396,44 @@ function AppFrameContent({
                   data-layer="L0"
                   data-slot="app-frame"
                   data-effects-mode={prefs.effectsMode}
-                  className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
+                  className="relative flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
                   open={!isRail}
                   onOpenChange={handleSidebarOpenChange}
                 >
-                  {/* Single unified 220px sidebar (swaps seamlessly into Settings mode, collapses to 56px rail) */}
+                  {/* Shared L0 Chalkhill fluid aurora extending seamlessly under sidebar & behind the rounded L1 dashboard frame */}
+                  {!isStudioLayout &&
+                    shouldShowTrialAurora(initialBillingSummary) && (
+                      <ShellTrialAurora className="shell-trial-fluid-backdrop hidden lg:block print:hidden" />
+                    )}
+
+                  {/* Persistent primary sidebar (collapses smoothly to 56px rail in Settings mode) + sliding Settings drill-in panel */}
                   {!isStudioLayout && (
                     <div
                       data-print-hide
-                      className="hidden h-dvh shrink-0 lg:flex print:hidden"
+                      className="relative z-10 hidden h-dvh shrink-0 lg:flex print:hidden"
                     >
                       <Suspense fallback={null}>
-                        {isSettingsMode ? (
+                        <PrimarySidebar
+                          initialTenant={initialTenant}
+                          initialBillingSummary={initialBillingSummary}
+                          forceRail={isSettingsMode}
+                          renderLocalAurora={false}
+                          transparentCanvas
+                        />
+                        <div
+                          data-slot="settings-sidebar-slot"
+                          data-open={isSettingsMode ? "true" : "false"}
+                          aria-hidden={!isSettingsMode}
+                          inert={!isSettingsMode}
+                          className="shell-secondary-slot h-dvh shrink-0"
+                        >
                           <SettingsSidebar
                             initialTenant={initialTenant}
-                            widthClassName="w-nav"
+                            widthClassName="w-nav-secondary"
+                            isOpen={isSettingsMode}
+                            transparentCanvas
                           />
-                        ) : (
-                          <PrimarySidebar
-                            initialTenant={initialTenant}
-                            initialBillingSummary={initialBillingSummary}
-                          />
-                        )}
+                        </div>
                       </Suspense>
                     </div>
                   )}
@@ -426,7 +450,10 @@ function AppFrameContent({
                     >
                       <Suspense fallback={null}>
                         {isSettingsMode ? (
-                          <SettingsSidebar initialTenant={initialTenant} />
+                          <SettingsSidebar
+                            initialTenant={initialTenant}
+                            widthClassName="w-nav"
+                          />
                         ) : (
                           <PrimarySidebar
                             initialTenant={initialTenant}
@@ -442,8 +469,8 @@ function AppFrameContent({
                   <div
                     className={
                       isStudioLayout
-                        ? "flex h-dvh min-w-0 flex-1 flex-row gap-0 overflow-hidden bg-page-bg p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
-                        : "flex h-dvh min-w-0 flex-1 flex-row gap-shell-gutter overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
+                        ? "relative z-10 flex h-dvh min-w-0 flex-1 flex-row gap-0 overflow-hidden bg-page-bg p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
+                        : "relative z-10 flex h-dvh min-w-0 flex-1 flex-row gap-shell-gutter overflow-hidden bg-transparent py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:bg-shell-bg max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
                     }
                   >
                     <div
@@ -541,14 +568,12 @@ function AppFrameContent({
                               </Button>
                             </div>
                           )}
-                        <AppFrameMainContainer aiOpen={open}>
+                        <AppFrameMainContainer
+                          aiOpen={open}
+                          isVoucherStudio={isEntryStudio}
+                        >
                           {children}
                         </AppFrameMainContainer>
-                        {!isStudioLayout && (
-                          <CopilotFloatingDock
-                            hiddenByHero={homeHeroComposerVisible}
-                          />
-                        )}
                       </div>
                     </div>
                     <AiPanel
@@ -593,9 +618,11 @@ function AppFrameContent({
 
 function AppFrameMainContainer({
   aiOpen,
+  isVoucherStudio = false,
   children,
 }: {
   aiOpen: boolean;
+  isVoucherStudio?: boolean;
   children: React.ReactNode;
 }) {
   const topBar = useOptionalPageTopBar();
@@ -608,9 +635,15 @@ function AppFrameMainContainer({
       onScroll={(e) => {
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
-      className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg cd-scroll-pb print:h-auto print:overflow-visible print:bg-print-surface print:pb-0"
+      className={
+        isVoucherStudio
+          ? "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
+          : "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
+      }
     >
-      <PageTransitionShell>{children}</PageTransitionShell>
+      <PageTransitionShell fillHeight={isVoucherStudio}>
+        {children}
+      </PageTransitionShell>
     </div>
   );
 }

@@ -77,6 +77,7 @@ export default defineConfig({
       "src/__tests__/map-corner.test.tsx",
       "src/__tests__/item-picker-surface.test.tsx",
       "src/__tests__/record-datagrid-provider.test.tsx",
+      "src/__tests__/sidebar-fluid-dom.test.tsx",
     ],
   },
 });

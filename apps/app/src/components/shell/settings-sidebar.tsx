@@ -26,10 +26,14 @@ import { SecondarySidebarShell } from "./secondary-sidebar-shell";
 
 export function SettingsSidebar({
   initialTenant,
-  widthClassName = "w-nav",
+  widthClassName = "w-nav-secondary",
+  isOpen = true,
+  transparentCanvas = false,
 }: {
   initialTenant?: Tenant | null;
   widthClassName?: string;
+  isOpen?: boolean;
+  transparentCanvas?: boolean;
 }) {
   const rawPathname = useCompanyPathname();
   const pathname = rawPathname === "/" ? "/settings/profile" : rawPathname;
@@ -86,7 +90,14 @@ export function SettingsSidebar({
       ariaLabel="Settings navigation"
       entering={mounted}
       widthClassName={widthClassName}
-      className="border-l-0 border-r border-shell-border"
+      navActiveKey={`${activeEntry.id}|${query}|${isOpen}`}
+      enableSlidingIndicators={isOpen}
+      staggerKey={isOpen ? "settings-open" : "settings-closed"}
+      transparentCanvas={transparentCanvas}
+      className={cn(
+        "border-r border-shell-border",
+        widthClassName === "w-nav" ? "border-l-0" : "border-l",
+      )}
       header={
         <>
           {/* Back header */}
@@ -125,7 +136,7 @@ export function SettingsSidebar({
               }}
               placeholder="Search settings"
               aria-label="Search settings"
-              className="h-7.5 w-full rounded-nav bg-shell-search-bg pl-8 pr-7 text-sm font-normal text-chrome-fg placeholder:text-shell-text-muted hover:bg-shell-search-hover-bg focus-within:ring-2 focus-within:ring-chrome-ring"
+              className="shell-search-pill h-7.5 w-full rounded-nav bg-shell-search-bg pl-8 pr-7 text-sm font-normal text-chrome-fg placeholder:text-shell-text-muted focus-within:ring-2 focus-within:ring-chrome-ring"
             />
             {query && (
               <Button
@@ -188,9 +199,10 @@ export function SettingsSidebar({
                         >
                           <Link
                             href={hrefFor(item.href ?? "/settings/profile")}
+                            data-nav-row="true"
                             aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
+                              "shell-nav-row-inner relative z-10 flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                               isActive
                                 ? "shell-nav-active font-semibold text-chrome-fg"
                                 : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -198,8 +210,8 @@ export function SettingsSidebar({
                           >
                             <Icon
                               className={cn(
-                                "size-4 shrink-0",
-                                isActive ? "text-chrome-fg" : "text-shell-text",
+                                "shell-nav-icon size-4 shrink-0",
+                                isActive ? "text-chrome-fg" : "text-shell-text-muted",
                               )}
                               aria-hidden={true}
                             />
@@ -223,9 +235,10 @@ export function SettingsSidebar({
               <Link
                 key={item.id}
                 href={hrefFor(item.href ?? "/settings/profile")}
+                data-nav-row="true"
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
+                  "shell-nav-row-inner relative z-10 flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                   isActive
                     ? "shell-nav-active font-semibold text-chrome-fg"
                     : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -233,8 +246,8 @@ export function SettingsSidebar({
               >
                 <Icon
                   className={cn(
-                    "size-4 shrink-0",
-                    isActive ? "text-chrome-fg" : "text-shell-text",
+                    "shell-nav-icon size-4 shrink-0",
+                    isActive ? "text-chrome-fg" : "text-shell-text-muted",
                   )}
                   aria-hidden={true}
                 />

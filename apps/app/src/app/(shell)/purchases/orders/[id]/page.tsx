@@ -26,7 +26,7 @@ export default async function PurchaseOrderDetailPage({
     notFound();
   }
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-5">
       <SceneHeader
         title={`Purchase order ${poRes.data.poNumber}`}
         description={`${poRes.data.supplierName} · Ordered ${poRes.data.poDate}`}

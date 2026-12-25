@@ -869,11 +869,11 @@ export function LineTable({
           <colgroup>
             <col className="w-7" />
             <col className="min-w-44" />
-            {!isMinimal && <col className="w-20" />}
+            {!isMinimal && <col className="w-28" />}
             <col className="w-24" />
             <col className="w-24" />
             {showColDiscountPct && <col className="w-16 voucher-no-print" />}
-            <col className="w-16 print:w-16" />
+            <col className="w-18 print:w-16" />
             <col className="w-26" />
             {showColLedger && <col className="min-w-44 voucher-no-print" />}
             {showColGodown && <col className="min-w-40 voucher-no-print" />}
@@ -882,7 +882,7 @@ export function LineTable({
             {showColItc && <col className="min-w-36 voucher-no-print" />}
             {showColTds && <col className="min-w-36 voucher-no-print" />}
             {showCpcColumn && <col className="min-w-36 voucher-no-print" />}
-            <col className="w-9 voucher-no-print" />
+            <col className="w-10 voucher-no-print" />
           </colgroup>
           <TableHeader>
             <TableRow
@@ -900,7 +900,7 @@ export function LineTable({
                 {isMinimal ? "Deliverable & Scope" : "Item & Description"}
               </TableHead>
               {!isMinimal && (
-                <TableHead className="w-20 whitespace-nowrap text-left text-th text-paper-label">
+                <TableHead className="w-28 whitespace-nowrap text-left text-th text-paper-label">
                   HSN / SAC
                 </TableHead>
               )}
@@ -956,7 +956,7 @@ export function LineTable({
                   Cost / Profit
                 </TableHead>
               )}
-              <TableHead className="min-w-20 whitespace-nowrap text-right text-th text-paper-label voucher-no-print" />
+              <TableHead className="w-10 whitespace-nowrap text-right text-th text-paper-label voucher-no-print" />
             </TableRow>
           </TableHeader>
 
@@ -1818,14 +1818,14 @@ export function LineTable({
                       id={`line-${idx}-tax`}
                       ariaLabel={`Line ${idx + 1} GST rate`}
                       value={line.taxRateId || ""}
-                      placeholder="GST %"
+                      placeholder="Select"
                       options={taxOptions}
                       align="end"
                       popoverAlign="end"
                       onChange={(val: string) =>
                         handleUpdateLine(idx, { taxRateId: val || null })
                       }
-                      valueClassName="text-table font-medium tabular-nums justify-center translate-x-2 print:translate-x-0"
+                      valueClassName="text-table font-medium tabular-nums justify-center print:translate-x-0"
                       popoverWidthClass="w-64"
                     />
                   </TableCell>
