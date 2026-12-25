@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import {
@@ -14,16 +13,11 @@ import {
 } from "@coridawn/ui/components/ui/dialog";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   closeAndRolloverFiscalYearAction,
@@ -32,7 +26,6 @@ import {
   type FiscalYearRow,
   type FiscalYearSettingsData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 type YearStatusChange = {
   id: string;
@@ -135,65 +128,71 @@ export function FiscalYearSettings({
     });
   }
 
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, FiscalYearRow, unknown>[]
-  >(
+  const columns = useMemo<DataTableColumn<FiscalYearRow>[]>(
     () => [
       {
-        accessorKey: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Name" />
+        id: "name",
+        header: "Name",
+        dataType: "text",
+        sortable: true,
+        sortValue: (year) => year.name,
+        cell: (year) => (
+          <span className="font-medium text-foreground">{year.name}</span>
         ),
       },
       {
-        accessorKey: "startDate",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Start date" />
-        ),
+        id: "startDate",
+        header: "Start date",
+        dataType: "date",
+        sortable: true,
+        sortValue: (year) => year.startDate,
+        cell: (year) => <span className="tabular-nums">{year.startDate}</span>,
       },
       {
-        accessorKey: "endDate",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="End date" />
-        ),
+        id: "endDate",
+        header: "End date",
+        dataType: "date",
+        sortable: true,
+        sortValue: (year) => year.endDate,
+        cell: (year) => <span className="tabular-nums">{year.endDate}</span>,
       },
       {
-        accessorKey: "isClosed",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Status" />
+        id: "isClosed",
+        header: "Status",
+        dataType: "status",
+        sortable: true,
+        sortValue: (year) => (year.isClosed ? "Closed" : "Open"),
+        cell: (year) => (
+          <Badge variant={year.isClosed ? "secondary" : "success-light"}>
+            {year.isClosed ? "Closed" : "Open"}
+          </Badge>
         ),
-        cell: ({ row }) => (row.original.isClosed ? "Closed" : "Open"),
       },
       ...(canManage
         ? [
             {
               id: "actions",
               header: "Actions",
-              enableSorting: false,
-              cell: ({ row }) => (
+              align: "right" as const,
+              cell: (year: FiscalYearRow) => (
                 <Button
                   type="button"
-                  aria-label={`${row.original.isClosed ? "Reopen" : "Close"} ${row.original.name}`}
+                  aria-label={`${year.isClosed ? "Reopen" : "Close"} ${year.name}`}
                   disabled={pending}
-                  onClick={() => setStatusChange(row.original)}
+                  onClick={() => setStatusChange(year)}
                   size="sm"
-                  variant={row.original.isClosed ? "secondary" : "tertiary"}
+                  shape="control"
+                  variant={year.isClosed ? "secondary" : "tertiary"}
                 >
-                  {row.original.isClosed ? "Reopen" : "Close"}
+                  {year.isClosed ? "Reopen" : "Close"}
                 </Button>
               ),
-            } satisfies ColumnDef<DataGridFeatures, FiscalYearRow, unknown>,
+            } satisfies DataTableColumn<FiscalYearRow>,
           ]
         : []),
     ],
     [canManage, pending],
   );
-  const table = useTable({
-    features: dataGridFeatures,
-    data: years,
-    columns,
-    getRowId: (year) => year.id,
-  });
 
   if (!initial.ok) {
     return (
@@ -222,25 +221,15 @@ export function FiscalYearSettings({
             Financial years
           </h2>
         </div>
-        <DataGrid
-          table={table}
-          recordCount={years.length}
-          emptyMessage="No financial years are configured for this company."
-          tableLayout={{
-            ...RECORD_TABLE_LAYOUT,
-            columnsResizable: true,
-            columnsVisibility: false,
-          }}
-        >
-          <DataGridContainer>
-            <DataGridScrollArea>
-              <DataGridTable />
-            </DataGridScrollArea>
-          </DataGridContainer>
-          <div className="border-t border-border px-3.5">
-            <DataGridPagination />
-          </div>
-        </DataGrid>
+        <DataTable
+          embedded
+          density="comfortable"
+          data={years}
+          columns={columns}
+          getRowId={(year) => year.id}
+          emptyTitle="No financial years"
+          emptyDescription="No financial years are configured for this company."
+        />
       </section>
 
       {canManage && (

@@ -52,6 +52,10 @@ import {
 import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
 import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
@@ -465,6 +469,471 @@ export function MastersWorkspace({
       getBatchFieldValue,
     );
   }, [batches, batchFilter, search]);
+
+  const unitDtColumns = useMemo<DataTableColumn<UnitRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Unit name",
+        dataType: "text",
+        sortable: true,
+        sortValue: (u) => u.name,
+        cell: (u) => (
+          <span className="block min-w-0 truncate font-medium text-foreground" title={u.name}>
+            {u.name}
+          </span>
+        ),
+      },
+      {
+        id: "symbol",
+        header: "Symbol",
+        dataType: "text",
+        sortable: true,
+        sortValue: (u) => u.symbol ?? "",
+        cell: (u) => <span className="block truncate">{u.symbol ?? "—"}</span>,
+      },
+      {
+        id: "uqc",
+        header: "GST UQC",
+        dataType: "tax",
+        sortable: true,
+        sortValue: (u) => u.uqc ?? "",
+        cell: (u) => (
+          <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+            {u.uqc ?? "OTH"}
+          </Badge>
+        ),
+      },
+      {
+        id: "type",
+        header: "Type",
+        dataType: "enum",
+        sortable: true,
+        sortValue: (u) => (u.isSimple ? "Simple" : "Compound"),
+        cell: (u) =>
+          u.isSimple ? (
+            <span className="text-muted-foreground">Simple</span>
+          ) : (
+            <span className="block truncate text-foreground">
+              1 {u.baseUnit} = {u.conversion} {u.additionalUnit}
+            </span>
+          ),
+      },
+      {
+        id: "dp",
+        header: "Decimals",
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (u) => u.decimalPlaces,
+        cell: (u) => <span>{u.decimalPlaces}</span>,
+      },
+      {
+        id: "usage",
+        header: "Used by",
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (u) => u.usageCount,
+        cell: (u) => <span>{u.usageCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "right",
+        width: 96,
+        cell: (u) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon"
+                shape="control"
+                variant="tertiary"
+                aria-label={`Edit unit ${u.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingUnit(u);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                shape="control"
+                variant="tertiary"
+                aria-label={`Delete unit ${u.name}`}
+                disabled={pending}
+                onClick={() => setDeleteTarget({ id: u.id, name: u.name })}
+              >
+                <TrashIcon aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, pending],
+  );
+
+  const groupDtColumns = useMemo<DataTableColumn<StockGroupRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Stock group",
+        dataType: "stock",
+        sortable: true,
+        sortValue: (g) => g.name,
+        cell: (g) => (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate font-medium text-foreground" title={g.name}>
+              {g.name}
+            </span>
+            {g.isPrimary && (
+              <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
+                Primary
+              </Badge>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "parent",
+        header: "Hierarchy path",
+        dataType: "reference",
+        sortable: true,
+        sortValue: (g) => g.fullPath ?? g.parentName ?? "",
+        cell: (g) => (
+          <span
+            className="block truncate text-muted-foreground"
+            title={g.fullPath ?? g.parentName ?? "Primary"}
+          >
+            {g.fullPath || g.parentName || "Primary"}
+          </span>
+        ),
+      },
+      {
+        id: "alias",
+        header: "Alias",
+        dataType: "text",
+        sortable: true,
+        sortValue: (g) => g.alias ?? "",
+        cell: (g) => <span className="block truncate">{g.alias ?? "—"}</span>,
+      },
+      {
+        id: "qtyRule",
+        header: "Qty added",
+        dataType: "status",
+        sortable: true,
+        sortValue: (g) => (g.shouldQuantitiesBeAdded ? "Yes" : "No"),
+        cell: (g) =>
+          g.shouldQuantitiesBeAdded ? (
+            <Badge variant="success-light" className="shrink-0 whitespace-nowrap">
+              Summed
+            </Badge>
+          ) : (
+            <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+              Separate
+            </Badge>
+          ),
+      },
+      {
+        id: "gstDefault",
+        header: "Default GST / HSN",
+        dataType: "tax",
+        sortable: true,
+        sortValue: (g) => resolveInheritedGroupDefaults(groups, g.id).gstRate ?? "",
+        cell: (g) => {
+          const resolved = resolveInheritedGroupDefaults(groups, g.id);
+          if (!resolved.gstRate && !resolved.hsnSac) {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          return (
+            <div className="flex items-center gap-1.5">
+              {resolved.gstRate && (
+                <Badge variant="info-light" className="shrink-0 whitespace-nowrap tabular-nums">
+                  {resolved.gstRate}%
+                </Badge>
+              )}
+              {resolved.hsnSac && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {resolved.hsnSac}
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "items",
+        header: "Items",
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (g) => g.itemCount,
+        cell: (g) => <span>{g.itemCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "right",
+        width: 96,
+        cell: (g) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon"
+                shape="control"
+                variant="tertiary"
+                aria-label={`Edit stock group ${g.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingGroup(g);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-4" />
+              </Button>
+              {!g.isPrimary && (
+                <Button
+                  type="button"
+                  size="icon"
+                  shape="control"
+                  variant="tertiary"
+                  aria-label={`Delete stock group ${g.name}`}
+                  disabled={pending}
+                  onClick={() => setDeleteTarget({ id: g.id, name: g.name })}
+                >
+                  <TrashIcon aria-hidden="true" className="size-4" />
+                </Button>
+              )}
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, groups, pending],
+  );
+
+  const categoryDtColumns = useMemo<DataTableColumn<StockCategoryRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Category",
+        dataType: "enum",
+        sortable: true,
+        sortValue: (c) => c.name,
+        cell: (c) => (
+          <span className="block min-w-0 truncate font-medium text-foreground" title={c.name}>
+            {c.name}
+          </span>
+        ),
+      },
+      {
+        id: "parentName",
+        header: "Hierarchy path",
+        dataType: "reference",
+        sortable: true,
+        sortValue: (c) => c.fullPath ?? c.parentName ?? "",
+        cell: (c) => (
+          <span
+            className="block truncate text-muted-foreground"
+            title={c.fullPath ?? c.parentName ?? "Primary"}
+          >
+            {c.fullPath || c.parentName || "Primary"}
+          </span>
+        ),
+      },
+      {
+        id: "alias",
+        header: "Alias",
+        dataType: "text",
+        sortable: true,
+        sortValue: (c) => c.alias ?? "",
+        cell: (c) => <span className="block truncate">{c.alias ?? "—"}</span>,
+      },
+      {
+        id: "items",
+        header: "Items",
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (c) => c.itemCount,
+        cell: (c) => <span>{c.itemCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "right",
+        width: 96,
+        cell: (c) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon"
+                shape="control"
+                variant="tertiary"
+                aria-label={`Edit category ${c.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingCategory(c);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                shape="control"
+                variant="tertiary"
+                aria-label={`Delete category ${c.name}`}
+                disabled={pending}
+                onClick={() => setDeleteTarget({ id: c.id, name: c.name })}
+              >
+                <TrashIcon aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, pending],
+  );
+
+  const godownDtColumns = useMemo<DataTableColumn<GodownRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Godown / Warehouse",
+        dataType: "stock",
+        sortable: true,
+        sortValue: (g) => g.name,
+        cell: (g) => (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate font-medium text-foreground" title={g.name}>
+              {g.name}
+            </span>
+            {g.isDefault && (
+              <Badge variant="success-light" className="shrink-0 whitespace-nowrap">
+                Default
+              </Badge>
+            )}
+            {!g.allowDirectStock && (
+              <Badge variant="info-light" className="shrink-0 whitespace-nowrap">
+                Container
+              </Badge>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "parent",
+        header: "Location path",
+        dataType: "reference",
+        sortable: true,
+        sortValue: (g) => g.fullPath ?? g.parentName ?? "",
+        cell: (g) => (
+          <span
+            className="block truncate text-muted-foreground"
+            title={g.fullPath ?? g.parentName ?? "Primary"}
+          >
+            {g.fullPath || g.parentName || "Primary"}
+          </span>
+        ),
+      },
+      {
+        id: "type",
+        header: "Classification & Rules",
+        dataType: "enum",
+        sortable: true,
+        sortValue: (g) => g.godownType,
+        cell: (g) => (
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+              {g.godownType.replaceAll("_", " ")}
+            </Badge>
+            {!g.includeInStockReports && (
+              <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+                Excluded
+              </Badge>
+            )}
+            {!g.includeInAvailableStock && (
+              <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+                Not sellable
+              </Badge>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "stateCode",
+        header: "State / City",
+        dataType: "text",
+        sortable: true,
+        sortValue: (g) => g.stateCode ?? "",
+        cell: (g) => (
+          <div className="flex items-center gap-1.5">
+            {g.stateCode ? (
+              <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+                {g.stateCode}
+              </Badge>
+            ) : null}
+            <span className="truncate text-muted-foreground">
+              {g.city ?? (g.stateCode ? "" : "—")}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "usage",
+        header: "Movements",
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (g) => g.usageCount,
+        cell: (g) => <span>{g.usageCount}</span>,
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "right",
+        width: 96,
+        cell: (g) =>
+          canWrite ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                type="button"
+                size="icon"
+                shape="control"
+                variant="tertiary"
+                aria-label={`Edit godown ${g.name}`}
+                onClick={() => {
+                  setError(null);
+                  setEditingGodown(g);
+                  setFormOpen(true);
+                }}
+              >
+                <EditIcon aria-hidden="true" className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                shape="control"
+                variant="tertiary"
+                aria-label={`Delete godown ${g.name}`}
+                disabled={pending}
+                onClick={() => setDeleteTarget({ id: g.id, name: g.name })}
+              >
+                <TrashIcon aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, pending],
+  );
 
   const unitColumns = useMemo<ColumnDef<DataGridFeatures, UnitRow, unknown>[]>(
     () => [
@@ -1534,20 +2003,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={unitTable}
-              recordCount={filteredUnits.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredUnits}
+            columns={unitDtColumns}
+            getRowId={(u) => u.id}
+            emptyTitle="No units found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "groups" &&
@@ -1595,20 +2058,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={groupTable}
-              recordCount={filteredGroups.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredGroups}
+            columns={groupDtColumns}
+            getRowId={(g) => g.id}
+            emptyTitle="No stock groups found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "categories" &&
@@ -1656,20 +2113,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={categoryTable}
-              recordCount={filteredCategories.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredCategories}
+            columns={categoryDtColumns}
+            getRowId={(c) => c.id}
+            emptyTitle="No categories found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "godowns" &&
@@ -1718,20 +2169,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={godownTable}
-              recordCount={filteredGodowns.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredGodowns}
+            columns={godownDtColumns}
+            getRowId={(g) => g.id}
+            emptyTitle="No godowns found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "batches" &&

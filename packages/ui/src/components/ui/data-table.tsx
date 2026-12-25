@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Decimal from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ColumnTypeIcon } from "@coridawn/ui/components/ui/column-type-icon";
@@ -118,11 +119,20 @@ const NUMERIC_DATA_TYPES = new Set([
 function compareSortValues(
   a: string | number | boolean | null | undefined,
   b: string | number | boolean | null | undefined,
+  isNumericCol = false,
 ): number {
   if (a == null && b == null) return 0;
   if (a == null) return 1;
   if (b == null) return -1;
-  if (typeof a === "number" && typeof b === "number") return a - b;
+  if (isNumericCol) {
+    try {
+      const left = new Decimal(String(a).replace(/,/g, "").replace(/[₹\s]/g, "") || "0");
+      const right = new Decimal(String(b).replace(/,/g, "").replace(/[₹\s]/g, "") || "0");
+      if (left.isFinite() && right.isFinite()) return left.comparedTo(right);
+    } catch {
+      // fall through to localeCompare
+    }
+  }
   if (typeof a === "boolean" && typeof b === "boolean") {
     return a === b ? 0 : a ? 1 : -1;
   }
@@ -231,8 +241,11 @@ export function DataTable<TData>({
       }
       return null;
     };
+    const isNumericCol =
+      col.align === "right" ||
+      (col.dataType ? NUMERIC_DATA_TYPES.has(col.dataType) : false);
     return [...filteredRows].sort((a, b) => {
-      const cmp = compareSortValues(getVal(a, 0), getVal(b, 1));
+      const cmp = compareSortValues(getVal(a, 0), getVal(b, 1), isNumericCol);
       return sortState.desc ? -cmp : cmp;
     });
   }, [filteredRows, sortState, columns]);

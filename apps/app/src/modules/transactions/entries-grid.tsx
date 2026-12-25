@@ -450,7 +450,7 @@ export function EntriesGrid({
             {row.original.voucherNumber}
           </Link>
         ),
-        meta: { headerTitle: "Number", dataType: "text", stickyOnMobile: true },
+        meta: { headerTitle: "Number", dataType: "reference", stickyOnMobile: true },
       },
       {
         id: "date",
@@ -527,7 +527,7 @@ export function EntriesGrid({
         ),
         size: 96,
         minSize: 88,
-        meta: { headerTitle: "Note", dataType: "text" },
+        meta: { headerTitle: "Note", dataType: "note" },
       },
       {
         id: "totalAmount",

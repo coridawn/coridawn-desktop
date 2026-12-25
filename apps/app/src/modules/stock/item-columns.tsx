@@ -218,7 +218,7 @@ export function buildItemColumns({
       },
       size: 148,
       minSize: 110,
-      meta: { headerTitle: "Warehouse", dataType: "enum" },
+      meta: { headerTitle: "Warehouse", dataType: "stock" },
     },
     {
       id: "salesLedger",
@@ -246,7 +246,7 @@ export function buildItemColumns({
       },
       size: 156,
       minSize: 120,
-      meta: { headerTitle: "Ledger", dataType: "text" },
+      meta: { headerTitle: "Ledger", dataType: "reference" },
     },
     {
       id: "type",
@@ -347,7 +347,7 @@ export function buildItemColumns({
       maxSize: 260,
       meta: {
         headerTitle: "In stock",
-        dataType: "quantity",
+        dataType: "stock",
         tabularNums: true,
         skeleton: (
           <div className="flex items-center gap-2">
@@ -516,7 +516,7 @@ export function buildItemColumns({
       maxSize: 150,
       meta: {
         headerTitle: "Tax / HSN",
-        dataType: "text",
+        dataType: "tax",
         skeleton: <Skeleton className="h-4 w-16" />,
       },
     },

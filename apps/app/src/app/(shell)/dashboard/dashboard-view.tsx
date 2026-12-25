@@ -17,8 +17,11 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
-import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
-import { RecordDataGrid } from "@/components/patterns/record-data-grid";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { ReferenceCell } from "@coridawn/ui/components/ui/reference-cell";
 import { SetupChecklistCard } from "./setup-checklist-card";
 import {
   RefreshCwIcon,
@@ -341,56 +344,60 @@ export function DashboardView({
                 Open receivables
               </Link>
             </div>
-            <RecordDataGrid
+            <DataTable
+              embedded
+              density="comfortable"
               data={data.topCustomers}
               getRowId={(r) => r.accountId}
-              emptyMessage="No sales in this period."
+              emptyTitle="No sales in this period"
+              emptyDescription="Top customers will appear once invoices are posted."
               columns={
                 [
                   {
                     id: "name",
-                    accessorFn: (r) => r.name,
                     header: "Customer",
-                    cell: ({ row }) => row.original.name,
-                  },
-                  {
-                    id: "revenue",
-                    accessorFn: (r) => Number(r.revenue),
-                    header: "Revenue",
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right",
-                    },
-                    cell: ({ row }) => <Money value={row.original.revenue} />,
-                  },
-                  {
-                    id: "outstanding",
-                    accessorFn: (r) => Number(r.outstanding),
-                    header: "Outstanding",
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right",
-                    },
-                    cell: ({ row }) => (
-                      <Money value={row.original.outstanding} zeroAsDash />
+                    dataType: "party",
+                    sortable: true,
+                    sortValue: (r) => r.name,
+                    cell: (r) => (
+                      <ReferenceCell
+                        href={`/parties/${r.accountId}`}
+                        variant="chip"
+                        label={`Open party ${r.name}`}
+                      >
+                        {r.name}
+                      </ReferenceCell>
                     ),
                   },
                   {
-                    id: "lastEntryDate",
-                    accessorFn: (r) => r.lastEntryDate ?? "",
-                    header: "Last entry",
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right",
-                    },
-                    cell: ({ row }) =>
-                      row.original.lastEntryDate ? (
-                        <DateText value={row.original.lastEntryDate} />
-                      ) : (
-                        "—"
-                      ),
+                    id: "revenue",
+                    header: "Revenue",
+                    dataType: "currency",
+                    align: "right",
+                    sortable: true,
+                    sortValue: (r) => r.revenue,
+                    cell: (r) => <Money value={r.revenue} tabular />,
                   },
-                ] satisfies DataGridColumnDef<
+                  {
+                    id: "outstanding",
+                    header: "Outstanding",
+                    dataType: "currency",
+                    align: "right",
+                    sortable: true,
+                    sortValue: (r) => r.outstanding,
+                    cell: (r) => <Money value={r.outstanding} zeroAsDash tabular />,
+                  },
+                  {
+                    id: "lastEntryDate",
+                    header: "Last entry",
+                    dataType: "date",
+                    align: "right",
+                    sortable: true,
+                    sortValue: (r) => r.lastEntryDate ?? "",
+                    cell: (r) =>
+                      r.lastEntryDate ? <DateText value={r.lastEntryDate} /> : "—",
+                  },
+                ] satisfies DataTableColumn<
                   DashboardData["topCustomers"][number]
                 >[]
               }
@@ -409,90 +416,83 @@ export function DashboardView({
                 Open ageing
               </Link>
             </div>
-            <RecordDataGrid
+            <DataTable
+              embedded
+              density="comfortable"
               data={data.overdue}
               getRowId={(r) => r.voucherId}
-              emptyMessage="Nothing is overdue."
+              emptyTitle="Nothing is overdue"
+              emptyDescription="All customer bills are within due terms."
               columns={
                 [
                   {
                     id: "voucherNumber",
-                    accessorFn: (r) => r.voucherNumber,
                     header: "Invoice",
-                    cell: ({ row }) => (
-                      <Link
-                        className="hover:underline font-medium"
-                        href={`/vouchers/${row.original.voucherId}`}
+                    dataType: "reference",
+                    sortable: true,
+                    sortValue: (r) => r.voucherNumber,
+                    cell: (r) => (
+                      <ReferenceCell
+                        href={`/vouchers/${r.voucherId}`}
+                        variant="inline"
+                        label={`Open invoice ${r.voucherNumber}`}
                       >
-                        {row.original.voucherNumber}
-                      </Link>
+                        {r.voucherNumber}
+                      </ReferenceCell>
                     ),
                   },
                   {
                     id: "partyName",
-                    accessorFn: (r) => r.partyName,
                     header: "Customer",
-                    cell: ({ row }) => row.original.partyName,
+                    dataType: "party",
+                    sortable: true,
+                    sortValue: (r) => r.partyName,
+                    cell: (r) => r.partyName,
                   },
                   {
                     id: "dueDate",
-                    accessorFn: (r) => r.dueDate ?? "",
                     header: "Due",
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right",
-                    },
-                    cell: ({ row }) =>
-                      row.original.dueDate ? (
-                        <DateText value={row.original.dueDate} />
-                      ) : (
-                        "—"
-                      ),
+                    dataType: "date",
+                    align: "right",
+                    sortable: true,
+                    sortValue: (r) => r.dueDate ?? "",
+                    cell: (r) => (r.dueDate ? <DateText value={r.dueDate} /> : "—"),
                   },
                   {
                     id: "outstanding",
-                    accessorFn: (r) => Number(r.outstanding),
                     header: "Outstanding",
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right",
-                    },
-                    cell: ({ row }) => (
-                      <Money value={row.original.outstanding} />
-                    ),
+                    dataType: "currency",
+                    align: "right",
+                    sortable: true,
+                    sortValue: (r) => r.outstanding,
+                    cell: (r) => <Money value={r.outstanding} tabular />,
                   },
                   {
                     id: "daysLate",
-                    accessorFn: (r) => r.daysLate,
                     header: "Days late",
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right tabular-nums",
-                    },
-                    cell: ({ row }) => row.original.daysLate,
+                    dataType: "number",
+                    align: "right",
+                    sortable: true,
+                    sortValue: (r) => r.daysLate,
+                    cell: (r) => r.daysLate,
                   },
                   {
                     id: "actions",
                     header: "",
-                    enableSorting: false,
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right",
-                    },
+                    align: "right",
                     cell: () => (
                       <Button
                         disabled
                         disabledReason="Reminders arrive with the automation phase; nothing is ever sent without your approval."
                         size="sm"
+                        shape="control"
                         variant="secondary"
                       >
                         Draft reminder
                       </Button>
                     ),
                   },
-                ] satisfies DataGridColumnDef<
-                  DashboardData["overdue"][number]
-                >[]
+                ] satisfies DataTableColumn<DashboardData["overdue"][number]>[]
               }
             />
           </div>
@@ -509,80 +509,91 @@ export function DashboardView({
                 Open day book
               </Link>
             </div>
-            <RecordDataGrid
+            <DataTable
+              embedded
+              density="comfortable"
               data={data.recent}
               getRowId={(r) => r.voucherId}
-              emptyMessage="No entries in this period."
+              emptyTitle="No entries in this period"
+              emptyDescription="Posted vouchers will appear here."
               columns={
                 [
                   {
                     id: "date",
-                    accessorFn: (r) => r.date,
                     header: "Date",
-                    cell: ({ row }) => <DateText value={row.original.date} />,
+                    dataType: "date",
+                    sortable: true,
+                    sortValue: (r) => r.date,
+                    cell: (r) => <DateText value={r.date} />,
                   },
                   {
                     id: "voucherNumber",
-                    accessorFn: (r) => r.voucherNumber,
                     header: "Number",
-                    cell: ({ row }) => (
-                      <Link
-                        className="hover:underline font-medium"
-                        href={`/vouchers/${row.original.voucherId}`}
+                    dataType: "reference",
+                    sortable: true,
+                    sortValue: (r) => r.voucherNumber,
+                    cell: (r) => (
+                      <ReferenceCell
+                        href={`/vouchers/${r.voucherId}`}
+                        variant="inline"
+                        label={`Open voucher ${r.voucherNumber}`}
                       >
-                        {row.original.voucherNumber}
-                      </Link>
+                        {r.voucherNumber}
+                      </ReferenceCell>
                     ),
                   },
                   {
                     id: "voucherType",
-                    accessorFn: (r) => r.voucherType,
                     header: "Type",
-                    cell: ({ row }) =>
-                      VOUCHER_TYPE_LABELS[row.original.voucherType] ??
-                      row.original.voucherType.replace(/_/g, " "),
+                    dataType: "enum",
+                    sortable: true,
+                    sortValue: (r) => r.voucherType,
+                    cell: (r) =>
+                      VOUCHER_TYPE_LABELS[r.voucherType] ??
+                      r.voucherType.replace(/_/g, " "),
                   },
                   {
                     id: "partyName",
-                    accessorFn: (r) => r.partyName ?? "",
                     header: "Party",
-                    cell: ({ row }) => row.original.partyName ?? "—",
+                    dataType: "party",
+                    sortable: true,
+                    sortValue: (r) => r.partyName ?? "",
+                    cell: (r) => r.partyName ?? "—",
                   },
                   {
                     id: "amount",
-                    accessorFn: (r) => Number(r.amount),
                     header: "Amount",
-                    meta: {
-                      headerClassName: "text-right",
-                      cellClassName: "text-right",
-                    },
-                    cell: ({ row }) => <Money value={row.original.amount} />,
+                    dataType: "currency",
+                    align: "right",
+                    sortable: true,
+                    sortValue: (r) => r.amount,
+                    cell: (r) => <Money value={r.amount} tabular />,
                   },
                   {
                     id: "status",
-                    accessorFn: (r) => r.status,
                     header: "Status",
-                    cell: ({ row }) => (
+                    dataType: "status",
+                    sortable: true,
+                    sortValue: (r) => r.status,
+                    cell: (r) => (
                       <Badge
                         variant={
-                          row.original.status === "posted"
+                          r.status === "posted"
                             ? "success-light"
-                            : row.original.status === "reversed"
+                            : r.status === "reversed"
                               ? "destructive-light"
                               : "secondary"
                         }
                       >
-                        {row.original.status === "posted"
+                        {r.status === "posted"
                           ? "Posted"
-                          : row.original.status === "reversed"
+                          : r.status === "reversed"
                             ? "Cancelled"
                             : "Draft"}
                       </Badge>
                     ),
                   },
-                ] satisfies DataGridColumnDef<
-                  DashboardData["recent"][number]
-                >[]
+                ] satisfies DataTableColumn<DashboardData["recent"][number]>[]
               }
             />
           </div>

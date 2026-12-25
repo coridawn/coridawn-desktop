@@ -41,9 +41,10 @@ import {
   ChartTooltipContent,
 } from "@coridawn/ui/components/ui/chart";
 import {
-  DataGrid,
-  type DataGridColumnDef,
-} from "@coridawn/ui/components/data-grid";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { ReferenceCell } from "@coridawn/ui/components/ui/reference-cell";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Empty,
@@ -998,113 +999,91 @@ function VouchersCommandGrid({
     }));
   }, [tab, recent, overdue, hrefFor]);
 
-  const columns = React.useMemo<DataGridColumnDef<VoucherGridRow>[]>(
+  const columns = React.useMemo<DataTableColumn<VoucherGridRow>[]>(
     () => [
       {
         id: "voucherNumber",
-        accessorKey: "voucherNumber",
-        label: "Voucher #",
         header: "Voucher #",
-        minSize: 140,
-        reference: {
-          entity: "voucher",
-          getId: (row) => row.id,
-          getHref: (row) => row.href,
-          cellLabel: (row) => `Open voucher ${row.voucherNumber}`,
-          columnLabel: "Open Vouchers register",
-        },
-        cell: ({ row }) => (
+        dataType: "reference",
+        sortable: true,
+        sortValue: (row) => row.voucherNumber,
+        cell: (row) => (
           <div className="flex flex-col">
-            <Link
-              href={row.original.href}
-              className="font-medium text-foreground hover:underline tabular-nums"
+            <ReferenceCell
+              href={row.href}
+              variant="inline"
+              label={`Open voucher ${row.voucherNumber}`}
             >
-              {row.original.voucherNumber}
-            </Link>
+              <span className="tabular-nums">{row.voucherNumber}</span>
+            </ReferenceCell>
             <span className="text-xs text-muted-foreground">
-              {row.original.subtitle}
+              {row.subtitle}
             </span>
           </div>
         ),
-        meta: { headerTitle: "Voucher #" },
       },
       {
         id: "partyName",
-        accessorKey: "partyName",
-        label: "Party / Account",
         header: "Party / Account",
-        cell: ({ row }) => (
-          <span className="text-sm text-foreground">
-            {row.original.partyName}
-          </span>
+        dataType: "party",
+        sortable: true,
+        sortValue: (row) => row.partyName,
+        cell: (row) => (
+          <span className="text-sm text-foreground">{row.partyName}</span>
         ),
-        meta: { headerTitle: "Party / Account" },
       },
       {
         id: "date",
-        accessorKey: "date",
-        label: tab === "overdue" ? "Due Date" : "Date",
         header: tab === "overdue" ? "Due Date" : "Date",
-        cell: ({ row }) => <DateText value={row.original.date} />,
-        meta: { headerTitle: tab === "overdue" ? "Due Date" : "Date" },
+        dataType: "date",
+        sortable: true,
+        sortValue: (row) => row.date,
+        cell: (row) => <DateText value={row.date} />,
       },
       {
         id: "amount",
-        accessorKey: "amount",
-        label: "Amount",
-        header: () => <div className="text-right">Amount</div>,
-        cell: ({ row }) => (
-          <div className="text-right font-medium tabular-nums">
-            <Money value={row.original.amount} />
-          </div>
+        header: "Amount",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (row) => row.amount || "0",
+        cell: (row) => (
+          <span className="font-medium tabular-nums">
+            <Money value={row.amount} />
+          </span>
         ),
-        meta: {
-          headerTitle: "Amount",
-          rightAlign: true,
-          tabularNums: true,
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
       },
       {
         id: "status",
-        accessorKey: "status",
-        label: "Status",
         header: "Status",
-        cell: ({ row }) => (
-          <Badge variant={statusVariant(row.original.status)}>
-            {row.original.status === "overdue"
+        dataType: "status",
+        sortable: true,
+        sortValue: (row) => row.status,
+        cell: (row) => (
+          <Badge variant={statusVariant(row.status)}>
+            {row.status === "overdue"
               ? "Overdue"
-              : row.original.status.charAt(0).toUpperCase() +
-                row.original.status.slice(1)}
+              : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
           </Badge>
         ),
-        meta: { headerTitle: "Status" },
       },
       {
         id: "actions",
-        label: "Open",
-        header: () => <span className="sr-only">Open</span>,
-        enableSorting: false,
-        size: 84,
-        minSize: 72,
-        cell: ({ row }) => (
+        header: <span className="sr-only">Open</span>,
+        align: "right",
+        width: 84,
+        cell: (row) => (
           <div className="text-right">
             <Button
               size="sm"
+              shape="control"
               variant="secondary"
-              render={<Link href={row.original.href} />}
+              render={<Link href={row.href} />}
             >
               Open
             </Button>
           </div>
         ),
-        meta: {
-          headerTitle: "Open",
-          rightAlign: true,
-          resizable: false,
-          cellClassName: "text-right",
-        },
       },
     ],
     [tab],
@@ -1173,29 +1152,12 @@ function VouchersCommandGrid({
             </EmptyContent>
           </Empty>
         ) : (
-          <DataGrid
+          <DataTable
             data={rows}
             columns={columns}
             getRowId={(row) => `${row.kind}-${row.id}`}
             embedded
             density="comfortable"
-            showToolbar={false}
-            showPagination={false}
-            features={{
-              sorting: true,
-              columnResizing: true,
-              columnPinning: false,
-              pagination: false,
-              globalSearch: false,
-              filterBuilder: false,
-              rowSelection: false,
-              columnVisibility: false,
-              densityControl: false,
-              columnReordering: false,
-              contextMenu: false,
-              export: false,
-              mobileCardView: true,
-            }}
           />
         )}
       </FramePanel>
