@@ -507,7 +507,7 @@ export function ScoutWorkspace({
   const [memoryOpen, setMemoryOpen] = React.useState(false);
   const [dismissedClarificationMsgId, setDismissedClarificationMsgId] =
     React.useState<string | null>(null);
-  const [topSpacerPx, setTopSpacerPx] = React.useState(0);
+  // Removed dynamic topSpacerPx blank-void spacer; scroll naturally to bottom.
   const [userScrolledUp, setUserScrolledUp] = React.useState(false);
 
   // Realtime Noise-Resilient Voice Mode & Voice Call state
@@ -685,11 +685,6 @@ export function ScoutWorkspace({
 
     lastScrolledUserIdRef.current = lastUserMessageId;
     setUserScrolledUp(false);
-
-    const vpHeight = viewport.clientHeight;
-    const bubbleHeight = userNode.offsetHeight;
-    const nextSpacer = Math.max(0, vpHeight - bubbleHeight - 36);
-    setTopSpacerPx(nextSpacer);
 
     const reducedMotion =
       typeof window !== "undefined" &&
@@ -1171,7 +1166,6 @@ export function ScoutWorkspace({
     setInput("");
     setPendingFiles([]);
     setMentions([]);
-    setTopSpacerPx(0);
     setReportReader(null);
     lastScrolledUserIdRef.current = null;
     clearFinishedChanges();
@@ -2422,7 +2416,7 @@ export function ScoutWorkspace({
               </div>
 
               {variant === "panel" && !showHistory && activeTodoPlan && (
-                <div className="px-3 pb-2 pt-1">
+                <div className="shrink-0 border-b border-border-subdued bg-page-bg px-3 pb-2 pt-2">
                   <TodoPlanCard
                     plan={activeTodoPlan}
                     disabled={isBusy}
@@ -2865,11 +2859,22 @@ export function ScoutWorkspace({
                   onScroll={() => {
                     const el = scrollViewportRef.current;
                     if (!el) return;
+                    const overflow = el.scrollHeight - el.clientHeight;
+                    if (overflow <= 40) {
+                      setUserScrolledUp(false);
+                      return;
+                    }
                     const distFromBottom =
                       el.scrollHeight - el.scrollTop - el.clientHeight;
-                    setUserScrolledUp(distFromBottom > 120);
+                    setUserScrolledUp((prev) =>
+                      distFromBottom > 120
+                        ? true
+                        : distFromBottom <= 40
+                          ? false
+                          : prev,
+                    );
                   }}
-                  className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4"
+                  className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-3 pb-6"
                 >
                   <div
                     className={cn(
@@ -3078,32 +3083,26 @@ export function ScoutWorkspace({
                       </Alert>
                     )}
 
-                    {messages.length > 0 && topSpacerPx > 0 && (
-                      <div
-                        aria-hidden="true"
-                        data-testid="copilot-top-anchor-spacer"
-                        style={{ minHeight: `${topSpacerPx}px` }}
-                      />
-                    )}
                   </div>
                 </div>
 
                 {userScrolledUp && (
                   <Button
                     type="button"
-                    size="sm"
+                    size="icon"
                     variant="secondary"
                     data-testid="copilot-jump-latest"
+                    aria-label="Jump to latest"
+                    title="Jump to latest"
                     onClick={() => {
                       const el = scrollViewportRef.current;
                       if (!el) return;
                       setUserScrolledUp(false);
                       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
                     }}
-                    className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full"
+                    className="absolute bottom-2.5 left-1/2 z-20 size-8 -translate-x-1/2 rounded-full bg-card shadow-popover hover:bg-surface-hover"
                   >
                     <ArrowDownIcon className="size-4" aria-hidden="true" />
-                    <span>Jump to latest</span>
                   </Button>
                 )}
               </div>

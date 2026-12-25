@@ -14,13 +14,13 @@ export const Suggestions = ({
   ...props
 }: SuggestionsProps) => (
   <ScrollArea
-    className="w-full overflow-x-auto whitespace-nowrap"
+    className="w-full"
     aria-label="Suggested prompts"
     {...props}
   >
     <div
       className={cn(
-        "flex w-max flex-nowrap items-center gap-1.5 pb-1",
+        "flex w-full flex-wrap items-center gap-1.5 pb-1",
         className,
       )}
     >
