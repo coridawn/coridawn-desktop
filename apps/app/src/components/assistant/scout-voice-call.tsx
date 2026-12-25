@@ -40,16 +40,28 @@ import {
 } from "@coridawn/ui/components/ui/tooltip";
 import { cn } from "@coridawn/ui/lib/utils";
 import {
+  SCOUT_VOICE_PRESETS,
+  getSavedScoutVoicePrefs,
   getSavedVoiceDeviceId,
   getSavedVoiceScriptPreference,
   listAudioInputDevices,
+  playVoiceEarcon,
+  saveScoutVoicePrefs,
   saveVoiceDeviceId,
   saveVoiceScriptPreference,
   startScoutVoiceCallAudio,
   type AudioFrequencyBands,
   type AudioInputDeviceOption,
+  type NoiseEliminationMode,
+  type ScoutVoicePrefs,
+  type ScoutVoicePresetId,
+  type VadSensitivity,
   type VoiceCallAudioHandle,
+  type VoiceCaptionSize,
+  type VoiceInteractionMode,
 } from "./voice-engine";
+import { subscribeScoutCommands } from "@/lib/ai/scout-live-bridge";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   ScoutVoiceBottomWave,
   ScoutVoiceWaveformHalo,
@@ -160,6 +172,27 @@ export function ScoutVoiceCall({
   const [scriptPref, setScriptPref] = React.useState<VoiceScriptPreference>(
     () => getSavedVoiceScriptPreference(),
   );
+  const [voicePrefs, setVoicePrefs] = React.useState<ScoutVoicePrefs>(() =>
+    getSavedScoutVoicePrefs(),
+  );
+  const [previewingPreset, setPreviewingPreset] =
+    React.useState<ScoutVoicePresetId | null>(null);
+  const [rmsTicks, setRmsTicks] = React.useState<number>(0);
+  const updateVoicePrefs = React.useCallback(
+    (patch: Partial<ScoutVoicePrefs>) => {
+      setVoicePrefs((prev) => {
+        const next = { ...prev, ...patch };
+        saveScoutVoicePrefs(next);
+        return next;
+      });
+    },
+    [],
+  );
+  const activePreset =
+    SCOUT_VOICE_PRESETS.find((p) => p.id === voicePrefs.voicePreset) ??
+    SCOUT_VOICE_PRESETS[0]!;
+  const voicePrefsRef = React.useRef(voicePrefs);
+  voicePrefsRef.current = voicePrefs;
   const [entitlementMessage, setEntitlementMessage] = React.useState<
     string | null
   >(null);
@@ -179,6 +212,9 @@ export function ScoutVoiceCall({
   const live = useScoutGeminiLive({
     chatId,
     deviceId: selectedDeviceId !== "default" ? selectedDeviceId : null,
+    noiseElimination: voicePrefs.noiseElimination,
+    speechRate: voicePrefs.speechRate,
+    earconsEnabled: voicePrefs.earconsEnabled,
     onCommitTurn: (role, text) => {
       turnsRef.current.push({ role, text });
       onCommitVoiceTurnRef.current?.(role, text);
@@ -642,6 +678,16 @@ export function ScoutVoiceCall({
           body: JSON.stringify({
             pathname: pageContextRef.current?.pathname ?? "/",
             scriptPreference: scriptPrefRef.current,
+            voiceName: (
+              SCOUT_VOICE_PRESETS.find(
+                (p) => p.id === voicePrefsRef.current.voicePreset,
+              ) ?? SCOUT_VOICE_PRESETS[0]!
+            ).voiceName,
+            accentPrompt: (
+              SCOUT_VOICE_PRESETS.find(
+                (p) => p.id === voicePrefsRef.current.voicePreset,
+              ) ?? SCOUT_VOICE_PRESETS[0]!
+            ).accentPrompt,
           }),
         });
         const json = (await res.json()) as {
@@ -854,6 +900,104 @@ export function ScoutVoiceCall({
       ? ttsAnalyser
       : micAnalyser;
   const effectiveBottomAnalyser = isLiveActive ? live.micAnalyser : micAnalyser;
+
+  // Keep speechRate synchronized live with Gemini Live PCM queue & respond to voice commands ("speak faster")
+  React.useEffect(() => {
+    liveRef.current.setSpeechRate(voicePrefs.speechRate);
+  }, [voicePrefs.speechRate]);
+
+  React.useEffect(() => {
+    return subscribeScoutCommands((cmd) => {
+      if (cmd.type !== "set_voice_preference") return;
+      if (cmd.key === "speechRate") {
+        const rate = Math.max(0.85, Math.min(1.3, Number(cmd.value) || 1));
+        updateVoicePrefs({ speechRate: rate });
+        liveRef.current.setSpeechRate(rate);
+      } else if (cmd.key === "voiceId") {
+        const val = String(cmd.value).toLowerCase();
+        if (val === "aarav" || val === "aria" || val === "clara") {
+          updateVoicePrefs({ voicePreset: val });
+        }
+      } else if (cmd.key === "noiseElimination") {
+        const val = String(cmd.value).toLowerCase();
+        if (val === "off" || val === "standard" || val === "shop_pro") {
+          updateVoicePrefs({ noiseElimination: val });
+        }
+      }
+      if (voicePrefsRef.current.earconsEnabled) {
+        playVoiceEarcon("action");
+      }
+    });
+  }, [updateVoicePrefs]);
+
+  // Real live 24-tick RMS mic meter (works in BOTH Gemini Live and Fallback modes!)
+  React.useEffect(() => {
+    if (!settingsOpen || !effectiveBottomAnalyser) {
+      setRmsTicks(0);
+      return;
+    }
+    const buf = new Uint8Array(effectiveBottomAnalyser.frequencyBinCount);
+    let rafId = 0;
+    const tick = () => {
+      effectiveBottomAnalyser.getByteTimeDomainData(buf);
+      let sumSq = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const sample = ((buf[i] ?? 128) - 128) / 128;
+        sumSq += sample * sample;
+      }
+      const rms = Math.sqrt(sumSq / Math.max(1, buf.length));
+      const lit = Math.min(24, Math.round(rms * 65));
+      setRmsTicks(lit);
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [settingsOpen, effectiveBottomAnalyser]);
+
+  // Accessibility keyboard shortcuts: M mute, Esc close settings
+  React.useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      const tag = (ev.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (ev.key === "Escape" && settingsOpen) {
+        setSettingsOpen(false);
+      } else if (ev.key.toLowerCase() === "m" && !ev.ctrlKey && !ev.metaKey) {
+        ev.preventDefault();
+        handleToggleMute();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const handlePreviewVoice = async (presetId: ScoutVoicePresetId) => {
+    const preset = SCOUT_VOICE_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setPreviewingPreset(presetId);
+    try {
+      const res = await fetch("/api/assistant/voice-call/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: preset.sampleLine,
+          voiceName: preset.voiceName,
+        }),
+      });
+      if (!res.ok) return;
+      const bytes = await res.arrayBuffer();
+      const ctx = ensurePlaybackContext();
+      if (!ctx) return;
+      const decoded = await ctx.decodeAudioData(bytes.slice(0));
+      const src = ctx.createBufferSource();
+      src.buffer = decoded;
+      src.playbackRate.value = voicePrefs.speechRate;
+      src.connect(ctx.destination);
+      src.onended = () => setPreviewingPreset(null);
+      src.start();
+    } catch {
+      setPreviewingPreset(null);
+    }
+  };
 
   const statusText: Record<VoiceCallUiState, string> = {
     connecting: "Connecting…",
@@ -1141,110 +1285,394 @@ export function ScoutVoiceCall({
         energyRef={micEnergyRef}
       />
 
-      {/* Bottom Call Controls or Voice Settings Sheet */}
+      {/* Unclipped Absolute-Inset Scrollable Voice Settings Overlay (Pinned Done Footer) */}
       {settingsOpen ? (
         <div
           data-testid="scout-voice-settings-sheet"
-          className="relative z-30 mx-auto flex w-full max-w-sm flex-col gap-4 rounded-frame bg-card p-4 shadow-popover transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          role="dialog"
+          aria-label="Scout Voice Settings"
+          className="absolute inset-3 z-40 flex max-h-full flex-col overflow-hidden rounded-frame bg-card shadow-popover transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         >
-          <h3 className="text-base font-semibold tracking-tight text-foreground">
-            Scout Voice Settings
-          </h3>
-
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-foreground">
-              Select an audio input device
-            </span>
-            <RadioGroup
-              value={selectedDeviceId}
-              onValueChange={(val) => {
-                if (typeof val === "string") void handleDeviceChange(val);
-              }}
+          {/* Fixed Header */}
+          <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+            <div className="flex flex-col">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">
+                Scout Voice Settings
+              </h3>
+              <span className="text-xs text-muted-foreground">
+                {activePreset.name} · {voicePrefs.speechRate}× ·{" "}
+                {voicePrefs.noiseElimination === "shop_pro"
+                  ? "Shop Pro filter"
+                  : voicePrefs.noiseElimination === "standard"
+                    ? "Standard filter"
+                    : "Filter off"}
+              </span>
+            </div>
+            <Button
+              type="button"
+              size="icon"
+              variant="tertiary"
+              aria-label="Close voice settings"
+              onClick={() => setSettingsOpen(false)}
+              className="size-7 rounded-full"
             >
-              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
-                <RadioGroupItem value="default" />
-                <span>System default</span>
-              </label>
-              {devices.map((dev) => (
-                <label
-                  key={dev.deviceId}
-                  className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground"
-                >
-                  <RadioGroupItem value={dev.deviceId} />
-                  <span className="truncate">{dev.label}</span>
-                </label>
-              ))}
-            </RadioGroup>
+              <XIcon className="size-4" aria-hidden="true" />
+            </Button>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-foreground">
-              Audio input level
-            </span>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-fill-secondary">
+          {/* Scrollable Settings Body */}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3">
+            {/* 3 Voice & Accent Presets */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Voice &amp; accent
+              </span>
+              <div className="flex flex-col gap-1.5">
+                {SCOUT_VOICE_PRESETS.map((preset) => {
+                  const selected = voicePrefs.voicePreset === preset.id;
+                  return (
+                    <div
+                      key={preset.id}
+                      onClick={() => updateVoicePrefs({ voicePreset: preset.id })}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 transition-colors",
+                        selected
+                          ? "bg-primary/5 ring-2 ring-primary"
+                          : "bg-surface-secondary hover:bg-surface-hover",
+                      )}
+                    >
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-xs font-semibold text-foreground">
+                          {preset.name}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {preset.subtitle}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={previewingPreset !== null}
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          void handlePreviewVoice(preset.id);
+                        }}
+                        className="h-6 shrink-0 px-2 text-xs"
+                      >
+                        {previewingPreset === preset.id ? "Playing…" : "Preview"}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Speaking Pace */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-foreground">
+                Speaking pace
+              </span>
+              <div className="grid grid-cols-4 gap-1 rounded-lg bg-surface-secondary p-0.5">
+                {[0.85, 1, 1.15, 1.3].map((rate) => (
+                  <Button
+                    key={rate}
+                    type="button"
+                    size="sm"
+                    variant={
+                      voicePrefs.speechRate === rate ? "secondary" : "tertiary"
+                    }
+                    onClick={() => updateVoicePrefs({ speechRate: rate })}
+                    className="h-7 px-1 text-xs tabular-nums"
+                  >
+                    {rate}×
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Live 24-Tick Segmented RMS Mic Meter */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-foreground">
+                Live audio input level
+              </span>
               <div
-                ref={meterBarRef}
-                className="h-full w-full origin-left rounded-full bg-ai transition-transform duration-100 motion-reduce:transition-none"
+                aria-label="Live microphone level meter"
+                className="flex h-5 items-center gap-0.5 rounded-md bg-surface-secondary px-2"
+              >
+                {Array.from({ length: 24 }, (_, idx) => (
+                  <span
+                    key={idx}
+                    className={cn(
+                      "h-2.5 flex-1 rounded-xs transition-colors duration-75",
+                      idx < rmsTicks
+                        ? idx > 18
+                          ? "bg-warning"
+                          : "bg-primary"
+                        : "bg-border",
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Background Noise Elimination */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-foreground">
+                Background noise elimination
+              </span>
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-secondary p-0.5">
+                {(
+                  [
+                    { id: "off", label: "Off" },
+                    { id: "standard", label: "Standard" },
+                    { id: "shop_pro", label: "Shop Pro" },
+                  ] as Array<{ id: NoiseEliminationMode; label: string }>
+                ).map((opt) => (
+                  <Button
+                    key={opt.id}
+                    type="button"
+                    size="sm"
+                    variant={
+                      voicePrefs.noiseElimination === opt.id
+                        ? "secondary"
+                        : "tertiary"
+                    }
+                    onClick={() => updateVoicePrefs({ noiseElimination: opt.id })}
+                    className="h-7 px-1 text-xs"
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
+              <span className="text-xs text-muted-foreground">
+                Shop Pro cuts 50Hz fan/AC hum and boosts speech clarity.
+              </span>
+            </div>
+
+            {/* Microphone Device */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Microphone input
+              </span>
+              <RadioGroup
+                value={selectedDeviceId}
+                onValueChange={(val) => {
+                  if (typeof val === "string") void handleDeviceChange(val);
+                }}
+              >
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-foreground">
+                  <RadioGroupItem value="default" />
+                  <span>System default</span>
+                </label>
+                {devices.map((dev) => (
+                  <label
+                    key={dev.deviceId}
+                    className="flex cursor-pointer items-center gap-2.5 text-xs text-foreground"
+                  >
+                    <RadioGroupItem value={dev.deviceId} />
+                    <span className="truncate">{dev.label}</span>
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
+
+            {/* Language & Script */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Language &amp; script
+              </span>
+              <RadioGroup
+                value={scriptPref}
+                onValueChange={(val) => {
+                  if (
+                    val === "hinglish" ||
+                    val === "auto" ||
+                    val === "devanagari"
+                  ) {
+                    handleScriptPrefChange(val);
+                  }
+                }}
+              >
+                {SCRIPT_OPTIONS.map((opt) => (
+                  <label
+                    key={opt.value}
+                    className="flex cursor-pointer items-start gap-2.5 text-xs text-foreground"
+                  >
+                    <RadioGroupItem value={opt.value} className="mt-0.5" />
+                    <span className="flex flex-col">
+                      <span className="font-medium text-foreground">
+                        {opt.label}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {opt.description}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
+
+            {/* Accessibility & Co-Pilot Controls */}
+            <div className="flex flex-col gap-2.5 border-t border-border/60 pt-3">
+              <span className="text-xs font-semibold text-foreground">
+                Co-pilot &amp; accessibility
+              </span>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span>Auto-open &amp; live-fill forms</span>
+                <Switch
+                  checked={voicePrefs.autoOpenForms}
+                  onCheckedChange={(v) =>
+                    updateVoicePrefs({ autoOpenForms: Boolean(v) })
+                  }
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span>Allow barge-in interruption</span>
+                <Switch
+                  checked={voicePrefs.bargeInEnabled}
+                  onCheckedChange={(v) =>
+                    updateVoicePrefs({ bargeInEnabled: Boolean(v) })
+                  }
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span>Extended pause patience (2.2s)</span>
+                <Switch
+                  checked={voicePrefs.extendedPatience}
+                  onCheckedChange={(v) =>
+                    updateVoicePrefs({ extendedPatience: Boolean(v) })
+                  }
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span>Audio cues &amp; chimes</span>
+                <Switch
+                  checked={voicePrefs.earconsEnabled}
+                  onCheckedChange={(v) =>
+                    updateVoicePrefs({ earconsEnabled: Boolean(v) })
+                  }
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span>High-contrast waveform</span>
+                <Switch
+                  checked={voicePrefs.highContrastWave}
+                  onCheckedChange={(v) =>
+                    updateVoicePrefs({ highContrastWave: Boolean(v) })
+                  }
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">
+                  Live captions
+                </span>
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-secondary p-0.5">
+                  {(["off", "standard", "large"] as VoiceCaptionSize[]).map(
+                    (sz) => (
+                      <Button
+                        key={sz}
+                        type="button"
+                        size="sm"
+                        variant={
+                          voicePrefs.captionSize === sz
+                            ? "secondary"
+                            : "tertiary"
+                        }
+                        onClick={() => updateVoicePrefs({ captionSize: sz })}
+                        className="h-6 text-xs capitalize"
+                      >
+                        {sz}
+                      </Button>
+                    ),
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">
+                  Sensitivity
+                </span>
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-secondary p-0.5">
+                  {(["low", "balanced", "high"] as VadSensitivity[]).map(
+                    (sens) => (
+                      <Button
+                        key={sens}
+                        type="button"
+                        size="sm"
+                        variant={
+                          voicePrefs.vadSensitivity === sens
+                            ? "secondary"
+                            : "tertiary"
+                        }
+                        onClick={() =>
+                          updateVoicePrefs({ vadSensitivity: sens })
+                        }
+                        className="h-6 text-xs capitalize"
+                      >
+                        {sens}
+                      </Button>
+                    ),
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">
+                  Interaction mode
+                </span>
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-secondary p-0.5">
+                  {(
+                    [
+                      { id: "hands_free", label: "Hands-free" },
+                      { id: "push_to_talk", label: "Push-to-talk" },
+                    ] as Array<{ id: VoiceInteractionMode; label: string }>
+                  ).map((m) => (
+                    <Button
+                      key={m.id}
+                      type="button"
+                      size="sm"
+                      variant={
+                        voicePrefs.interactionMode === m.id
+                          ? "secondary"
+                          : "tertiary"
+                      }
+                      onClick={() =>
+                        updateVoicePrefs({ interactionMode: m.id })
+                      }
+                      className="h-6 text-xs"
+                    >
+                      {m.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+              <InfoIcon
+                className="mt-0.5 size-3.5 shrink-0"
+                aria-hidden="true"
               />
+              <span>
+                Voice call creates reviewable drafts — nothing is auto-posted.
+                Shortcuts: M mute · Esc close settings.
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-foreground">
-              Language &amp; script
-            </span>
-            <RadioGroup
-              value={scriptPref}
-              onValueChange={(val) => {
-                if (
-                  val === "hinglish" ||
-                  val === "auto" ||
-                  val === "devanagari"
-                ) {
-                  handleScriptPrefChange(val);
-                }
-              }}
+          {/* Pinned Bottom Footer — NEVER clips at any viewport height */}
+          <div className="shrink-0 border-t border-border bg-card px-4 py-3">
+            <Button
+              type="button"
+              variant="primary"
+              className="w-full"
+              onClick={() => setSettingsOpen(false)}
             >
-              {SCRIPT_OPTIONS.map((opt) => (
-                <label
-                  key={opt.value}
-                  className="flex cursor-pointer items-start gap-2.5 text-sm text-foreground"
-                >
-                  <RadioGroupItem value={opt.value} className="mt-0.5" />
-                  <span className="flex flex-col">
-                    <span className="text-xs font-medium text-foreground">
-                      {opt.label}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {opt.description}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </RadioGroup>
+              Done
+            </Button>
           </div>
-
-          <p className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
-            Scout speaks with Google Gemini AI natural voice (falling back
-            automatically to system voice when offline).
-          </p>
-
-          <div className="flex items-start gap-2 text-xs text-muted-foreground">
-            <InfoIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              Voice call creates drafts for your review — nothing is
-              auto-posted.
-            </span>
-          </div>
-
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() => setSettingsOpen(false)}
-          >
-            Done
-          </Button>
         </div>
       ) : (
         <div className="relative z-20 flex items-center justify-center gap-6 pb-3 pt-2">

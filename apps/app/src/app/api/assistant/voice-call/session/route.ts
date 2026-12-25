@@ -85,6 +85,7 @@ export async function POST(req: Request) {
     pathname?: string;
     workspaceMode?: "founder" | "ca_pro";
     voiceName?: string;
+    accentPrompt?: string;
     scriptPreference?: unknown;
   };
 
@@ -129,13 +130,18 @@ export async function POST(req: Request) {
     year: "numeric",
   });
 
-  const systemInstruction = buildScoutLiveSystemInstruction({
+  const baseInstruction = buildScoutLiveSystemInstruction({
     companyName: tenant.companyName,
     todayIst,
     pathname: typeof body.pathname === "string" ? body.pathname : "/",
     workspaceMode: body.workspaceMode === "ca_pro" ? "ca_pro" : "founder",
     scriptPreference: normalizeScriptPref(body.scriptPreference),
   });
+  const accentNote =
+    typeof body.accentPrompt === "string" && body.accentPrompt.trim()
+      ? `\nVOICE STYLE: ${body.accentPrompt.trim().slice(0, 240)}`
+      : "";
+  const systemInstruction = `${baseInstruction}${accentNote}`;
 
   const liveConfig = {
     responseModalities: [Modality.AUDIO],
