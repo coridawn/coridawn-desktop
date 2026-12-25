@@ -234,8 +234,8 @@ function MatrixCell({
 }) {
   if (typeof value === "boolean") {
     return value ? (
-      <span className="inline-flex items-center justify-center">
-        <CheckIcon className="size-4 text-success" aria-label="Included" />
+      <span className="inline-flex size-5 items-center justify-center rounded-full bg-foreground text-background">
+        <CheckIcon className="size-3" aria-label="Included" />
       </span>
     ) : (
       <span className="inline-flex items-center justify-center">
@@ -281,7 +281,7 @@ export function PlansClient({
     subscriptionStatus === "trialing" || subscriptionStatus === "setup";
 
   return (
-    <div className="flex flex-col gap-10 pb-10">
+    <div className="cd-motion-fade-up flex flex-col gap-10 pb-10">
       {/* Calm Value Strip & Interval Switch */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="flex flex-col gap-2 max-w-2xl">
@@ -361,10 +361,12 @@ export function PlansClient({
 
           return (
             <div
-              key={plan.id}
+              key={`${plan.id}-${billingInterval}`}
               data-testid={`plan-card-${plan.id}`}
-              className={`rounded-2xl bg-card p-6 flex flex-col gap-5 shadow-container ${
-                plan.highlighted ? "ring-1 ring-primary" : ""
+              className={`cd-motion-lift cd-motion-fade-up flex flex-col gap-5 rounded-2xl bg-card p-6 ${
+                plan.highlighted
+                  ? "ring-2 ring-primary"
+                  : "border border-border"
               }`}
             >
               <div className="flex flex-col gap-1.5">
@@ -426,6 +428,7 @@ export function PlansClient({
                   variant="primary"
                   inlineSize="fill"
                   data-testid={`choose-plan-${plan.id}`}
+                  className="h-10 text-sm font-semibold"
                   render={<Link href={checkoutHref} />}
                 >
                   {isActivePaid
@@ -473,7 +476,7 @@ export function PlansClient({
             return (
               <div
                 key={item.title}
-                className="rounded-2xl bg-card p-5 shadow-container flex flex-col gap-2"
+                className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5"
               >
                 <div className="flex items-center gap-2 text-foreground">
                   <Icon
@@ -503,7 +506,7 @@ export function PlansClient({
           </p>
         </div>
 
-        <Table>
+        <Table borderless>
           <TableHeader className="sticky top-0 z-10 bg-card">
             <TableRow>
               <TableHead className="w-2/5 py-3.5 px-5 text-xs font-semibold text-muted-foreground">
@@ -532,7 +535,7 @@ export function PlansClient({
       </div>
 
       {/* Billing FAQ Accordion */}
-      <div className="rounded-2xl bg-card p-6 shadow-container flex flex-col gap-3">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-6">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             Billing &amp; GST FAQ

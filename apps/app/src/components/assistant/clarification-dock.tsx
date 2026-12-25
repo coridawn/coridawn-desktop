@@ -6,7 +6,7 @@ import { sanitizeToolSlugLeakage } from "@coridawn/ai";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Card } from "@coridawn/ui/components/ui/card";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { HelpCircleIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { CheckIcon, HelpCircleIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface ClarificationDockProps {
@@ -26,10 +26,12 @@ export function ClarificationDock({
 }: ClarificationDockProps) {
   const [selectedIdx, setSelectedIdx] = React.useState<number | null>(null);
   const [customText, setCustomText] = React.useState("");
+  const [submittedAnswer, setSubmittedAnswer] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setSelectedIdx(null);
     setCustomText("");
+    setSubmittedAnswer(null);
   }, [clarification.question]);
 
   const submitChoice = React.useCallback(
@@ -41,6 +43,7 @@ export function ClarificationDock({
         opt.promptValue || opt.label,
       ).trim();
       if (!clean) return;
+      setSubmittedAnswer(sanitizeToolSlugLeakage(opt.label));
       onSelect(clean);
     },
     [clarification.options, disabled, onSelect],
@@ -74,7 +77,9 @@ export function ClarificationDock({
     e.preventDefault();
     if (disabled) return;
     if (customText.trim()) {
-      onSelect(sanitizeToolSlugLeakage(customText.trim()));
+      const clean = sanitizeToolSlugLeakage(customText.trim());
+      setSubmittedAnswer(clean);
+      onSelect(clean);
       return;
     }
     if (selectedIdx !== null) {
@@ -82,10 +87,33 @@ export function ClarificationDock({
     }
   };
 
+  if (submittedAnswer) {
+    return (
+      <div
+        data-testid="copilot-clarification-dock"
+        className={cn(
+          "cd-motion-scale-fade flex flex-col gap-1 rounded-2xl border border-border bg-card px-4 py-3",
+          className,
+        )}
+      >
+        <span className="text-xs text-muted-foreground">
+          {sanitizeToolSlugLeakage(clarification.question)}
+        </span>
+        <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+          <CheckIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />
+          <span>{submittedAnswer}</span>
+        </span>
+      </div>
+    );
+  }
+
   return (
     <Card
       data-testid="copilot-clarification-dock"
-      className={cn("gap-2.5 bg-card p-3 transition-colors", className)}
+      className={cn(
+        "cd-motion-fade-up gap-2.5 rounded-2xl border border-border bg-card p-3.5 shadow-none",
+        className,
+      )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">

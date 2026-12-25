@@ -137,15 +137,18 @@ export function GenerativeReportCard({
     }));
   }, [chart]);
 
-  // Single quiet metadata line — never duplicate period strings
+  // Single quiet metadata line — never duplicate period strings (even with different dashes/slashes)
   const subtitle = React.useMemo(() => {
     const cleanPeriod = periodLabel?.trim();
     const cleanSummary = summary?.trim();
     if (cleanPeriod && cleanSummary) {
-      if (cleanSummary.toLowerCase().includes(cleanPeriod.toLowerCase())) {
-        return cleanPeriod;
-      }
-      if (/^period\b/i.test(cleanSummary)) {
+      const digits = (s: string) => s.replace(/[^0-9]/g, "");
+      if (
+        cleanSummary.toLowerCase().includes(cleanPeriod.toLowerCase()) ||
+        /^period\b/i.test(cleanSummary) ||
+        (digits(cleanPeriod).length >= 8 &&
+          digits(cleanSummary) === digits(cleanPeriod))
+      ) {
         return cleanPeriod;
       }
       return `${cleanPeriod} · ${cleanSummary}`;
@@ -237,13 +240,21 @@ export function GenerativeReportCard({
         </div>
       </div>
 
-      {/* Borderless 2x2 Hairline Metric Grid (ZERO nested gray boxes) */}
+      {/* Borderless Hairline Metric Grid (ZERO nested gray boxes, ZERO orphan half-row) */}
       {totals.length > 0 && (
-        <div className="grid grid-cols-2 divide-x divide-y divide-border-subdued border-b border-border-subdued">
-          {totals.slice(0, 4).map((item, idx) => (
+        <div
+          className={cn(
+            "grid divide-x divide-y divide-border-subdued border-b border-border-subdued",
+            totals.length === 1 ? "grid-cols-1" : "grid-cols-2",
+          )}
+        >
+          {totals.slice(0, 4).map((item, idx, arr) => (
             <div
               key={`${item.key}-${idx}`}
-              className="flex min-w-0 flex-col gap-0.5 bg-card px-3.5 py-2.5"
+              className={cn(
+                "flex min-w-0 flex-col gap-0.5 bg-card px-3.5 py-2.5",
+                arr.length === 3 && idx === 2 && "col-span-2",
+              )}
             >
               <span className="truncate text-caption text-muted-foreground">
                 {item.label}
@@ -293,7 +304,11 @@ export function GenerativeReportCard({
                   dataKey="label"
                   tickLine={false}
                   axisLine={false}
-                  fontSize={11}
+                  interval={0}
+                  fontSize={10}
+                  tickFormatter={(v: string) =>
+                    v && v.length > 9 ? `${v.slice(0, 8)}…` : v
+                  }
                 />
                 <YAxis
                   tickLine={false}
@@ -332,7 +347,11 @@ export function GenerativeReportCard({
                   dataKey="label"
                   tickLine={false}
                   axisLine={false}
-                  fontSize={11}
+                  interval={0}
+                  fontSize={10}
+                  tickFormatter={(v: string) =>
+                    v && v.length > 9 ? `${v.slice(0, 8)}…` : v
+                  }
                 />
                 <YAxis
                   tickLine={false}

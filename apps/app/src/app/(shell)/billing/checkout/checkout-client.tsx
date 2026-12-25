@@ -58,6 +58,7 @@ export function CheckoutClient({
   const [error, setError] = useState<string | null>(null);
   const [gstDialogOpen, setGstDialogOpen] = useState(false);
   const [completedMessage, setCompletedMessage] = useState<string | null>(null);
+  const [expressLoading, setExpressLoading] = useState(false);
 
   const plan =
     BILLING_PLANS.find((p) => p.id === initialPlanId) ?? BILLING_PLANS[0]!;
@@ -85,9 +86,9 @@ export function CheckoutClient({
     year: "numeric",
   });
 
-  async function handleSubscribe(e: React.FormEvent) {
-    e.preventDefault();
+  async function initiateCashfree(method: "upi" | "card", isExpress = false) {
     setError(null);
+    if (isExpress) setExpressLoading(true);
     setSubmitting(true);
 
     try {
@@ -95,7 +96,7 @@ export function CheckoutClient({
       const res = await startCheckoutAction({
         planName: plan.id,
         interval,
-        paymentMethod,
+        paymentMethod: method,
         usePromo,
         strictPromo: false,
         returnUrl: returnPath,
@@ -151,79 +152,137 @@ export function CheckoutClient({
       setError(err instanceof Error ? err.message : "Checkout failed.");
     } finally {
       setSubmitting(false);
+      setExpressLoading(false);
     }
   }
 
+  function handleSubscribe(e: React.FormEvent) {
+    e.preventDefault();
+    void initiateCashfree(paymentMethod, false);
+  }
+
+  function handleExpressUpi() {
+    setPaymentMethod("upi");
+    void initiateCashfree("upi", true);
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="cd-motion-fade-up mx-auto max-w-5xl space-y-6 pb-10">
       <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="tertiary"
-          size="sm"
-          render={<Link href={hrefFor("/billing/plans")} />}
-        >
-          <ArrowLeftIcon aria-hidden="true" />
-          Back to plans
-        </Button>
-        <span className="text-xs text-muted-foreground">{companyName}</span>
+        <div className="flex items-center gap-2.5">
+          <Button
+            variant="secondary"
+            size="icon"
+            className="size-8 rounded-full"
+            aria-label="Back to plans"
+            render={<Link href={hrefFor("/billing/plans")} />}
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+          </Button>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Checkout
+          </h1>
+        </div>
+        <span className="text-xs font-medium text-muted-foreground">
+          {companyName}
+        </span>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12 items-start">
-        {/* Left Hosted Cashfree AutoPay Card */}
+      <div className="grid items-start gap-10 lg:grid-cols-12">
+        {/* Left Hosted Cashfree AutoPay Card (Shopify Checkout structure) */}
         <form
           onSubmit={handleSubscribe}
-          className="lg:col-span-7 rounded-2xl bg-surface p-6 shadow-container space-y-6"
+          className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 lg:col-span-7"
         >
-          <div className="space-y-1">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              Authorize AutoPay on Cashfree
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Choose your preferred AutoPay rail. Final authentication runs on
-              Cashfree&apos;s hosted RBI-compliant checkout.
+          {/* Express Cashfree Payments UPI AutoPay Pill Button */}
+          <div className="flex flex-col gap-2">
+            <Button
+              type="button"
+              inlineSize="fill"
+              loading={expressLoading}
+              disabled={submitting}
+              data-testid="checkout-cashfree-upi-express"
+              onClick={handleExpressUpi}
+              className="cd-btn-cashfree h-11 rounded-full border-0 text-sm font-semibold"
+            >
+              <WalletIcon className="size-4" aria-hidden="true" />
+              <span>Cashfree Payments</span>
+              <Badge
+                variant="secondary"
+                className="ms-1 bg-card text-foreground font-semibold"
+              >
+                UPI AutoPay
+              </Badge>
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              One-tap automatic mandate via GPay, PhonePe, Paytm, or BHIM
             </p>
           </div>
 
-          <Tabs
-            value={paymentMethod}
-            onValueChange={(v) => {
-              if (v === "upi" || v === "card") setPaymentMethod(v);
-            }}
-          >
-            <TabsList>
-              <TabsTab value="upi">UPI AutoPay</TabsTab>
-              <TabsTab value="card">Card / e-NACH</TabsTab>
-            </TabsList>
-          </Tabs>
+          {/* Hairline OR Divider */}
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            <span>or choose payment rail</span>
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          </div>
 
-          <div className="rounded-xl bg-surface-subdued p-4 space-y-3">
+          {/* Centered Segmented Rail Picker */}
+          <div className="flex justify-center">
+            <Tabs
+              value={paymentMethod}
+              onValueChange={(v) => {
+                if (v === "upi" || v === "card") setPaymentMethod(v);
+              }}
+            >
+              <TabsList className="rounded-full bg-surface-secondary p-1">
+                <TabsTab
+                  value="card"
+                  className="rounded-full px-4 transition-colors"
+                >
+                  Card / e-NACH
+                </TabsTab>
+                <TabsTab
+                  value="upi"
+                  className="rounded-full px-4 transition-colors"
+                >
+                  UPI AutoPay
+                </TabsTab>
+              </TabsList>
+            </Tabs>
+          </div>
+
+          {/* Animated Rail Description Panel */}
+          <div
+            key={paymentMethod}
+            className="cd-motion-slide-swap flex flex-col gap-3 rounded-xl bg-surface-subdued p-4"
+          >
             <div className="flex items-start gap-3">
               {paymentMethod === "upi" ? (
                 <WalletIcon
-                  className="size-5 text-primary shrink-0 mt-0.5"
+                  className="mt-0.5 size-5 shrink-0 text-primary"
                   aria-hidden="true"
                 />
               ) : (
                 <CreditCardIcon
-                  className="size-5 text-primary shrink-0 mt-0.5"
+                  className="mt-0.5 size-5 shrink-0 text-primary"
                   aria-hidden="true"
                 />
               )}
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 <p className="text-sm font-medium text-foreground">
                   {paymentMethod === "upi"
-                    ? "Approve mandate in GPay, PhonePe, Paytm or BHIM"
+                    ? "Approve mandate in your UPI app"
                     : "Complete 3DS Card or Bank e-NACH verification"}
                 </p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   {paymentMethod === "upi"
-                    ? "Clicking Continue launches Cashfree Subscriptions Checkout where you select your UPI app or VPA and approve the recurring mandate directly."
-                    : "Clicking Continue opens Cashfree's encrypted mandate flow supporting Visa, Mastercard, RuPay standing instructions and e-NACH."}
+                    ? "Launches Cashfree's RBI-compliant checkout where you select your UPI app or enter your VPA safely to authorize automatic renewals."
+                    : "Opens Cashfree's encrypted mandate flow supporting Visa, Mastercard, RuPay standing instructions, and bank e-NACH."}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2Icon
                   className="size-3.5 text-success"
@@ -244,7 +303,7 @@ export function CheckoutClient({
           {error && (
             <div
               role="alert"
-              className="rounded-xl bg-fill-critical-soft px-4 py-3 text-xs text-fill-critical-soft-foreground"
+              className="cd-motion-fade-up rounded-xl bg-fill-critical-soft px-4 py-3 text-xs text-fill-critical-soft-foreground"
             >
               {error}
             </div>
@@ -253,48 +312,65 @@ export function CheckoutClient({
           {completedMessage && (
             <div
               role="status"
-              className="rounded-xl bg-success/10 px-4 py-3 text-xs text-foreground flex items-center gap-2"
+              className="cd-motion-fade-up flex items-center gap-2 rounded-xl bg-badge-success px-4 py-3 text-xs text-badge-success-foreground"
             >
-              <CheckCircle2Icon
-                className="size-4 shrink-0 text-success"
-                aria-hidden="true"
-              />
+              <CheckCircle2Icon className="size-4 shrink-0" aria-hidden="true" />
               <span>{completedMessage}</span>
             </div>
           )}
 
-          <div className="space-y-3">
+          <div className="flex flex-col gap-2.5 pt-1">
             <Button
               type="submit"
               variant="primary"
               inlineSize="fill"
-              loading={submitting}
+              loading={submitting && !expressLoading}
+              disabled={expressLoading}
               data-testid="checkout-submit-btn"
+              className="h-11 text-sm font-semibold"
             >
-              Continue to Cashfree Checkout · {formatINR(dueToday.toFixed(2))}
+              Subscribe · {formatINR(dueToday.toFixed(2))}
             </Button>
-            <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5 text-center">
+            <p className="flex items-center justify-center gap-1.5 text-center text-xs leading-relaxed text-muted-foreground">
               <LockIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Cancel anytime before {renewalDateStr} · RBI-compliant AutoPay
-                mandate.
+                Change or cancel anytime before {renewalDateStr}. Auto-renews
+                with {plan.name} plan plus applicable 18% GST.
               </span>
             </p>
           </div>
         </form>
 
-        {/* Right Summary Column */}
-        <aside className="lg:col-span-5 space-y-6 rounded-2xl bg-surface p-6 shadow-container">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
+        {/* Right Borderless Summary Column (clean editorial canvas layout) */}
+        <aside className="flex flex-col gap-6 py-1 lg:col-span-5">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Summary
+            </span>
+            <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                {plan.name} Plan
+                {plan.name} plan
               </h2>
-              <Badge variant="success-light">14-day trial</Badge>
+              <span
+                key={`price-${interval}`}
+                className="cd-motion-fade-up text-sm font-medium tabular-nums text-foreground"
+              >
+                {formatINR(
+                  String(
+                    interval === "yearly"
+                      ? plan.yearlyPrice
+                      : plan.monthlyPrice,
+                  ),
+                )}
+                /{interval === "yearly" ? "yr" : "mo"}
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {plan.limitsSummary}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="success-light">14-day trial</Badge>
+              <span className="text-xs text-muted-foreground">
+                {plan.limitsSummary}
+              </span>
+            </div>
             {!promoEligible && promoIneligibleReason && (
               <p className="text-xs text-muted-foreground">
                 {promoIneligibleReason}
@@ -302,10 +378,10 @@ export function CheckoutClient({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 py-3 border-y border-border/60">
-            <div className="space-y-0.5">
+          <div className="flex items-center justify-between gap-3 border-y border-border py-3.5">
+            <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground">
-                Annual billing
+                Yearly billing
               </span>
               <p className="text-xs text-muted-foreground">
                 Save 2 months ({formatINR(String(plan.yearlyPrice))}/yr + GST)
@@ -320,59 +396,61 @@ export function CheckoutClient({
             />
           </div>
 
-          <div className="space-y-4">
-            <div className="relative ps-6 space-y-5 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-px before:bg-border">
-              <div className="relative flex items-baseline justify-between gap-3">
-                <span className="absolute -start-6 top-1.5 size-3.5 rounded-full bg-primary ring-4 ring-surface" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">Today</p>
-                  <p className="text-xs text-muted-foreground">
-                    {usePromo
-                      ? "14-day introductory trial"
-                      : interval === "yearly"
-                        ? "Annual plan activation"
-                        : "Monthly plan activation"}
-                  </p>
-                </div>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  {formatINR(dueToday.toFixed(2))}
-                </span>
+          {/* Crisp Vertical Billing Timeline */}
+          <div
+            key={`timeline-${interval}`}
+            className="cd-motion-fade-up relative flex flex-col gap-5 ps-6 before:absolute before:bottom-2 before:start-1.5 before:top-2 before:w-px before:bg-border"
+          >
+            <div className="relative flex items-baseline justify-between gap-3">
+              <span className="absolute -start-6 top-1 size-3 rounded-full bg-primary ring-4 ring-page-bg" />
+              <div>
+                <p className="text-sm font-medium text-foreground">Today</p>
+                <p className="text-xs text-muted-foreground">
+                  {usePromo
+                    ? "14-day introductory trial"
+                    : interval === "yearly"
+                      ? "Annual plan activation"
+                      : "Monthly plan activation"}
+                </p>
               </div>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {formatINR(dueToday.toFixed(2))}
+              </span>
+            </div>
 
-              <div className="relative flex items-baseline justify-between gap-3">
-                <span className="absolute -start-6 top-1.5 size-3.5 rounded-full border-2 border-border bg-surface" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {renewalDateStr}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {interval === "yearly"
-                      ? "Next annual renewal"
-                      : "Standard monthly renewal"}
-                  </p>
-                </div>
-                <span className="text-sm tabular-nums text-muted-foreground">
-                  {formatINR(
-                    String(
-                      interval === "yearly"
-                        ? plan.yearlyPrice
-                        : plan.monthlyPrice,
-                    ),
-                  )}
-                  /{interval === "yearly" ? "yr" : "mo"} + GST
-                </span>
+            <div className="relative flex items-baseline justify-between gap-3">
+              <span className="absolute -start-6 top-1 size-3 rounded-full border-2 border-border-strong bg-page-bg" />
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  {renewalDateStr}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {interval === "yearly"
+                    ? "Next annual renewal"
+                    : "Standard monthly renewal"}
+                </p>
               </div>
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {formatINR(
+                  String(
+                    interval === "yearly"
+                      ? plan.yearlyPrice
+                      : plan.monthlyPrice,
+                  ),
+                )}
+                /{interval === "yearly" ? "yr" : "mo"} + GST
+              </span>
             </div>
           </div>
 
-          <div className="border-t border-border/60 pt-4 space-y-3">
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
             <div className="flex items-center justify-between text-xs">
               <Button
                 type="button"
                 variant="tertiary"
                 size="sm"
                 onClick={() => setGstDialogOpen(true)}
-                className="px-0 text-primary underline-offset-4 hover:underline hover:bg-transparent"
+                className="px-0 text-primary underline decoration-border-strong underline-offset-4 hover:bg-transparent hover:underline"
               >
                 GST tax invoice included
               </Button>
@@ -380,10 +458,18 @@ export function CheckoutClient({
             </div>
 
             <div className="flex items-baseline justify-between">
-              <span className="text-sm font-semibold text-foreground">
-                Amount due today
-              </span>
-              <span className="text-xl font-semibold tracking-tight tabular-nums text-foreground">
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-foreground">
+                  Amount due today
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Incl. applicable taxes
+                </span>
+              </div>
+              <span
+                key={`due-${interval}`}
+                className="cd-motion-fade-up text-xl font-semibold tracking-tight tabular-nums text-foreground"
+              >
                 {formatINR(dueToday.toFixed(2))}
               </span>
             </div>

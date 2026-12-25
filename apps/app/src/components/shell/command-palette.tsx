@@ -1290,25 +1290,35 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Empty / No results + prominent Ask Scout row */}
+          {/* Empty / No results + prominent Ask Scout row (Shopify Ctrl+K style) */}
           {query.trim().length > 0 &&
             filteredItems.length === 0 &&
             !remoteLoading && (
-              <div className="flex flex-col items-center gap-2 py-6 text-center">
-                <p className="text-xs text-muted-foreground">
-                  No matching pages or records for &ldquo;{query.trim()}&rdquo;.
+              <div className="cd-motion-fade-up flex flex-col gap-3 px-2 py-4">
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  No results for{" "}
+                  <span className="font-semibold text-foreground">
+                    &ldquo;{query.trim()}&rdquo;
+                  </span>
                 </p>
                 <Button
                   type="button"
-                  size="sm"
                   variant="secondary"
+                  shape="control"
+                  inlineSize="fill"
                   onClick={handleAskScout}
+                  className="h-auto justify-between px-3.5 py-2.5 text-left"
                 >
-                  <SparklesIcon
-                    className="size-3.5 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>Ask Scout: &ldquo;{query.trim()}&rdquo;</span>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <SparklesIcon
+                      className="size-4 shrink-0 text-ai"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-sm font-medium text-foreground">
+                      Ask Scout
+                    </span>
+                  </span>
+                  <Kbd>Ctrl ↵</Kbd>
                 </Button>
               </div>
             )}

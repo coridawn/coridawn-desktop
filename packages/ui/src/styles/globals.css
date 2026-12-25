@@ -1523,6 +1523,114 @@
     transform: translateY(0);
   }
 }
+
+@keyframes cd-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cd-slide-swap {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cd-scale-fade {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@layer utilities {
+  .cd-motion-fade-up {
+    animation: cd-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cd-motion-slide-swap {
+    animation: cd-slide-swap 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cd-motion-scale-fade {
+    animation: cd-scale-fade 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cd-motion-lift {
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cd-motion-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--p-shadow-200);
+  }
+
+  .cd-btn-cashfree {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-iris-600), var(--color-white) 10%) 0%,
+      color-mix(in oklch, var(--color-iris-600), var(--color-black) 8%) 100%
+    );
+    color: var(--color-white);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in oklch, var(--color-white) 28%, transparent),
+      inset 0 0 0 1px color-mix(in oklch, var(--color-iris-700) 80%, transparent),
+      0 2px 6px -1px color-mix(in oklch, var(--color-iris-600) 28%, transparent);
+    transition:
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cd-btn-cashfree:hover {
+    filter: brightness(1.06);
+  }
+
+  .cd-btn-cashfree:active {
+    transform: scale(0.975);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cd-motion-fade-up,
+    .cd-motion-slide-swap,
+    .cd-motion-scale-fade {
+      animation: none;
+    }
+
+    .cd-motion-lift:hover,
+    .cd-btn-cashfree:active {
+      transform: none;
+    }
+  }
+}
+
+[data-effects-mode="low"] .cd-motion-fade-up,
+[data-effects-mode="low"] .cd-motion-slide-swap,
+[data-effects-mode="low"] .cd-motion-scale-fade {
+  animation: none;
+}
+
+[data-effects-mode="low"] .cd-motion-lift:hover,
+[data-effects-mode="low"] .cd-btn-cashfree:active {
+  transform: none;
+}
 @keyframes toast-success-odd {
   0%,
   100% {
@@ -1914,14 +2022,16 @@
   --primary: var(--color-azure-600);
   --primary-hover: var(--color-azure-700);
   --primary-active: var(--color-azure-800);
-  --btn-primary-emphasis-ring: color-mix(in oklch, var(--primary), black 10%);
-  --btn-primary-emphasis-bg: color-mix(in oklch, var(--primary), white 30%);
-  --btn-primary-emphasis: color-mix(in oklch, var(--primary), white 36%);
-  --btn-primary-emphasis-start: color-mix(in oklch, var(--primary), white 20%);
-  --btn-primary-emphasis-end: var(--primary);
+  --btn-primary-emphasis-ring: color-mix(in oklch, var(--primary), black 18%);
+  --btn-primary-emphasis-bg: var(--primary);
+  --btn-primary-emphasis: color-mix(in oklch, var(--color-white) 26%, transparent);
+  --btn-primary-emphasis-start: color-mix(in oklch, var(--primary), var(--color-white) 14%);
+  --btn-primary-emphasis-end: color-mix(in oklch, var(--primary), var(--color-black) 10%);
   --btn-primary-emphasis-inset:
     inset 0rem 0rem 0rem 0.0625rem var(--btn-primary-emphasis-ring),
-    inset 0rem 0.15rem 0rem 0rem var(--btn-primary-emphasis);
+    inset 0rem 0.0625rem 0rem 0rem var(--btn-primary-emphasis),
+    0rem 0.0625rem 0.125rem 0rem color-mix(in oklch, var(--primary) 26%, transparent),
+    0rem 0.25rem 0.625rem -0.125rem color-mix(in oklch, var(--primary) 18%, transparent);
   --fill-secondary: var(--color-stone-100);
   --fill-secondary-hover: var(--color-stone-200);
   --fill-secondary-active: var(--color-stone-300);

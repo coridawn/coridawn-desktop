@@ -8,7 +8,7 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden border-0 font-medium text-label outline-none transition-[background-color,border-color,color,opacity,transform] duration-fast ease-standard active:scale-[0.975] motion-reduce:active:scale-100 select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-100 disabled:not-data-loading:bg-fill-disabled disabled:not-data-loading:bg-none disabled:not-data-loading:text-text-disabled disabled:not-data-loading:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-100 aria-disabled:not-data-loading:bg-fill-disabled aria-disabled:not-data-loading:bg-none aria-disabled:not-data-loading:text-text-disabled aria-disabled:not-data-loading:shadow-none data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden border-0 font-medium text-label outline-none transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] motion-reduce:active:scale-100 select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-100 disabled:not-data-loading:bg-fill-disabled disabled:not-data-loading:bg-none disabled:not-data-loading:text-text-disabled disabled:not-data-loading:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-100 aria-disabled:not-data-loading:bg-fill-disabled aria-disabled:not-data-loading:bg-none aria-disabled:not-data-loading:text-text-disabled aria-disabled:not-data-loading:shadow-none data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     defaultVariants: {
       inlineSize: "auto",
@@ -34,8 +34,8 @@ export const buttonVariants = cva(
         critical: "",
       },
       size: {
-        sm: "h-control-sm gap-1 text-badge px-2",
-        md: "h-control-md gap-1.5 text-label font-medium px-3.5",
+        sm: "h-control-sm gap-1.5 text-xs font-medium px-3",
+        md: "h-control-md gap-1.5 text-label font-medium px-4",
         icon: "size-control-default [&_svg:not([class*='size-'])]:size-4.5 p-0",
       },
       inlineSize: {
@@ -59,12 +59,12 @@ export const buttonVariants = cva(
         className:
           "bg-fill-critical bg-btn-critical text-primary-foreground font-semibold shadow-button-critical hover:bg-fill-critical-hover hover:bg-btn-critical-hover hover:shadow-button-critical-hover active:bg-fill-critical-active active:shadow-button-critical-inset data-pressed:bg-fill-critical-active data-pressed:shadow-button-critical-inset",
       },
-      // Secondary (and Auto default) + Neutral / Auto: light-grey filled pill (never transparent white)
+      // Secondary (and Auto default) + Neutral / Auto: tactile hairline-rimmed pill
       {
         tone: ["auto", "neutral"],
         variant: ["auto", "secondary"],
         className:
-          "bg-fill-secondary text-fill-secondary-foreground font-medium hover:bg-fill-secondary-hover active:bg-fill-secondary-active active:shadow-button-inset data-[popup-open]:bg-fill-secondary-active data-pressed:bg-fill-secondary-active",
+          "bg-fill-secondary text-fill-secondary-foreground font-medium shadow-xs hover:bg-fill-secondary-hover active:bg-fill-secondary-active active:shadow-button-inset data-[popup-open]:bg-fill-secondary-active data-pressed:bg-fill-secondary-active",
       },
       // Secondary + Critical: soft red-tinted pill, crimson text
       {
@@ -142,7 +142,7 @@ export function Button({
           <span
             aria-hidden="true"
             data-slot="button-emphasis-overlay"
-            className="pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b from-btn-primary-emphasis-start to-btn-primary-emphasis-end shadow-btn-primary-emphasis-inset group-hover:from-btn-primary-emphasis-bg group-active:from-btn-primary-emphasis-end group-active:to-btn-primary-emphasis-ring group-data-pressed:from-btn-primary-emphasis-end group-data-pressed:to-btn-primary-emphasis-ring"
+            className="pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b from-btn-primary-emphasis-start to-btn-primary-emphasis-end shadow-btn-primary-emphasis-inset transition-[filter,opacity] duration-150 group-hover:brightness-105 group-active:from-btn-primary-emphasis-end group-active:to-btn-primary-emphasis-ring group-data-pressed:from-btn-primary-emphasis-end group-data-pressed:to-btn-primary-emphasis-ring"
           />
         )}
         <span
