@@ -111,8 +111,8 @@ export interface DenseCompanyCatalog {
   }>;
   captureDocs: ReadonlyArray<{
     fileName: string;
-    kind: "purchase_bill" | "expense_receipt" | "invoice";
-    status: "ready" | "needs_review" | "confirmed";
+    kind: "purchase_bill" | "expense" | "sales_invoice";
+    status: "ready" | "confirmed";
     vendorName: string;
     vendorGstin: string;
     invoiceNo: string;
@@ -263,10 +263,10 @@ export const DENSE_COMPANY_CATALOGS: Record<DemoCompanyKey, DenseCompanyCatalog>
     ],
     captureDocs: [
       { fileName: "surya-agro-inv-4821.pdf", kind: "purchase_bill", status: "ready", vendorName: "Surya Agro Foods Pvt. Ltd.", vendorGstin: validGstin("27AABCS2011Q1Z"), invoiceNo: "SAF/26-27/4821", taxable: "148000.00", gst: "7400.00", total: "155400.00", confidence: "0.97" },
-      { fileName: "tci-freight-cold-nov.jpg", kind: "purchase_bill", status: "needs_review", vendorName: "TCI Cold-Chain Logistics", vendorGstin: validGstin("06AABCT8841T1Z"), invoiceNo: "TCI/GGN/9912", taxable: "42500.00", gst: "2125.00", total: "44625.00", confidence: "0.84", riskFlag: "GTA RCM / 194C applicability check recommended" },
-      { fileName: "hpcl-diesel-fleet-bill.jpg", kind: "expense_receipt", status: "ready", vendorName: "HPCL Fleet Station Turbhe", vendorGstin: validGstin("27AAACH1118B1Z"), invoiceNo: "HP-TB-4410", taxable: "18400.00", gst: "0.00", total: "18400.00", confidence: "0.93", riskFlag: "Non-GST fuel supply — keep outside ITC" },
+      { fileName: "tci-freight-cold-nov.jpg", kind: "purchase_bill", status: "ready", vendorName: "TCI Cold-Chain Logistics", vendorGstin: validGstin("06AABCT8841T1Z"), invoiceNo: "TCI/GGN/9912", taxable: "42500.00", gst: "2125.00", total: "44625.00", confidence: "0.84", riskFlag: "GTA RCM / 194C applicability check recommended" },
+      { fileName: "hpcl-diesel-fleet-bill.jpg", kind: "expense", status: "ready", vendorName: "HPCL Fleet Station Turbhe", vendorGstin: validGstin("27AAACH1118B1Z"), invoiceNo: "HP-TB-4410", taxable: "18400.00", gst: "0.00", total: "18400.00", confidence: "0.93", riskFlag: "Non-GST fuel supply — keep outside ITC" },
       { fileName: "purehome-soap-lot-19.pdf", kind: "purchase_bill", status: "confirmed", vendorName: "PureHome Botanicals LLP", vendorGstin: validGstin("24AABCP7719S1Z"), invoiceNo: "PHB/26/1019", taxable: "96000.00", gst: "17280.00", total: "113280.00", confidence: "0.98" },
-      { fileName: "nagpur-cartons-pack.pdf", kind: "purchase_bill", status: "needs_review", vendorName: "Vidarbha Packaging Cartons", vendorGstin: validGstin("27AABCV1023V1Z"), invoiceNo: "VPC/26-27/304", taxable: "28500.00", gst: "5130.00", total: "33630.00", confidence: "0.88", riskFlag: "MSME Micro supplier — pay within 45 days (Sec 43B(h))" },
+      { fileName: "nagpur-cartons-pack.pdf", kind: "purchase_bill", status: "ready", vendorName: "Vidarbha Packaging Cartons", vendorGstin: validGstin("27AABCV1023V1Z"), invoiceNo: "VPC/26-27/304", taxable: "28500.00", gst: "5130.00", total: "33630.00", confidence: "0.88", riskFlag: "MSME Micro supplier — pay within 45 days (Sec 43B(h))" },
     ],
     customDocTypes: [
       { code: "IGDN", name: "Inter-Godown Dispatch Note", description: "Cold-chain batch transfer challan between Mumbai, Pune & Nagpur hubs.", category: "inventory", baseVoucherType: "journal", prefix: "IGDN", fields: [{ key: "from_godown", label: "Source Hub", type: "text", colSpan: 6 }, { key: "to_godown", label: "Destination Depot", type: "text", colSpan: 6 }, { key: "vehicle_temp", label: "Reefer Temp (°C)", type: "number", colSpan: 4 }, { key: "batch_no", label: "Batch Reference", type: "text", colSpan: 8 }] },
@@ -419,7 +419,7 @@ export const DENSE_COMPANY_CATALOGS: Record<DemoCompanyKey, DenseCompanyCatalog>
     ],
     captureDocs: [
       { fileName: "shree-alloy-steel-412.pdf", kind: "purchase_bill", status: "ready", vendorName: "Shree Alloy Steel Works", vendorGstin: validGstin("24AABCS1120G1Z"), invoiceNo: "SAS/26-27/412", taxable: "218400.00", gst: "39312.00", total: "257712.00", confidence: "0.96", riskFlag: "MSME Small — 45-day Sec 43B(h) timer active" },
-      { fileName: "kutch-brass-billets-88.pdf", kind: "purchase_bill", status: "needs_review", vendorName: "Kutch Brass Extrusions LLP", vendorGstin: validGstin("24AABCK2294H1Z"), invoiceNo: "KBE/26/0088", taxable: "103000.00", gst: "18540.00", total: "121540.00", confidence: "0.87", riskFlag: "Rate variance +2.8% vs PO-KPC-26-014" },
+      { fileName: "kutch-brass-billets-88.pdf", kind: "purchase_bill", status: "ready", vendorName: "Kutch Brass Extrusions LLP", vendorGstin: validGstin("24AABCK2294H1Z"), invoiceNo: "KBE/26/0088", taxable: "103000.00", gst: "18540.00", total: "121540.00", confidence: "0.87", riskFlag: "Rate variance +2.8% vs PO-KPC-26-014" },
       { fileName: "western-heat-jobwork.jpg", kind: "purchase_bill", status: "confirmed", vendorName: "Western Heat-Tech Services", vendorGstin: validGstin("27AABCW4412K1Z"), invoiceNo: "WH/JW/209", taxable: "38500.00", gst: "4620.00", total: "43120.00", confidence: "0.94" },
       { fileName: "carbide-inserts-bill.pdf", kind: "purchase_bill", status: "ready", vendorName: "Precision Carbide Inserts", vendorGstin: validGstin("24AABCP3381J1Z"), invoiceNo: "PCI/26-27/701", taxable: "31000.00", gst: "5580.00", total: "36580.00", confidence: "0.95", riskFlag: "MSME Micro — overdue risk" },
     ],
@@ -557,9 +557,9 @@ export const DENSE_COMPANY_CATALOGS: Record<DemoCompanyKey, DenseCompanyCatalog>
     captureDocs: [
       { fileName: "kapoor-chambers-rcm-legal.pdf", kind: "purchase_bill", status: "ready", vendorName: "Chambers of Sr. Adv. R. Kapoor", vendorGstin: "UNREGISTERED", invoiceNo: "RK/26-27/114", taxable: "75000.00", gst: "13500.00", total: "75000.00", confidence: "0.96", riskFlag: "RCM 18% GST payable + TDS u/s 194J (10%) required" },
       { fileName: "aws-cloud-singapore-dec.pdf", kind: "purchase_bill", status: "ready", vendorName: "AWS Cloud Singapore Pte. Ltd.", vendorGstin: "IMPORT-OIDAR", invoiceNo: "AWS-SG-261209", taxable: "38000.00", gst: "6840.00", total: "38000.00", confidence: "0.95", riskFlag: "Import of Services — report RCM IGST in GSTR-3B 3.1(d)" },
-      { fileName: "cp-estates-rent-dec.pdf", kind: "purchase_bill", status: "needs_review", vendorName: "Connaught Plaza Estates Pvt. Ltd.", vendorGstin: validGstin("07AABCC7712V1Z"), invoiceNo: "CPE/RENT/26-12", taxable: "145000.00", gst: "26100.00", total: "171100.00", confidence: "0.92", riskFlag: "Deduct TDS u/s 194I @ 10% (₹14,500) before NEFT" },
+      { fileName: "cp-estates-rent-dec.pdf", kind: "purchase_bill", status: "ready", vendorName: "Connaught Plaza Estates Pvt. Ltd.", vendorGstin: validGstin("07AABCC7712V1Z"), invoiceNo: "CPE/RENT/26-12", taxable: "145000.00", gst: "26100.00", total: "171100.00", confidence: "0.92", riskFlag: "Deduct TDS u/s 194I @ 10% (₹14,500) before NEFT" },
       { fileName: "dell-laptops-fixed-asset.pdf", kind: "purchase_bill", status: "confirmed", vendorName: "Delhi Enterprise IT Solutions", vendorGstin: validGstin("07AABCD1029Y1Z"), invoiceNo: "DEIT/26/894", taxable: "184000.00", gst: "33120.00", total: "217120.00", confidence: "0.98" },
-      { fileName: "uber-client-visit-receipt.jpg", kind: "expense_receipt", status: "needs_review", vendorName: "Uber India Systems", vendorGstin: validGstin("07AABCU4410K1Z"), invoiceNo: "UBR-DL-9981", taxable: "1850.00", gst: "92.50", total: "1942.50", confidence: "0.86" },
+      { fileName: "uber-client-visit-receipt.jpg", kind: "expense", status: "ready", vendorName: "Uber India Systems", vendorGstin: validGstin("07AABCU4410K1Z"), invoiceNo: "UBR-DL-9981", taxable: "1850.00", gst: "92.50", total: "1942.50", confidence: "0.86" },
     ],
     customDocTypes: [
       { code: "ELWO", name: "Engagement Letter / Retainer WO", description: "Client scope, fee schedule, SAC code, and partner approval memo.", category: "memo", baseVoucherType: "sales", prefix: "ELW", fields: [{ key: "client_name", label: "Client Legal Name", type: "party_picker", colSpan: 6 }, { key: "practice_pc", label: "Practice Area", type: "text", colSpan: 6 }, { key: "retainer_fee", label: "Monthly Fee (₹)", type: "currency", colSpan: 4 }, { key: "sac_code", label: "SAC Code", type: "text", colSpan: 4 }, { key: "tenure_mo", label: "Tenure (Months)", type: "number", colSpan: 4 }] },

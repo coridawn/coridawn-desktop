@@ -456,7 +456,7 @@ export async function seedDenseFeatureLayers(params: {
               godownId: primaryGodownId,
               mfg: addDaysIso(asOfIso, -15),
               exp: addDaysIso(asOfIso, 160),
-              kind: "purchase",
+              kind: "document",
               note: "Healthy stock lot",
             });
           } else {
@@ -475,7 +475,7 @@ export async function seedDenseFeatureLayers(params: {
               godownId: secondaryGodownId,
               mfg: addDaysIso(asOfIso, -20),
               exp: addDaysIso(asOfIso, 25),
-              kind: "purchase",
+              kind: "document",
               note: "Expiring within 30 days",
             });
           }
@@ -1105,8 +1105,8 @@ export async function seedDenseFeatureLayers(params: {
       { inv: "SUP-26-101", status: "matched", taxable: "120000.00", igst: "0.00", cgst: "10800.00", sgst: "10800.00", booksTax: "21600.00", diff: "0.00" },
       { inv: "SUP-26-102", status: "matched", taxable: "185000.00", igst: "33300.00", cgst: "0.00", sgst: "0.00", booksTax: "33300.00", diff: "0.00" },
       { inv: "SUP-26-103", status: "matched", taxable: "165000.00", igst: "29700.00", cgst: "0.00", sgst: "0.00", booksTax: "29700.00", diff: "0.00" },
-      { inv: "MIS-2B-201", status: "mismatch", taxable: "74000.00", igst: "0.00", cgst: "6660.00", sgst: "6660.00", booksTax: "16200.00", diff: "2880.00" },
-      { inv: "MIS-2B-202", status: "mismatch", taxable: "48000.00", igst: "8640.00", cgst: "0.00", sgst: "0.00", booksTax: "5760.00", diff: "2880.00" },
+      { inv: "MIS-2B-201", status: "value_mismatch", taxable: "74000.00", igst: "0.00", cgst: "6660.00", sgst: "6660.00", booksTax: "16200.00", diff: "2880.00" },
+      { inv: "MIS-2B-202", status: "value_mismatch", taxable: "48000.00", igst: "8640.00", cgst: "0.00", sgst: "0.00", booksTax: "5760.00", diff: "2880.00" },
       { inv: "NBK-2B-301", status: "missing_in_books", taxable: "52000.00", igst: "9360.00", cgst: "0.00", sgst: "0.00", booksTax: null, diff: "9360.00" },
       { inv: "NBK-2B-302", status: "missing_in_books", taxable: "31000.00", igst: "0.00", cgst: "2790.00", sgst: "2790.00", booksTax: null, diff: "5580.00" },
       { inv: "N2B-BK-401", status: "missing_in_2b", taxable: "58500.00", igst: "0.00", cgst: "5265.00", sgst: "5265.00", booksTax: "10530.00", diff: "10530.00" },
@@ -1261,7 +1261,7 @@ export async function seedDenseFeatureLayers(params: {
       const doc = catalog.captureDocs[i]!;
       await tx.insert(schema.captureDocuments).values({
         companyId,
-        sourceChannel: i % 2 === 0 ? "upload" : "whatsapp",
+        sourceChannel: i % 2 === 0 ? "upload" : "companion",
         sourceRef: doc.invoiceNo,
         sourceConfidence: doc.confidence,
         status: doc.status,

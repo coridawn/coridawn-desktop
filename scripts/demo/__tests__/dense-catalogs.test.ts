@@ -53,6 +53,34 @@ describe("Dense 3-Company Demo Sandbox Catalogs", () => {
         assert.ok(!seenSkus.has(it.sku), `Duplicate SKU ${it.sku}`);
         seenSkus.add(it.sku);
       }
+
+      // Guard exact DB CHECK constraint enums for capture_documents
+      const allowedDocStatuses = new Set([
+        "pending",
+        "extracting",
+        "ready",
+        "confirmed",
+        "rejected",
+        "purged",
+      ]);
+      const allowedDocKinds = new Set([
+        "purchase_bill",
+        "sales_invoice",
+        "expense",
+        "credit_note",
+        "debit_note",
+        "unknown",
+      ]);
+      for (const doc of cat.captureDocs) {
+        assert.ok(
+          allowedDocStatuses.has(doc.status),
+          `Invalid capture_documents.status "${doc.status}" for ${doc.fileName}`,
+        );
+        assert.ok(
+          allowedDocKinds.has(doc.kind),
+          `Invalid capture_documents.document_kind "${doc.kind}" for ${doc.fileName}`,
+        );
+      }
     }
 
     // Company-specific vertical assertions
