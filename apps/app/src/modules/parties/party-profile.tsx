@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type { AccountGroupRow } from "@coridawn/services/accounts";
 import type {
   PartyProfile,
@@ -40,15 +39,10 @@ import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { ReferenceCell } from "@coridawn/ui/components/ui/reference-cell";
 import {
   InlineNoteCallout,
   SegmentHealthBar,
@@ -60,8 +54,6 @@ import {
   MiddleTruncate,
   RailSection,
   SurfaceTable,
-  useResponsiveColumnVisibility,
-  type ColumnPriority,
 } from "@coridawn/ui/components/patterns/surface";
 import {
   Select,
@@ -90,173 +82,91 @@ const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
 
 type PartyEntry = PartyProfile["entries"][number];
 
-const PARTY_ENTRIES_PRIORITIES: Record<string, ColumnPriority> = {
-  date: "high",
-  document: "high",
-  narration: "low",
-  debit: "high",
-  credit: "medium",
-  balance: "high",
-};
-
 function PartyEntriesGrid({ entries }: { entries: PartyEntry[] }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const columnVisibility = useResponsiveColumnVisibility(
-    containerRef,
-    PARTY_ENTRIES_PRIORITIES,
-    { hideLowBelowPx: 660, hideMediumBelowPx: 480 },
-  );
-
-  const columns = useMemo(
-    () =>
-      [
-        {
-          id: "date",
-          accessorFn: (entry) => entry.date,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Date" />
-          ),
-          cell: ({ row }) => (
-            <span className="whitespace-nowrap tabular-nums">
-              <DateText value={row.original.date} />
-            </span>
-          ),
-          sortFn: "datetime",
-          meta: { headerTitle: "Date" },
-        },
-        {
-          id: "document",
-          accessorFn: (entry) => entry.voucherNumber,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Document" />
-          ),
-          cell: ({ row }) => (
-            <Link
-              className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-foreground hover:underline"
-              href={`/vouchers/${row.original.voucherId}`}
-            >
-              {row.original.voucherNumber}
-              <ArrowRightIcon
-                aria-hidden="true"
-                className="size-3.5 shrink-0"
-              />
-            </Link>
-          ),
-          sortFn: "alphanumeric",
-          meta: { headerTitle: "Document" },
-        },
-        {
-          id: "narration",
-          accessorFn: (entry) => entry.narration ?? "",
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Note" />
-          ),
-          cell: ({ row }) => (
-            <span className="text-muted-foreground">
-              {row.original.narration ? (
-                <MiddleTruncate text={row.original.narration} />
-              ) : (
-                "—"
-              )}
-            </span>
-          ),
-          sortFn: "alphanumeric",
-          meta: { headerTitle: "Note" },
-        },
-        {
-          id: "debit",
-          accessorFn: (entry) => entry.debit,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Debit" />
-          ),
-          cell: ({ row }) => (
-            <Money value={row.original.debit} tabular zeroAsDash />
-          ),
-          sortFn: (rowA, rowB, columnId) =>
-            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-              new Decimal(rowB.getValue<string>(columnId) || "0"),
-            ),
-          meta: {
-            headerTitle: "Debit",
-            headerClassName: "text-right tabular-nums whitespace-nowrap",
-            cellClassName: "text-right tabular-nums whitespace-nowrap",
-          },
-        },
-        {
-          id: "credit",
-          accessorFn: (entry) => entry.credit,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Credit" />
-          ),
-          cell: ({ row }) => (
-            <Money value={row.original.credit} tabular zeroAsDash />
-          ),
-          sortFn: (rowA, rowB, columnId) =>
-            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-              new Decimal(rowB.getValue<string>(columnId) || "0"),
-            ),
-          meta: {
-            headerTitle: "Credit",
-            headerClassName: "text-right tabular-nums whitespace-nowrap",
-            cellClassName: "text-right tabular-nums whitespace-nowrap",
-          },
-        },
-        {
-          id: "balance",
-          accessorFn: (entry) => entry.balance,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Balance" />
-          ),
-          cell: ({ row }) => (
-            <Money value={row.original.balance} showDrCr tabular />
-          ),
-          sortFn: (rowA, rowB, columnId) =>
-            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-              new Decimal(rowB.getValue<string>(columnId) || "0"),
-            ),
-          meta: {
-            headerTitle: "Balance",
-            headerClassName: "text-right tabular-nums whitespace-nowrap",
-            cellClassName: "text-right tabular-nums whitespace-nowrap",
-          },
-        },
-      ] satisfies ColumnDef<DataGridFeatures, PartyEntry, unknown>[],
+  const columns = useMemo<DataTableColumn<PartyEntry>[]>(
+    () => [
+      {
+        id: "date",
+        header: "Date",
+        dataType: "date",
+        sortable: true,
+        sortValue: (entry) => entry.date,
+        cell: (entry) => (
+          <span className="whitespace-nowrap tabular-nums">
+            <DateText value={entry.date} />
+          </span>
+        ),
+      },
+      {
+        id: "document",
+        header: "Document",
+        dataType: "reference",
+        sortable: true,
+        sortValue: (entry) => entry.voucherNumber,
+        cell: (entry) => (
+          <ReferenceCell
+            href={`/vouchers/${entry.voucherId}`}
+            variant="inline"
+            label={`Open voucher ${entry.voucherNumber}`}
+          >
+            {entry.voucherNumber}
+          </ReferenceCell>
+        ),
+      },
+      {
+        id: "narration",
+        header: "Note",
+        dataType: "note",
+        sortable: true,
+        sortValue: (entry) => entry.narration ?? "",
+        cell: (entry) => (
+          <span className="text-muted-foreground">
+            {entry.narration ? <MiddleTruncate text={entry.narration} /> : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "debit",
+        header: "Debit",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (entry) => entry.debit || "0",
+        cell: (entry) => <Money value={entry.debit} tabular zeroAsDash />,
+      },
+      {
+        id: "credit",
+        header: "Credit",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (entry) => entry.credit || "0",
+        cell: (entry) => <Money value={entry.credit} tabular zeroAsDash />,
+      },
+      {
+        id: "balance",
+        header: "Balance",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (entry) => entry.balance || "0",
+        cell: (entry) => <Money value={entry.balance} showDrCr tabular />,
+      },
+    ],
     [],
   );
 
-  const table = useTable({
-    features: dataGridFeatures,
-    data: entries,
-    columns,
-    getRowId: (entry) => entry.voucherId,
-    enableMultiSort: true,
-    state: { columnVisibility },
-  });
-
   return (
-    <SurfaceTable ref={containerRef}>
-      <DataGrid
-        table={table}
-        recordCount={entries.length}
-        emptyMessage="Nothing has moved through this account yet."
-        tableLayout={{
-          width: "auto",
-          rowBorder: true,
-          headerBackground: true,
-          headerBorder: true,
-          headerSticky: false,
-          columnsVisibility: false,
-          columnsResizable: false,
-          columnsMovable: false,
-        }}
-      >
-        <DataGridContainer>
-          <DataGridScrollArea>
-            <DataGridTable />
-          </DataGridScrollArea>
-        </DataGridContainer>
-        <DataGridPagination className="border-t border-border px-3.5" />
-      </DataGrid>
+    <SurfaceTable>
+      <DataTable
+        embedded
+        density="comfortable"
+        data={entries}
+        columns={columns}
+        getRowId={(entry) => entry.voucherId}
+        emptyTitle="No entries yet"
+        emptyDescription="Nothing has moved through this account yet."
+      />
     </SurfaceTable>
   );
 }

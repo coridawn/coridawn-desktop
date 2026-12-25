@@ -34,6 +34,10 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import {
+  StatusPillPicker,
+  type StatusPillOption,
+} from "@coridawn/ui/components/ui/status-pill-picker";
+import {
   Sheet,
   SheetDescription,
   SheetFooter,
@@ -45,18 +49,18 @@ import {
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
 
-const STATUS_ITEMS: Array<{ value: WorkTaskStatus; label: string }> = [
-  { value: "todo", label: "To do" },
-  { value: "doing", label: "In progress" },
-  { value: "review", label: "In review" },
-  { value: "done", label: "Done" },
+const STATUS_ITEMS: Array<StatusPillOption<WorkTaskStatus>> = [
+  { value: "todo", label: "To do", variant: "secondary" },
+  { value: "doing", label: "In progress", variant: "warning-light" },
+  { value: "review", label: "In review", variant: "info-light" },
+  { value: "done", label: "Done", variant: "success-light" },
 ];
 
-const PRIORITY_ITEMS: Array<{ value: WorkTaskPriority; label: string }> = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-  { value: "urgent", label: "Urgent" },
+const PRIORITY_ITEMS: Array<StatusPillOption<WorkTaskPriority>> = [
+  { value: "low", label: "Low", variant: "secondary" },
+  { value: "medium", label: "Medium", variant: "info-light" },
+  { value: "high", label: "High", variant: "warning-light" },
+  { value: "urgent", label: "Urgent", variant: "destructive-light" },
 ];
 
 export interface WorkPeekPanelProps {
@@ -176,7 +180,7 @@ export function WorkPeekPanel({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetPopup side="right" className="max-w-lg">
-        <SheetHeader>
+        <SheetHeader className="gap-2 pb-4 border-b border-grid-border">
           <div className="flex flex-wrap items-center gap-2 pr-8">
             <Badge
               variant={task.source === "auto" ? "info-light" : "secondary"}
@@ -185,7 +189,24 @@ export function WorkPeekPanel({
             </Badge>
             <Badge variant="outline">v{task.version}</Badge>
           </div>
-          <SheetTitle className="text-base">{task.title}</SheetTitle>
+          <SheetTitle className="sr-only">{task.title}</SheetTitle>
+          <Input
+            id="peek-task-title"
+            aria-label="Task title"
+            value={draftTitle}
+            disabled={!canWrite}
+            onChange={(e) => setDraftTitle(e.target.value)}
+            onBlur={() => {
+              const trimmed = draftTitle.trim();
+              if (trimmed && trimmed !== task.title && canWrite) {
+                void onUpdateTask(task.id, {
+                  version: task.version,
+                  title: trimmed,
+                });
+              }
+            }}
+            className="border-transparent bg-transparent px-1 text-lg font-semibold tracking-tight text-foreground shadow-none hover:bg-surface-hover focus-visible:border-border focus-visible:bg-card"
+          />
           <SheetDescription>
             Properties, team discussion, and audit trail.
           </SheetDescription>
@@ -207,6 +228,7 @@ export function WorkPeekPanel({
                 <Button
                   size="sm"
                   variant="secondary"
+                  shape="control"
                   render={<Link href={hrefFor(task.sourceRef.route)} />}
                 >
                   Open
@@ -215,85 +237,56 @@ export function WorkPeekPanel({
               </div>
             )}
 
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="peek-task-title">Title</Label>
-                <Input
-                  id="peek-task-title"
-                  value={draftTitle}
-                  disabled={!canWrite}
-                  onChange={(e) => setDraftTitle(e.target.value)}
-                  onBlur={() => {
-                    const trimmed = draftTitle.trim();
-                    if (trimmed && trimmed !== task.title && canWrite) {
-                      void onUpdateTask(task.id, {
-                        version: task.version,
-                        title: trimmed,
-                      });
-                    }
-                  }}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-3 rounded-xl bg-surface-secondary/60 p-3 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="peek-task-status">Status</Label>
-                  <Select
-                    items={STATUS_ITEMS}
+                  <Label htmlFor="peek-task-status" className="text-xs text-muted-foreground">
+                    Status
+                  </Label>
+                  <StatusPillPicker
+                    id="peek-task-status"
                     value={task.status}
+                    options={STATUS_ITEMS}
                     disabled={!canWrite}
+                    aria-label="Task status"
+                    className="w-full"
                     onValueChange={(v) => {
-                      if (v && v !== task.status) {
+                      if (v !== task.status) {
                         void onUpdateTask(task.id, {
                           version: task.version,
-                          status: v as WorkTaskStatus,
+                          status: v,
                         });
                       }
                     }}
-                  >
-                    <SelectTrigger id="peek-task-status">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectPopup>
-                      {STATUS_ITEMS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="peek-task-priority">Priority</Label>
-                  <Select
-                    items={PRIORITY_ITEMS}
+                  <Label htmlFor="peek-task-priority" className="text-xs text-muted-foreground">
+                    Priority
+                  </Label>
+                  <StatusPillPicker
+                    id="peek-task-priority"
                     value={task.priority}
+                    options={PRIORITY_ITEMS}
                     disabled={!canWrite}
+                    aria-label="Task priority"
+                    className="w-full"
                     onValueChange={(v) => {
-                      if (v && v !== task.priority) {
+                      if (v !== task.priority) {
                         void onUpdateTask(task.id, {
                           version: task.version,
-                          priority: v as WorkTaskPriority,
+                          priority: v,
                         });
                       }
                     }}
-                  >
-                    <SelectTrigger id="peek-task-priority">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectPopup>
-                      {PRIORITY_ITEMS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="peek-task-assignee">Assignee</Label>
+                  <Label htmlFor="peek-task-assignee" className="text-xs text-muted-foreground">
+                    Owner
+                  </Label>
                   <Select
                     items={assigneeItems}
                     value={task.assigneeId ?? "__unassigned__"}
@@ -309,7 +302,7 @@ export function WorkPeekPanel({
                       }
                     }}
                   >
-                    <SelectTrigger id="peek-task-assignee">
+                    <SelectTrigger id="peek-task-assignee" size="sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup>
@@ -321,29 +314,29 @@ export function WorkPeekPanel({
                     </SelectPopup>
                   </Select>
                 </div>
+              </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="peek-task-due">
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarIcon aria-hidden="true" className="size-3.5" />
-                      Due date
-                    </span>
-                  </Label>
-                  <DateField
-                    id="peek-task-due"
-                    disabled={!canWrite}
-                    value={task.dueDate ?? ""}
-                    onChange={(val) => {
-                      const next = val.trim() || null;
-                      if (next !== task.dueDate) {
-                        void onUpdateTask(task.id, {
-                          version: task.version,
-                          dueDate: next,
-                        });
-                      }
-                    }}
-                  />
-                </div>
+              <div className="flex flex-col gap-1.5 sm:max-w-56">
+                <Label htmlFor="peek-task-due" className="text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <CalendarIcon aria-hidden="true" className="size-3.5" />
+                    Due date
+                  </span>
+                </Label>
+                <DateField
+                  id="peek-task-due"
+                  disabled={!canWrite}
+                  value={task.dueDate ?? ""}
+                  onChange={(val) => {
+                    const next = val.trim() || null;
+                    if (next !== task.dueDate) {
+                      void onUpdateTask(task.id, {
+                        version: task.version,
+                        dueDate: next,
+                      });
+                    }
+                  }}
+                />
               </div>
 
               <div className="flex flex-col gap-1.5">

@@ -34,6 +34,7 @@ import {
   Surface,
   SurfaceTable,
 } from "@coridawn/ui/components/patterns/surface";
+import { ColumnTypeIcon } from "@coridawn/ui/components/ui/column-type-icon";
 import {
   Table,
   TableBody,
@@ -1021,13 +1022,33 @@ export function VoucherDetailClient({
               }
             >
               <SurfaceTable>
-                <Table className="text-xs">
-                  <TableHeader className="bg-surface-secondary">
+                <Table borderless borderedCells>
+                  <TableHeader>
                     <TableRow>
-                      <TableHead className="w-14">Dr / Cr</TableHead>
-                      <TableHead>Account</TableHead>
-                      <TableHead className="text-right">Debit</TableHead>
-                      <TableHead className="text-right">Credit</TableHead>
+                      <TableHead className="w-20">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ColumnTypeIcon dataType="status" />
+                          Dr / Cr
+                        </span>
+                      </TableHead>
+                      <TableHead>
+                        <span className="inline-flex items-center gap-1.5">
+                          <ColumnTypeIcon dataType="reference" />
+                          Account
+                        </span>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <ColumnTypeIcon dataType="currency" />
+                          Debit
+                        </span>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <ColumnTypeIcon dataType="currency" />
+                          Credit
+                        </span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

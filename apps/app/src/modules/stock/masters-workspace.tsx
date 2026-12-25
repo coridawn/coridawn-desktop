@@ -52,6 +52,10 @@ import {
 import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
 import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
@@ -466,103 +470,90 @@ export function MastersWorkspace({
     );
   }, [batches, batchFilter, search]);
 
-  const unitColumns = useMemo<ColumnDef<DataGridFeatures, UnitRow, unknown>[]>(
+  const unitDtColumns = useMemo<DataTableColumn<UnitRow>[]>(
     () => [
       {
         id: "name",
-        accessorFn: (u) => u.name,
         header: "Unit name",
-        size: 200,
-        minSize: 150,
-        cell: ({ row }) => (
-          <span
-            className="block min-w-0 truncate font-medium text-foreground"
-            title={row.original.name}
-          >
-            {row.original.name}
+        dataType: "text",
+        sortable: true,
+        sortValue: (u) => u.name,
+        cell: (u) => (
+          <span className="block min-w-0 truncate font-medium text-foreground" title={u.name}>
+            {u.name}
           </span>
         ),
       },
       {
         id: "symbol",
-        accessorFn: (u) => u.symbol ?? "",
         header: "Symbol",
-        size: 110,
-        minSize: 80,
-        cell: ({ row }) => (
-          <span className="block truncate">{row.original.symbol ?? "—"}</span>
-        ),
+        dataType: "text",
+        sortable: true,
+        sortValue: (u) => u.symbol ?? "",
+        cell: (u) => <span className="block truncate">{u.symbol ?? "—"}</span>,
       },
       {
         id: "uqc",
-        accessorFn: (u) => u.uqc ?? "",
         header: "GST UQC",
-        size: 120,
-        minSize: 96,
-        cell: ({ row }) => (
+        dataType: "tax",
+        sortable: true,
+        sortValue: (u) => u.uqc ?? "",
+        cell: (u) => (
           <Badge variant="outline" className="shrink-0 whitespace-nowrap">
-            {row.original.uqc ?? "OTH"}
+            {u.uqc ?? "OTH"}
           </Badge>
         ),
       },
       {
         id: "type",
-        accessorFn: (u) => (u.isSimple ? "Simple" : "Compound"),
         header: "Type",
-        size: 200,
-        minSize: 130,
-        cell: ({ row }) =>
-          row.original.isSimple ? (
+        dataType: "enum",
+        sortable: true,
+        sortValue: (u) => (u.isSimple ? "Simple" : "Compound"),
+        cell: (u) =>
+          u.isSimple ? (
             <span className="text-muted-foreground">Simple</span>
           ) : (
             <span className="block truncate text-foreground">
-              1 {row.original.baseUnit} = {row.original.conversion}{" "}
-              {row.original.additionalUnit}
+              1 {u.baseUnit} = {u.conversion} {u.additionalUnit}
             </span>
           ),
       },
       {
         id: "dp",
-        accessorFn: (u) => u.decimalPlaces,
         header: "Decimals",
-        size: 96,
-        minSize: 80,
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        cell: ({ row }) => <span>{row.original.decimalPlaces}</span>,
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (u) => u.decimalPlaces,
+        cell: (u) => <span>{u.decimalPlaces}</span>,
       },
       {
         id: "usage",
-        accessorFn: (u) => u.usageCount,
         header: "Used by",
-        size: 96,
-        minSize: 80,
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        cell: ({ row }) => <span>{row.original.usageCount}</span>,
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (u) => u.usageCount,
+        cell: (u) => <span>{u.usageCount}</span>,
       },
       {
         id: "actions",
         header: "",
-        size: 96,
-        minSize: 92,
-        enableResizing: false,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-        cell: ({ row }) =>
+        align: "right",
+        width: 96,
+        cell: (u) =>
           canWrite ? (
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Edit unit ${row.original.name}`}
+                aria-label={`Edit unit ${u.name}`}
                 onClick={() => {
                   setError(null);
-                  setEditingUnit(row.original);
+                  setEditingUnit(u);
                   setFormOpen(true);
                 }}
               >
@@ -571,15 +562,11 @@ export function MastersWorkspace({
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Delete unit ${row.original.name}`}
+                aria-label={`Delete unit ${u.name}`}
                 disabled={pending}
-                onClick={() =>
-                  setDeleteTarget({
-                    id: row.original.id,
-                    name: row.original.name,
-                  })
-                }
+                onClick={() => setDeleteTarget({ id: u.id, name: u.name })}
               >
                 <TrashIcon aria-hidden="true" className="size-4" />
               </Button>
@@ -590,25 +577,20 @@ export function MastersWorkspace({
     [canWrite, pending],
   );
 
-  const groupColumns = useMemo<
-    ColumnDef<DataGridFeatures, StockGroupRow, unknown>[]
-  >(
+  const groupDtColumns = useMemo<DataTableColumn<StockGroupRow>[]>(
     () => [
       {
         id: "name",
-        accessorFn: (g) => g.name,
         header: "Stock group",
-        size: 240,
-        minSize: 180,
-        cell: ({ row }) => (
+        dataType: "stock",
+        sortable: true,
+        sortValue: (g) => g.name,
+        cell: (g) => (
           <div className="flex min-w-0 items-center gap-2">
-            <span
-              className="min-w-0 truncate font-medium text-foreground"
-              title={row.original.name}
-            >
-              {row.original.name}
+            <span className="min-w-0 truncate font-medium text-foreground" title={g.name}>
+              {g.name}
             </span>
-            {row.original.isPrimary && (
+            {g.isPrimary && (
               <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
                 Primary
               </Badge>
@@ -618,76 +600,59 @@ export function MastersWorkspace({
       },
       {
         id: "parent",
-        accessorFn: (g) => g.fullPath ?? g.parentName ?? "",
         header: "Hierarchy path",
-        size: 220,
-        minSize: 150,
-        cell: ({ row }) => (
+        dataType: "reference",
+        sortable: true,
+        sortValue: (g) => g.fullPath ?? g.parentName ?? "",
+        cell: (g) => (
           <span
             className="block truncate text-muted-foreground"
-            title={
-              row.original.fullPath ?? row.original.parentName ?? "Primary"
-            }
+            title={g.fullPath ?? g.parentName ?? "Primary"}
           >
-            {row.original.fullPath || row.original.parentName || "Primary"}
+            {g.fullPath || g.parentName || "Primary"}
           </span>
         ),
       },
       {
         id: "alias",
-        accessorFn: (g) => g.alias ?? "",
         header: "Alias",
-        size: 120,
-        minSize: 90,
-        cell: ({ row }) => (
-          <span className="block truncate">{row.original.alias ?? "—"}</span>
-        ),
+        dataType: "text",
+        sortable: true,
+        sortValue: (g) => g.alias ?? "",
+        cell: (g) => <span className="block truncate">{g.alias ?? "—"}</span>,
       },
       {
         id: "qtyRule",
-        accessorFn: (g) => (g.shouldQuantitiesBeAdded ? "Yes" : "No"),
         header: "Qty added",
-        size: 110,
-        minSize: 95,
-        cell: ({ row }) =>
-          row.original.shouldQuantitiesBeAdded ? (
-            <Badge
-              variant="success-light"
-              className="shrink-0 whitespace-nowrap"
-            >
+        dataType: "status",
+        sortable: true,
+        sortValue: (g) => (g.shouldQuantitiesBeAdded ? "Yes" : "No"),
+        cell: (g) =>
+          g.shouldQuantitiesBeAdded ? (
+            <Badge variant="success-light" className="shrink-0 whitespace-nowrap">
               Summed
             </Badge>
           ) : (
-            <Badge
-              variant="warning-light"
-              className="shrink-0 whitespace-nowrap"
-            >
+            <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
               Separate
             </Badge>
           ),
       },
       {
         id: "gstDefault",
-        accessorFn: (g) =>
-          resolveInheritedGroupDefaults(groups, g.id).gstRate ?? "",
         header: "Default GST / HSN",
-        size: 165,
-        minSize: 130,
-        cell: ({ row }) => {
-          const resolved = resolveInheritedGroupDefaults(
-            groups,
-            row.original.id,
-          );
+        dataType: "tax",
+        sortable: true,
+        sortValue: (g) => resolveInheritedGroupDefaults(groups, g.id).gstRate ?? "",
+        cell: (g) => {
+          const resolved = resolveInheritedGroupDefaults(groups, g.id);
           if (!resolved.gstRate && !resolved.hsnSac) {
             return <span className="text-muted-foreground">—</span>;
           }
           return (
             <div className="flex items-center gap-1.5">
               {resolved.gstRate && (
-                <Badge
-                  variant="info-light"
-                  className="shrink-0 whitespace-nowrap tabular-nums"
-                >
+                <Badge variant="info-light" className="shrink-0 whitespace-nowrap tabular-nums">
                   {resolved.gstRate}%
                 </Badge>
               )}
@@ -702,52 +667,44 @@ export function MastersWorkspace({
       },
       {
         id: "items",
-        accessorFn: (g) => g.itemCount,
         header: "Items",
-        size: 96,
-        minSize: 80,
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        cell: ({ row }) => <span>{row.original.itemCount}</span>,
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (g) => g.itemCount,
+        cell: (g) => <span>{g.itemCount}</span>,
       },
       {
         id: "actions",
         header: "",
-        size: 96,
-        minSize: 92,
-        enableResizing: false,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-        cell: ({ row }) =>
+        align: "right",
+        width: 96,
+        cell: (g) =>
           canWrite ? (
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Edit stock group ${row.original.name}`}
+                aria-label={`Edit stock group ${g.name}`}
                 onClick={() => {
                   setError(null);
-                  setEditingGroup(row.original);
+                  setEditingGroup(g);
                   setFormOpen(true);
                 }}
               >
                 <EditIcon aria-hidden="true" className="size-4" />
               </Button>
-              {!row.original.isPrimary && (
+              {!g.isPrimary && (
                 <Button
                   type="button"
                   size="icon"
+                  shape="control"
                   variant="tertiary"
-                  aria-label={`Delete stock group ${row.original.name}`}
+                  aria-label={`Delete stock group ${g.name}`}
                   disabled={pending}
-                  onClick={() =>
-                    setDeleteTarget({
-                      id: row.original.id,
-                      name: row.original.name,
-                    })
-                  }
+                  onClick={() => setDeleteTarget({ id: g.id, name: g.name })}
                 >
                   <TrashIcon aria-hidden="true" className="size-4" />
                 </Button>
@@ -759,82 +716,69 @@ export function MastersWorkspace({
     [canWrite, groups, pending],
   );
 
-  const categoryColumns = useMemo<
-    ColumnDef<DataGridFeatures, StockCategoryRow, unknown>[]
-  >(
+  const categoryDtColumns = useMemo<DataTableColumn<StockCategoryRow>[]>(
     () => [
       {
         id: "name",
-        accessorFn: (c) => c.name,
         header: "Category",
-        size: 220,
-        minSize: 160,
-        cell: ({ row }) => (
-          <span
-            className="block min-w-0 truncate font-medium text-foreground"
-            title={row.original.name}
-          >
-            {row.original.name}
+        dataType: "enum",
+        sortable: true,
+        sortValue: (c) => c.name,
+        cell: (c) => (
+          <span className="block min-w-0 truncate font-medium text-foreground" title={c.name}>
+            {c.name}
           </span>
         ),
       },
       {
         id: "parentName",
-        accessorFn: (c) => c.fullPath ?? c.parentName ?? "",
         header: "Hierarchy path",
-        size: 220,
-        minSize: 150,
-        cell: ({ row }) => (
+        dataType: "reference",
+        sortable: true,
+        sortValue: (c) => c.fullPath ?? c.parentName ?? "",
+        cell: (c) => (
           <span
             className="block truncate text-muted-foreground"
-            title={
-              row.original.fullPath ?? row.original.parentName ?? "Primary"
-            }
+            title={c.fullPath ?? c.parentName ?? "Primary"}
           >
-            {row.original.fullPath || row.original.parentName || "Primary"}
+            {c.fullPath || c.parentName || "Primary"}
           </span>
         ),
       },
       {
         id: "alias",
-        accessorFn: (c) => c.alias ?? "",
         header: "Alias",
-        size: 140,
-        minSize: 100,
-        cell: ({ row }) => (
-          <span className="block truncate">{row.original.alias ?? "—"}</span>
-        ),
+        dataType: "text",
+        sortable: true,
+        sortValue: (c) => c.alias ?? "",
+        cell: (c) => <span className="block truncate">{c.alias ?? "—"}</span>,
       },
       {
         id: "items",
-        accessorFn: (c) => c.itemCount,
         header: "Items",
-        size: 96,
-        minSize: 80,
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        cell: ({ row }) => <span>{row.original.itemCount}</span>,
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (c) => c.itemCount,
+        cell: (c) => <span>{c.itemCount}</span>,
       },
       {
         id: "actions",
         header: "",
-        size: 96,
-        minSize: 92,
-        enableResizing: false,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-        cell: ({ row }) =>
+        align: "right",
+        width: 96,
+        cell: (c) =>
           canWrite ? (
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Edit category ${row.original.name}`}
+                aria-label={`Edit category ${c.name}`}
                 onClick={() => {
                   setError(null);
-                  setEditingCategory(row.original);
+                  setEditingCategory(c);
                   setFormOpen(true);
                 }}
               >
@@ -843,15 +787,11 @@ export function MastersWorkspace({
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Delete category ${row.original.name}`}
+                aria-label={`Delete category ${c.name}`}
                 disabled={pending}
-                onClick={() =>
-                  setDeleteTarget({
-                    id: row.original.id,
-                    name: row.original.name,
-                  })
-                }
+                onClick={() => setDeleteTarget({ id: c.id, name: c.name })}
               >
                 <TrashIcon aria-hidden="true" className="size-4" />
               </Button>
@@ -862,37 +802,26 @@ export function MastersWorkspace({
     [canWrite, pending],
   );
 
-  const godownColumns = useMemo<
-    ColumnDef<DataGridFeatures, GodownRow, unknown>[]
-  >(
+  const godownDtColumns = useMemo<DataTableColumn<GodownRow>[]>(
     () => [
       {
         id: "name",
-        accessorFn: (g) => g.name,
         header: "Godown / Warehouse",
-        size: 240,
-        minSize: 170,
-        cell: ({ row }) => (
+        dataType: "stock",
+        sortable: true,
+        sortValue: (g) => g.name,
+        cell: (g) => (
           <div className="flex min-w-0 items-center gap-2">
-            <span
-              className="min-w-0 truncate font-medium text-foreground"
-              title={row.original.name}
-            >
-              {row.original.name}
+            <span className="min-w-0 truncate font-medium text-foreground" title={g.name}>
+              {g.name}
             </span>
-            {row.original.isDefault && (
-              <Badge
-                variant="success-light"
-                className="shrink-0 whitespace-nowrap"
-              >
+            {g.isDefault && (
+              <Badge variant="success-light" className="shrink-0 whitespace-nowrap">
                 Default
               </Badge>
             )}
-            {!row.original.allowDirectStock && (
-              <Badge
-                variant="info-light"
-                className="shrink-0 whitespace-nowrap"
-              >
+            {!g.allowDirectStock && (
+              <Badge variant="info-light" className="shrink-0 whitespace-nowrap">
                 Container
               </Badge>
             )}
@@ -901,103 +830,88 @@ export function MastersWorkspace({
       },
       {
         id: "parent",
-        accessorFn: (g) => g.fullPath ?? g.parentName ?? "",
         header: "Location path",
-        size: 190,
-        minSize: 130,
-        cell: ({ row }) => (
+        dataType: "reference",
+        sortable: true,
+        sortValue: (g) => g.fullPath ?? g.parentName ?? "",
+        cell: (g) => (
           <span
             className="block truncate text-muted-foreground"
-            title={
-              row.original.fullPath ?? row.original.parentName ?? "Primary"
-            }
+            title={g.fullPath ?? g.parentName ?? "Primary"}
           >
-            {row.original.fullPath || row.original.parentName || "Primary"}
+            {g.fullPath || g.parentName || "Primary"}
           </span>
         ),
       },
       {
         id: "type",
-        accessorFn: (g) => g.godownType,
         header: "Classification & Rules",
-        size: 210,
-        minSize: 160,
-        cell: ({ row }) => {
-          const g = row.original;
-          return (
-            <div className="flex flex-wrap items-center gap-1">
-              <Badge variant="outline" className="shrink-0 whitespace-nowrap">
-                {g.godownType.replaceAll("_", " ")}
+        dataType: "enum",
+        sortable: true,
+        sortValue: (g) => g.godownType,
+        cell: (g) => (
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant="outline" className="shrink-0 whitespace-nowrap">
+              {g.godownType.replaceAll("_", " ")}
+            </Badge>
+            {!g.includeInStockReports && (
+              <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+                Excluded
               </Badge>
-              {!g.includeInStockReports && (
-                <Badge
-                  variant="warning-light"
-                  className="shrink-0 whitespace-nowrap"
-                >
-                  Excluded
-                </Badge>
-              )}
-              {!g.includeInAvailableStock && (
-                <Badge
-                  variant="warning-light"
-                  className="shrink-0 whitespace-nowrap"
-                >
-                  Not sellable
-                </Badge>
-              )}
-            </div>
-          );
-        },
+            )}
+            {!g.includeInAvailableStock && (
+              <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+                Not sellable
+              </Badge>
+            )}
+          </div>
+        ),
       },
       {
         id: "stateCode",
-        accessorFn: (g) => g.stateCode ?? "",
         header: "State / City",
-        size: 140,
-        minSize: 100,
-        cell: ({ row }) => (
+        dataType: "text",
+        sortable: true,
+        sortValue: (g) => g.stateCode ?? "",
+        cell: (g) => (
           <div className="flex items-center gap-1.5">
-            {row.original.stateCode ? (
+            {g.stateCode ? (
               <Badge variant="outline" className="shrink-0 whitespace-nowrap">
-                {row.original.stateCode}
+                {g.stateCode}
               </Badge>
             ) : null}
             <span className="truncate text-muted-foreground">
-              {row.original.city ?? (row.original.stateCode ? "" : "—")}
+              {g.city ?? (g.stateCode ? "" : "—")}
             </span>
           </div>
         ),
       },
       {
         id: "usage",
-        accessorFn: (g) => g.usageCount,
         header: "Movements",
-        size: 110,
-        minSize: 90,
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        cell: ({ row }) => <span>{row.original.usageCount}</span>,
+        dataType: "number",
+        align: "right",
+        sortable: true,
+        sortValue: (g) => g.usageCount,
+        cell: (g) => <span>{g.usageCount}</span>,
       },
       {
         id: "actions",
         header: "",
-        size: 96,
-        minSize: 92,
-        enableResizing: false,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-        cell: ({ row }) =>
+        align: "right",
+        width: 96,
+        cell: (g) =>
           canWrite ? (
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Edit godown ${row.original.name}`}
+                aria-label={`Edit godown ${g.name}`}
                 onClick={() => {
                   setError(null);
-                  setEditingGodown(row.original);
+                  setEditingGodown(g);
                   setFormOpen(true);
                 }}
               >
@@ -1006,15 +920,11 @@ export function MastersWorkspace({
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Delete godown ${row.original.name}`}
+                aria-label={`Delete godown ${g.name}`}
                 disabled={pending}
-                onClick={() =>
-                  setDeleteTarget({
-                    id: row.original.id,
-                    name: row.original.name,
-                  })
-                }
+                onClick={() => setDeleteTarget({ id: g.id, name: g.name })}
               >
                 <TrashIcon aria-hidden="true" className="size-4" />
               </Button>
@@ -1235,54 +1145,6 @@ export function MastersWorkspace({
     setSorts(fromSortingState(resolveTableUpdater(updater, sorting)));
   };
 
-  const unitTable = useTable({
-    features: dataGridFeatures,
-    data: filteredUnits,
-    columns: unitColumns,
-    getRowId: (r) => r.id,
-    autoResetPageIndex: false,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    state: { pagination: effectivePagination, sorting },
-    onPaginationChange: handlePaginationChange,
-    onSortingChange: handleSortingChange,
-  });
-  const groupTable = useTable({
-    features: dataGridFeatures,
-    data: filteredGroups,
-    columns: groupColumns,
-    getRowId: (r) => r.id,
-    autoResetPageIndex: false,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    state: { pagination: effectivePagination, sorting },
-    onPaginationChange: handlePaginationChange,
-    onSortingChange: handleSortingChange,
-  });
-  const categoryTable = useTable({
-    features: dataGridFeatures,
-    data: filteredCategories,
-    columns: categoryColumns,
-    getRowId: (r) => r.id,
-    autoResetPageIndex: false,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    state: { pagination: effectivePagination, sorting },
-    onPaginationChange: handlePaginationChange,
-    onSortingChange: handleSortingChange,
-  });
-  const godownTable = useTable({
-    features: dataGridFeatures,
-    data: filteredGodowns,
-    columns: godownColumns,
-    getRowId: (r) => r.id,
-    autoResetPageIndex: false,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    state: { pagination: effectivePagination, sorting },
-    onPaginationChange: handlePaginationChange,
-    onSortingChange: handleSortingChange,
-  });
   const batchTable = useTable({
     features: dataGridFeatures,
     data: filteredBatches,
@@ -1534,20 +1396,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={unitTable}
-              recordCount={filteredUnits.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredUnits}
+            columns={unitDtColumns}
+            getRowId={(u) => u.id}
+            emptyTitle="No units found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "groups" &&
@@ -1595,20 +1451,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={groupTable}
-              recordCount={filteredGroups.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredGroups}
+            columns={groupDtColumns}
+            getRowId={(g) => g.id}
+            emptyTitle="No stock groups found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "categories" &&
@@ -1656,20 +1506,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={categoryTable}
-              recordCount={filteredCategories.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredCategories}
+            columns={categoryDtColumns}
+            getRowId={(c) => c.id}
+            emptyTitle="No categories found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "godowns" &&
@@ -1718,20 +1562,14 @@ export function MastersWorkspace({
             }
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid
-              table={godownTable}
-              recordCount={filteredGodowns.length}
-              tableLayout={RECORD_TABLE_LAYOUT}
-            >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-              <div className="border-t border-border px-3.5">
-                <DataGridPagination sizes={[25, 50, 100, 250]} />
-              </div>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={filteredGodowns}
+            columns={godownDtColumns}
+            getRowId={(g) => g.id}
+            emptyTitle="No godowns found"
+            emptyDescription={metaByTab.empty}
+          />
         ))}
 
       {activeTab === "batches" &&

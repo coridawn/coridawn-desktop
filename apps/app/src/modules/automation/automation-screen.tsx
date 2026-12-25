@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type { AutomationOverview } from "@/app/(shell)/automation/actions";
 import {
   createJobAction,
@@ -16,13 +15,9 @@ import {
 import type { VoucherAccountOption } from "@/app/(shell)/vouchers/actions";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -174,158 +169,148 @@ export function AutomationScreen({
     (draft) => draft.status === "draft",
   );
   const draftColumns = useMemo<
-    ColumnDef<DataGridFeatures, AutomationOverview["drafts"][number], unknown>[]
+    DataTableColumn<AutomationOverview["drafts"][number]>[]
   >(
     () => [
       {
         id: "customer",
-        accessorFn: (draft) => draft.partyName,
         header: "Customer",
-        meta: { headerClassName: "text-th", cellClassName: "text-table" },
-        cell: ({ row }) => (
-          <span className="text-table font-medium">
-            {row.original.partyName}
-          </span>
+        dataType: "party",
+        sortable: true,
+        sortValue: (draft) => draft.partyName,
+        cell: (draft) => (
+          <span className="text-table font-medium">{draft.partyName}</span>
         ),
       },
       {
         id: "amount-due",
-        accessorFn: (draft) => draft.amountDue ?? "0.00",
         header: "Amount due",
-        meta: {
-          headerClassName: "text-th text-end",
-          cellClassName: "text-end text-table tabular-nums",
-        },
-        cell: ({ row }) => (
-          <Money value={row.original.amountDue ?? "0.00"} tabular />
-        ),
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (draft) => draft.amountDue ?? "0",
+        cell: (draft) => <Money value={draft.amountDue ?? "0.00"} tabular />,
       },
       {
         id: "channel",
-        accessorFn: (draft) => draft.channel,
         header: "Channel",
-        size: 112,
-        minSize: 96,
-        meta: { headerClassName: "text-th", cellClassName: "text-table" },
-        cell: ({ row }) => (
+        dataType: "enum",
+        sortable: true,
+        sortValue: (draft) => draft.channel,
+        width: 112,
+        cell: (draft) => (
           <Badge
             size="sm"
             variant="outline"
             className="shrink-0 whitespace-nowrap capitalize"
           >
-            {row.original.channel}
+            {draft.channel}
           </Badge>
         ),
       },
       {
         id: "subject",
-        accessorFn: (draft) => draft.subject,
         header: "Subject",
-        meta: { headerClassName: "text-th", cellClassName: "text-table" },
-        cell: ({ row }) => (
+        dataType: "text",
+        sortable: true,
+        sortValue: (draft) => draft.subject,
+        cell: (draft) => (
           <span className="text-table text-muted-foreground max-w-xs truncate">
-            {row.original.subject}
+            {draft.subject}
           </span>
         ),
       },
       {
         id: "actions",
-        accessorFn: () => "",
         header: "Actions",
-        meta: { headerClassName: "text-th text-end" },
-        cell: ({ row }) => {
-          const draft = row.original;
-          return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Button
-                disabled={!canWrite || pending}
-                size="sm"
-                className="h-7 px-2.5 text-xs"
-                onClick={() =>
-                  run(
-                    () => sendReminderAction(draft.id),
-                    `Reminder for ${draft.partyName} approved and sent.`,
-                  )
-                }
-              >
-                Approve
-              </Button>
-              <Button
-                disabled={!canWrite || pending}
-                size="sm"
-                variant="tertiary"
-                className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                onClick={() =>
-                  run(
-                    () => discardReminderAction(draft.id),
-                    `Reminder for ${draft.partyName} dismissed.`,
-                  )
-                }
-              >
-                Dismiss
-              </Button>
-            </div>
-          );
-        },
-        enableSorting: false,
+        align: "right",
+        cell: (draft) => (
+          <div className="flex items-center justify-end gap-1.5">
+            <Button
+              disabled={!canWrite || pending}
+              size="sm"
+              shape="control"
+              className="h-7 px-2.5 text-xs"
+              onClick={() =>
+                run(
+                  () => sendReminderAction(draft.id),
+                  `Reminder for ${draft.partyName} approved and sent.`,
+                )
+              }
+            >
+              Approve
+            </Button>
+            <Button
+              disabled={!canWrite || pending}
+              size="sm"
+              shape="control"
+              variant="tertiary"
+              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+              onClick={() =>
+                run(
+                  () => discardReminderAction(draft.id),
+                  `Reminder for ${draft.partyName} dismissed.`,
+                )
+              }
+            >
+              Dismiss
+            </Button>
+          </div>
+        ),
       },
     ],
     [canWrite, pending, run],
   );
-  const draftTable = useTable({
-    features: dataGridFeatures,
-    data: openDrafts,
-    columns: draftColumns,
-    getRowId: (draft) => draft.id,
-  });
   const runColumns = useMemo<
-    ColumnDef<DataGridFeatures, AutomationOverview["runs"][number], unknown>[]
+    DataTableColumn<AutomationOverview["runs"][number]>[]
   >(
     () => [
       {
         id: "automation",
-        accessorFn: (runItem) => runItem.jobName,
         header: "Automation",
-        meta: { headerClassName: "text-th", cellClassName: "text-table" },
-        cell: ({ row }) => (
-          <span className="text-table font-medium">{row.original.jobName}</span>
+        dataType: "text",
+        sortable: true,
+        sortValue: (runItem) => runItem.jobName,
+        cell: (runItem) => (
+          <span className="text-table font-medium">{runItem.jobName}</span>
         ),
       },
       {
         id: "status",
-        accessorFn: (runItem) => runItem.status,
         header: "Status",
-        size: 112,
-        minSize: 96,
-        meta: { headerClassName: "text-th", cellClassName: "text-table" },
-        cell: ({ row }) => (
+        dataType: "status",
+        sortable: true,
+        sortValue: (runItem) => runItem.status,
+        width: 112,
+        cell: (runItem) => (
           <Badge
             size="sm"
             className="shrink-0 whitespace-nowrap"
             variant={
-              row.original.status === "success"
+              runItem.status === "success"
                 ? "success-light"
-                : row.original.status === "failed"
+                : runItem.status === "failed"
                   ? "destructive-light"
                   : "warning-light"
             }
           >
-            {row.original.status}
+            {runItem.status}
           </Badge>
         ),
       },
       {
         id: "run-time",
-        accessorFn: (runItem) =>
-          String(runItem.createdAt ?? runItem.dueOn ?? "").slice(0, 10),
         header: "Run time",
-        meta: { headerClassName: "text-th", cellClassName: "text-table" },
-        cell: ({ row }) => (
+        dataType: "date",
+        sortable: true,
+        sortValue: (runItem) =>
+          String(runItem.createdAt ?? runItem.dueOn ?? "").slice(0, 10),
+        cell: (runItem) => (
           <span className="text-table text-xs text-muted-foreground">
             <DateText
               value={
                 String(
-                  row.original.createdAt ?? row.original.dueOn ?? "",
+                  runItem.createdAt ?? runItem.dueOn ?? "",
                 ).slice(0, 10) || "2026-11-01"
               }
             />
@@ -334,33 +319,33 @@ export function AutomationScreen({
       },
       {
         id: "details",
-        accessorFn: (runItem) =>
-          String(runItem.error ?? "Completed successfully"),
         header: "Details",
-        meta: { headerClassName: "text-th", cellClassName: "text-table" },
-        cell: ({ row }) => (
+        dataType: "longText",
+        sortable: true,
+        sortValue: (runItem) =>
+          String(runItem.error ?? "Completed successfully"),
+        cell: (runItem) => (
           <span className="text-table text-xs text-muted-foreground max-w-sm truncate">
-            {String(row.original.error ?? "Completed successfully")}
+            {String(runItem.error ?? "Completed successfully")}
           </span>
         ),
       },
       {
         id: "action",
-        accessorFn: () => "",
         header: "Action",
-        meta: { headerClassName: "text-th text-end" },
-        cell: ({ row }) =>
-          (row.original.status === "failed" ||
-            row.original.status === "dead") &&
+        align: "right",
+        cell: (runItem) =>
+          (runItem.status === "failed" || runItem.status === "dead") &&
           canWrite ? (
             <Button
               disabled={pending}
               size="sm"
+              shape="control"
               variant="secondary"
               className="h-7 text-xs"
               onClick={() =>
                 run(
-                  () => retryRunAction(row.original.id),
+                  () => retryRunAction(runItem.id),
                   "The run was retried.",
                 )
               }
@@ -368,17 +353,10 @@ export function AutomationScreen({
               Retry
             </Button>
           ) : null,
-        enableSorting: false,
       },
     ],
     [canWrite, pending, run],
   );
-  const runsTable = useTable({
-    features: dataGridFeatures,
-    data: overview.runs,
-    columns: runColumns,
-    getRowId: (runItem) => runItem.id,
-  });
 
   const tabs = [
     { id: "recipes", label: "Recipes" },
@@ -569,13 +547,14 @@ export function AutomationScreen({
             description="No reminder drafts waiting for your review. When an automation finds overdue bills, drafts appear here for approval."
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid table={draftTable} recordCount={openDrafts.length}>
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={openDrafts}
+            columns={draftColumns}
+            getRowId={(draft) => draft.id}
+            emptyTitle="All caught up"
+            emptyDescription="No draft reminders waiting for review."
+          />
         ))}
 
       {/* Tab: History */}
@@ -587,13 +566,14 @@ export function AutomationScreen({
             description="Run logs will appear here as soon as scheduled automations trigger."
           />
         ) : (
-          <DataGridContainer className="overflow-hidden rounded-2xl border-0 bg-card shadow-container">
-            <DataGrid table={runsTable} recordCount={overview.runs.length}>
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGrid>
-          </DataGridContainer>
+          <DataTable
+            density="comfortable"
+            data={overview.runs}
+            columns={runColumns}
+            getRowId={(runItem) => runItem.id}
+            emptyTitle="No runs yet"
+            emptyDescription="Run logs will appear here as soon as scheduled automations trigger."
+          />
         ))}
 
       {/* Recipe Customization DetailSheet (3 clean fields) */}

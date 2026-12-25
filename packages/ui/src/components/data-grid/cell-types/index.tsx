@@ -1280,6 +1280,22 @@ export function getCellTypeFromDataType(dataType: ColumnDataType): CellType {
     ageingBucket: "ageingBucket",
     stockLevel: "stockLevel",
     gstRate: "gstRate",
+    title: "text",
+    longText: "longText",
+    note: "longText",
+    qty: "quantity",
+    money: "money",
+    tax: "gstRate",
+    datetime: "dateTime",
+    select: "status",
+    relation: "reference",
+    stock: "stockLevel",
+    inventory: "stockLevel",
+    person: "text",
+    media: "attachment",
+    formula: "text",
+    computed: "text",
+    ai: "text",
   };
   return mapping[dataType] ?? "text";
 }

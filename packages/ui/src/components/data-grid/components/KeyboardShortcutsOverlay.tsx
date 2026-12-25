@@ -8,14 +8,15 @@
 import React, { useState } from "react";
 import {
   Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
 import { Kbd, KbdGroup } from "@coridawn/ui/components/ui/kbd";
 import { SectionLabel } from "@coridawn/ui/components/ui/section-label";
-import { SearchIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { SearchIcon } from "@coridawn/ui/components/ui/icons";
 import type { KeyboardShortcut } from "../types";
 
 interface KeyboardShortcutsOverlayProps {
@@ -110,41 +111,32 @@ export function KeyboardShortcutsOverlay({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-modal-max-h overflow-hidden">
+      <DialogPopup className="max-w-2xl overflow-hidden">
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <DialogTitle>{title}</DialogTitle>
-              <DialogDescription>{description}</DialogDescription>
-            </div>
-            <button
-              className="p-1 hover:bg-accent rounded-md transition-colors"
-              aria-label="Close"
-              onClick={() => onOpenChange(false)}
-            >
-              <XIcon className="h-5 w-5" />
-            </button>
-          </div>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col h-modal-scroll overflow-y-auto py-4">
+        <div className="flex max-h-120 flex-col gap-4 overflow-y-auto px-5 py-4">
           {/* Search */}
-          <div className="px-4 mb-4">
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search shortcuts..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm bg-input border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
-                autoFocus
-              />
-            </div>
+          <div className="relative">
+            <SearchIcon
+              className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              size="sm"
+              type="search"
+              placeholder="Search shortcuts..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="ps-8"
+              autoFocus
+            />
           </div>
 
           {filteredShortcuts.length === 0 && (
-            <div className="flex items-center justify-center h-32 text-muted-foreground">
+            <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
               No shortcuts found
             </div>
           )}
@@ -153,12 +145,12 @@ export function KeyboardShortcutsOverlay({
             if (groupShortcuts.length === 0) return null;
 
             return (
-              <div key={groupName} className="px-4">
-                <SectionLabel className="mb-2">{groupName}</SectionLabel>
+              <div key={groupName} className="flex flex-col gap-2">
+                <SectionLabel>{groupName}</SectionLabel>
                 <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
                   {groupShortcuts.map((shortcut) => (
                     <div key={shortcut.action} className="contents">
-                      <div className="flex items-center gap-2 text-right pr-2 text-sm text-muted-foreground">
+                      <div className="flex items-center justify-end gap-2 pr-2 text-right text-sm text-muted-foreground">
                         {formatKey(shortcut)}
                       </div>
                       <div className="text-sm text-foreground">
@@ -171,7 +163,7 @@ export function KeyboardShortcutsOverlay({
             );
           })}
         </div>
-      </DialogContent>
+      </DialogPopup>
     </Dialog>
   );
 }

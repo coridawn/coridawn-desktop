@@ -38,6 +38,10 @@ export interface ColumnReferenceConfig<TData> {
   onPeek?: (row: TData, id: string) => void;
   /** Show arrow subtly at all times instead of hover-reveal (default: false on desktop) */
   alwaysShowArrow?: boolean;
+  /** Render style for the linked record reference (default: "chip" for FK columns) */
+  variant?: "chip" | "inline";
+  /** Enable click-through navigation to the referenced record (default: true when href resolves) */
+  redirectEnabled?: boolean;
 }
 
 export interface EntityRouteResolver {
@@ -115,20 +119,36 @@ export interface DataGridCacheConfig<TData> {
  */
 export type ColumnDataType =
   | "text"
+  | "title"
+  | "longText"
+  | "note"
   | "number"
+  | "qty"
   | "date"
+  | "datetime"
   | "currency"
+  | "money"
   | "status"
   | "enum"
+  | "select"
   | "boolean"
   | "documentNumber"
   | "party"
+  | "person"
   | "percent"
+  | "tax"
   | "quantity"
   | "dateTime"
   | "reference"
+  | "relation"
+  | "stock"
+  | "inventory"
   | "avatar"
   | "attachment"
+  | "media"
+  | "formula"
+  | "computed"
+  | "ai"
   | "progress"
   | "sparkline"
   | "rating"
@@ -877,6 +897,51 @@ export const FILTER_OPERATORS_BY_TYPE: Record<
     "isNotEmpty",
   ],
   gstRate: ["equals", "notEquals"],
+  title: [
+    "contains",
+    "notContains",
+    "equals",
+    "notEquals",
+    "startsWith",
+    "endsWith",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  longText: ["contains", "notContains", "isEmpty", "isNotEmpty"],
+  note: ["contains", "notContains", "isEmpty", "isNotEmpty"],
+  qty: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  money: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  tax: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+  datetime: ["isOn", "isBefore", "isAfter", "isBetween", "isEmpty", "isNotEmpty"],
+  select: ["equals", "notEquals"],
+  relation: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
+  stock: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+  inventory: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+  person: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
+  media: ["isEmpty", "isNotEmpty"],
+  formula: ["equals", "notEquals", "greaterThan", "lessThan", "isEmpty", "isNotEmpty"],
+  computed: ["equals", "notEquals", "greaterThan", "lessThan", "isEmpty", "isNotEmpty"],
+  ai: ["contains", "equals", "isEmpty", "isNotEmpty"],
 };
 
 /**

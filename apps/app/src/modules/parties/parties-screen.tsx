@@ -520,7 +520,7 @@ export function PartiesScreen({
         },
         size: 280,
         minSize: 220,
-        meta: { headerTitle: "Party", dataType: "text", stickyOnMobile: true },
+        meta: { headerTitle: "Party", dataType: "party", stickyOnMobile: true },
       },
       {
         id: "classification",
@@ -568,7 +568,7 @@ export function PartiesScreen({
           </span>
         ),
         size: 160,
-        meta: { headerTitle: "GSTIN", dataType: "text" },
+        meta: { headerTitle: "GSTIN", dataType: "tax" },
       },
       {
         id: "stateCode",

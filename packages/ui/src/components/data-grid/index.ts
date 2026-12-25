@@ -123,3 +123,17 @@ export {
   useEntityRouteResolver,
   type EntityRouteContextValue,
 } from "./components";
+export {
+  ColumnTypeIcon,
+  type ColumnTypeIconProps,
+} from "../ui/column-type-icon";
+export {
+  ReferenceCell,
+  type ReferenceCellProps,
+  type ReferenceCellVariant,
+} from "../ui/reference-cell";
+export {
+  StatusPillPicker,
+  type StatusPillOption,
+  type StatusPillPickerProps,
+} from "../ui/status-pill-picker";

@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@coridawn/i18n";
 import type { TaxRateRecord } from "@coridawn/services/gst";
 import {
@@ -15,13 +14,9 @@ import {
 } from "@coridawn/ui/components/ui/alert-dialog";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { DateField } from "@coridawn/ui/components/ui/date-field";
 import {
@@ -96,71 +91,67 @@ export function RatesScreen({
   const unverified = rates.filter(
     (rate) => !rate.verified || rate.devPlaceholder,
   );
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, TaxRateRecord, unknown>[]
-  >(
+  const columns = useMemo<DataTableColumn<TaxRateRecord>[]>(
     () => [
       {
         id: "name",
-        accessorFn: (rate) => rate.label,
         header: "Name",
-        cell: ({ row }) => (
-          <span className="text-xs font-medium">{row.original.label}</span>
+        dataType: "text",
+        sortable: true,
+        sortValue: (rate) => rate.label,
+        cell: (rate) => (
+          <span className="text-xs font-medium text-foreground">{rate.label}</span>
         ),
       },
       {
         id: "rate",
-        accessorFn: (rate) => rate.rate,
         header: "Rate",
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        cell: ({ row }) => (
-          <span className="text-xs">{row.original.rate}%</span>
-        ),
+        dataType: "percent",
+        align: "right",
+        sortable: true,
+        sortValue: (rate) => rate.rate,
+        cell: (rate) => <span className="text-xs">{rate.rate}%</span>,
       },
       {
         id: "cess",
-        accessorFn: (rate) => rate.cess,
         header: "Cess",
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        cell: ({ row }) => (
-          <span className="text-xs">{row.original.cess}%</span>
-        ),
+        dataType: "percent",
+        align: "right",
+        sortable: true,
+        sortValue: (rate) => rate.cess,
+        cell: (rate) => <span className="text-xs">{rate.cess}%</span>,
       },
       {
         id: "hsn-sac",
-        accessorFn: (rate) => rate.hsnSac ?? "",
         header: "HSN/SAC",
-        cell: ({ row }) => (
-          <span className="tabular-nums text-xs">
-            {row.original.hsnSac ?? "—"}
-          </span>
+        dataType: "tax",
+        sortable: true,
+        sortValue: (rate) => rate.hsnSac ?? "",
+        cell: (rate) => (
+          <span className="tabular-nums text-xs">{rate.hsnSac ?? "—"}</span>
         ),
       },
       {
         id: "from",
-        accessorFn: (rate) => rate.effectiveFrom,
         header: "From",
-        cell: ({ row }) => (
-          <span className="text-xs">
-            {formatDate(row.original.effectiveFrom)}
+        dataType: "date",
+        sortable: true,
+        sortValue: (rate) => rate.effectiveFrom,
+        cell: (rate) => (
+          <span className="text-xs tabular-nums">
+            {formatDate(rate.effectiveFrom)}
           </span>
         ),
       },
       {
         id: "source",
-        accessorFn: (rate) => rate.sourceUrl ?? "",
         header: "Source",
-        cell: ({ row }) =>
-          row.original.sourceUrl ? (
+        dataType: "reference",
+        cell: (rate) =>
+          rate.sourceUrl ? (
             <a
-              className="underline text-xs"
-              href={row.original.sourceUrl}
+              className="underline text-xs text-foreground hover:text-primary"
+              href={rate.sourceUrl}
               rel="noopener noreferrer"
               target="_blank"
             >
@@ -172,55 +163,55 @@ export function RatesScreen({
       },
       {
         id: "status",
-        accessorFn: (rate) =>
-          rate.verified && !rate.devPlaceholder ? "Verified" : "Not verified",
         header: "Status",
-        cell: ({ row }) =>
-          row.original.verified && !row.original.devPlaceholder ? (
-            <Badge variant="success">Verified</Badge>
+        dataType: "status",
+        sortable: true,
+        sortValue: (rate) =>
+          rate.verified && !rate.devPlaceholder ? "Verified" : "Not verified",
+        cell: (rate) =>
+          rate.verified && !rate.devPlaceholder ? (
+            <Badge variant="success-light">Verified</Badge>
           ) : (
-            <Badge variant="warning">Not verified</Badge>
+            <Badge variant="warning-light">Not verified</Badge>
           ),
       },
       {
         id: "verified",
-        accessorFn: (rate) => rate.verified,
         header: "Verified",
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-        cell: ({ row }) => (
+        align: "right",
+        cell: (rate) => (
           <Switch
-            aria-label={`Mark ${row.original.label} verified`}
-            checked={row.original.verified}
+            aria-label={`Mark ${rate.label} verified`}
+            checked={rate.verified}
             disabled={!canWrite || pending}
-            onCheckedChange={() => toggle(row.original)}
+            onCheckedChange={() => toggle(rate)}
           />
         ),
-        enableSorting: false,
       },
       {
         id: "actions",
         header: "",
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-        enableSorting: false,
-        cell: ({ row }) =>
+        align: "right",
+        cell: (rate) =>
           canWrite ? (
             <div className="flex items-center justify-end gap-1">
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Edit tax rate ${row.original.label}`}
+                aria-label={`Edit tax rate ${rate.label}`}
                 disabled={pending}
                 onClick={() => {
                   setError(null);
-                  setEditingRate(row.original);
+                  setEditingRate(rate);
                   setForm({
-                    label: row.original.label,
-                    rate: row.original.rate,
-                    cess: row.original.cess,
-                    hsnSac: row.original.hsnSac ?? "",
-                    sourceUrl: row.original.sourceUrl ?? "",
-                    effectiveFrom: row.original.effectiveFrom,
+                    label: rate.label,
+                    rate: rate.rate,
+                    cess: rate.cess,
+                    hsnSac: rate.hsnSac ?? "",
+                    sourceUrl: rate.sourceUrl ?? "",
+                    effectiveFrom: rate.effectiveFrom,
                   });
                   setOpen(true);
                 }}
@@ -230,10 +221,11 @@ export function RatesScreen({
               <Button
                 type="button"
                 size="icon"
+                shape="control"
                 variant="tertiary"
-                aria-label={`Delete tax rate ${row.original.label}`}
+                aria-label={`Delete tax rate ${rate.label}`}
                 disabled={pending}
-                onClick={() => setDeleteTarget(row.original)}
+                onClick={() => setDeleteTarget(rate)}
               >
                 <TrashIcon aria-hidden="true" className="size-3.5" />
               </Button>
@@ -243,12 +235,6 @@ export function RatesScreen({
     ],
     [canWrite, pending, toggle],
   );
-  const table = useTable({
-    features: dataGridFeatures,
-    data: rates,
-    columns,
-    getRowId: (rate) => rate.id,
-  });
 
   function save() {
     setError(null);
@@ -358,13 +344,15 @@ export function RatesScreen({
             No rates yet. Add the ones that apply to you.
           </p>
         ) : (
-          <DataGrid table={table} recordCount={rates.length}>
-            <DataGridContainer>
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGridContainer>
-          </DataGrid>
+          <DataTable
+            embedded
+            density="comfortable"
+            data={rates}
+            columns={columns}
+            getRowId={(rate) => rate.id}
+            emptyTitle="No tax rates"
+            emptyDescription="Add GST/IGST rates for your company."
+          />
         )}
       </section>
 

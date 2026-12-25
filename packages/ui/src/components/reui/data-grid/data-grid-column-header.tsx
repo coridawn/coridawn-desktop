@@ -17,6 +17,8 @@ import type { Column } from "@tanstack/react-table";
 
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { ColumnTypeIcon } from "@coridawn/ui/components/ui/column-type-icon";
+import type { ColumnDataType } from "@coridawn/ui/components/data-grid/types";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -49,10 +51,34 @@ interface DataGridColumnHeaderProps<
   /** When omitted, uses `column.columnDef.meta.headerTitle`, then a string `columnDef.header`, then `column.id`. */
   title?: string;
   icon?: ReactNode;
+  dataType?: ColumnDataType | string;
   /** Reserved; pin controls are gated by tableLayout.columnsPinnable + column.getCanPin(). */
   pinnable?: boolean;
   filter?: ReactNode;
   visibility?: boolean;
+}
+
+function inferHeaderDataType(
+  explicit: ColumnDataType | string | undefined,
+  metaType: unknown,
+  title: string,
+  id: string,
+): ColumnDataType | string | undefined {
+  if (explicit) return explicit;
+  if (typeof metaType === "string" && metaType) return metaType;
+  const key = `${title} ${id}`.toLowerCase();
+  if (/date|when|due|expiry|mfg|period|created|updated/.test(key)) return "date";
+  if (/amount|value|price|rate|total|debit|credit|balance|money|revenue|outstanding|cost/.test(key))
+    return "currency";
+  if (/tax|gst|hsn|sac|cess|percent|%/.test(key)) return "tax";
+  if (/qty|quantity|count|days|number|remaining/.test(key)) return "number";
+  if (/status|verified|active|state/.test(key)) return "status";
+  if (/party|customer|supplier|who|owner|user|member|person/.test(key)) return "person";
+  if (/godown|warehouse|stock|item|batch/.test(key)) return "stock";
+  if (/voucher|po #|grn #|invoice|reference|ref|document/.test(key)) return "reference";
+  if (/type|category|group|channel|role/.test(key)) return "enum";
+  if (/note|narration|description|details|comment/.test(key)) return "note";
+  return "text";
 }
 
 // Unpinning moves a column into another header list (pinned, windowed center),
@@ -64,12 +90,24 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   column,
   title,
   icon,
+  dataType,
   className,
   filter,
   visibility = false,
 }: DataGridColumnHeaderProps<TData, TValue>) {
   const { i18n, isLoading, table, props } = useDataGrid();
   const resolvedTitle = title ?? getColumnHeaderLabel(column);
+  const resolvedIcon =
+    icon ?? (
+      <ColumnTypeIcon
+        dataType={inferHeaderDataType(
+          dataType,
+          (column.columnDef.meta as { dataType?: string } | undefined)?.dataType,
+          resolvedTitle,
+          column.id,
+        )}
+      />
+    );
 
   // The order a move rewrites: the consumer's columnOrder (TanStack defaults it
   // to []), then every leaf it leaves out, in definition order - the same
@@ -459,11 +497,12 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
       <div className="-ms-2 flex h-full min-w-0 items-center overflow-hidden">
         <Button
           variant="tertiary"
+          shape="control"
           className={headerButtonClassName}
           disabled={isLoading}
           onClick={handleSort}
         >
-          {icon && icon}
+          {resolvedIcon}
           <span className="min-w-0 truncate">{resolvedTitle}</span>
           {sortIcon}
         </Button>
@@ -473,7 +512,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
 
   return (
     <div className={headerLabelClassName}>
-      {icon && icon}
+      {resolvedIcon}
       <span className="min-w-0 truncate">{resolvedTitle}</span>
     </div>
   );
@@ -511,7 +550,17 @@ function DataGridColumnHeader<TData extends object, TValue>(
           props.className,
         )}
       >
-        {props.icon && props.icon}
+        {props.icon ?? (
+          <ColumnTypeIcon
+            dataType={inferHeaderDataType(
+              props.dataType,
+              (props.column.columnDef.meta as { dataType?: string } | undefined)
+                ?.dataType,
+              resolvedTitle,
+              props.column.id,
+            )}
+          />
+        )}
         <span className="min-w-0 truncate">{resolvedTitle}</span>
       </span>
     );

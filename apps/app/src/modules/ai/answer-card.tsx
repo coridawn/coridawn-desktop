@@ -12,22 +12,14 @@ import {
   type Fact,
   type InsightBlock,
 } from "@coridawn/ai";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { TableCell, TableRow } from "@coridawn/ui/components/ui/table";
 import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import {
   CheckIcon,
@@ -178,103 +170,74 @@ export function InteractiveTableBlock({
     );
   }, [allRows, filterText]);
 
-  const columns = React.useMemo<
-    ColumnDef<DataGridFeatures, RowItem, unknown>[]
-  >(
+  const columns = React.useMemo<DataTableColumn<RowItem>[]>(
     () =>
       block.columns.map((colName, colIdx) => {
         const sampleKind = block.rows[0]?.cells[colIdx]?.kind;
         const isMoney = sampleKind === "money";
         const isNumeric =
           isMoney || sampleKind === "quantity" || sampleKind === "count";
+        const dataType = isMoney
+          ? "currency"
+          : sampleKind === "quantity" || sampleKind === "count"
+            ? "number"
+            : colIdx === 0
+              ? "text"
+              : "text";
         return {
           id: `col-${colIdx}`,
-          accessorFn: (row) => row.cells[colIdx]?.value ?? "",
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title={colName} visibility />
-          ),
-          enableSorting: true,
-          sortFn:
-            isMoney || isNumeric
-              ? (rowA, rowB, columnId) => {
-                  const left = rowA.getValue<string>(columnId);
-                  const right = rowB.getValue<string>(columnId);
-                  try {
-                    return new Decimal(left || "0").comparedTo(
-                      new Decimal(right || "0"),
-                    );
-                  } catch {
-                    return (left ?? "").localeCompare(right ?? "", "en-IN", {
-                      numeric: true,
-                      sensitivity: "base",
-                    });
-                  }
-                }
-              : "alphanumeric",
-          cell: ({ row }) => {
-            const cell = row.original.cells[colIdx];
+          header: colName,
+          dataType,
+          align: isNumeric ? ("right" as const) : ("left" as const),
+          sortable: true,
+          sortValue: (row) => row.cells[colIdx]?.value ?? "",
+          cell: (row) => {
+            const cell = row.cells[colIdx];
             if (!cell) return "—";
             return factValue(cell);
-          },
-          meta: {
-            headerTitle: colName,
-            headerClassName: isNumeric
-              ? "px-2 text-right text-xs tabular-nums"
-              : "px-2 text-xs",
-            cellClassName: isNumeric
-              ? "px-2 py-1.5 text-right text-xs tabular-nums whitespace-nowrap"
-              : "px-2 py-1.5 text-xs",
           },
         };
       }),
     [block.columns, block.rows],
   );
 
-  const table = useTable({
-    features: dataGridFeatures,
-    data: filteredRows,
-    columns,
-    getRowId: (row) => row.id,
-    enableMultiSort: true,
-  });
-  const visibleRows = table.getRowModel().rows.map((row) => row.original);
   const unitNoun = block.caption.toLowerCase().includes("invoice")
-    ? visibleRows.length === 1
+    ? filteredRows.length === 1
       ? "invoice"
       : "invoices"
     : "rows";
-  const footerContent = block.columns.some(
+  const hasMoneyCol = block.columns.some(
     (_, index) => block.rows[0]?.cells[index]?.kind === "money",
-  ) ? (
-    <DataGridTableFootRow>
-      {table.getVisibleLeafColumns().map((column, visibleIndex) => {
-        const index = Number(column.id.replace("col-", ""));
+  );
+  const footerRow = hasMoneyCol ? (
+    <TableRow className="hover:bg-transparent">
+      {block.columns.map((_, index) => {
         if (block.rows[0]?.cells[index]?.kind !== "money") {
           return (
-            <DataGridTableFootRowCell
-              key={column.id}
-              className="font-semibold text-foreground"
+            <TableCell
+              key={`ft-${index}`}
+              className="text-xs font-semibold text-foreground"
             >
-              {visibleIndex === 0
-                ? `Total (${visibleRows.length} ${unitNoun})`
+              {index === 0
+                ? `Total (${filteredRows.length} ${unitNoun})`
                 : null}
-            </DataGridTableFootRowCell>
+            </TableCell>
           );
         }
-        const total = visibleRows.reduce(
+        const total = filteredRows.reduce(
           (sum, row) => sum.plus(row.cells[index]?.value ?? "0"),
           new Decimal(0),
         );
         return (
-          <DataGridTableFootRowCell
-            key={column.id}
-            className="text-right font-semibold text-foreground tabular-nums"
+          <TableCell
+            key={`ft-${index}`}
+            className="text-right text-xs font-semibold text-foreground tabular-nums"
           >
             <Money value={total.toFixed(2)} tabular />
-          </DataGridTableFootRowCell>
+          </TableCell>
         );
       })}
-    </DataGridTableFootRow>
+    </TableRow>
   ) : undefined;
 
   const exportCsv = () => {
@@ -355,34 +318,25 @@ export function InteractiveTableBlock({
         </div>
       </div>
 
-      <DataGridContainer>
-        <DataGrid
-          table={table}
-          recordCount={filteredRows.length}
+      <div className="overflow-hidden rounded-lg border border-grid-border">
+        <DataTable
+          embedded
+          density="compact"
+          data={filteredRows}
+          columns={columns}
+          getRowId={(row) => row.id}
           onRowClick={(row) => {
             if (row.href) router.push(row.href);
           }}
-          emptyMessage={
+          footerRow={footerRow}
+          emptyTitle={filterText.trim() ? "No matching records" : "No records found"}
+          emptyDescription={
             filterText.trim()
               ? "No records match your search."
               : "No records found."
           }
-          tableLayout={{
-            dense: true,
-            rowBorder: true,
-            headerBackground: true,
-            headerBorder: true,
-            headerSticky: true,
-            columnsVisibility: true,
-            columnsResizable: true,
-            columnsPinnable: true,
-            columnsMovable: true,
-            cellSelection: true,
-          }}
-        >
-          <DataGridTable footerContent={footerContent} />
-        </DataGrid>
-      </DataGridContainer>
+        />
+      </div>
     </div>
   );
 }

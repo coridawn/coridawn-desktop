@@ -71,9 +71,12 @@ import {
   FileText,
   Filter,
   FlashIcon as FlashData,
+  FunctionIcon as FunctionData,
+  HashtagIcon as HashData,
   Heart,
   HelpCircleIcon as HelpCircleData,
   Home12Icon as HomeData,
+  Image01Icon as ImageData,
   Info,
   Invoice01Icon as SalesInvoiceData,
   Invoice02Icon as SaleReturnData,
@@ -98,8 +101,10 @@ import {
   Notification,
   PaletteIcon as PaletteData,
   Package01Icon as PackageData,
+  PercentIcon as PercentData,
   LayoutAlignLeftIcon,
   Pdf01Icon as PdfData,
+  PieChart01Icon as CircleHalfData,
   PieChart02Icon as PieChartData,
   Pin02Icon as Pin,
   PinOffIcon as PinOffData,
@@ -128,6 +133,8 @@ import {
   Table,
   TaxesIcon as TaxesData,
   TerminalIcon as TerminalData,
+  TextAlignLeftIcon as TextAlignLeftData,
+  TextFontIcon as TextFontData,
   ThumbsUp,
   ThumbsDown,
   Tick02Icon as Tick02IconData,
@@ -471,6 +478,31 @@ export const ArrowDownRightIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const ArrowExpandIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ArrowExpandIconData} {...props} />
+);
+export const ExpandCellIcon = ArrowExpandIcon;
+export const EyeOffIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ViewOffSlashData} data-icon-name="ViewOffSlashIcon" {...props} />
+);
+export const TextIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TextFontData} data-icon-name="TextFontIcon" {...props} />
+);
+export const TextAlignLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TextAlignLeftData} data-icon-name="TextAlignLeftIcon" {...props} />
+);
+export const HashIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={HashData} data-icon-name="HashtagIcon" {...props} />
+);
+export const PercentIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PercentData} data-icon-name="PercentIcon" {...props} />
+);
+export const CircleHalfIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CircleHalfData} data-icon-name="PieChart01Icon" {...props} />
+);
+export const ImageIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ImageData} data-icon-name="Image01Icon" {...props} />
+);
+export const FunctionIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={FunctionData} data-icon-name="FunctionIcon" {...props} />
 );
 export const AddCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={AddCircleData} {...props} />

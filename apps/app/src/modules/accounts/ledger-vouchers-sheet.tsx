@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   LedgerRow,
   LedgerVoucherEntryRow,
@@ -18,17 +17,10 @@ import {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { ReferenceCell } from "@coridawn/ui/components/ui/reference-cell";
 import {
   Empty,
   EmptyDescription,
@@ -38,7 +30,6 @@ import {
 } from "@coridawn/ui/components/ui/empty";
 import { FramePanel } from "@coridawn/ui/components/ui/frame";
 import {
-  ArrowRightIcon,
   BookOpenIcon,
   EditIcon,
   ExternalLinkIcon,
@@ -130,42 +121,48 @@ export function LedgerVouchersSheet({
     };
   }, [entries]);
 
-  const columns = useMemo<
-    ColumnDef<DataGridFeatures, LedgerVoucherEntryRow, unknown>[]
-  >(
+  const columns = useMemo<DataTableColumn<LedgerVoucherEntryRow>[]>(
     () => [
       {
         id: "date",
-        accessorKey: "date",
         header: "Date",
-        size: 100,
-        cell: ({ row }) => (
+        dataType: "date",
+        sortable: true,
+        sortValue: (row) => row.date,
+        width: 112,
+        cell: (row) => (
           <span className="text-xs text-muted-foreground tabular-nums">
-            {row.original.date}
+            {row.date}
+          </span>
+        ),
+        footer: (
+          <span className="text-xs font-medium text-foreground">
+            {entries.length} posted
           </span>
         ),
       },
       {
         id: "voucher",
-        accessorFn: (row) => row.voucherNumber,
         header: "Voucher",
-        size: 170,
-        cell: ({ row }) => (
+        dataType: "reference",
+        sortable: true,
+        sortValue: (row) => row.voucherNumber,
+        cell: (row) => (
           <div className="flex flex-col gap-0.5">
-            <Link
-              href={`/vouchers/${row.original.voucherId}`}
-              className="inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 transition-colors hover:underline"
+            <ReferenceCell
+              href={`/vouchers/${row.voucherId}`}
+              variant="inline"
+              label={`Open voucher ${row.voucherNumber}`}
             >
-              <span>{row.original.voucherNumber}</span>
-              <ArrowRightIcon className="size-3" aria-hidden="true" />
-            </Link>
+              {row.voucherNumber}
+            </ReferenceCell>
             <div className="flex items-center gap-1.5">
               <Badge variant="outline" className="capitalize">
-                {row.original.voucherType.replace(/_/g, " ")}
+                {row.voucherType.replace(/_/g, " ")}
               </Badge>
-              {row.original.narration && (
+              {row.narration && (
                 <span className="truncate text-xs text-muted-foreground">
-                  {row.original.narration}
+                  {row.narration}
                 </span>
               )}
             </div>
@@ -174,77 +171,29 @@ export function LedgerVouchersSheet({
       },
       {
         id: "debit",
-        accessorFn: (row) => Number(row.debit),
         header: "Debit",
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        size: 110,
-        cell: ({ row }) => <Money value={row.original.debit} zeroAsDash />,
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (row) => row.debit,
+        width: 118,
+        cell: (row) => <Money value={row.debit} zeroAsDash />,
+        footer: <Money value={totals.debit} />,
       },
       {
         id: "credit",
-        accessorFn: (row) => Number(row.credit),
         header: "Credit",
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-        size: 110,
-        cell: ({ row }) => <Money value={row.original.credit} zeroAsDash />,
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (row) => row.credit,
+        width: 118,
+        cell: (row) => <Money value={row.credit} zeroAsDash />,
+        footer: <Money value={totals.credit} />,
       },
     ],
-    [],
+    [entries.length, totals.debit, totals.credit],
   );
-
-  const table = useTable({
-    features: dataGridFeatures,
-    data: entries,
-    columns,
-    getRowId: (row, idx) => `${row.voucherId}-${idx}`,
-  });
-
-  const visibleColumns = table.getVisibleLeafColumns();
-
-  const footerContent =
-    entries.length > 0 ? (
-      <DataGridTableFootRow>
-        {visibleColumns.map((col) => {
-          if (col.id === "date") {
-            return (
-              <DataGridTableFootRowCell
-                key={col.id}
-                className="text-xs font-medium text-foreground"
-              >
-                {entries.length} posted
-              </DataGridTableFootRowCell>
-            );
-          }
-          if (col.id === "debit") {
-            return (
-              <DataGridTableFootRowCell
-                key={col.id}
-                className="text-right text-xs font-medium text-foreground"
-              >
-                <Money value={totals.debit} />
-              </DataGridTableFootRowCell>
-            );
-          }
-          if (col.id === "credit") {
-            return (
-              <DataGridTableFootRowCell
-                key={col.id}
-                className="text-right text-xs font-medium text-foreground"
-              >
-                <Money value={totals.credit} />
-              </DataGridTableFootRowCell>
-            );
-          }
-          return <DataGridTableFootRowCell key={col.id} />;
-        })}
-      </DataGridTableFootRow>
-    ) : undefined;
 
   return (
     <Sheet open={Boolean(target)} onOpenChange={onOpenChange}>
@@ -397,25 +346,14 @@ export function LedgerVouchersSheet({
               </EmptyHeader>
             </Empty>
           ) : entries.length > 0 ? (
-            <FramePanel className="p-0">
-              <DataGrid
-                table={table}
-                recordCount={entries.length}
-                tableLayout={{
-                  dense: true,
-                  cellBorder: true,
-                  rowBorder: true,
-                  headerBackground: true,
-                  headerBorder: true,
-                  width: "fixed",
-                }}
-              >
-                <DataGridContainer>
-                  <DataGridScrollArea>
-                    <DataGridTable footerContent={footerContent} />
-                  </DataGridScrollArea>
-                </DataGridContainer>
-              </DataGrid>
+            <FramePanel className="p-0 overflow-hidden">
+              <DataTable
+                embedded
+                density="compact"
+                data={entries}
+                columns={columns}
+                getRowId={(row, idx) => `${row.voucherId}-${idx}`}
+              />
             </FramePanel>
           ) : null}
         </SheetPanel>

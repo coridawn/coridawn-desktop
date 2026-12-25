@@ -3,7 +3,6 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatINR } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -18,15 +17,9 @@ import {
   RefreshCwIcon,
 } from "@coridawn/ui/components/ui/icons";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
 import {
   Dialog,
   DialogFooter,
@@ -47,8 +40,6 @@ import type {
   PlatformGstInvoice,
   SubscriptionRecord,
 } from "@coridawn/services";
-import { compareDecimalValues } from "@/lib/data-grid-state";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 
 export interface BillingClientProps {
@@ -100,74 +91,77 @@ export function BillingClient({
     },
   });
 
-  const invoiceColumns = useMemo<
-    ColumnDef<DataGridFeatures, BillingInvoiceRecord, unknown>[]
-  >(
+  const invoiceColumns = useMemo<DataTableColumn<BillingInvoiceRecord>[]>(
     () => [
       {
-        accessorKey: "invoiceNumber",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Invoice number" />
-        ),
-        cell: ({ row }) => (
+        id: "invoiceNumber",
+        header: "Invoice number",
+        dataType: "text",
+        sortable: true,
+        sortValue: (invoice) => invoice.invoiceNumber,
+        cell: (invoice) => (
           <span className="font-medium tabular-nums text-foreground">
-            {row.original.invoiceNumber}
+            {invoice.invoiceNumber}
           </span>
         ),
       },
       {
         id: "period",
-        accessorFn: (invoice) =>
+        header: "Billing period",
+        dataType: "date",
+        sortable: true,
+        sortValue: (invoice) =>
           invoice.periodStart && invoice.periodEnd
             ? `${invoice.periodStart} to ${invoice.periodEnd}`
             : "Current period",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Billing period" />
-        ),
+        cell: (invoice) =>
+          invoice.periodStart && invoice.periodEnd
+            ? `${invoice.periodStart} to ${invoice.periodEnd}`
+            : "Current period",
       },
       {
-        accessorKey: "amount",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Amount" />
-        ),
-        cell: ({ row }) => (
+        id: "amount",
+        header: "Amount",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (invoice) => invoice.amount,
+        cell: (invoice) => (
           <span className="font-semibold tabular-nums text-foreground">
-            {formatINR(row.original.amount)}
+            {formatINR(invoice.amount)}
           </span>
         ),
-        sortFn: compareDecimalValues,
-        meta: { headerClassName: "text-right tabular-nums" },
       },
       {
-        accessorKey: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Status" />
-        ),
-        cell: ({ row }) => {
+        id: "status",
+        header: "Status",
+        dataType: "status",
+        sortable: true,
+        sortValue: (invoice) => invoice.status,
+        cell: (invoice) => {
           const variant =
-            row.original.status === "paid"
+            invoice.status === "paid"
               ? "success-light"
-              : row.original.status === "open"
+              : invoice.status === "open"
                 ? "warning-light"
                 : "outline";
-          return <Badge variant={variant}>{row.original.status}</Badge>;
+          return <Badge variant={variant}>{invoice.status}</Badge>;
         },
       },
       {
         id: "receipt",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Receipt" />
-        ),
-        enableSorting: false,
-        cell: ({ row }) => (
+        header: "Receipt",
+        align: "right",
+        cell: (invoice) => (
           <Button
             type="button"
             variant="tertiary"
+            shape="control"
             size="sm"
             onClick={() => {
-              setSelectedInvoice(row.original);
+              setSelectedInvoice(invoice);
               setGstBreakup(null);
-              void getPlatformGstInvoiceAction(row.original.id).then((res) => {
+              void getPlatformGstInvoiceAction(invoice.id).then((res) => {
                 if (res.ok && res.data) setGstBreakup(res.data);
               });
             }}
@@ -180,12 +174,6 @@ export function BillingClient({
     ],
     [],
   );
-  const invoiceTable = useTable({
-    features: dataGridFeatures,
-    data: invoices,
-    columns: invoiceColumns,
-    getRowId: (invoice) => invoice.id,
-  });
 
   const renewalDateStr = subscription.currentPeriodEnd
     ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-IN", {
@@ -479,27 +467,14 @@ export function BillingClient({
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-card">
-          <DataGrid
-            table={invoiceTable}
-            recordCount={invoices.length}
-            emptyMessage="No billing invoices generated yet. Invoices appear here after your first billing cycle."
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              columnsResizable: true,
-              columnsVisibility: false,
-            }}
-          >
-            <DataGridContainer>
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGridContainer>
-            <div className="border-t border-border px-3.5">
-              <DataGridPagination />
-            </div>
-          </DataGrid>
-        </div>
+        <DataTable
+          density="comfortable"
+          data={invoices}
+          columns={invoiceColumns}
+          getRowId={(invoice) => invoice.id}
+          emptyTitle="No billing invoices"
+          emptyDescription="No billing invoices generated yet. Invoices appear here after your first billing cycle."
+        />
       </div>
 
       {/* Statutory Security & Mandate Guarantee */}

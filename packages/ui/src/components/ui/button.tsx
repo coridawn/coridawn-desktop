@@ -8,15 +8,20 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden rounded-full border-0 font-medium text-label outline-none transition-[background-color,border-color,color,opacity,transform] duration-fast ease-standard active:scale-[0.975] motion-reduce:active:scale-100 select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-100 disabled:not-data-loading:bg-fill-disabled disabled:not-data-loading:bg-none disabled:not-data-loading:text-text-disabled disabled:not-data-loading:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-100 aria-disabled:not-data-loading:bg-fill-disabled aria-disabled:not-data-loading:bg-none aria-disabled:not-data-loading:text-text-disabled aria-disabled:not-data-loading:shadow-none data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 min-w-0 max-w-full whitespace-nowrap overflow-hidden border-0 font-medium text-label outline-none transition-[background-color,border-color,color,opacity,transform] duration-fast ease-standard active:scale-[0.975] motion-reduce:active:scale-100 select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-100 disabled:not-data-loading:bg-fill-disabled disabled:not-data-loading:bg-none disabled:not-data-loading:text-text-disabled disabled:not-data-loading:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-100 aria-disabled:not-data-loading:bg-fill-disabled aria-disabled:not-data-loading:bg-none aria-disabled:not-data-loading:text-text-disabled aria-disabled:not-data-loading:shadow-none data-loading:select-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     defaultVariants: {
       inlineSize: "auto",
+      shape: "pill",
       size: "md",
       tone: "auto",
       variant: "auto",
     },
     variants: {
+      shape: {
+        pill: "rounded-full",
+        control: "rounded-md",
+      },
       variant: {
         auto: "",
         primary: "",
@@ -90,6 +95,7 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
   variant?: VariantProps<typeof buttonVariants>["variant"];
   tone?: VariantProps<typeof buttonVariants>["tone"];
   size?: VariantProps<typeof buttonVariants>["size"];
+  shape?: VariantProps<typeof buttonVariants>["shape"];
   inlineSize?: VariantProps<typeof buttonVariants>["inlineSize"];
   loading?: boolean;
   /** Marks this button as the single primary CTA in the view (`data-primary-cta`). */
@@ -103,6 +109,7 @@ export function Button({
   variant = "auto",
   tone = "auto",
   size = "md",
+  shape = "pill",
   inlineSize = "auto",
   render,
   children,
@@ -161,6 +168,7 @@ export function Button({
     className: cn(
       buttonVariants({
         inlineSize,
+        shape,
         size,
         tone: effectiveTone,
         variant: effectiveVariant,

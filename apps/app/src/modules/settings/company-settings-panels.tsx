@@ -19,7 +19,6 @@ import {
 } from "@/hooks/use-gstin-autofill";
 import { usePincodeAutofill } from "@/hooks/use-pincode-autofill";
 import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -36,15 +35,9 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   CopyIcon,
@@ -78,7 +71,6 @@ import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
 import type { BooksHealthReport } from "@coridawn/kernel";
 import { ROLE_MATRIX } from "@coridawn/services/security";
 import type { NegativeStockPolicy } from "@coridawn/services/stock";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 function CopyReadonlyField({
   label,
@@ -1552,38 +1544,36 @@ export function TeamSettingsPanel({
   };
 
   const columns = useMemo<
-    ColumnDef<
-      DataGridFeatures,
-      SettingsBundleData["members"][number],
-      unknown
-    >[]
+    DataTableColumn<SettingsBundleData["members"][number]>[]
   >(
     () => [
       {
-        accessorFn: (member) => member.name || "Team Member",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Name" />
-        ),
-        cell: ({ row }) => (
-          <span className="font-medium">
-            {row.original.name || "Team Member"}
+        header: "Name",
+        dataType: "person",
+        sortable: true,
+        sortValue: (member) => member.name || "Team Member",
+        cell: (member) => (
+          <span className="font-medium text-foreground">
+            {member.name || "Team Member"}
           </span>
         ),
       },
       {
-        accessorKey: "email",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Email" />
-        ),
+        id: "email",
+        header: "Email",
+        dataType: "text",
+        sortable: true,
+        sortValue: (member) => member.email,
+        cell: (member) => <span>{member.email}</span>,
       },
       {
-        accessorKey: "role",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Role" />
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
+        id: "role",
+        header: "Role",
+        dataType: "enum",
+        sortable: true,
+        sortValue: (member) => member.role,
+        cell: (member) => {
           if (!canManageTeam || member.role === "owner") {
             return <span className="capitalize">{member.role}</span>;
           }
@@ -1625,15 +1615,10 @@ export function TeamSettingsPanel({
         },
       },
       {
-        accessorKey: "defaultCostCentreId",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Default Sales Cost Centre"
-          />
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
+        id: "defaultCostCentreId",
+        header: "Default Sales Cost Centre",
+        dataType: "reference",
+        cell: (member) => {
           const ccName =
             costCentres.find((c) => c.id === member.defaultCostCentreId)
               ?.name ?? null;
@@ -1674,15 +1659,10 @@ export function TeamSettingsPanel({
         },
       },
       {
-        accessorKey: "defaultProfitCentreId",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Default Profit Centre"
-          />
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
+        id: "defaultProfitCentreId",
+        header: "Default Profit Centre",
+        dataType: "reference",
+        cell: (member) => {
           const pcName =
             profitCentres.find((p) => p.id === member.defaultProfitCentreId)
               ?.name ?? null;
@@ -1695,9 +1675,7 @@ export function TeamSettingsPanel({
           }
           if (!cpcTrackingEnabled && profitCentres.length === 0) {
             return (
-              <span className="text-xs text-muted-foreground">
-                None
-              </span>
+              <span className="text-xs text-muted-foreground">None</span>
             );
           }
           return (
@@ -1723,25 +1701,20 @@ export function TeamSettingsPanel({
         },
       },
       {
-        accessorKey: "isActive",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Status" />
-        ),
-        cell: ({ row }) => (
-          <Badge variant={row.original.isActive ? "success-light" : "outline"}>
-            {row.original.isActive ? "Active" : "Inactive"}
+        id: "isActive",
+        header: "Status",
+        dataType: "status",
+        sortable: true,
+        sortValue: (member) => (member.isActive ? "Active" : "Inactive"),
+        cell: (member) => (
+          <Badge variant={member.isActive ? "success-light" : "outline"}>
+            {member.isActive ? "Active" : "Inactive"}
           </Badge>
         ),
       },
     ],
     [canManageTeam, costCentres, cpcTrackingEnabled, isPending, profitCentres],
   );
-  const table = useTable({
-    features: dataGridFeatures,
-    data: members,
-    columns,
-    getRowId: (member) => member.id,
-  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -1763,26 +1736,16 @@ export function TeamSettingsPanel({
             <AlertDescription>{teamStatus.text}</AlertDescription>
           </Alert>
         )}
-        <div className="overflow-hidden rounded-md border">
-          <DataGrid
-            table={table}
-            recordCount={members.length}
-            emptyMessage="No team members are configured."
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              columnsResizable: true,
-              columnsVisibility: false,
-            }}
-          >
-            <DataGridContainer>
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGridContainer>
-            <div className="border-t border-border px-3.5">
-              <DataGridPagination />
-            </div>
-          </DataGrid>
+        <div className="overflow-hidden rounded-lg border border-grid-border">
+          <DataTable
+            embedded
+            density="comfortable"
+            data={members}
+            columns={columns}
+            getRowId={(member) => member.id}
+            emptyTitle="No team members"
+            emptyDescription="No team members are configured."
+          />
         </div>
       </section>
 
