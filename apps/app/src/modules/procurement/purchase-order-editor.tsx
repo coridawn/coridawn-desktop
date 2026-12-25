@@ -11,7 +11,12 @@ import React, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type { IsoDate } from "@coridawn/contracts";
+import {
+  computeLineDiscount,
+  isStockTrackedItem,
+  type DiscountType,
+  type IsoDate,
+} from "@coridawn/contracts";
 import type {
   ProcurementAllocationEntry,
   PurchaseOrderDetail,
@@ -69,8 +74,11 @@ import {
 } from "@coridawn/ui/components/ui/dialog";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
+import { CurrencyInput } from "@coridawn/ui/components/ui/currency-input";
+import { DiscountField } from "@coridawn/ui/components/ui/discount-field";
 import { Money } from "@coridawn/ui/components/ui/money";
-import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { PercentageInput } from "@coridawn/ui/components/ui/percent-text";
+import { Quantity, QuantityInput } from "@coridawn/ui/components/ui/quantity";
 import { DateField } from "@coridawn/ui/components/ui/date-field";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
@@ -111,6 +119,9 @@ type LineState = {
   orderedQty: string;
   rate: string;
   discount: string;
+  discountType?: DiscountType;
+  discountValue?: string;
+  freeQty?: string;
   gstRate: string;
   godownId: string;
   costCentreId: string | null;
@@ -549,13 +560,14 @@ export function PurchaseOrderEditor({
           nextPendingPcId = derivedPc.id;
         }
 
-        const isService = fullItem.itemType === "service";
+        const isInventoryTracked =
+          !fullItem.itemType || fullItem.itemType === "stock";
         let nextCostCentreId = l.costCentreId;
         let nextAllocs = l.allocationsJson;
         let nextCcAiFilled = l.costCentreAiFilled;
         let nextOverride = l.costCentreOverride;
 
-        if (isService && !l.costCentreManual) {
+        if (!isInventoryTracked && !l.costCentreManual) {
           if (lineSug?.costCentre) {
             nextCostCentreId = lineSug.costCentre.id;
             nextCcAiFilled = lineSug.costCentre.confidenceLabel !== "Rule";
@@ -572,7 +584,7 @@ export function PurchaseOrderEditor({
             nextCcAiFilled = false;
             nextAllocs = null;
           }
-        } else if (!isService && !l.costCentreOverride) {
+        } else if (isInventoryTracked && !l.costCentreOverride) {
           nextCostCentreId = null;
           nextAllocs = null;
           nextCcAiFilled = false;
@@ -676,6 +688,9 @@ export function PurchaseOrderEditor({
               orderedQty: l.orderedQty,
               rate: l.rate,
               discount: l.discount || "0.00",
+              discountType: l.discountType ?? "flat",
+              discountValue: l.discountValue ?? l.discount ?? "0",
+              freeQty: l.freeQty ?? "0",
               gstRate: l.gstRate,
               godownId: l.godownId || deliveryGodownId || null,
               costCentreId: l.costCentreId ?? null,
@@ -841,7 +856,7 @@ export function PurchaseOrderEditor({
                 variant="secondary"
                 render={
                   <Link
-                    href={`/vouchers/new?flow=purchase&poId=${initialPo.id}`}
+                    href={`/purchases/bills/new?poId=${initialPo.id}`}
                   />
                 }
               >
@@ -1072,16 +1087,16 @@ export function PurchaseOrderEditor({
                     <TableHead dataType="number" className="min-w-24 text-right">
                       Qty
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-28 text-right">
-                      Rate (₹)
+                    <TableHead dataType="currency" className="min-w-36 text-right">
+                      Rate
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-26 text-right">
-                      Discount (₹)
+                    <TableHead dataType="currency" className="min-w-44 text-right">
+                      Discount
                     </TableHead>
                     <TableHead dataType="currency" className="min-w-28 text-right">
                       Taxable (₹)
                     </TableHead>
-                    <TableHead dataType="percent" className="min-w-22 text-right">
+                    <TableHead dataType="percent" className="min-w-36 text-right">
                       GST %
                     </TableHead>
                     <TableHead dataType="currency" className="min-w-26 text-right">
@@ -1102,10 +1117,15 @@ export function PurchaseOrderEditor({
                         Cost centre
                       </TableHead>
                     )}
-                    <TableHead dataType="currency" className="min-w-32 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="sticky right-24 z-10 min-w-32 bg-grid-header-bg text-right cd-grid-pinned-right-edge"
+                    >
                       Line total (₹)
                     </TableHead>
-                    <TableHead className="w-24 text-right">Actions</TableHead>
+                    <TableHead className="sticky right-0 z-10 w-24 bg-grid-header-bg text-right">
+                      Actions
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
 
@@ -1202,7 +1222,9 @@ export function PurchaseOrderEditor({
                     }
 
                     const isInventoryLine = Boolean(
-                      lineStockItem && lineStockItem.itemType !== "service",
+                      lineStockItem &&
+                        (!lineStockItem.itemType ||
+                          lineStockItem.itemType === "stock"),
                     );
                     const ccNaState: CentrePickerNaState | null =
                       !line.costCentreId &&
@@ -1358,20 +1380,30 @@ export function PurchaseOrderEditor({
                         </TableCell>
 
                         <TableCell className="overflow-visible px-2 py-2">
-                          <Input
+                          <QuantityInput
                             aria-label={`Row ${idx + 1} quantity`}
                             size="sm"
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
                             value={line.orderedQty}
-                            onChange={(e) => {
+                            unit={line.unitSymbol || undefined}
+                            onChange={(nextQty) => {
                               setIsDirty(true);
                               setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx
-                                    ? { ...x, orderedQty: e.target.value }
-                                    : x,
-                                ),
+                                p.map((x, i) => {
+                                  if (i !== idx) return x;
+                                  const dRes = computeLineDiscount({
+                                    qty: nextQty,
+                                    rate: x.rate,
+                                    discountType: x.discountType ?? "flat",
+                                    discountValue:
+                                      x.discountValue ?? x.discount,
+                                    freeQty: x.freeQty,
+                                  });
+                                  return {
+                                    ...x,
+                                    orderedQty: nextQty,
+                                    discount: dRes.discountAmount,
+                                  };
+                                }),
                               );
                             }}
                             disabled={isLockedForEdit}
@@ -1379,24 +1411,30 @@ export function PurchaseOrderEditor({
                         </TableCell>
 
                         <TableCell className="overflow-visible px-2 py-2">
-                          <Input
+                          <CurrencyInput
                             aria-label={`Row ${idx + 1} rate`}
                             size="sm"
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
                             value={line.rate}
-                            onChange={(e) => {
+                            onChange={(nextRate) => {
                               setIsDirty(true);
                               setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx
-                                    ? {
-                                        ...x,
-                                        rate: e.target.value,
-                                        autofilledFromMaster: false,
-                                      }
-                                    : x,
-                                ),
+                                p.map((x, i) => {
+                                  if (i !== idx) return x;
+                                  const dRes = computeLineDiscount({
+                                    qty: x.orderedQty,
+                                    rate: nextRate,
+                                    discountType: x.discountType ?? "flat",
+                                    discountValue:
+                                      x.discountValue ?? x.discount,
+                                    freeQty: x.freeQty,
+                                  });
+                                  return {
+                                    ...x,
+                                    rate: nextRate,
+                                    discount: dRes.discountAmount,
+                                    autofilledFromMaster: false,
+                                  };
+                                }),
                               );
                             }}
                             disabled={isLockedForEdit}
@@ -1404,20 +1442,34 @@ export function PurchaseOrderEditor({
                         </TableCell>
 
                         <TableCell className="overflow-visible px-2 py-2">
-                          <Input
+                          <DiscountField
                             aria-label={`Row ${idx + 1} discount`}
                             size="sm"
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
-                            value={line.discount}
-                            onChange={(e) => {
+                            mode={line.discountType ?? "flat"}
+                            value={line.discountValue ?? line.discount}
+                            computedDeduction={line.discount}
+                            onChange={({ mode: nextMode, value: nextVal }) => {
                               setIsDirty(true);
                               setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx
-                                    ? { ...x, discount: e.target.value }
-                                    : x,
-                                ),
+                                p.map((x, i) => {
+                                  if (i !== idx) return x;
+                                  const dRes = computeLineDiscount({
+                                    qty: x.orderedQty,
+                                    rate: x.rate,
+                                    discountType: nextMode,
+                                    discountValue: nextVal,
+                                    freeQty:
+                                      nextMode === "free_qty" ? nextVal : "0",
+                                  });
+                                  return {
+                                    ...x,
+                                    discountType: nextMode,
+                                    discountValue: nextVal,
+                                    freeQty:
+                                      nextMode === "free_qty" ? nextVal : "0",
+                                    discount: dRes.discountAmount,
+                                  };
+                                }),
                               );
                             }}
                             disabled={isLockedForEdit}
@@ -1429,20 +1481,19 @@ export function PurchaseOrderEditor({
                         </TableCell>
 
                         <TableCell className="overflow-visible px-2 py-2">
-                          <Input
+                          <PercentageInput
                             aria-label={`Row ${idx + 1} GST percent`}
                             size="sm"
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
                             value={line.gstRate}
-                            onChange={(e) => {
+                            presets={["0", "5", "12", "18", "28"]}
+                            onChange={(nextGst) => {
                               setIsDirty(true);
                               setLines((p) =>
                                 p.map((x, i) =>
                                   i === idx
                                     ? {
                                         ...x,
-                                        gstRate: e.target.value,
+                                        gstRate: nextGst,
                                         autofilledFromMaster: false,
                                       }
                                     : x,
@@ -1459,24 +1510,31 @@ export function PurchaseOrderEditor({
 
                         {showGodownColumn && (
                           <TableCell className="overflow-visible px-2 py-2">
-                            <GodownPicker
-                              id={`po-line-godown-${idx}`}
-                              godowns={masters.godowns}
-                              value={line.godownId || deliveryGodownId}
-                              onValueChange={(nextGodownId) => {
-                                setIsDirty(true);
-                                setLines((p) =>
-                                  p.map((x, i) =>
-                                    i === idx
-                                      ? { ...x, godownId: nextGodownId }
-                                      : x,
-                                  ),
-                                );
-                              }}
-                              placeholder="Select godown"
-                              allowClear={false}
-                              disabled={isLockedForEdit}
-                            />
+                            {!lineStockItem ||
+                            isStockTrackedItem(lineStockItem.itemType) ? (
+                              <GodownPicker
+                                id={`po-line-godown-${idx}`}
+                                godowns={masters.godowns}
+                                value={line.godownId || deliveryGodownId}
+                                onValueChange={(nextGodownId) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? { ...x, godownId: nextGodownId }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                placeholder="Select godown"
+                                allowClear={false}
+                                disabled={isLockedForEdit}
+                              />
+                            ) : (
+                              <span className="inline-flex h-8 items-center px-2 text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
                           </TableCell>
                         )}
 
@@ -1569,12 +1627,12 @@ export function PurchaseOrderEditor({
 
                         <TableCell
                           data-po-line-total=""
-                          className="px-3 py-2 text-right font-semibold tabular-nums text-foreground"
+                          className="sticky right-24 z-10 bg-card px-3 py-2 text-right font-semibold tabular-nums text-foreground cd-grid-pinned-right-edge"
                         >
                           <Money value={total.toFixed(2)} tabular />
                         </TableCell>
 
-                        <TableCell className="overflow-visible px-2 py-2">
+                        <TableCell className="sticky right-0 z-10 overflow-visible bg-card px-2 py-2">
                           {!isLockedForEdit ? (
                             <div
                               data-po-line-actions=""
@@ -2104,7 +2162,7 @@ export function PurchaseOrderEditor({
                             variant="secondary"
                             render={
                               <Link
-                                href={`/vouchers/new?flow=purchase&poId=${initialPo.id}`}
+                                href={`/purchases/bills/new?poId=${initialPo.id}`}
                               />
                             }
                           >

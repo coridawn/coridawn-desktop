@@ -313,7 +313,6 @@ function AppFrameContent({
   const isVoucherStudio = isVoucherStudioRoute(pathname);
   const isEntryStudio =
     pathname === "/sales/invoices/new" ||
-    pathname === "/purchases/bills/new" ||
     pathname === "/vouchers/new" ||
     pathname === "/sales/credit-notes/new" ||
     pathname === "/purchases/debit-notes/new";

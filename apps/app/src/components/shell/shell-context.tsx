@@ -125,7 +125,6 @@ export function isDocumentStudioRoute(pathname: string): boolean {
 export function isVoucherStudioRoute(pathname: string): boolean {
   return (
     pathname === "/sales/invoices/new" ||
-    pathname === "/purchases/bills/new" ||
     pathname === "/vouchers/new" ||
     pathname === "/purchases/orders/new" ||
     pathname === "/purchases/grn/new" ||
