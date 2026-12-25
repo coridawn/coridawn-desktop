@@ -113,6 +113,33 @@ export function recordProviderSuccess(provider: string, modelId: string): void {
   circuits.delete(circuitKey(provider, modelId));
 }
 
+export const SHORT_MODEL_COOLDOWN_MS = 25 * 1000;
+
+/**
+ * Immediately places a model in a short cooldown (default 25s) after a rate-limit
+ * failover so subsequent steps in the same turn bypass it without hitting 429 twice.
+ */
+export function markModelCooldown(
+  provider: string,
+  modelId: string,
+  cooldownMs: number = SHORT_MODEL_COOLDOWN_MS,
+  status: number | null = 429,
+  now = Date.now(),
+): void {
+  const key = circuitKey(provider, modelId);
+  const prev = circuits.get(key);
+  circuits.set(key, {
+    key,
+    openUntilMs: Math.max(prev?.openUntilMs ?? 0, now + cooldownMs),
+    openUntilEnvChange: false,
+    envFingerprint: null,
+    transientCount: (prev?.transientCount ?? 0) + 1,
+    transientTimestamps: prev?.transientTimestamps ?? [],
+    tripCount: (prev?.tripCount ?? 0) + 1,
+    lastStatus: status,
+  });
+}
+
 export function recordProviderFailure(
   provider: string,
   modelId: string,
