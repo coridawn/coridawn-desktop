@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { PageContextSnapshot, VoiceCallSummaryPayload, VoiceCallTurnRecord } from "@coridawn/ai";
+import type {
+  PageContextSnapshot,
+  VoiceCallSummaryPayload,
+  VoiceCallTurnRecord,
+} from "@coridawn/ai";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   Alert,
@@ -44,17 +48,17 @@ import {
   type AudioInputDeviceOption,
   type VoiceCallAudioHandle,
 } from "./voice-engine";
+import {
+  ScoutVoiceBottomWave,
+  ScoutVoiceWaveformHalo,
+} from "./scout-voice-waveform-halo";
+import {
+  useVoiceTurnController,
+  type VoiceCallState,
+} from "./use-voice-turn-controller";
 import type { VoiceScriptPreference } from "./dictation-session";
 
-export type VoiceCallUiState =
-  | "connecting"
-  | "listening"
-  | "thinking"
-  | "speaking"
-  | "muted"
-  | "ending"
-  | "subscription_required"
-  | "error";
+export type VoiceCallUiState = VoiceCallState;
 
 export interface ScoutVoiceCallResult {
   chatId: string | null;
@@ -118,13 +122,25 @@ export function ScoutVoiceCall({
   const stageRef = React.useRef<HTMLDivElement | null>(null);
   const meterBarRef = React.useRef<HTMLDivElement | null>(null);
   const audioHandleRef = React.useRef<VoiceCallAudioHandle | null>(null);
+  const playbackCtxRef = React.useRef<AudioContext | null>(null);
+  const activeSourceRef = React.useRef<AudioBufferSourceNode | null>(null);
   const speakTimerRef = React.useRef<number | null>(null);
+  const ttsResumeTimerRef = React.useRef<number | null>(null);
+  const pendingAudioBlobRef = React.useRef<Blob | null>(null);
   const callStartedAtRef = React.useRef<number>(0);
   const turnsRef = React.useRef<VoiceCallTurnRecord[]>([]);
   const endingStartedRef = React.useRef(false);
+  const mutedRef = React.useRef(false);
+  const micEnergyRef = React.useRef(0);
+  const ttsEnergyRef = React.useRef(0);
+  const lastLocaleRef = React.useRef<string>("en-IN");
 
-  const [callState, setCallState] =
-    React.useState<VoiceCallUiState>("connecting");
+  const [micAnalyser, setMicAnalyser] = React.useState<AnalyserNode | null>(
+    null,
+  );
+  const [ttsAnalyser, setTtsAnalyser] = React.useState<AnalyserNode | null>(
+    null,
+  );
   const [muted, setMuted] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [devices, setDevices] = React.useState<AudioInputDeviceOption[]>([]);
@@ -134,11 +150,6 @@ export function ScoutVoiceCall({
   const [scriptPref, setScriptPref] = React.useState<VoiceScriptPreference>(
     () => getSavedVoiceScriptPreference(),
   );
-  const [captions, setCaptions] = React.useState<{
-    speaker: "You" | "Scout";
-    text: string;
-  } | null>(null);
-  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [entitlementMessage, setEntitlementMessage] = React.useState<
     string | null
   >(null);
@@ -148,9 +159,28 @@ export function ScoutVoiceCall({
   scriptPrefRef.current = scriptPref;
   const pageContextRef = React.useRef(pageContext);
   pageContextRef.current = pageContext;
+  const onNavigateRef = React.useRef(onNavigate);
+  onNavigateRef.current = onNavigate;
+  mutedRef.current = muted;
 
-  // Apply 3-band FFT CSS custom properties directly on DOM refs (60fps, zero React re-renders)
+  const ensurePlaybackContext = React.useCallback((): AudioContext | null => {
+    if (typeof window === "undefined") return null;
+    if (!playbackCtxRef.current || playbackCtxRef.current.state === "closed") {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return null;
+      playbackCtxRef.current = new AudioCtx();
+    }
+    if (playbackCtxRef.current.state === "suspended") {
+      void playbackCtxRef.current.resume().catch(() => {});
+    }
+    return playbackCtxRef.current;
+  }, []);
+
   const applyBands = React.useCallback((bands: AudioFrequencyBands) => {
+    micEnergyRef.current = bands.energy;
     const el = stageRef.current;
     if (el) {
       el.style.setProperty("--voice-energy", bands.energy.toFixed(3));
@@ -165,21 +195,37 @@ export function ScoutVoiceCall({
     }
   }, []);
 
-  const stopSynthesis = React.useCallback(() => {
+  const stopAllSpeechOutput = React.useCallback(() => {
     if (speakTimerRef.current !== null) {
       window.clearInterval(speakTimerRef.current);
       speakTimerRef.current = null;
     }
+    if (ttsResumeTimerRef.current !== null) {
+      window.clearInterval(ttsResumeTimerRef.current);
+      ttsResumeTimerRef.current = null;
+    }
+    if (activeSourceRef.current) {
+      try {
+        activeSourceRef.current.stop();
+        activeSourceRef.current.disconnect();
+      } catch {
+        // already stopped
+      }
+      activeSourceRef.current = null;
+    }
+    setTtsAnalyser(null);
+    ttsEnergyRef.current = 0;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     audioHandleRef.current?.setAssistantSpeaking(false);
   }, []);
 
-  const speakResponse = React.useCallback(
-    (text: string, localeHint?: string): Promise<void> => {
+  const speakWithBrowserFallback = React.useCallback(
+    (text: string, signal: AbortSignal): Promise<void> => {
       if (
         !text.trim() ||
+        signal.aborted ||
         typeof window === "undefined" ||
         !("speechSynthesis" in window)
       ) {
@@ -187,104 +233,192 @@ export function ScoutVoiceCall({
       }
 
       return new Promise((resolve) => {
-        stopSynthesis();
-        setCallState("speaking");
+        stopAllSpeechOutput();
         audioHandleRef.current?.setAssistantSpeaking(true);
 
         const utterance = new SpeechSynthesisUtterance(text);
         const targetLang = /[\u0900-\u097F]/.test(text)
           ? "hi-IN"
-          : localeHint || "en-IN";
+          : lastLocaleRef.current || "en-IN";
         utterance.lang = targetLang;
         utterance.rate = 1.02;
 
         const voices = window.speechSynthesis.getVoices();
         const preferredVoice =
-          voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ??
+          voices.find(
+            (v) => v.lang.toLowerCase() === targetLang.toLowerCase(),
+          ) ??
           voices.find((v) => v.lang.toLowerCase().startsWith("en-in")) ??
           voices.find((v) => v.lang.toLowerCase().startsWith("hi-in"));
-        if (preferredVoice) {
-          utterance.voice = preferredVoice;
-        }
+        if (preferredVoice) utterance.voice = preferredVoice;
 
         let phase = 0;
         let finished = false;
-        const cleanupSpeak = () => {
+        const finish = () => {
           if (finished) return;
           finished = true;
+          signal.removeEventListener("abort", onAbort);
           if (speakTimerRef.current !== null) {
             window.clearInterval(speakTimerRef.current);
             speakTimerRef.current = null;
           }
+          if (ttsResumeTimerRef.current !== null) {
+            window.clearInterval(ttsResumeTimerRef.current);
+            ttsResumeTimerRef.current = null;
+          }
           window.clearTimeout(safetyTimer);
+          ttsEnergyRef.current = 0;
           audioHandleRef.current?.setAssistantSpeaking(false);
-          applyBands({
-            energy: 0.08,
-            bass: 0.06,
-            mid: 0.08,
-            treble: 0.05,
-            isSpeech: false,
-          });
           resolve();
         };
 
-        // Drive expressive prismatic cadence cleanly while Scout speaks
+        const onAbort = () => {
+          window.speechSynthesis.cancel();
+          finish();
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+
+        // Synthetic smooth speech-cadence envelope for center radial halo
         speakTimerRef.current = window.setInterval(() => {
-          phase += 0.38;
-          const wave = 0.42 + 0.3 * Math.sin(phase) + 0.14 * Math.cos(phase * 1.9);
-          applyBands({
-            energy: Math.min(0.92, Math.max(0.18, wave)),
-            bass: Math.min(0.9, Math.max(0.16, wave * 0.95)),
-            mid: Math.min(0.95, Math.max(0.22, wave * 1.05)),
-            treble: Math.min(0.85, Math.max(0.15, wave * 0.8)),
-            isSpeech: true,
-          });
+          phase += 0.36;
+          const wave =
+            0.46 + 0.28 * Math.sin(phase) + 0.14 * Math.cos(phase * 1.8);
+          ttsEnergyRef.current = Math.min(0.92, Math.max(0.2, wave));
+          const el = stageRef.current;
+          if (el) {
+            el.style.setProperty("--voice-energy", wave.toFixed(3));
+            el.style.setProperty("--voice-bass", (wave * 0.85).toFixed(3));
+          }
         }, 70);
 
-        utterance.onboundary = () => {
-          applyBands({
-            energy: 0.82,
-            bass: 0.72,
-            mid: 0.88,
-            treble: 0.65,
-            isSpeech: true,
-          });
-        };
+        // Chrome bug workaround: resume every 8s so long replies never deadlock
+        ttsResumeTimerRef.current = window.setInterval(() => {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        }, 8_000);
 
         const safetyMs = Math.min(
-          16_000,
-          Math.max(2_200, Math.round(text.length * 75)),
+          18_000,
+          Math.max(2_400, Math.round(text.length * 75)),
         );
         const safetyTimer = window.setTimeout(() => {
-          if (!finished) {
-            window.speechSynthesis.cancel();
-            cleanupSpeak();
-          }
+          window.speechSynthesis.cancel();
+          finish();
         }, safetyMs);
 
-        utterance.onend = cleanupSpeak;
-        utterance.onerror = cleanupSpeak;
+        utterance.onend = finish;
+        utterance.onerror = finish;
         window.speechSynthesis.speak(utterance);
       });
     },
-    [applyBands, stopSynthesis],
+    [stopAllSpeechOutput],
   );
 
-  const handleUtterance = React.useCallback(
-    async (audioBlob: Blob, interimHint: string) => {
-      if (endingStartedRef.current) return;
-      audioHandleRef.current?.setProcessing(true);
-      setCallState("thinking");
-      if (interimHint) {
-        setCaptions({ speaker: "You", text: interimHint });
+  // Plays human-like Google Gemini 3.8 Flash-Lite TTS via Web Audio AnalyserNode,
+  // with transparent fallback to Chrome-safe SpeechSynthesis if unavailable.
+  const speakWithGoogleAiOrFallback = React.useCallback(
+    async (text: string, signal: AbortSignal): Promise<void> => {
+      if (!text.trim() || signal.aborted) return;
+      stopAllSpeechOutput();
+      audioHandleRef.current?.setAssistantSpeaking(true);
+
+      try {
+        const res = await fetch("/api/assistant/voice-call/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, voiceName: "Kore" }),
+          signal,
+        });
+        if (!res.ok || signal.aborted) {
+          throw new Error("TTS fallback");
+        }
+        const wavBuffer = await res.arrayBuffer();
+        if (signal.aborted) return;
+
+        const ctx = ensurePlaybackContext();
+        if (!ctx) throw new Error("No AudioContext");
+        if (ctx.state === "suspended") {
+          await ctx.resume().catch(() => {});
+        }
+        const audioBuffer = await ctx.decodeAudioData(wavBuffer.slice(0));
+        if (signal.aborted) return;
+
+        await new Promise<void>((resolve) => {
+          const source = ctx.createBufferSource();
+          source.buffer = audioBuffer;
+
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.72;
+
+          source.connect(analyser);
+          analyser.connect(ctx.destination);
+          activeSourceRef.current = source;
+          setTtsAnalyser(analyser);
+
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            signal.removeEventListener("abort", onAbort);
+            if (activeSourceRef.current === source) {
+              activeSourceRef.current = null;
+            }
+            try {
+              source.disconnect();
+              analyser.disconnect();
+            } catch {
+              // ignore
+            }
+            setTtsAnalyser(null);
+            audioHandleRef.current?.setAssistantSpeaking(false);
+            resolve();
+          };
+
+          const onAbort = () => {
+            try {
+              source.stop();
+            } catch {
+              // ignore
+            }
+            finish();
+          };
+          signal.addEventListener("abort", onAbort, { once: true });
+          source.onended = finish;
+          source.start(0);
+        });
+        return;
+      } catch {
+        if (signal.aborted) {
+          audioHandleRef.current?.setAssistantSpeaking(false);
+          return;
+        }
+        await speakWithBrowserFallback(text, signal);
       }
+    },
+    [ensurePlaybackContext, speakWithBrowserFallback, stopAllSpeechOutput],
+  );
+
+  const submitVoiceTurn = React.useCallback(
+    async (transcriptText: string, signal: AbortSignal): Promise<string> => {
+      audioHandleRef.current?.setProcessing(true);
+      audioHandleRef.current?.resetTranscriptBuffers();
+      const capturedBlob =
+        pendingAudioBlobRef.current ??
+        (await audioHandleRef.current?.consumeAudioClip()) ??
+        null;
+      pendingAudioBlobRef.current = null;
 
       try {
         const form = new FormData();
-        if (audioBlob.size > 0) {
-          form.append("audio", audioBlob, "voice-turn.webm");
+        if (capturedBlob && capturedBlob.size > 0) {
+          form.append("audio", capturedBlob, "voice-turn.webm");
         }
-        if (interimHint) form.append("interimHint", interimHint);
+        if (transcriptText.trim()) {
+          form.append("transcript", transcriptText.trim());
+          form.append("interimHint", transcriptText.trim());
+        }
         form.append("scriptPreference", scriptPrefRef.current);
         form.append(
           "language",
@@ -296,6 +430,7 @@ export function ScoutVoiceCall({
         const res = await fetch("/api/assistant/voice-call/turn", {
           method: "POST",
           body: form,
+          signal,
         });
         const json = (await res.json()) as {
           ok?: boolean;
@@ -315,8 +450,8 @@ export function ScoutVoiceCall({
             json.error ??
               "Subscription required for hands-free Scout Voice Calls.",
           );
-          setCallState("subscription_required");
-          return;
+          setVoiceStateRef.current("subscription_required");
+          return "";
         }
 
         if (!res.ok || !json.ok) {
@@ -324,12 +459,10 @@ export function ScoutVoiceCall({
         }
 
         if (json.silent || !json.userTranscript?.trim()) {
-          if (!endingStartedRef.current) {
-            setCallState(muted ? "muted" : "listening");
-          }
-          return;
+          return "";
         }
 
+        lastLocaleRef.current = json.detectedLanguage || "en-IN";
         const spokenUser = json.userTranscript.trim();
         const spokenAssistant = (
           json.assistantSpokenText ||
@@ -344,44 +477,54 @@ export function ScoutVoiceCall({
             text: spokenAssistant,
             toolsUsed: json.toolsUsed,
           });
-          setCaptions({ speaker: "Scout", text: spokenAssistant });
         }
 
-        if (json.navigateTo && onNavigate) {
-          onNavigate(json.navigateTo);
+        if (json.navigateTo && onNavigateRef.current) {
+          onNavigateRef.current(json.navigateTo);
         }
 
-        if (spokenAssistant && !endingStartedRef.current) {
-          await speakResponse(spokenAssistant, json.detectedLanguage);
-        }
-
-        if (!endingStartedRef.current) {
-          setCallState(muted ? "muted" : "listening");
-        }
-      } catch (err) {
-        if (!endingStartedRef.current) {
-          setErrorMessage(
-            err instanceof Error
-              ? err.message
-              : "Could not reach Scout right now.",
-          );
-          setCallState(muted ? "muted" : "listening");
-        }
+        return spokenAssistant;
       } finally {
         audioHandleRef.current?.setProcessing(false);
       }
     },
-    [muted, onNavigate, speakResponse],
+    [],
   );
+
+  const controller = useVoiceTurnController({
+    initialState: "connecting",
+    onSubmitTranscript: submitVoiceTurn,
+    onSpeakReply: speakWithGoogleAiOrFallback,
+    onBargeInCancel: stopAllSpeechOutput,
+  });
+
+  const {
+    state: callState,
+    caption: captions,
+    errorText: errorMessage,
+    setVoiceState,
+    setErrorText,
+    handleTranscriptUpdate,
+    commitTurn,
+    abortActiveTurn,
+    handleOrbTap,
+  } = controller;
+
+  // Give submitVoiceTurn access to setVoiceState without circular dep
+  const setVoiceStateRef = React.useRef(setVoiceState);
+  setVoiceStateRef.current = setVoiceState;
 
   const bootVoiceSession = React.useCallback(
     async (deviceIdToUse: string) => {
-      setErrorMessage(null);
+      setErrorText(null);
       setEntitlementMessage(null);
-      setCallState("connecting");
+      setVoiceState("connecting");
+      abortActiveTurn();
       audioHandleRef.current?.dispose();
       audioHandleRef.current = null;
-      stopSynthesis();
+      setMicAnalyser(null);
+      stopAllSpeechOutput();
+      ensurePlaybackContext();
 
       try {
         const res = await fetch("/api/assistant/voice-call/session", {
@@ -397,7 +540,7 @@ export function ScoutVoiceCall({
             json.error ??
               "Starter subscription required for hands-free Voice Calls.",
           );
-          setCallState("subscription_required");
+          setVoiceStateRef.current("subscription_required");
           return;
         }
         if (!res.ok || !json.ok) {
@@ -409,32 +552,54 @@ export function ScoutVoiceCall({
           language: scriptPrefRef.current === "devanagari" ? "hi-IN" : "en-IN",
           scriptPreference: scriptPrefRef.current,
           onBands: applyBands,
+          onTranscript: (text, isFinal) => {
+            handleTranscriptUpdate(text, isFinal);
+          },
           onSpeechStart: () => {
-            setErrorMessage(null);
+            setErrorText(null);
           },
           onBargeIn: () => {
-            stopSynthesis();
-            setCallState("listening");
+            abortActiveTurn();
+            setVoiceState("listening");
           },
-          onUtterance: handleUtterance,
-          onError: (msg) => setErrorMessage(msg),
+          onUtterance: async (blob, interimHint) => {
+            if (endingStartedRef.current || mutedRef.current) return;
+            pendingAudioBlobRef.current = blob.size > 0 ? blob : null;
+            if (interimHint) {
+              await commitTurn(interimHint);
+            } else if (blob.size >= 1600) {
+              // Audio-only fallback when browser SpeechRecognition emits nothing
+              await commitTurn(" ");
+            }
+          },
+          onError: (msg) => setErrorText(msg),
         });
 
         audioHandleRef.current = audioHandle;
-        audioHandle.setMuted(muted);
+        setMicAnalyser(audioHandle.analyser);
+        audioHandle.setMuted(mutedRef.current);
         const foundDevices = await listAudioInputDevices();
         setDevices(foundDevices);
-        setCallState(muted ? "muted" : "listening");
+        setVoiceState(mutedRef.current ? "muted" : "listening");
       } catch (err) {
-        setErrorMessage(
+        setErrorText(
           err instanceof Error
             ? err.message
             : "Could not access microphone for voice call.",
         );
-        setCallState("error");
+        setVoiceState("error");
       }
     },
-    [applyBands, handleUtterance, muted, stopSynthesis],
+    [
+      abortActiveTurn,
+      applyBands,
+      commitTurn,
+      ensurePlaybackContext,
+      handleTranscriptUpdate,
+      setErrorText,
+      setVoiceState,
+      stopAllSpeechOutput,
+    ],
   );
 
   React.useEffect(() => {
@@ -447,9 +612,13 @@ export function ScoutVoiceCall({
 
     return () => {
       window.clearInterval(timerId);
+      abortActiveTurn();
       audioHandleRef.current?.dispose();
       audioHandleRef.current = null;
-      stopSynthesis();
+      stopAllSpeechOutput();
+      if (playbackCtxRef.current && playbackCtxRef.current.state !== "closed") {
+        void playbackCtxRef.current.close().catch(() => {});
+      }
     };
     // Run session bootstrap once on mount; mic switch triggers bootVoiceSession manually.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -457,13 +626,15 @@ export function ScoutVoiceCall({
 
   const handleToggleMute = () => {
     const nextMuted = !muted;
+    mutedRef.current = nextMuted;
     setMuted(nextMuted);
     audioHandleRef.current?.setMuted(nextMuted);
     if (nextMuted) {
-      stopSynthesis();
-      setCallState("muted");
+      abortActiveTurn();
+      stopAllSpeechOutput();
+      setVoiceState("muted");
     } else if (callState === "muted") {
-      setCallState("listening");
+      setVoiceState("listening");
     }
   };
 
@@ -482,10 +653,12 @@ export function ScoutVoiceCall({
     if (endingStartedRef.current) return;
     endingStartedRef.current = true;
     setSettingsOpen(false);
-    setCallState("ending");
-    stopSynthesis();
+    setVoiceState("ending");
+    abortActiveTurn();
+    stopAllSpeechOutput();
     audioHandleRef.current?.dispose();
     audioHandleRef.current = null;
+    setMicAnalyser(null);
 
     const durationSec = Math.max(
       1,
@@ -545,11 +718,11 @@ export function ScoutVoiceCall({
     connecting: "Connecting…",
     listening: "Listening…",
     thinking: "Checking your books…",
-    speaking: "Speaking…",
+    speaking: "Speaking",
     muted: "Muted",
     ending: "Ending conversation",
     subscription_required: "Starter plan required",
-    error: "Microphone unavailable",
+    error: "Couldn't hear that",
   };
 
   if (callState === "subscription_required") {
@@ -604,7 +777,7 @@ export function ScoutVoiceCall({
       data-voice-state={callState}
       className="scout-voice-stage flex min-h-0 flex-1 flex-col justify-between bg-page-bg p-4"
     >
-      {/* Top-right 3 floating circular buttons matching Coridawn voice chrome */}
+      {/* Top Bar */}
       <div className="relative z-20 flex items-center justify-between gap-2">
         <Badge variant="outline" className="tabular-nums">
           {formatDurationClock(elapsedSec)}
@@ -678,31 +851,52 @@ export function ScoutVoiceCall({
         </div>
       </div>
 
-      {/* Center Frequency-Reactive Scout Orb + Live Captions */}
+      {/* Center Dual-Mode Orb: Pixelated Radial Halo around icon when Scout speaks/thinks */}
       <div
         className={cn(
-          "relative z-10 my-auto flex flex-col items-center gap-4 px-4 text-center transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "relative z-10 my-auto flex flex-col items-center gap-2 px-4 text-center transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           settingsOpen ? "opacity-35" : "opacity-100",
         )}
       >
         <div className="scout-voice-orb-wrap">
           <div className="scout-voice-orb-halo" aria-hidden="true" />
-          <div className="scout-voice-orb-ring" aria-hidden="true" />
-          <div className="scout-voice-orb-core">
+          <ScoutVoiceWaveformHalo
+            state={callState}
+            analyser={ttsAnalyser}
+            energyRef={callState === "speaking" ? ttsEnergyRef : micEnergyRef}
+            size={232}
+          />
+          <Button
+            type="button"
+            variant="tertiary"
+            onClick={handleOrbTap}
+            aria-label={
+              callState === "speaking" || callState === "thinking"
+                ? "Interrupt Scout and resume listening"
+                : "Send spoken question now"
+            }
+            data-testid="scout-voice-orb-btn"
+            className="scout-voice-orb-core p-0 hover:bg-card"
+          >
             <SparklesIcon
               className="size-8 text-ai"
               weight="fill"
               aria-hidden="true"
             />
-          </div>
+          </Button>
         </div>
 
-        <div className="flex flex-col items-center gap-1">
+        <div className="mt-1 flex flex-col items-center gap-1.5">
           <div
             role="status"
             aria-live="polite"
             data-testid="scout-voice-call-status"
-            className="flex items-center gap-2 text-sm font-medium text-ai"
+            className={cn(
+              "flex items-center gap-2 text-label font-medium",
+              callState === "thinking" || callState === "speaking"
+                ? "text-ai"
+                : "text-muted-foreground",
+            )}
           >
             {callState === "connecting" ||
             callState === "thinking" ||
@@ -712,17 +906,19 @@ export function ScoutVoiceCall({
             <span>{statusText[callState]}</span>
           </div>
 
-          {captions && !errorMessage && (
-            <p
-              data-testid="scout-voice-captions"
-              className="line-clamp-2 max-w-sm text-xs leading-relaxed text-muted-foreground"
-            >
-              <span className="font-medium text-foreground">
-                {captions.speaker}:{" "}
-              </span>
-              {captions.text}
-            </p>
-          )}
+          <div className="min-h-10 max-w-64">
+            {captions && !errorMessage && (
+              <p
+                data-testid="scout-voice-captions"
+                className="line-clamp-2 text-center text-caption leading-relaxed text-muted-foreground"
+              >
+                <span className="font-medium text-foreground">
+                  {captions.speaker}:{" "}
+                </span>
+                {captions.text}
+              </p>
+            )}
+          </div>
         </div>
 
         {errorMessage && (
@@ -742,14 +938,19 @@ export function ScoutVoiceCall({
         )}
       </div>
 
-      {/* Bottom Frequency-Reactive Horizon Waves */}
+      {/* Bottom Whisper Ambient Glow + Fluid Pixelated User Waveform (rises from bottom when YOU speak!) */}
       <div className="scout-voice-horizon" aria-hidden="true">
         <div className="scout-voice-horizon-band scout-voice-horizon-band-a" />
         <div className="scout-voice-horizon-band scout-voice-horizon-band-b" />
         <div className="scout-voice-horizon-band scout-voice-horizon-band-c" />
       </div>
+      <ScoutVoiceBottomWave
+        state={callState}
+        analyser={micAnalyser}
+        energyRef={micEnergyRef}
+      />
 
-      {/* Bottom Call Controls or Overlaid Voice Settings Card */}
+      {/* Bottom Call Controls or Voice Settings Sheet */}
       {settingsOpen ? (
         <div
           data-testid="scout-voice-settings-sheet"
@@ -799,7 +1000,7 @@ export function ScoutVoiceCall({
 
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-foreground">
-              Language & script
+              Language &amp; script
             </span>
             <RadioGroup
               value={scriptPref}
@@ -833,7 +1034,8 @@ export function ScoutVoiceCall({
           </div>
 
           <p className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
-            Audio output device is currently controlled by your system default.
+            Scout speaks with Google Gemini AI natural voice (falling back
+            automatically to system voice when offline).
           </p>
 
           <div className="flex items-start gap-2 text-xs text-muted-foreground">
