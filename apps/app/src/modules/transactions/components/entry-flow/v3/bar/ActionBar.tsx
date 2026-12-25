@@ -15,6 +15,7 @@ import {
   TooltipPopup,
 } from "@coridawn/ui/components/ui/tooltip";
 import {
+  ArrowLeftIcon,
   ChevronDownIcon,
   MoreHorizontalIcon,
   FileTextIcon,
@@ -24,6 +25,8 @@ import {
   ViewIcon,
   HelpCircleIcon,
   TrashIcon,
+  UndoIcon,
+  RedoIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 import { StatusPill } from "./StatusPill";
@@ -32,8 +35,11 @@ import type { VoucherStatus } from "../tokens";
 
 export type SaveStatus = "clean" | "saved" | "saving" | "dirty" | "error";
 
+export type StudioPaperMode = "a4" | "a5" | "thermal-80" | "preview";
+
 export interface ActionBarProps {
   title: string;
+  onBack?: () => void;
   status: VoucherStatus;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
@@ -51,6 +57,14 @@ export interface ActionBarProps {
   }) => void;
   onOpenTemplates?: () => void;
   onOpenCustomizePdf?: () => void;
+  paperMode?: StudioPaperMode;
+  onPaperModeChange?: (mode: StudioPaperMode) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  inspectMode?: boolean;
+  onToggleInspectMode?: () => void;
   onToggleFocusMode?: () => void;
   isFocusMode?: boolean;
   onToggleRail?: () => void;
@@ -73,6 +87,7 @@ export interface ActionBarProps {
 
 export function ActionBar({
   title,
+  onBack,
   status,
   saveStatus,
   lastSavedAt,
@@ -86,6 +101,14 @@ export function ActionBar({
   onPost,
   onOpenTemplates,
   onOpenCustomizePdf,
+  paperMode,
+  onPaperModeChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  inspectMode = false,
+  onToggleInspectMode,
   onToggleFocusMode,
   isFocusMode = false,
   onToggleRail,
@@ -126,17 +149,30 @@ export function ActionBar({
       role="banner"
       aria-label="Studio action bar"
       className={cn(
-        "sticky top-0 z-40 flex h-12 w-full items-center justify-between border-b border-border-subdued bg-page-bg px-4 sm:px-6 voucher-no-print",
+        "sticky top-0 z-40 flex h-13 w-full items-center justify-between gap-2 border-b border-border-subdued bg-page-bg px-3 sm:px-4 voucher-no-print",
         className,
       )}
     >
-      {/* Left: Document title + Status Pill + Autosave status */}
-      <div className="flex items-center gap-3">
-        <h1 className="text-sm font-semibold tracking-tight text-foreground">
+      {/* Left: Back + Document title + Status Pill + Autosave status */}
+      <div className="flex min-w-0 items-center gap-2.5">
+        {onBack && (
+          <Button
+            type="button"
+            variant="tertiary"
+            size="icon"
+            shape="control"
+            onClick={onBack}
+            aria-label="Back to list"
+            className="size-8 shrink-0"
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+          </Button>
+        )}
+        <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
           {title}
         </h1>
         <StatusPill status={status} />
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
           <span
             className={cn(
               "size-1.5 rounded-full transition-colors",
@@ -146,13 +182,91 @@ export function ActionBar({
               saveStatus === "error" && "bg-destructive",
             )}
           />
-          <span className="tabular-nums text-caption">{saveStatusText}</span>
+          <span className="tabular-nums text-caption whitespace-nowrap">
+            {saveStatusText}
+          </span>
         </div>
         {importAction}
       </div>
 
-      {/* Right: Mode toggle + Review Popover + Customize PDF + Templates + More + Save Draft + Primary Post */}
-      <div className="flex items-center gap-2">
+      {/* Center: Template switcher + Paper/Viewport Mode */}
+      {paperMode && onPaperModeChange && (
+        <div
+          role="group"
+          aria-label="Paper preview mode"
+          className="hidden items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 lg:inline-flex"
+        >
+          {(
+            [
+              { id: "a4", label: "A4" },
+              { id: "a5", label: "A5" },
+              { id: "thermal-80", label: "80mm" },
+              { id: "preview", label: "Preview" },
+            ] as const
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => onPaperModeChange(mode.id)}
+              className={cn(
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                paperMode === mode.id
+                  ? "bg-card text-foreground shadow-100"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Right: Undo/Redo + Inspect + Mode toggle + Review Popover + Customize + Templates + Save Draft + Primary Post */}
+      <div className="flex items-center gap-1.5">
+        {(onUndo || onRedo) && (
+          <div className="hidden items-center gap-0.5 sm:inline-flex">
+            <Button
+              type="button"
+              variant="tertiary"
+              size="icon"
+              shape="control"
+              aria-label="Undo (Ctrl+Z)"
+              disabled={!canUndo}
+              onClick={onUndo}
+              className="size-8"
+            >
+              <UndoIcon className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="tertiary"
+              size="icon"
+              shape="control"
+              aria-label="Redo (Ctrl+Shift+Z)"
+              disabled={!canRedo}
+              onClick={onRedo}
+              className="size-8"
+            >
+              <RedoIcon className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+        {onToggleInspectMode && (
+          <Button
+            type="button"
+            variant={inspectMode ? "secondary" : "tertiary"}
+            size="sm"
+            shape="control"
+            onClick={onToggleInspectMode}
+            className={cn(
+              "hidden whitespace-nowrap md:inline-flex",
+              inspectMode && "bg-primary/12 text-primary",
+            )}
+          >
+            <ViewIcon className="size-3.5" aria-hidden="true" />
+            <span>Inspect</span>
+          </Button>
+        )}
         {entryModeControl}
         <ReviewPopover
           issues={reviewIssues}

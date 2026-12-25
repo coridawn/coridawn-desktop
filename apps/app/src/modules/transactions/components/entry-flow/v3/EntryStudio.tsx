@@ -16,6 +16,8 @@ import { SlidersIcon, ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
 export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   children: React.ReactNode;
   railContent: React.ReactNode;
+  /** Optional Shopify Customizer-style left panel (`48px` rail + `300px` contextual inspector). */
+  leftSidebar?: React.ReactNode;
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
@@ -33,6 +35,7 @@ export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
 
 export function EntryStudio({
   title,
+  onBack,
   status,
   saveStatus,
   lastSavedAt,
@@ -46,6 +49,14 @@ export function EntryStudio({
   onPost,
   onOpenTemplates,
   onOpenCustomizePdf,
+  paperMode,
+  onPaperModeChange,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  inspectMode,
+  onToggleInspectMode,
   onOpenShortcuts,
   onPrintPreview,
   onDeleteDraft,
@@ -61,6 +72,7 @@ export function EntryStudio({
   onReplayTour,
   children,
   railContent,
+  leftSidebar,
   currentPage = 1,
   totalPages = 1,
   onPageChange,
@@ -112,6 +124,7 @@ export function EntryStudio({
       {/* 56px Single-Row Action Bar */}
       <ActionBar
         title={title}
+        onBack={onBack}
         status={status}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
@@ -125,6 +138,14 @@ export function EntryStudio({
         onPost={onPost}
         onOpenTemplates={onOpenTemplates}
         onOpenCustomizePdf={onOpenCustomizePdf}
+        paperMode={paperMode}
+        onPaperModeChange={onPaperModeChange}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={onUndo}
+        onRedo={onRedo}
+        inspectMode={inspectMode}
+        onToggleInspectMode={onToggleInspectMode}
         onToggleFocusMode={toggleFocusMode}
         isFocusMode={isFocusMode}
         onToggleRail={() => setRailCollapsed((prev) => !prev)}
@@ -160,6 +181,13 @@ export function EntryStudio({
           </div>
         )}
 
+        {/* Optional Left Customizer Panel (48px activity rail + 300px contextual inspector) */}
+        {!isFocusMode && leftSidebar && (
+          <div className="hidden xl:flex h-full shrink-0 voucher-no-print">
+            {leftSidebar}
+          </div>
+        )}
+
         {/* Desktop / Tablet Viewport: Paper Desk (or custom canvas for fallback entry form) */}
         <div
           className={cn(
@@ -185,8 +213,8 @@ export function EntryStudio({
           )}
         </div>
 
-        {/* Desktop Sticky Rail (Shopify Inspector: 360px) */}
-        {!isFocusMode && (
+        {/* Desktop Sticky Rail (only when not replaced by leftSidebar) */}
+        {!isFocusMode && !leftSidebar && (
           <aside
             data-testid="settings-rail"
             aria-label="Document settings inspector"
