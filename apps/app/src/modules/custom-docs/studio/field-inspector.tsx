@@ -3,7 +3,6 @@
 import * as React from "react";
 import {
   STUDIO_AUDIENCES,
-  STUDIO_COL_SPANS,
   type RepeaterColumnDef,
   type StudioAudience,
   type StudioColSpan,
@@ -117,17 +116,24 @@ export function FieldInspector({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label className="text-xs">Width (12-column grid)</Label>
-        <div className="flex flex-wrap items-center gap-1">
-          {STUDIO_COL_SPANS.map((span: StudioColSpan) => (
+        <Label className="text-xs">Width</Label>
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-secondary p-0.5">
+          {(
+            [
+              { span: 4, label: "1/3" },
+              { span: 6, label: "1/2" },
+              { span: 12, label: "Full" },
+            ] as Array<{ span: StudioColSpan; label: string }>
+          ).map(({ span, label }) => (
             <Button
               key={span}
               type="button"
               size="sm"
-              variant={field.colSpan === span ? "primary" : "secondary"}
+              variant={field.colSpan === span ? "secondary" : "tertiary"}
               onClick={() => onChange({ colSpan: span })}
+              className="h-7 text-xs"
             >
-              {span}
+              {label}
             </Button>
           ))}
         </div>

@@ -167,6 +167,7 @@ export function DocumentTypesCatalog({
 }) {
   const router = useRouter();
   const shell = useOptionalShell();
+  const isCaPro = shell?.workspaceMode === "ca_pro";
   const hrefFor = shell?.hrefFor ?? ((p: string) => p);
   const [search, setSearch] = React.useState("");
   const [sourceFilter, setSourceFilter] = React.useState<SourceFilter>("all");
@@ -335,7 +336,7 @@ export function DocumentTypesCatalog({
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 p-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 p-6 pb-28">
       <SceneHeader
         variant="index"
         title="Document Types Studio"
@@ -346,15 +347,13 @@ export function DocumentTypesCatalog({
               <>
                 <Button
                   size="sm"
-                  variant="secondary"
+                  variant="primary"
+                  tone="ai"
                   render={
                     <Link href={hrefFor("/settings/document-types/new?ai=1")} />
                   }
                 >
-                  <SparklesIcon
-                    aria-hidden="true"
-                    className="size-3.5 text-primary"
-                  />
+                  <SparklesIcon aria-hidden="true" className="size-3.5" />
                   <span>Create with AI</span>
                 </Button>
                 <Button
@@ -382,6 +381,48 @@ export function DocumentTypesCatalog({
           </div>
         }
       />
+
+      {/* Shopify Online Store–style Quick-Start Hero Banner */}
+      {canEdit && entitled && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-5 shadow-100">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <Badge variant="info-light">Visual Studio</Badge>
+              <span className="text-xs text-muted-foreground">
+                Live preview · Double-entry checked · GST &amp; TDS ready
+              </span>
+            </div>
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Design custom vouchers with live accounting preview
+            </h2>
+            <p className="max-w-2xl text-xs text-muted-foreground">
+              Build Petty Cash vouchers, Job Work challans, Expense claims, or
+              approval-gated memos directly on a live interactive document —
+              with automatic balanced Dr/Cr posting rules.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              render={
+                <Link href={hrefFor("/settings/document-types/new?ai=1")} />
+              }
+            >
+              <SparklesIcon aria-hidden="true" className="size-3.5 text-ai" />
+              <span>Generate with AI</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              render={<Link href={hrefFor("/settings/document-types/new")} />}
+            >
+              <PlusIcon aria-hidden="true" className="size-3.5" />
+              <span>Open Studio</span>
+            </Button>
+          </div>
+        </section>
+      )}
 
       {/* Search & Source Filter Strip */}
       <div className="flex flex-col gap-3">
@@ -510,10 +551,12 @@ export function DocumentTypesCatalog({
                   </Badge>
                 </div>
 
-                {/* Accounting Signature */}
-                <div className="rounded-md bg-surface-secondary px-2.5 py-1.5 text-xs font-medium text-foreground">
-                  {card.postingSignature}
-                </div>
+                {/* Accounting Signature — shown in CA Pro Mode to keep Founder cards calm */}
+                {isCaPro && (
+                  <div className="rounded-md bg-surface-secondary px-2.5 py-1.5 text-xs font-medium text-foreground">
+                    {card.postingSignature}
+                  </div>
+                )}
 
                 <p className="text-xs text-muted-foreground">
                   {card.description}
@@ -645,6 +688,7 @@ export function DocumentTypesCatalog({
                 }
                 accounts={accounts}
                 costCentres={costCentres}
+                defaultAudience={isCaPro ? "ca_pro" : "founder"}
                 compact
               />
             </div>

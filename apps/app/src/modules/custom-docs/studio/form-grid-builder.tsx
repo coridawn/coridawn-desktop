@@ -40,7 +40,6 @@ import {
   ChevronDownIcon,
   CopyIcon,
   GripVerticalIcon,
-  PanelLeftIcon,
   PlusIcon,
   TrashIcon,
 } from "@coridawn/ui/components/ui/icons";
@@ -365,7 +364,7 @@ export function FormGridBuilder({
   onFieldsChange: (next: StudioFieldDef[]) => void;
 }) {
   const dndId = React.useId();
-  const [railOpen, setRailOpen] = React.useState(true);
+  const [_railOpen, setRailOpen] = React.useState(true);
   const [railTab, setRailTab] = React.useState<"fields" | "inspector">(
     "fields",
   );
@@ -483,78 +482,31 @@ export function FormGridBuilder({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      {/* Strictly at most 2 visible columns inside the left pane: single tabbed rail + spacious 12-col canvas */}
-      <div className="flex h-full min-h-0 flex-1 overflow-hidden">
-        <aside
-          className={cn(
-            "flex min-h-0 shrink-0 flex-col border-r border-border bg-surface transition-all duration-200",
-            railOpen ? "w-56" : "w-10",
-          )}
-        >
-          <div className="flex h-10 shrink-0 items-center justify-between gap-1 border-b border-border px-1.5">
-            {railOpen ? (
-              <>
-                <Tabs
-                  value={railTab}
-                  onValueChange={(v) => setRailTab(v as "fields" | "inspector")}
-                  className="min-w-0 flex-1"
-                >
-                  <TabsList className="w-full">
-                    <TabsTab value="fields" className="flex-1 text-xs">
-                      + Fields
-                    </TabsTab>
-                    <TabsTab
-                      value="inspector"
-                      disabled={!selectedField}
-                      className="flex-1 text-xs"
-                    >
-                      Inspector
-                    </TabsTab>
-                  </TabsList>
-                </Tabs>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="tertiary"
-                  aria-label="Collapse builder rail"
-                  onClick={() => setRailOpen(false)}
-                  className="size-7 shrink-0"
-                >
-                  <PanelLeftIcon aria-hidden="true" className="size-3.5" />
-                </Button>
-              </>
-            ) : (
-              <Button
-                type="button"
-                size="icon"
-                variant="tertiary"
-                aria-label="Expand builder rail"
-                onClick={() => setRailOpen(true)}
-                className="mx-auto size-7"
+      {/* Single Shopify Theme-Editor Outline Tree & Inspector Panel */}
+      <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-card">
+        <div className="flex h-10 shrink-0 items-center justify-between gap-1 border-b border-border px-2.5">
+          <Tabs
+            value={railTab}
+            onValueChange={(v) => setRailTab(v as "fields" | "inspector")}
+            className="min-w-0 flex-1"
+          >
+            <TabsList className="w-full">
+              <TabsTab value="fields" className="flex-1 text-xs">
+                Outline
+              </TabsTab>
+              <TabsTab
+                value="inspector"
+                disabled={!selectedField}
+                className="flex-1 text-xs"
               >
-                <PanelLeftIcon aria-hidden="true" className="size-3.5" />
-              </Button>
-            )}
-          </div>
+                Inspector
+              </TabsTab>
+            </TabsList>
+          </Tabs>
+        </div>
 
-          {railOpen && railTab === "fields" && (
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2.5">
-              {paletteGroups.map((group) => (
-                <div key={group} className="flex flex-col gap-1">
-                  <span className="px-1 text-xs font-medium text-muted-foreground">
-                    {group}
-                  </span>
-                  {(Object.keys(FIELD_META) as StudioFieldType[])
-                    .filter((ft) => FIELD_META[ft].group === group)
-                    .map((ft) => (
-                      <PaletteItem key={ft} type={ft} onAdd={addField} />
-                    ))}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {railOpen && railTab === "inspector" && selectedField && (
+        {railTab === "inspector" && selectedField ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">
             <FieldInspector
               field={selectedField}
               onChange={(patch) =>
@@ -575,95 +527,122 @@ export function FormGridBuilder({
                 setRailTab("fields");
               }}
             />
-          )}
-        </aside>
-
-        {/* Spacious 12-Column Grid Canvas */}
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-page-bg p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-semibold text-foreground">
-                12-Column Form Canvas
-              </span>
-              <span className="text-xs text-muted-foreground">
-                Click any field to edit properties; drag handles to reorder
-              </span>
-            </div>
-            <Badge variant="outline" className="tabular-nums">
-              {fields.length} field{fields.length === 1 ? "" : "s"}
-            </Badge>
           </div>
-
-          <SortableContext
-            items={fields.map((f) => f.id)}
-            strategy={rectSortingStrategy}
-          >
-            <CanvasDropZone>
-              {fields.length === 0 ? (
-                <div className="col-span-12 flex flex-col items-center justify-center gap-2 py-12 text-center">
-                  <span className="text-sm font-medium text-foreground">
-                    Start building your form
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Click or drag any field from + Fields onto this 12-column
-                    canvas.
-                  </span>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2.5">
+            {/* Sortable Field Outline Tree */}
+            <SortableContext
+              items={fields.map((f) => f.id)}
+              strategy={rectSortingStrategy}
+            >
+              <CanvasDropZone>
+                <div className="col-span-12 flex flex-col gap-1">
+                  {fields.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center gap-1.5 py-6 text-center">
+                      <span className="text-xs font-medium text-foreground">
+                        No fields yet
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        Add a field below to start building.
+                      </span>
+                    </div>
+                  ) : (
+                    fields.map((field) => (
+                      <SortableFieldCard
+                        key={field.id}
+                        field={field}
+                        isSelected={field.id === selectedFieldId}
+                        onSelect={() => {
+                          onSelectField(field.id);
+                          setRailOpen(true);
+                          setRailTab("inspector");
+                        }}
+                        onSpanChange={(colSpan) =>
+                          onFieldsChange(
+                            fields.map((f) =>
+                              f.id === field.id ? { ...f, colSpan } : f,
+                            ),
+                          )
+                        }
+                        onDuplicate={() => {
+                          const existingKeys = new Set(
+                            fields.map((f) => f.key),
+                          );
+                          let n = 2;
+                          let nextKey = `${field.key}_${n}`;
+                          while (existingKeys.has(nextKey)) {
+                            n += 1;
+                            nextKey = `${field.key}_${n}`;
+                          }
+                          const copy: StudioFieldDef = {
+                            ...field,
+                            id: `fld_${Date.now()}_${n}`,
+                            key: nextKey,
+                            label: `${field.label} (${n})`,
+                            order: fields.length,
+                          };
+                          onFieldsChange([...fields, copy]);
+                          onSelectField(copy.id);
+                          setRailOpen(true);
+                          setRailTab("inspector");
+                        }}
+                        onRemove={() => {
+                          onFieldsChange(
+                            fields
+                              .filter((f) => f.id !== field.id)
+                              .map((f, i) => ({ ...f, order: i })),
+                          );
+                          if (selectedFieldId === field.id) {
+                            onSelectField(null);
+                            setRailTab("fields");
+                          }
+                        }}
+                      />
+                    ))
+                  )}
                 </div>
-              ) : (
-                fields.map((field) => (
-                  <SortableFieldCard
-                    key={field.id}
-                    field={field}
-                    isSelected={field.id === selectedFieldId}
-                    onSelect={() => {
-                      onSelectField(field.id);
-                      setRailOpen(true);
-                      setRailTab("inspector");
-                    }}
-                    onSpanChange={(colSpan) =>
-                      onFieldsChange(
-                        fields.map((f) =>
-                          f.id === field.id ? { ...f, colSpan } : f,
-                        ),
-                      )
-                    }
-                    onDuplicate={() => {
-                      const existingKeys = new Set(fields.map((f) => f.key));
-                      let n = 2;
-                      let nextKey = `${field.key}_${n}`;
-                      while (existingKeys.has(nextKey)) {
-                        n += 1;
-                        nextKey = `${field.key}_${n}`;
-                      }
-                      const copy: StudioFieldDef = {
-                        ...field,
-                        id: `fld_${Date.now()}_${n}`,
-                        key: nextKey,
-                        label: `${field.label} (${n})`,
-                        order: fields.length,
-                      };
-                      onFieldsChange([...fields, copy]);
-                      onSelectField(copy.id);
-                      setRailOpen(true);
-                      setRailTab("inspector");
-                    }}
-                    onRemove={() => {
-                      onFieldsChange(
-                        fields
-                          .filter((f) => f.id !== field.id)
-                          .map((f, i) => ({ ...f, order: i })),
-                      );
-                      if (selectedFieldId === field.id) {
-                        onSelectField(null);
-                        setRailTab("fields");
-                      }
-                    }}
-                  />
-                ))
-              )}
-            </CanvasDropZone>
-          </SortableContext>
-        </div>
+              </CanvasDropZone>
+            </SortableContext>
+
+            {/* Inline Shopify-style "+ Add field" Block Picker */}
+            <div className="mt-3 border-t border-border pt-2.5">
+              <Popover>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      className="w-full justify-start gap-1.5 text-primary"
+                    />
+                  }
+                >
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  <span>Add field</span>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="max-h-96 w-80 overflow-y-auto p-2.5"
+                >
+                  <div className="flex flex-col gap-3">
+                    {paletteGroups.map((group) => (
+                      <div key={group} className="flex flex-col gap-1">
+                        <span className="px-1 text-xs font-medium text-muted-foreground">
+                          {group}
+                        </span>
+                        {(Object.keys(FIELD_META) as StudioFieldType[])
+                          .filter((ft) => FIELD_META[ft].group === group)
+                          .map((ft) => (
+                            <PaletteItem key={ft} type={ft} onAdd={addField} />
+                          ))}
+                      </div>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Dedicated DragOverlay portal prevents any squashing/stretching */}

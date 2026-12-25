@@ -80,6 +80,12 @@ export function LivePreviewPane({
   onFillSample,
   selectedFieldId,
   onSelectField,
+  onDuplicateField,
+  onResizeField,
+  onToggleHideField,
+  onDeleteField,
+  onAskAiForChanges,
+  defaultAudience = "ca_pro",
   accounts = [],
   costCentres = [],
   compact = false,
@@ -91,13 +97,21 @@ export function LivePreviewPane({
   onFillSample?: () => void;
   selectedFieldId?: string | null;
   onSelectField?: (fieldId: string) => void;
+  onDuplicateField?: (fieldId: string) => void;
+  onResizeField?: (fieldId: string, colSpan: 4 | 6 | 12) => void;
+  onToggleHideField?: (fieldId: string) => void;
+  onDeleteField?: (fieldId: string) => void;
+  onAskAiForChanges?: (field: StudioFieldDef) => void;
+  defaultAudience?: PreviewAudience;
   accounts?: FlowAccount[];
   costCentres?: Array<{ id: string; name: string }>;
   compact?: boolean;
 }) {
   const [activeTab, setActiveTab] = React.useState<PreviewTab>("form");
   const [viewport, setViewport] = React.useState<PreviewViewport>("desktop");
-  const [audience, setAudience] = React.useState<PreviewAudience>("ca_pro");
+  const [audience, setAudience] = React.useState<PreviewAudience>(
+    defaultAudience,
+  );
 
   const accountOptions = React.useMemo(
     () =>
@@ -588,13 +602,21 @@ export function LivePreviewPane({
             <div className="grid grid-cols-12 gap-3">
               {visibleFields.map((field) => {
                 const isSelected = field.id === selectedFieldId;
+                const nextWidth: 4 | 6 | 12 =
+                  field.colSpan === 12 ? 6 : field.colSpan === 6 ? 4 : 12;
+                const widthLabel =
+                  field.colSpan === 12
+                    ? "Full"
+                    : field.colSpan === 6
+                      ? "1/2"
+                      : "1/3";
                 return (
                   <div
                     key={field.id}
                     onClick={() => onSelectField?.(field.id)}
                     className={cn(
                       PREVIEW_COL_SPAN[field.colSpan],
-                      "rounded-md p-1.5 transition-colors",
+                      "relative rounded-md p-2 transition-colors",
                       onSelectField && "cursor-pointer",
                       isSelected
                         ? "bg-primary/5 ring-2 ring-primary"
@@ -603,7 +625,85 @@ export function LivePreviewPane({
                           : "",
                     )}
                   >
+                    {isSelected && onSelectField && (
+                      <span className="pointer-events-none absolute -top-2.5 left-1.5 z-10 rounded-sm bg-primary px-1.5 py-0.5 text-2xs font-medium leading-none text-primary-foreground">
+                        {field.label}
+                      </span>
+                    )}
                     {renderFieldControl(field)}
+                    {isSelected &&
+                      (onAskAiForChanges ||
+                        onDuplicateField ||
+                        onResizeField ||
+                        onDeleteField) && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          data-testid="studio-block-action-pill"
+                          className="absolute left-1/2 -bottom-10 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full bg-card px-1.5 py-1 shadow-popover"
+                        >
+                          {onAskAiForChanges && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="tertiary"
+                              tone="ai"
+                              onClick={() => onAskAiForChanges(field)}
+                              className="h-6 gap-1 px-2 text-xs"
+                            >
+                              <SparklesIcon
+                                aria-hidden="true"
+                                className="size-3"
+                              />
+                              <span>Ask for changes</span>
+                            </Button>
+                          )}
+                          {onDuplicateField && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="tertiary"
+                              onClick={() => onDuplicateField(field.id)}
+                              className="h-6 px-2 text-xs"
+                            >
+                              Duplicate
+                            </Button>
+                          )}
+                          {onResizeField && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="tertiary"
+                              onClick={() => onResizeField(field.id, nextWidth)}
+                              className="h-6 px-2 text-xs"
+                            >
+                              {widthLabel}
+                            </Button>
+                          )}
+                          {onToggleHideField && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="tertiary"
+                              onClick={() => onToggleHideField(field.id)}
+                              className="h-6 px-2 text-xs"
+                            >
+                              {field.audience === "ca_pro" ? "Show" : "Hide"}
+                            </Button>
+                          )}
+                          {onDeleteField && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="tertiary"
+                              tone="critical"
+                              onClick={() => onDeleteField(field.id)}
+                              className="h-6 px-2 text-xs"
+                            >
+                              Delete
+                            </Button>
+                          )}
+                        </div>
+                      )}
                   </div>
                 );
               })}
