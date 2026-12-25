@@ -71,6 +71,7 @@ function ChartContainer({
       >
         <ChartStyle id={chartId} config={config} />
         <RechartsPrimitive.ResponsiveContainer
+          minWidth={0}
           initialDimension={initialDimension}
         >
           {children}
@@ -190,7 +191,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-[8rem] items-start gap-1.5 rounded-popover border-0 bg-popover px-2.5 py-1.5 text-caption text-popover-foreground shadow-popover",
+        "grid min-w-32 items-start gap-1.5 rounded-lg border-0 bg-tooltip-background px-3 py-2 text-xs text-tooltip-foreground shadow-tooltip",
         className,
       )}
     >

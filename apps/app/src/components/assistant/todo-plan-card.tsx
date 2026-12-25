@@ -87,7 +87,7 @@ export function TodoPlanCard({
         <CollapsibleTrigger
           type="button"
           aria-label={expanded ? "Collapse to-dos" : "Expand to-dos"}
-          className="scout-todo-header flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left"
+          className="scout-todo-header flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left"
         >
           <span className="truncate text-sm font-semibold">
             {plan.title || "To-dos"}
@@ -107,10 +107,10 @@ export function TodoPlanCard({
           {!expanded && activeItem && (
             <div
               className={cn(
-                "flex flex-col gap-1.5 px-3.5",
+                "flex flex-col gap-1 px-3.5",
                 confirmActions.length > 0 && onQuickConfirm
-                  ? "pt-3 pb-2"
-                  : "py-3",
+                  ? "pt-2 pb-1.5"
+                  : "py-2",
               )}
             >
               <div className="flex items-center justify-between gap-2">

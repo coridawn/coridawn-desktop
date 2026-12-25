@@ -43,13 +43,17 @@ export function KpiCard({
   return (
     <div
       data-testid="assistant-kpi-card"
-      className={`rounded-card border-0 bg-card p-card-pad-sm shadow-container transition-colors ${className}`}
+      className={`rounded-xl border border-border bg-card p-3.5 transition-colors ${className}`}
     >
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="text-caption font-medium uppercase tracking-wider">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-caption font-medium text-muted-foreground">
           {label}
         </span>
-        {period && <span className="text-caption font-normal">{period}</span>}
+        {period && (
+          <span className="shrink-0 text-caption text-muted-foreground">
+            {period}
+          </span>
+        )}
       </div>
 
       <div className="flex items-baseline justify-between gap-3 mt-1">
