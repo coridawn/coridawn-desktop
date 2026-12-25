@@ -25,7 +25,6 @@ import {
   AlertTriangleIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  ChevronsUpDownIcon,
   SearchIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { useEntityRouteResolver } from "@coridawn/ui/components/data-grid/components/EntityRouteContext";
@@ -293,6 +292,7 @@ export function DataTable<TData>({
         href={resolvedHref}
         label={label}
         variant={variant}
+        isRowClickable={Boolean(onRowClick)}
         alwaysShowArrow={refCfg?.alwaysShowArrow}
         onNavigate={entityRoutes.onNavigate}
         onPrefetch={entityRoutes.onPrefetch}
@@ -311,7 +311,7 @@ export function DataTable<TData>({
       data-embedded={embedded ? "true" : undefined}
       className={cn(
         "flex w-full min-w-0 flex-col overflow-hidden",
-        !embedded && "rounded-frame bg-card shadow-container",
+        !embedded && "rounded-xl border border-grid-border-strong bg-card",
         className,
       )}
     >
@@ -407,6 +407,7 @@ export function DataTable<TData>({
                           : undefined
                       }
                       className={cn(
+                        "group/th",
                         isNumeric && "text-right",
                         isCenter && "text-center",
                         col.headerClassName,
@@ -417,15 +418,15 @@ export function DataTable<TData>({
                           type="button"
                           onClick={() => toggleSort(col.id)}
                           className={cn(
-                            "inline-flex min-w-0 w-full cursor-pointer items-center gap-1.5 rounded-control text-xs font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "inline-flex min-w-0 w-full cursor-pointer items-center gap-1.5 rounded-md text-xs font-medium text-foreground/85 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             isNumeric && "justify-end text-right",
                             isCenter && "justify-center text-center",
                           )}
                         >
                           <ColumnTypeIcon dataType={col.dataType} />
                           <span className="truncate">{col.header}</span>
-                          {isSorted ? (
-                            sortDesc ? (
+                          {isSorted &&
+                            (sortDesc ? (
                               <ChevronDownIcon
                                 className="size-3.5 shrink-0 text-primary"
                                 aria-hidden="true"
@@ -435,13 +436,7 @@ export function DataTable<TData>({
                                 className="size-3.5 shrink-0 text-primary"
                                 aria-hidden="true"
                               />
-                            )
-                          ) : (
-                            <ChevronsUpDownIcon
-                              className="size-3.5 shrink-0 opacity-40"
-                              aria-hidden="true"
-                            />
-                          )}
+                            ))}
                         </button>
                       ) : (
                         <span

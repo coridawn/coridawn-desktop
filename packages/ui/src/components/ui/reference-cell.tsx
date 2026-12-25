@@ -14,6 +14,8 @@ export interface ReferenceCellProps {
   variant?: ReferenceCellVariant;
   /** Enable click-through redirect when `href` is present (default: true). */
   redirectEnabled?: boolean;
+  /** True when the containing row already has its own primary click handler. */
+  isRowClickable?: boolean;
   alwaysShowArrow?: boolean;
   onNavigate?: (href: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
   onPrefetch?: (href: string) => void;
@@ -31,6 +33,7 @@ export function ReferenceCell({
   label = "Open referenced record",
   variant = "chip",
   redirectEnabled = true,
+  isRowClickable: _isRowClickable,
   alwaysShowArrow = false,
   onNavigate,
   onPrefetch,
@@ -81,17 +84,17 @@ export function ReferenceCell({
         onFocus={() => onPrefetch?.(href)}
         onClick={handleClick}
         className={cn(
-          "group/ref inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border/80 bg-surface-secondary px-2 py-0.5 text-label text-foreground transition-colors hover:bg-badge-info/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "group/ref inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border/80 bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-badge-info-border hover:bg-badge-info/45 hover:text-badge-info-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           className,
         )}
       >
         <span className="min-w-0 truncate">{children}</span>
         <ArrowUpRightIcon
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-opacity motion-reduce:transition-none",
+            "size-3 shrink-0 transition-opacity motion-reduce:transition-none",
             alwaysShowArrow
               ? "opacity-80"
-              : "opacity-0 group-hover/ref:opacity-100 group-focus-visible/ref:opacity-100",
+              : "opacity-0 group-hover/ref:opacity-80 group-focus-visible/ref:opacity-80",
           )}
           aria-hidden="true"
         />
@@ -114,25 +117,18 @@ export function ReferenceCell({
         onMouseEnter={() => onPrefetch?.(href)}
         onFocus={() => onPrefetch?.(href)}
         onClick={handleClick}
-        className="min-w-0 flex-1 truncate font-medium text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {children}
-      </a>
-      <a
-        href={href}
-        aria-label={label}
-        title={label}
-        tabIndex={-1}
-        data-always-visible={alwaysShowArrow || undefined}
-        onMouseEnter={() => onPrefetch?.(href)}
-        onClick={handleClick}
-        className={cn(
-          "cd-ref-jump inline-flex size-5 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          !alwaysShowArrow &&
-            "opacity-0 pointer-events-none group-hover/ref:opacity-100 group-hover/ref:pointer-events-auto group-hover/row:opacity-100 group-hover/row:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto",
-        )}
-      >
-        <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
+        <span className="min-w-0 truncate">{children}</span>
+        <ArrowUpRightIcon
+          className={cn(
+            "size-3 shrink-0 text-muted-foreground transition-opacity motion-reduce:transition-none",
+            alwaysShowArrow
+              ? "opacity-80"
+              : "opacity-0 group-hover/ref:opacity-80 group-focus-visible/ref:opacity-80",
+          )}
+          aria-hidden="true"
+        />
       </a>
     </div>
   );

@@ -13,6 +13,7 @@ export interface EntityReferenceCellProps {
   alwaysShowArrow?: boolean;
   variant?: ReferenceCellVariant;
   redirectEnabled?: boolean;
+  isRowClickable?: boolean;
   onNavigate?: (href: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
   onPrefetch?: (href: string) => void;
   onPeek?: () => void;
@@ -25,6 +26,7 @@ export function EntityReferenceCell({
   alwaysShowArrow = false,
   variant = "chip",
   redirectEnabled = true,
+  isRowClickable,
   onNavigate,
   onPrefetch,
   onPeek,
@@ -35,6 +37,7 @@ export function EntityReferenceCell({
       label={label}
       variant={variant}
       redirectEnabled={redirectEnabled}
+      isRowClickable={isRowClickable}
       alwaysShowArrow={alwaysShowArrow}
       onNavigate={onNavigate}
       onPrefetch={onPrefetch}

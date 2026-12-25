@@ -20,7 +20,7 @@ export const buttonVariants = cva(
     variants: {
       shape: {
         pill: "rounded-full",
-        control: "rounded-control",
+        control: "rounded-md",
       },
       variant: {
         auto: "",

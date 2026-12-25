@@ -153,6 +153,7 @@ export function AggregateFooter<TData extends object>({
   const firstDataColIdx = visibleColumns.findIndex(
     (col) =>
       col.id !== "__select" &&
+      col.id !== "__gutter" &&
       col.id !== "__row_number" &&
       col.id !== "__expand" &&
       col.id !== "actions",
@@ -161,9 +162,9 @@ export function AggregateFooter<TData extends object>({
   return (
     <tfoot
       data-slot="table-footer"
-      className="sticky bottom-0 z-20 border-t border-border-subdued bg-surface-secondary font-medium"
+      className="sticky bottom-0 z-20 border-t border-grid-border-strong bg-grid-header-bg font-medium"
     >
-      <tr className="border-b-0">
+      <tr className="h-8 border-b-0">
         {visibleColumns.map((column, colIdx) => {
           const def = column.columnDef as unknown as DataGridColumnDef<TData>;
           const meta = def.meta;
@@ -183,9 +184,11 @@ export function AggregateFooter<TData extends object>({
           const pinned = getPinnedStyle(column);
           const isUtilityCol =
             column.id === "__select" ||
+            column.id === "__gutter" ||
             column.id === "__row_number" ||
             column.id === "__expand" ||
             column.id === "actions";
+          const isPrimaryDataCol = colIdx === firstDataColIdx;
 
           const computedText =
             activeFn !== "none"
@@ -209,9 +212,13 @@ export function AggregateFooter<TData extends object>({
                 ...(pinned.pinnedSide ? { zIndex: 25 } : {}),
               }}
               className={cn(
-                "group/calc bg-surface-secondary px-4 py-2.5 text-caption align-middle whitespace-nowrap",
+                "group/calc h-8 overflow-hidden bg-grid-header-bg px-2.5 py-1.5 text-xs font-medium align-middle whitespace-nowrap",
                 (meta?.rightAlign || isNumeric) && "text-right",
                 "tabular-nums",
+                isPrimaryDataCol
+                  ? "border-e border-grid-border-strong"
+                  : !isUtilityCol &&
+                    "border-e border-grid-cell-divider last:border-e-0",
                 showGridlines && "border-e border-grid-border last:border-e-0",
                 pinned.edgeClass,
               )}
@@ -219,7 +226,7 @@ export function AggregateFooter<TData extends object>({
               {showRowCount && colIdx === firstDataColIdx && activeFn === "none" ? (
                 <span className="font-medium text-muted-foreground whitespace-nowrap">
                   {rows.length.toLocaleString("en-IN")}{" "}
-                  {rows.length === 1 ? "row" : "rows"}
+                  {rows.length === 1 ? "record" : "records"}
                 </span>
               ) : isUtilityCol ? null : (
                 <Popover>
@@ -228,19 +235,23 @@ export function AggregateFooter<TData extends object>({
                       <button
                         type="button"
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-xs hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-control px-1.5 py-0.5 text-xs hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           activeFn === "none"
                             ? "text-muted-foreground/70 opacity-0 group-hover/calc:opacity-100 group-focus-within/calc:opacity-100 focus-visible:opacity-100"
                             : "font-semibold text-foreground",
                         )}
-                        title="Change footer aggregate"
+                        title={
+                          activeFn !== "none" && computedText
+                            ? `${AGGREGATE_SHORT_LABEL[activeFn]} ${computedText} — click to change`
+                            : "Change footer aggregate"
+                        }
                       >
                         {activeFn !== "none" ? (
                           <>
-                            <span className="text-muted-foreground font-normal">
+                            <span className="shrink-0 text-muted-foreground font-normal">
                               {AGGREGATE_SHORT_LABEL[activeFn]}
                             </span>
-                            <span>{computedText}</span>
+                            <span className="truncate">{computedText}</span>
                           </>
                         ) : isNumeric ? (
                           <span>Calc</span>

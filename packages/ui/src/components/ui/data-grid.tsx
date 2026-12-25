@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 "use no memo";
 
@@ -76,11 +75,9 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpIcon,
-  ChevronsUpDownIcon,
   EditIcon,
   ExpandCellIcon,
   FilterIcon,
-  GripVerticalIcon,
   LoaderIcon,
   LockIcon,
   PlusIcon,
@@ -103,7 +100,6 @@ import {
 } from "../data-grid/components/DataGridToolbar";
 import {
   AggregateFooter,
-  computeColumnAggregate,
   formatIndianDecimal,
 } from "../data-grid/components/AggregateFooter";
 import {
@@ -130,11 +126,7 @@ import {
 } from "../data-grid/types";
 import { applyFilters } from "../data-grid/filter-utils";
 import { copyAsTsv } from "../data-grid/export";
-import {
-  exportToCsv,
-  exportToXlsx,
-  parseTsv,
-} from "../data-grid/utils/export";
+import { exportToCsv, exportToXlsx } from "../data-grid/utils/export";
 import {
   getCellEditor,
   getCellRenderer,
@@ -173,7 +165,7 @@ const DEFAULT_FEATURES: Required<DataGridFeatures> = {
   savedViews: false,
   grouping: false,
   rowSelection: false,
-  rowNumbers: false,
+  rowNumbers: true,
   rowExpansion: false,
   bulkActions: false,
   inlineEdit: false,
@@ -698,7 +690,12 @@ function GhostAddRow({
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const visibleLeaves = table.getVisibleLeafColumns();
+  const rawVisibleLeaves = table.getVisibleLeafColumns();
+  const visibleLeaves = [
+    ...rawVisibleLeaves.filter((c) => c.getIsPinned() === "start"),
+    ...rawVisibleLeaves.filter((c) => !c.getIsPinned()),
+    ...rawVisibleLeaves.filter((c) => c.getIsPinned() === "end"),
+  ];
   const hasExplicitEditable = visibleLeaves.some((col) => {
     const def = col.columnDef as unknown as DataGridColumnDef<
       Record<string, unknown>
@@ -1031,8 +1028,7 @@ const DataGridImpl = forwardRef<
 
   const leadingUtilityIds = useMemo<string[]>(() => {
     const ids: string[] = [];
-    if (features.rowNumbers) ids.push("__row_number");
-    if (features.rowSelection) ids.push("__select");
+    if (features.rowNumbers || features.rowSelection) ids.push("__row_number");
     if (features.rowExpansion && renderRowExpansion) ids.push("__expand");
     return ids;
   }, [
@@ -1080,8 +1076,7 @@ const DataGridImpl = forwardRef<
 
   const defaultOrder = useMemo<string[]>(() => {
     const ids = initialColumns.map((c, i) => resolveColId(c, i));
-    if (features.rowSelection) ids.unshift("__select");
-    if (features.rowNumbers) ids.unshift("__row_number");
+    if (features.rowNumbers || features.rowSelection) ids.unshift("__row_number");
     if (features.rowExpansion && renderRowExpansion) ids.unshift("__expand");
     if (renderRowActions) ids.push("actions");
     return ids;
@@ -1251,6 +1246,8 @@ const DataGridImpl = forwardRef<
     label: string;
     value: string;
   } | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const toolbarSearchRef = useRef<HTMLInputElement | null>(null);
   const [rangeSelection, setRangeSelection] = useState<RangeSelectionState>({
     startRowId: null,
     startColumnId: null,
@@ -1431,71 +1428,88 @@ const DataGridImpl = forwardRef<
   const tanstackColumns = useMemo(() => {
     const built: DataGridColumnDef<Record<string, unknown>>[] = [];
 
-    if (features.rowNumbers) {
+    if (features.rowNumbers || features.rowSelection) {
       built.push({
         id: "__row_number",
-        header: () => (
-          <span className="block w-full text-center text-xs text-muted-foreground">
-            #
-          </span>
-        ),
-        cell: ({ row }) => (
-          <span className="block w-full text-center text-xs text-muted-foreground tabular-nums">
-            {row.index + 1}
-          </span>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-        enableResizing: false,
-        enablePinning: features.columnPinning,
-        size: 44,
-        minSize: 44,
-        maxSize: 56,
-        meta: { isRowNumber: true, tabularNums: true },
-      });
-    }
-
-    if (features.rowSelection) {
-      built.push({
-        id: "__select",
-        header: ({ table: tbl }) => (
-          <div className="flex items-center justify-center">
-            <Checkbox
-              checked={tbl.getIsAllPageRowsSelected()}
-              indeterminate={
-                tbl.getIsSomePageRowsSelected() &&
-                !tbl.getIsAllPageRowsSelected()
-              }
-              aria-label="Select all rows"
-              onCheckedChange={(checked) =>
-                tbl.toggleAllPageRowsSelected(Boolean(checked))
-              }
-            />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div
-            className="flex items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Checkbox
-              checked={row.getIsSelected()}
-              disabled={!row.getCanSelect()}
-              aria-label={`Select row ${row.index + 1}`}
-              onCheckedChange={(checked) =>
-                row.toggleSelected(Boolean(checked))
-              }
-            />
-          </div>
-        ),
+        header: ({ table: tbl }) =>
+          features.rowSelection ? (
+            <div className="flex items-center justify-center">
+              <Checkbox
+                checked={tbl.getIsAllPageRowsSelected()}
+                indeterminate={
+                  tbl.getIsSomePageRowsSelected() &&
+                  !tbl.getIsAllPageRowsSelected()
+                }
+                aria-label="Select all rows"
+                className={cn(
+                  "transition-opacity",
+                  tbl.getIsSomePageRowsSelected() || tbl.getIsAllPageRowsSelected()
+                    ? "opacity-100"
+                    : "opacity-50 hover:opacity-100",
+                )}
+                onCheckedChange={(checked) =>
+                  tbl.toggleAllPageRowsSelected(Boolean(checked))
+                }
+              />
+            </div>
+          ) : (
+            <span className="block w-full text-center text-xs text-muted-foreground/70">
+              #
+            </span>
+          ),
+        cell: ({ row }) => {
+          const rowNum =
+            pagination.pageIndex * pagination.pageSize + row.index + 1;
+          if (!features.rowSelection) {
+            return (
+              <span className="block w-full text-center text-xs text-muted-foreground/80 tabular-nums">
+                {rowNum}
+              </span>
+            );
+          }
+          const isSelected = row.getIsSelected();
+          return (
+            <div
+              className="relative flex h-full w-full items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span
+                className={cn(
+                  "text-xs text-muted-foreground/80 tabular-nums transition-opacity",
+                  isSelected ? "opacity-0" : "group-hover/row:opacity-0",
+                )}
+              >
+                {rowNum}
+              </span>
+              <div
+                className={cn(
+                  "absolute inset-0 flex items-center justify-center transition-opacity",
+                  isSelected
+                    ? "opacity-100"
+                    : "opacity-0 group-hover/row:opacity-100 focus-within:opacity-100",
+                )}
+              >
+                <Checkbox
+                  checked={isSelected}
+                  disabled={!row.getCanSelect()}
+                  aria-label={`Select row ${rowNum}`}
+                  onCheckedChange={(checked) =>
+                    row.toggleSelected(Boolean(checked))
+                  }
+                />
+              </div>
+            </div>
+          );
+        },
         enableSorting: false,
         enableHiding: false,
         enableResizing: false,
         enableColumnFilter: false,
         enablePinning: features.columnPinning,
-        size: 42,
-        minSize: 42,
-        maxSize: 42,
+        size: 44,
+        minSize: 44,
+        maxSize: 44,
+        meta: { isRowNumber: true, tabularNums: true },
       });
     }
 
@@ -1617,6 +1631,8 @@ const DataGridImpl = forwardRef<
     features.columnResizing,
     features.columnPinning,
     features.grouping,
+    pagination.pageIndex,
+    pagination.pageSize,
     renderRowExpansion,
     renderRowActions,
   ]);
@@ -1694,7 +1710,19 @@ const DataGridImpl = forwardRef<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, columnSizing, columnResizing, columnOrder, columnVisibility]);
 
-  const visibleColumns = table.getVisibleLeafColumns();
+  const visibleColumns = useMemo(() => {
+    const leafHeaders = table.getHeaderGroups().at(-1)?.headers;
+    if (leafHeaders && leafHeaders.length > 0) {
+      return leafHeaders.map((h) => h.column);
+    }
+    const raw = table.getVisibleLeafColumns();
+    return [
+      ...raw.filter((c) => c.getIsPinned() === "start"),
+      ...raw.filter((c) => !c.getIsPinned()),
+      ...raw.filter((c) => c.getIsPinned() === "end"),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table, columnPinning, columnOrder, columnVisibility, initialColumns]);
   const visibleColumnIds = useMemo(
     () => visibleColumns.map((c) => c.id),
     [visibleColumns],
@@ -2541,6 +2569,7 @@ const DataGridImpl = forwardRef<
           label={label}
           variant={refVariant}
           redirectEnabled={refCfg.redirectEnabled}
+          isRowClickable={Boolean(onRowClick)}
           alwaysShowArrow={refCfg.alwaysShowArrow}
           onNavigate={entityRoutes.onNavigate}
           onPrefetch={entityRoutes.onPrefetch}
@@ -2571,6 +2600,33 @@ const DataGridImpl = forwardRef<
   );
 
   const visibleColSpan = Math.max(visibleColumns.length, 1);
+  const primaryDataColId = useMemo(
+    () =>
+      visibleColumns.find(
+        (c) =>
+          c.id !== "__row_number" &&
+          c.id !== "__select" &&
+          c.id !== "__expand" &&
+          c.id !== "actions",
+      )?.id ?? null,
+    [visibleColumns],
+  );
+
+  // Ctrl+F inside the grid expands & focuses the Airtable toolbar search input
+  useEffect(() => {
+    const handleFindKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && features.globalSearch) {
+        const container = scrollRef.current?.closest(".cd-grid-shell");
+        if (container && container.contains(document.activeElement)) {
+          e.preventDefault();
+          setSearchOpen(true);
+          window.setTimeout(() => toolbarSearchRef.current?.focus(), 0);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleFindKey);
+    return () => window.removeEventListener("keydown", handleFindKey);
+  }, [features.globalSearch]);
 
   return (
     <div
@@ -2675,8 +2731,13 @@ const DataGridImpl = forwardRef<
             activeViewId={activeViewId}
             onSelectView={handleSelectSavedView}
             onSaveView={features.savedViews ? handleSaveView : undefined}
+            sorting={sorting}
             sortingCount={sorting.length}
+            onSetSorting={setSorting}
             onClearSorting={() => setSorting([])}
+            searchInputRef={toolbarSearchRef}
+            searchOpen={searchOpen}
+            onSearchOpenChange={setSearchOpen}
             extra={toolbarExtra}
           />
         ))}
@@ -2949,10 +3010,13 @@ const DataGridImpl = forwardRef<
                             });
                           }}
                           className={cn(
-                            "group/th relative select-none whitespace-nowrap border-b border-grid-border-strong bg-grid-header-bg px-3 text-left align-middle font-medium text-xs text-foreground/80",
-                            col.id !== "actions" &&
-                              "border-e border-grid-cell-divider last:border-e-0",
+                            "group/th relative select-none whitespace-nowrap border-b border-grid-border-strong bg-grid-header-bg px-3 text-left align-middle font-medium text-xs text-foreground/85",
+                            col.id === primaryDataColId
+                              ? "border-e border-grid-border-strong"
+                              : col.id !== "actions" &&
+                                "border-e border-grid-cell-divider last:border-e-0",
                             showGridlines &&
+                              col.id !== primaryDataColId &&
                               "border-e border-grid-border last:border-e-0",
                             meta?.rightAlign && "text-right",
                             meta?.headerClassName,
@@ -2962,24 +3026,16 @@ const DataGridImpl = forwardRef<
                         >
                           <div
                             className={cn(
-                              "flex min-w-0 items-center gap-1.5",
+                              "flex min-w-0 items-center gap-1",
                               meta?.rightAlign && "justify-end",
                             )}
                           >
-                            {canReorder && (
-                              <span
-                                className="cursor-grab opacity-0 group-hover/th:opacity-60 transition-opacity active:cursor-grabbing shrink-0"
-                                aria-hidden="true"
-                              >
-                                <GripVerticalIcon className="size-3.5" />
-                              </span>
-                            )}
                             {canSort ? (
                               <button
                                 type="button"
                                 onClick={col.getToggleSortingHandler()}
                                 className={cn(
-                                  "inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-control text-left text-xs font-medium text-foreground/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                  "inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-left text-xs font-medium text-foreground/85 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                   meta?.rightAlign && "justify-end text-right",
                                 )}
                               >
@@ -3004,17 +3060,12 @@ const DataGridImpl = forwardRef<
                                     className="size-3.5 shrink-0 text-primary"
                                     aria-hidden="true"
                                   />
-                                ) : (
-                                  <ChevronsUpDownIcon
-                                    className="size-3.5 shrink-0 opacity-40"
-                                    aria-hidden="true"
-                                  />
-                                )}
+                                ) : null}
                               </button>
                             ) : (
                               <div
                                 className={cn(
-                                  "inline-flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-medium text-foreground/80",
+                                  "inline-flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-medium text-foreground/85",
                                   meta?.rightAlign && "justify-end",
                                 )}
                               >
@@ -3038,6 +3089,37 @@ const DataGridImpl = forwardRef<
                                 aria-label="Filtered column"
                               />
                             )}
+
+                            {features.contextMenu &&
+                              col.id !== "__row_number" &&
+                              col.id !== "__select" &&
+                              col.id !== "__expand" &&
+                              col.id !== "actions" && (
+                                <button
+                                  type="button"
+                                  aria-label={`Column menu for ${meta?.label ?? col.id}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const rect =
+                                      e.currentTarget
+                                        .closest("th")
+                                        ?.getBoundingClientRect() ??
+                                      e.currentTarget.getBoundingClientRect();
+                                    setContextMenu({
+                                      x: rect.left,
+                                      y: rect.bottom + 4,
+                                      columnId: col.id,
+                                      columnLabel: meta?.label ?? col.id,
+                                    });
+                                  }}
+                                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-hover/th:opacity-70 hover:bg-surface-hover hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  <ChevronDownIcon
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              )}
 
                             {columnHref && (
                               <a
@@ -3318,7 +3400,7 @@ const DataGridImpl = forwardRef<
                           data-state={isRowSelected ? "selected" : undefined}
                           onClick={() => onRowClick?.(row.original)}
                           className={cn(
-                            "group border-b border-grid-border last:border-b-0 transition-colors",
+                            "group group/row border-b border-grid-border last:border-b-0 transition-colors",
                             onRowClick && "cursor-pointer",
                             showZebra && index % 2 === 1
                               ? "bg-surface-secondary/35"
@@ -3439,12 +3521,15 @@ const DataGridImpl = forwardRef<
                                   });
                                 }}
                                 className={cn(
-                                  "relative min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-3 align-middle text-table",
+                                  "relative min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-3 align-middle text-label",
                                   pinned.pinnedSide &&
-                                    "bg-card group-hover:bg-grid-row-hover group-data-[state=selected]:bg-surface-secondary",
-                                  !isUtilityCell &&
-                                    "border-e border-grid-cell-divider last:border-e-0",
+                                    "bg-card group-hover:bg-grid-row-hover group-data-[state=selected]:bg-grid-row-selected",
+                                  col.id === primaryDataColId
+                                    ? "border-e border-grid-border-strong"
+                                    : !isUtilityCell &&
+                                      "border-e border-grid-cell-divider last:border-e-0",
                                   showGridlines &&
+                                    col.id !== primaryDataColId &&
                                     "border-e border-grid-border last:border-e-0",
                                   (meta?.rightAlign || meta?.tabularNums) &&
                                     "tabular-nums",
@@ -3460,7 +3545,16 @@ const DataGridImpl = forwardRef<
                                 )}
                               >
                                 {renderCellContent(row, col)}
-                                {!isUtilityCell && !isCellEditing && isCellFocused && (
+                                {!isUtilityCell &&
+                                  !isCellEditing &&
+                                  isCellFocused &&
+                                  !meta?.rightAlign &&
+                                  (meta?.dataType === "text" ||
+                                    meta?.dataType === "title" ||
+                                    meta?.dataType === "longText" ||
+                                    meta?.dataType === "note" ||
+                                    meta?.dataType === "party" ||
+                                    meta?.dataType === "reference") && (
                                   <button
                                     type="button"
                                     title="Expand cell · Shift+Space"
@@ -3498,7 +3592,7 @@ const DataGridImpl = forwardRef<
                                         e.stopPropagation();
                                         handleStartEdit(rowId, col.id);
                                       }}
-                                      className="cd-ref-jump absolute end-1 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-control bg-linear-to-l from-grid-row-hover via-grid-row-hover to-transparent pl-1 text-muted-foreground opacity-0 pointer-events-none group-hover/cell:opacity-100 group-hover/cell:pointer-events-auto group-focus-within/cell:opacity-100 group-focus-within/cell:pointer-events-auto hover:text-foreground"
+                                      className="absolute end-1 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-md bg-linear-to-l from-grid-row-hover via-grid-row-hover to-transparent pl-1 text-muted-foreground opacity-0 pointer-events-none transition-opacity group-hover/cell:opacity-100 group-hover/cell:pointer-events-auto group-focus-within/cell:opacity-100 group-focus-within/cell:pointer-events-auto hover:text-foreground"
                                     >
                                       <EditIcon
                                         className="size-3.5"
@@ -3557,10 +3651,7 @@ const DataGridImpl = forwardRef<
                 </tbody>
               )}
 
-              {features.footerAggregates &&
-                !effectiveLoading &&
-                !isEmpty &&
-                !(showPagination && features.pagination && displayTotal > 0) && (
+              {features.footerAggregates && !effectiveLoading && !isEmpty && (
                 <AggregateFooter
                   visibleColumns={visibleColumns}
                   rows={leafRows.map((r) => r.original)}
@@ -3629,101 +3720,44 @@ const DataGridImpl = forwardRef<
           </div>
         )}
 
-      {/* Unified Single-Row Anchored Footer (Count + Inline Aggregates + Pagination) */}
-      {showPagination && features.pagination && !effectiveLoading && displayTotal > 0 && (
+      {/* Airtable signature + Add row button when onAddRow is provided without inline ghostAddRow */}
+      {onAddRow && !features.ghostAddRow && !effectiveLoading && (
+        <div className="flex items-center border-t border-grid-border bg-card px-2 py-1">
+          <Button
+            type="button"
+            size="sm"
+            shape="control"
+            variant="tertiary"
+            className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => void onAddRow({})}
+          >
+            <PlusIcon className="size-3.5" aria-hidden="true" />
+            <span>Add</span>
+          </Button>
+        </div>
+      )}
+
+      {/* Slim Pagination Strip — hidden completely when all rows fit on 1 page */}
+      {showPagination &&
+        features.pagination &&
+        !effectiveLoading &&
+        displayTotal > 0 &&
+        (displayTotal > pagination.pageSize || pageCount > 1) && (
         <div
           data-slot="data-grid-footer"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-grid-border-strong bg-grid-header-bg px-3 py-2 text-xs text-muted-foreground"
+          className="flex h-8 flex-wrap items-center justify-between gap-2 border-t border-grid-border bg-card px-3 text-xs text-muted-foreground"
         >
-          <div className="flex min-w-0 flex-wrap items-center gap-2 tabular-nums">
-            {onAddRow && (
-              <Button
-                type="button"
-                size="sm"
-                shape="control"
-                variant="tertiary"
-                className="h-6 gap-1 px-1.5 text-xs text-foreground"
-                onClick={() => void onAddRow({})}
-              >
-                <PlusIcon className="size-3.5" aria-hidden="true" />
-                <span>Add</span>
-              </Button>
-            )}
-            <span>
-              Showing{" "}
-              <strong className="font-medium text-foreground">
-                {pageStart.toLocaleString("en-IN")}–{pageEnd.toLocaleString("en-IN")}
-              </strong>{" "}
-              of{" "}
-              <strong className="font-medium text-foreground">
-                {displayTotal.toLocaleString("en-IN")}
-              </strong>
-              {cache && swr.totalEstimated ? " (approx.)" : ""}
-            </span>
-          </div>
-
-          {features.footerAggregates && leafRows.length > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-3 tabular-nums">
-              {visibleColumns
-                .map((col) => {
-                  const def = col.columnDef as unknown as DataGridColumnDef<
-                    Record<string, unknown>
-                  >;
-                  const meta = def.meta;
-                  const activeFn: AggregateFunction =
-                    aggregateOverrides[col.id] ??
-                    meta?.aggregate ??
-                    def.aggregate ??
-                    "none";
-                  if (activeFn === "none") return null;
-                  const currencySymbol =
-                    meta?.currencySymbol ??
-                    def.currencySymbol ??
-                    (meta?.dataType === "currency" || meta?.dataType === "money"
-                      ? "₹"
-                      : undefined);
-                  const values = leafRows.map((row) => {
-                    const aggExtractor =
-                      def.aggregateValue ?? meta?.aggregateValue;
-                    return aggExtractor
-                      ? aggExtractor(row.original)
-                      : row.getValue(col.id);
-                  });
-                  const computed = computeColumnAggregate(
-                    activeFn,
-                    values,
-                    currencySymbol,
-                  );
-                  const fnLabel =
-                    activeFn === "sum"
-                      ? "Sum"
-                      : activeFn === "average"
-                        ? "Avg"
-                        : activeFn === "count"
-                          ? "Count"
-                          : activeFn === "min"
-                            ? "Min"
-                            : activeFn === "max"
-                              ? "Max"
-                              : "Distinct";
-                  const colLabel =
-                    meta?.label ?? meta?.headerTitle ?? def.label ?? col.id;
-                  return (
-                    <span
-                      key={col.id}
-                      className="inline-flex items-center gap-1 whitespace-nowrap"
-                      title={`${colLabel} (${fnLabel})`}
-                    >
-                      <span className="text-muted-foreground">{fnLabel}</span>
-                      <strong className="font-semibold text-foreground">
-                        {computed}
-                      </strong>
-                    </span>
-                  );
-                })
-                .filter(Boolean)}
-            </div>
-          )}
+          <span className="tabular-nums">
+            Showing{" "}
+            <strong className="font-medium text-foreground">
+              {pageStart.toLocaleString("en-IN")}–{pageEnd.toLocaleString("en-IN")}
+            </strong>{" "}
+            of{" "}
+            <strong className="font-medium text-foreground">
+              {displayTotal.toLocaleString("en-IN")}
+            </strong>
+            {cache && swr.totalEstimated ? " (approx.)" : ""}
+          </span>
 
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1.5">
