@@ -1722,8 +1722,8 @@
   --p-color-border-disabled: var(--color-black-alpha-400);
   --p-color-border-highlight: var(--color-azure-600);
   --p-color-border-critical-secondary: var(--color-red-600);
-  --p-color-border-ai-secondary: var(--color-iris-600);
-  --p-color-border-ai-secondary-hover: var(--color-iris-700);
+  --p-color-border-ai-secondary: color-mix(in oklch, var(--color-iris-400) 85%, transparent);
+  --p-color-border-ai-secondary-hover: var(--color-iris-500);
   --p-color-input-border: var(--color-stone-500);
   --p-color-input-border-hover: var(--color-stone-600);
   --p-color-input-border-active: var(--color-azure-600);
@@ -1731,7 +1731,7 @@
   --p-color-input-bg-surface-hover: var(--color-stone-50);
   --p-color-input-bg-surface-active: var(--color-white);
   --p-color-input-bg-surface-error: var(--color-red-50);
-  --p-color-input-bg-surface-ai: var(--color-iris-100);
+  --p-color-input-bg-surface-ai: color-mix(in oklch, var(--color-iris-100) 28%, var(--color-white));
   --input: var(--color-stone-500);
   --ring: var(--color-azure-alpha-700);
 
@@ -2083,11 +2083,11 @@
   --code-foreground: var(--color-stone-800);
   --code-highlight: var(--color-black-alpha-200);
   --ai: var(--color-iris-800);
-  --ai-surface: var(--color-iris-200);
-  --ai-field-bg: var(--color-iris-100);
-  --ai-field-border: var(--color-iris-400);
-  --ai-field-accent: var(--color-iris-600);
-  --ai-field-glow: var(--color-iris-alpha-500);
+  --ai-surface: color-mix(in oklch, var(--color-iris-100) 55%, var(--color-white));
+  --ai-field-bg: color-mix(in oklch, var(--color-iris-100) 32%, var(--color-white));
+  --ai-field-border: color-mix(in oklch, var(--color-iris-400) 70%, var(--color-stone-300));
+  --ai-field-accent: var(--color-iris-500);
+  --ai-field-glow: color-mix(in oklch, var(--color-iris-300) 28%, transparent);
   --panel-ai-w: 23.5%;
   --highlight: var(--color-gold-50);
   --avatar: var(--color-stone-900);
@@ -2350,26 +2350,22 @@
     0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 13%)
   );
   --p-shadow-input-ai:
-    0 0 0.5rem 0.0625rem
-      color-mix(in oklch, var(--color-iris-600) 5%, transparent) inset,
-    0 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
-    0 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
-    0 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
-    0 0 0 0.0625rem var(--color-iris-600);
+    0 0.25rem 0.5rem 0
+      color-mix(in oklch, var(--color-iris-300) 3%, transparent) inset,
+    0 0 0 0.0625rem var(--p-color-border-ai-secondary),
+    0 0 0 0.125rem
+      color-mix(in oklch, var(--color-iris-300) 18%, transparent);
   --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     var(--p-shadow-input-focus);
   --p-shadow-input-ai-focus: var(
     --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0,
-    0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
-    0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
-    0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
-    0rem 0rem 0rem 0.0625rem var(--p-color-border-ai-secondary),
+    0rem 0rem 0rem 0.0625rem var(--color-iris-500),
     0rem 0rem 0rem 0.1875rem
-      color-mix(in oklch, var(--color-iris-600) 16%, transparent),
-    inset 0rem 0rem 0.5rem 0.0625rem
-      color-mix(in oklch, var(--color-iris-600) 6%, transparent)
+      color-mix(in oklch, var(--color-iris-400) 20%, transparent),
+    inset 0rem 0.25rem 0.5rem 0rem
+      color-mix(in oklch, var(--color-iris-300) 3%, transparent)
   );
   --s-token-shadow-input-disabled-when-mobile-p1s0: var(--p-when-mobile) inset
     0rem 0rem 0rem 0.125rem var(--color-stone-300);
