@@ -397,6 +397,8 @@ export function ScoutWorkspace({
     stagedChanges,
     pendingVerificationPrompt,
     registerStagedChanges,
+    selectReviewItem,
+    closeReview,
     updateStagedFields,
     startReview,
     discardAll,
@@ -2450,7 +2452,10 @@ export function ScoutWorkspace({
               chatId={chatId}
               pageContext={pageContext}
               billingHref={buildCompanyHref("/billing")}
-              onNavigate={(href) => router.push(buildCompanyHref(href))}
+              onNavigate={(href) => {
+                closeReview();
+                router.push(buildCompanyHref(href));
+              }}
               onCommitVoiceTurn={(role, text) => {
                 setMessages((prev) => [
                   ...prev,
@@ -2463,9 +2468,11 @@ export function ScoutWorkspace({
                 ]);
               }}
               onStagedChangeFromVoice={(payload) => {
-                registerStagedChanges([
-                  payload as unknown as StagedWorkspaceChange,
-                ]);
+                const change = payload as unknown as StagedWorkspaceChange;
+                registerStagedChanges([change]);
+                if (change?.stagedId) {
+                  selectReviewItem(change.stagedId);
+                }
               }}
               onExpandToFullScreen={
                 variant === "panel" ? handleExpandToFullScreen : undefined

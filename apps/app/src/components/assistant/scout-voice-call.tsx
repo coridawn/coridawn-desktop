@@ -482,6 +482,7 @@ export function ScoutVoiceCall({
           assistantSpokenText?: string;
           captionText?: string;
           navigateTo?: string | null;
+          stagedChanges?: Record<string, unknown>[];
           toolsUsed?: string[];
         };
 
@@ -519,6 +520,14 @@ export function ScoutVoiceCall({
             toolsUsed: json.toolsUsed,
           });
           onCommitVoiceTurnRef.current?.("assistant", spokenAssistant);
+        }
+
+        if (Array.isArray(json.stagedChanges)) {
+          for (const chg of json.stagedChanges) {
+            if (chg && typeof chg === "object") {
+              onStagedChangeRef.current?.(chg);
+            }
+          }
         }
 
         if (json.navigateTo && onNavigateRef.current) {
@@ -1059,7 +1068,12 @@ export function ScoutVoiceCall({
               shape="pill"
               data-testid="scout-voice-action-pill"
               onClick={() => {
-                if (live.activeTool?.href) {
+                if (
+                  live.activeTool?.actionType === "stage_draft" &&
+                  live.activeTool.stagedPayload
+                ) {
+                  onStagedChangeRef.current?.(live.activeTool.stagedPayload);
+                } else if (live.activeTool?.href) {
                   onNavigateRef.current?.(live.activeTool.href);
                 }
               }}
@@ -1067,7 +1081,8 @@ export function ScoutVoiceCall({
             >
               <CheckCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{live.activeTool.label}</span>
-              {live.activeTool.href && (
+              {(live.activeTool.href ||
+                live.activeTool.actionType === "stage_draft") && (
                 <>
                   <span>· Open</span>
                   <ArrowUpRightIcon className="size-3 shrink-0" aria-hidden="true" />

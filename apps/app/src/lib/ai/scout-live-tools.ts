@@ -437,6 +437,31 @@ function extractUiAction(
     };
   }
 
+  if (Array.isArray(obj.blocks)) {
+    const navBlock = obj.blocks.find(
+      (b): b is Record<string, unknown> =>
+        Boolean(b) &&
+        typeof b === "object" &&
+        (b as Record<string, unknown>).kind === "action" &&
+        (b as Record<string, unknown>).variant === "navigation" &&
+        typeof (b as Record<string, unknown>).href === "string",
+    );
+    if (navBlock && typeof navBlock.href === "string") {
+      const label =
+        typeof navBlock.actionLabel === "string" && navBlock.actionLabel.trim()
+          ? navBlock.actionLabel.trim()
+          : typeof navBlock.title === "string" && navBlock.title.trim()
+            ? `Opened ${navBlock.title.trim()}`
+            : `Open ${navBlock.href}`;
+      return {
+        type: "navigate",
+        label,
+        href: navBlock.href,
+        payload: navBlock,
+      };
+    }
+  }
+
   if (obj.kind === "staged_workspace_change") {
     return {
       type: "stage_draft",
@@ -447,6 +472,23 @@ function extractUiAction(
       href: typeof obj.routeHint === "string" ? obj.routeHint : undefined,
       payload: obj,
     };
+  }
+
+  if (obj.status === "draft_created") {
+    const draftHref =
+      typeof obj.voucherHref === "string"
+        ? obj.voucherHref
+        : typeof obj.itemHref === "string"
+          ? obj.itemHref
+          : null;
+    if (draftHref) {
+      return {
+        type: "navigate",
+        label: "Opened draft",
+        href: draftHref,
+        payload: obj,
+      };
+    }
   }
 
   return null;

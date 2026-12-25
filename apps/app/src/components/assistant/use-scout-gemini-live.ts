@@ -22,6 +22,8 @@ export interface LiveToolActivity {
   label: string;
   status: "running" | "done" | "error";
   href?: string;
+  actionType?: "navigate" | "stage_draft" | "refresh";
+  stagedPayload?: Record<string, unknown>;
 }
 
 export interface LiveUiAction {
@@ -303,6 +305,13 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
                   label: data.uiAction.label,
                   status: "done",
                   href: data.uiAction.href,
+                  actionType: data.uiAction.type,
+                  stagedPayload:
+                    data.uiAction.type === "stage_draft" &&
+                    data.uiAction.payload &&
+                    typeof data.uiAction.payload === "object"
+                      ? (data.uiAction.payload as Record<string, unknown>)
+                      : undefined,
                 });
               } else if (data.ok) {
                 setActiveTool({

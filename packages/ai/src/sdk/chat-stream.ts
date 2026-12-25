@@ -1071,6 +1071,7 @@ export interface ScoutVoiceCallTurnResult {
   assistantSpokenText: string;
   captionText: string;
   navigateTo: string | null;
+  stagedChanges: Record<string, unknown>[];
   toolsUsed: string[];
   hadWriteRequest: boolean;
   modelId: string;
@@ -1168,6 +1169,7 @@ export async function runScoutVoiceCallTurn(
       assistantSpokenText: fallbackReply,
       captionText: normalizeDictationOutput(fallbackReply, scriptPref),
       navigateTo: null,
+      stagedChanges: [],
       toolsUsed: [],
       hadWriteRequest,
       modelId: "local-voice-fallback",
@@ -1187,19 +1189,44 @@ export async function runScoutVoiceCallTurn(
 
   const toolsUsed: string[] = [];
   let navigateTo: string | null = null;
+  const stagedChanges: Record<string, unknown>[] = [];
   for (const step of res.steps ?? []) {
     for (const tc of step.toolCalls ?? []) {
       toolsUsed.push(tc.toolName);
     }
     for (const tr of step.toolResults ?? []) {
       const out = tr.output as Record<string, unknown> | undefined;
+      if (!out || typeof out !== "object") continue;
+
       if (
-        out &&
-        typeof out === "object" &&
         out.kind === "navigation_action" &&
         typeof out.href === "string"
       ) {
         navigateTo = out.href;
+      } else if (Array.isArray(out.blocks)) {
+        const navBlock = out.blocks.find(
+          (b): b is Record<string, unknown> =>
+            Boolean(b) &&
+            typeof b === "object" &&
+            (b as Record<string, unknown>).kind === "action" &&
+            (b as Record<string, unknown>).variant === "navigation" &&
+            typeof (b as Record<string, unknown>).href === "string",
+        );
+        if (navBlock && typeof navBlock.href === "string") {
+          navigateTo = navBlock.href;
+        }
+      }
+
+      if (out.kind === "staged_workspace_change") {
+        stagedChanges.push(out);
+      } else if (out.status === "draft_created") {
+        const draftHref =
+          typeof out.voucherHref === "string"
+            ? out.voucherHref
+            : typeof out.itemHref === "string"
+              ? out.itemHref
+              : null;
+        if (draftHref) navigateTo = draftHref;
       }
     }
   }
@@ -1223,6 +1250,7 @@ export async function runScoutVoiceCallTurn(
     assistantSpokenText: captionText,
     captionText,
     navigateTo,
+    stagedChanges,
     toolsUsed: Array.from(new Set(toolsUsed)),
     hadWriteRequest,
     modelId: target.modelId,

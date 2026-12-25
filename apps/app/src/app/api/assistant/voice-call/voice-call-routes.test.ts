@@ -36,12 +36,19 @@ vi.mock("@coridawn/ai/server", () => ({
 }));
 
 vi.mock("@coridawn/services/ai", () => ({
-  VOICE_CALL_TOOL_NAMES: ["get_business_snapshot", "stage_draft_item"],
+  VOICE_CALL_TOOL_NAMES: [
+    "get_business_snapshot",
+    "stage_draft_item",
+    "navigate_to_page",
+  ],
   createScoutVoiceCallTools: () => ({
     stage_draft_item: {
       execute: mocks.executeTool,
     },
     get_business_snapshot: {
+      execute: mocks.executeTool,
+    },
+    navigate_to_page: {
       execute: mocks.executeTool,
     },
   }),
@@ -187,5 +194,49 @@ describe("voice-call API routes", () => {
     expect(json.toolName).toBe("stage_draft_item");
     expect(json.uiAction.type).toBe("stage_draft");
     expect(json.uiAction.href).toBe("/items");
+  });
+
+  it("POST /tool extracts navigate uiAction from executor action blocks", async () => {
+    mocks.executeTool.mockResolvedValueOnce({
+      facts: [
+        { id: "f_route", label: "Screen", value: "Add Item" },
+        { id: "f_path", label: "Route", value: "/items/new" },
+      ],
+      blocks: [
+        {
+          kind: "action",
+          variant: "navigation",
+          title: "Add Item",
+          description: "Create a new stock item or service.",
+          actionLabel: "Open Add Item",
+          href: "/items/new",
+          moduleLabel: "studio",
+        },
+      ],
+      sources: [],
+    });
+
+    const res = await toolPost(
+      new Request("http://localhost/api/assistant/voice-call/tool", {
+        method: "POST",
+        body: JSON.stringify({
+          toolName: "navigate_to_page",
+          args: { targetRoute: "add item" },
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      ok: boolean;
+      toolName: string;
+      uiAction: { type: string; label: string; href: string };
+    };
+    expect(json.ok).toBe(true);
+    expect(json.toolName).toBe("navigate_to_page");
+    expect(json.uiAction).toMatchObject({
+      type: "navigate",
+      label: "Open Add Item",
+      href: "/items/new",
+    });
   });
 });
