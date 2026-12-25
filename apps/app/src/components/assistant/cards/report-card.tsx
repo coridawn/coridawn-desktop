@@ -6,7 +6,7 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { Money } from "@coridawn/ui/components/ui/money";
 import type { Fact } from "@coridawn/ai";
 import {
-  ExternalLinkIcon,
+  ArrowUpRightIcon,
   FileTextIcon,
 } from "@coridawn/ui/components/ui/icons";
 
@@ -28,39 +28,44 @@ export function ReportCard({
   return (
     <div
       data-testid="assistant-report-card"
-      className={`flex flex-col gap-3 rounded-card bg-card p-card-pad-sm shadow-container ${className}`}
+      className={`flex flex-col overflow-hidden rounded-2xl border border-border bg-card ${className}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-secondary text-foreground">
-            <FileTextIcon />
-          </div>
-          <div>
-            <h4 className="text-body font-semibold text-foreground">{title}</h4>
-            <p className="text-caption">{summary}</p>
+      <div className="flex items-center justify-between gap-2 border-b border-border-subdued px-3.5 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <FileTextIcon
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <h4 className="truncate text-label font-semibold text-foreground">
+              {title}
+            </h4>
+            <p className="truncate text-caption text-muted-foreground">
+              {summary}
+            </p>
           </div>
         </div>
 
         <Button
           size="sm"
+          shape="control"
           variant="secondary"
           render={<Link href={link} />}
           className="shrink-0"
         >
-          <ExternalLinkIcon className="size-3.5 mr-1" />
-          Full Report
+          <span>Open report</span>
+          <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
         </Button>
       </div>
 
       {totals.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border/40">
+        <div className="grid grid-cols-2 divide-x divide-y divide-border-subdued sm:grid-cols-3">
           {totals.map((t, idx) => (
-            <div
-              key={idx}
-              className="rounded-control bg-surface-secondary/50 p-2"
-            >
-              <span className="text-caption block truncate">{t.label}</span>
-              <span className="text-label font-semibold text-foreground tabular-nums">
+            <div key={idx} className="flex min-w-0 flex-col gap-0.5 px-3.5 py-2.5">
+              <span className="truncate text-caption text-muted-foreground">
+                {t.label}
+              </span>
+              <span className="truncate text-label font-semibold tabular-nums text-foreground">
                 {t.kind === "money" ? (
                   <Money value={t.value} tabular />
                 ) : (

@@ -33,21 +33,18 @@ function Insight({ block }: { block: InsightBlock }) {
     return (
       <div
         data-print-keep
-        className="rounded-lg bg-card p-4 shadow-(--p-shadow-100)"
+        className="overflow-hidden rounded-2xl border border-border bg-card"
       >
-        <p className="font-medium text-sm text-foreground mb-3">
+        <p className="border-b border-border-subdued px-4 py-2.5 text-label font-semibold text-foreground">
           {block.caption}
         </p>
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid divide-x divide-y divide-border-subdued sm:grid-cols-2 lg:grid-cols-3">
           {block.facts.map((fact) => (
-            <div
-              className="flex flex-col gap-1 rounded-md border border-border/40 bg-surface-secondary/40 p-2.5"
-              key={fact.key}
-            >
-              <dt className="text-muted-foreground text-xs font-medium">
+            <div className="flex flex-col gap-0.5 px-4 py-3" key={fact.key}>
+              <dt className="text-caption font-medium text-muted-foreground">
                 {fact.label}
               </dt>
-              <dd className="text-base font-semibold text-foreground tracking-tight">
+              <dd className="text-heading-sm font-semibold tracking-tight tabular-nums text-foreground">
                 <FactValue fact={fact} />
               </dd>
             </div>
@@ -78,12 +75,12 @@ function Block({ block }: { block: SavedReportBlock }) {
       const lines = (block.text ?? "").split("\n").filter(Boolean);
       if (lines.length === 0) return null;
       return (
-        <div className="rounded-lg bg-primary/5 p-4 shadow-(--p-shadow-100) my-2">
-          <div className="flex items-center gap-2 mb-2 text-primary font-medium text-sm">
-            <SparklesIcon />
-            <span>Key Takeaways & What This Means</span>
+        <div className="my-2 flex flex-col gap-2 border-t border-border-subdued pt-4">
+          <div className="flex items-center gap-1.5 text-label font-semibold text-foreground">
+            <SparklesIcon className="size-4 text-ai" aria-hidden="true" />
+            <span>Key takeaways</span>
           </div>
-          <ul className="list-disc ps-5 space-y-1.5 text-sm text-foreground/90">
+          <ul className="flex list-disc flex-col gap-1.5 ps-5 text-sm text-foreground/90">
             {lines.map((line) => (
               <li key={line} className="leading-snug">
                 {line}

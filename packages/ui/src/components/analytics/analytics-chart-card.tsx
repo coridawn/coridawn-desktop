@@ -108,7 +108,7 @@ export function AnalyticsChartCard({
     <>
       <div
         className={cn(
-          "rounded-card bg-card p-5 shadow-container flex flex-col justify-between gap-4",
+          "rounded-2xl border border-border bg-card p-5 flex flex-col justify-between gap-4",
           className,
         )}
       >
@@ -243,6 +243,7 @@ export function ComparisonTrendChart({
   compact?: boolean;
   color?: string;
 }): React.ReactElement {
+  const gradientId = React.useId().replace(/:/g, "");
   const config: ChartConfig = {
     current: { label: currentLabel, color },
     previous: { label: previousLabel, color: "var(--chart-compare)" },
@@ -251,6 +252,12 @@ export function ComparisonTrendChart({
   return (
     <ChartContainer config={config} className="h-60 w-full aspect-auto">
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.18} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
         <CartesianGrid
           vertical={false}
           stroke="var(--chart-axis)"
@@ -280,20 +287,22 @@ export function ComparisonTrendChart({
             type="monotone"
             dataKey="previous"
             stroke="var(--chart-compare)"
-            strokeOpacity={0.45}
+            strokeOpacity={0.55}
             fill="transparent"
             strokeWidth={1.75}
             strokeDasharray="4 4"
             dot={false}
+            activeDot={{ r: 3.5, stroke: "var(--card)", strokeWidth: 2 }}
           />
         )}
         <Area
           type="monotone"
           dataKey="current"
           stroke={color}
-          fill="transparent"
+          fill={`url(#${gradientId})`}
           strokeWidth={2}
           dot={false}
+          activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
         />
       </AreaChart>
     </ChartContainer>
@@ -355,18 +364,16 @@ export function DualBarComparisonChart({
         <Bar
           dataKey="primary"
           fill={primaryColor}
-          stroke="var(--background)"
-          strokeWidth={1}
-          radius={[4, 4, 0, 0]}
-          maxBarSize={32}
+          radius={[6, 6, 0, 0]}
+          barSize={24}
+          maxBarSize={28}
         />
         <Bar
           dataKey="secondary"
           fill={secondaryColor}
-          stroke="var(--background)"
-          strokeWidth={1}
-          radius={[4, 4, 0, 0]}
-          maxBarSize={32}
+          radius={[6, 6, 0, 0]}
+          barSize={24}
+          maxBarSize={28}
         />
       </BarChart>
     </ChartContainer>
@@ -464,49 +471,63 @@ export function DistributionDonutChart({
     };
   });
 
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-      <ChartContainer config={config} className="h-52 w-full aspect-auto">
-        <PieChart>
-          <ChartTooltip content={<ChartTooltipContent />} />
-          <Pie
-            data={filtered}
-            dataKey="value"
-            nameKey="label"
-            innerRadius={48}
-            outerRadius={78}
-            paddingAngle={1}
-            stroke="var(--background)"
-            strokeWidth={1}
-          >
-            {filtered.map((entry, idx) => {
-              const isOther =
-                positive.length > DONUT_COLORS.length &&
-                idx === DONUT_COLORS.length;
-              return (
-                <Cell
-                  key={entry.label}
-                  fill={isOther ? "var(--chart-neutral)" : DONUT_COLORS[idx]!}
-                />
-              );
-            })}
-          </Pie>
-        </PieChart>
-      </ChartContainer>
+  const total = filtered.reduce((sum, item) => sum + item.value, 0);
 
-      <div className="space-y-2 text-xs">
+  return (
+    <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
+      <div className="relative">
+        <ChartContainer config={config} className="h-52 w-full aspect-auto">
+          <PieChart>
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Pie
+              data={filtered}
+              dataKey="value"
+              nameKey="label"
+              innerRadius="64%"
+              outerRadius="86%"
+              paddingAngle={2}
+              cornerRadius={3}
+              stroke="var(--card)"
+              strokeWidth={1}
+            >
+              {filtered.map((entry, idx) => {
+                const isOther =
+                  positive.length > DONUT_COLORS.length &&
+                  idx === DONUT_COLORS.length;
+                return (
+                  <Cell
+                    key={entry.label}
+                    fill={isOther ? "var(--chart-neutral)" : DONUT_COLORS[idx]!}
+                  />
+                );
+              })}
+            </Pie>
+          </PieChart>
+        </ChartContainer>
+        {total > 0 && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span className="text-caption text-muted-foreground">Total</span>
+            <span className="text-heading-sm font-semibold tabular-nums text-foreground">
+              {formatIndianMetric(total, { compact, kind: "money" })}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2 text-xs">
         {filtered.map((item, idx) => {
           const isOther =
             positive.length > DONUT_COLORS.length &&
             idx === DONUT_COLORS.length;
+          const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
           return (
             <div
               key={item.label}
               className="flex items-center justify-between gap-2"
             >
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className="size-2.5 rounded-full shrink-0"
+                  className="size-2.5 shrink-0 rounded-xs"
                   style={{
                     backgroundColor: isOther
                       ? "var(--chart-neutral)"
@@ -515,9 +536,14 @@ export function DistributionDonutChart({
                 />
                 <span className="truncate text-foreground">{item.label}</span>
               </div>
-              <span className="tabular-nums font-medium text-foreground shrink-0">
-                {formatIndianMetric(item.value, { compact, kind: "money" })}
-              </span>
+              <div className="flex shrink-0 items-baseline gap-1.5 tabular-nums">
+                <span className="font-medium text-foreground">
+                  {formatIndianMetric(item.value, { compact, kind: "money" })}
+                </span>
+                <span className="w-8 text-right text-caption text-muted-foreground">
+                  {pct}%
+                </span>
+              </div>
             </div>
           );
         })}

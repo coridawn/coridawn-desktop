@@ -309,22 +309,28 @@ export function MessageResponse({
             return <Code className="text-xs">{content}</Code>;
           },
           table: ({ children: content }) => (
-            <div className="my-1 overflow-x-auto rounded-lg border border-border bg-card">
-              <Table className="text-xs">{content}</Table>
+            <div className="my-1 overflow-x-auto">
+              <Table borderless className="text-xs">
+                {content}
+              </Table>
             </div>
           ),
           thead: ({ children: content }) => (
             <TableHeader>{content}</TableHeader>
           ),
           tbody: ({ children: content }) => <TableBody>{content}</TableBody>,
-          tr: ({ children: content }) => <TableRow>{content}</TableRow>,
+          tr: ({ children: content }) => (
+            <TableRow className="border-b border-grid-border last:border-b-0">
+              {content}
+            </TableRow>
+          ),
           th: ({ children: content }) => (
-            <TableHead className="h-8 px-2.5 text-xs font-medium text-muted-foreground">
+            <TableHead className="h-8 border-b border-grid-border-strong bg-transparent px-2 text-caption font-medium text-muted-foreground first:ps-0 last:pe-0">
               {content}
             </TableHead>
           ),
           td: ({ children: content }) => (
-            <TableCell className="px-2.5 py-1.5 text-xs tabular-nums">
+            <TableCell className="px-2 py-2 text-label tabular-nums first:ps-0 last:pe-0">
               {content}
             </TableCell>
           ),

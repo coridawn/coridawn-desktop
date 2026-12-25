@@ -39,7 +39,7 @@ export function ChartPanel({
     <div
       data-slot="chart-panel"
       className={cn(
-        "flex flex-col rounded-md border border-border bg-card p-4 sm:p-5",
+        "flex flex-col rounded-2xl border border-border bg-card p-4 sm:p-5",
         className,
       )}
     >
@@ -81,7 +81,7 @@ export function ChartPanel({
           {emptyAction}
         </div>
       ) : (
-        <div className="w-full flex-1 min-h-[220px]">{children}</div>
+        <div className="w-full flex-1 min-h-56">{children}</div>
       )}
     </div>
   );
