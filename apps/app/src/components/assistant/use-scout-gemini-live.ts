@@ -3,6 +3,10 @@
 import * as React from "react";
 import { GoogleGenAI, type LiveServerMessage, type Session } from "@google/genai";
 import {
+  emitScoutCommand,
+  type ScoutWorkspaceCommand,
+} from "@/lib/ai/scout-live-bridge";
+import {
   createPcmPlaybackQueue,
   downsampleTo16k,
   encodeInt16ToBase64,
@@ -27,7 +31,7 @@ export interface LiveToolActivity {
 }
 
 export interface LiveUiAction {
-  type: "navigate" | "stage_draft" | "refresh";
+  type: "navigate" | "stage_draft" | "refresh" | "command";
   label: string;
   href?: string;
   payload: unknown;
@@ -286,7 +290,14 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
               };
 
               if (data.uiAction) {
-                if (
+                if (data.uiAction.type === "command" && data.uiAction.payload) {
+                  emitScoutCommand(
+                    data.uiAction.payload as ScoutWorkspaceCommand,
+                  );
+                  if (data.uiAction.href) {
+                    optionsRef.current.onNavigate?.(data.uiAction.href);
+                  }
+                } else if (
                   data.uiAction.type === "navigate" &&
                   data.uiAction.href
                 ) {
@@ -305,7 +316,10 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
                   label: data.uiAction.label,
                   status: "done",
                   href: data.uiAction.href,
-                  actionType: data.uiAction.type,
+                  actionType:
+                    data.uiAction.type === "command"
+                      ? "navigate"
+                      : data.uiAction.type,
                   stagedPayload:
                     data.uiAction.type === "stage_draft" &&
                     data.uiAction.payload &&

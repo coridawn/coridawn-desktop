@@ -118,6 +118,10 @@ import {
   WalletIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import {
+  resolveProductionDraftRoute,
+  stashScoutDraft,
+} from "@/lib/ai/scout-live-bridge";
 import { cn } from "@coridawn/ui/lib/utils";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
 import { useCompanyHref } from "@/lib/company-urls";
@@ -2469,6 +2473,32 @@ export function ScoutWorkspace({
               }}
               onStagedChangeFromVoice={(payload) => {
                 const change = payload as unknown as StagedWorkspaceChange;
+                const prodRoute =
+                  change?.entityType &&
+                  change.entityType !== "ledger_allocation" &&
+                  change.entityType !== "stock_group"
+                    ? (() => {
+                        const stashed = stashScoutDraft({
+                          id: change.stagedId,
+                          entityType: change.entityType,
+                          fields: (change.fields ?? {}) as Record<
+                            string,
+                            unknown
+                          >,
+                        });
+                        return resolveProductionDraftRoute(
+                          change.entityType,
+                          stashed.id,
+                          stashed.fields,
+                        );
+                      })()
+                    : null;
+
+                if (prodRoute) {
+                  closeReview();
+                  router.push(buildCompanyHref(prodRoute));
+                  return;
+                }
                 registerStagedChanges([change]);
                 if (change?.stagedId) {
                   selectReviewItem(change.stagedId);
