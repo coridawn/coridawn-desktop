@@ -12,7 +12,6 @@ import {
 } from "recharts";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Card } from "@coridawn/ui/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
@@ -45,6 +44,22 @@ const READER_CHART_CONFIG: ChartConfig = {
     color: "var(--chart-1)",
   },
 };
+
+function formatCompactInr(raw: number): string {
+  if (!Number.isFinite(raw) || raw === 0) return "₹0";
+  const sign = raw < 0 ? "-" : "";
+  const abs = Math.abs(raw);
+  if (abs >= 1_00_00_000) {
+    return `${sign}₹${(abs / 1_00_00_000).toFixed(abs >= 10_00_00_000 ? 0 : 1)}Cr`;
+  }
+  if (abs >= 1_00_000) {
+    return `${sign}₹${(abs / 1_00_000).toFixed(abs >= 10_00_000 ? 0 : 1)}L`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}₹${(abs / 1_000).toFixed(abs >= 10_000 ? 0 : 1)}K`;
+  }
+  return `${sign}₹${Math.round(abs).toLocaleString("en-IN")}`;
+}
 
 function exportArtifactCsv(
   title: string,
@@ -94,6 +109,10 @@ export function ScoutReportReader({
   const columns = artifact.columns ?? [];
   const rows = artifact.rows ?? [];
   const totals = artifact.totals ?? [];
+  const [chartMode, setChartMode] = React.useState<"bar" | "area">(
+    artifact.chart?.type === "area" ? "area" : "bar",
+  );
+  const gradientId = React.useId().replace(/:/g, "");
   const chartPoints = React.useMemo(
     () =>
       (artifact.chart?.points ?? []).map((p) => ({
@@ -192,103 +211,192 @@ export function ScoutReportReader({
             )}
           </div>
 
-          {totals.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
-              {totals.map((item, idx) => (
-                <Card
-                  key={`${item.key}-${idx}`}
-                  className="flex flex-col gap-1 p-3.5"
-                >
-                  <span className="truncate text-xs text-muted-foreground">
-                    {item.label}
-                  </span>
-                  <span className="text-base font-semibold text-foreground tabular-nums">
-                    {item.kind === "money" ? (
-                      <Money value={item.value} tabular />
+          {/* Single Hero Visualization Surface (Polaris v2 Analytics style) */}
+          {(totals.length > 0 || (artifact.chart && chartPoints.length > 0)) && (
+            <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
+              {totals.length > 0 && (
+                <div className="grid grid-cols-2 divide-x divide-y divide-border-subdued border-b border-border-subdued md:grid-cols-4 md:divide-y-0">
+                  {totals.slice(0, 4).map((item, idx) => (
+                    <div
+                      key={`${item.key}-${idx}`}
+                      className="flex min-w-0 flex-col gap-0.5 px-4 py-3"
+                    >
+                      <span className="truncate text-caption text-muted-foreground">
+                        {item.label}
+                      </span>
+                      <span className="truncate text-heading-sm font-semibold tabular-nums text-foreground">
+                        {item.kind === "money" ? (
+                          <Money value={item.value} tabular />
+                        ) : (
+                          item.value
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {artifact.chart && chartPoints.length > 0 && (
+                <div className="flex flex-col gap-3 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">
+                      {artifact.chart.title}
+                    </span>
+                    <div className="flex items-center gap-1 rounded-md bg-surface-secondary p-0.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        shape="control"
+                        variant={chartMode === "bar" ? "secondary" : "tertiary"}
+                        onClick={() => setChartMode("bar")}
+                      >
+                        Bar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        shape="control"
+                        variant={chartMode === "area" ? "secondary" : "tertiary"}
+                        onClick={() => setChartMode("area")}
+                      >
+                        Area
+                      </Button>
+                    </div>
+                  </div>
+                  <ChartContainer
+                    config={READER_CHART_CONFIG}
+                    className="h-60 w-full"
+                  >
+                    {chartMode === "area" ? (
+                      <AreaChart
+                        data={chartPoints}
+                        margin={{ top: 8, right: 12, left: -8, bottom: 0 }}
+                      >
+                        <defs>
+                          <linearGradient
+                            id={gradientId}
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0%"
+                              stopColor="var(--color-amount)"
+                              stopOpacity={0.18}
+                            />
+                            <stop
+                              offset="100%"
+                              stopColor="var(--color-amount)"
+                              stopOpacity={0}
+                            />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid
+                          vertical={false}
+                          strokeDasharray="3 3"
+                          stroke="var(--border)"
+                        />
+                        <XAxis
+                          dataKey="label"
+                          tickLine={false}
+                          axisLine={false}
+                          fontSize={11}
+                        />
+                        <YAxis
+                          tickLine={false}
+                          axisLine={false}
+                          fontSize={11}
+                          width={58}
+                          tickFormatter={(val) => formatCompactInr(Number(val))}
+                        />
+                        <ChartTooltip
+                          content={
+                            <ChartTooltipContent
+                              formatter={(val) => (
+                                <span className="font-semibold tabular-nums">
+                                  {formatCompactInr(Number(val))}
+                                </span>
+                              )}
+                            />
+                          }
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="amount"
+                          stroke="var(--color-amount)"
+                          fill={`url(#${gradientId})`}
+                          strokeWidth={2}
+                          activeDot={{
+                            r: 4,
+                            stroke: "var(--card)",
+                            strokeWidth: 2,
+                          }}
+                        />
+                      </AreaChart>
                     ) : (
-                      item.value
+                      <BarChart
+                        data={chartPoints}
+                        margin={{ top: 8, right: 12, left: -8, bottom: 0 }}
+                      >
+                        <CartesianGrid
+                          vertical={false}
+                          strokeDasharray="3 3"
+                          stroke="var(--border)"
+                        />
+                        <XAxis
+                          dataKey="label"
+                          tickLine={false}
+                          axisLine={false}
+                          fontSize={11}
+                        />
+                        <YAxis
+                          tickLine={false}
+                          axisLine={false}
+                          fontSize={11}
+                          width={58}
+                          tickFormatter={(val) => formatCompactInr(Number(val))}
+                        />
+                        <ChartTooltip
+                          content={
+                            <ChartTooltipContent
+                              formatter={(val) => (
+                                <span className="font-semibold tabular-nums">
+                                  {formatCompactInr(Number(val))}
+                                </span>
+                              )}
+                            />
+                          }
+                        />
+                        <Bar
+                          dataKey="amount"
+                          fill="var(--color-amount)"
+                          barSize={28}
+                          radius={[6, 6, 0, 0]}
+                        />
+                      </BarChart>
                     )}
-                  </span>
-                </Card>
-              ))}
+                  </ChartContainer>
+                </div>
+              )}
             </div>
           )}
 
-          {artifact.chart && chartPoints.length > 0 && (
-            <Card className="flex flex-col gap-3 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-foreground">
-                  {artifact.chart.title}
-                </span>
-              </div>
-              <ChartContainer
-                config={READER_CHART_CONFIG}
-                className="h-56 w-full"
-              >
-                {artifact.chart.type === "area" ? (
-                  <AreaChart
-                    data={chartPoints}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      width={56}
-                      tickFormatter={(val) =>
-                        Number(val).toLocaleString("en-IN", {
-                          notation: "compact",
-                        })
-                      }
-                    />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Area
-                      type="monotone"
-                      dataKey="amount"
-                      stroke="var(--color-amount)"
-                      fill="var(--color-amount)"
-                      fillOpacity={0.18}
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                ) : (
-                  <BarChart
-                    data={chartPoints}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      width={56}
-                      tickFormatter={(val) =>
-                        Number(val).toLocaleString("en-IN", {
-                          notation: "compact",
-                        })
-                      }
-                    />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar
-                      dataKey="amount"
-                      fill="var(--color-amount)"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                )}
-              </ChartContainer>
-            </Card>
-          )}
-
           {columns.length > 0 && rows.length > 0 && (
-            <Card className="overflow-hidden p-0">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <div className="overflow-x-auto">
-                <Table>
+                <Table borderless>
                   <TableHeader>
                     <TableRow>
-                      {columns.map((col) => (
-                        <TableHead key={col} className="text-xs font-medium">
+                      {columns.map((col, idx) => (
+                        <TableHead
+                          key={col}
+                          className={
+                            idx > 0
+                              ? "text-right text-caption font-medium"
+                              : "text-caption font-medium"
+                          }
+                        >
                           {col}
                         </TableHead>
                       ))}
@@ -297,8 +405,15 @@ export function ScoutReportReader({
                   <TableBody>
                     {rows.map((row, rIdx) => (
                       <TableRow key={rIdx}>
-                        {columns.map((col) => (
-                          <TableCell key={col} className="text-sm tabular-nums">
+                        {columns.map((col, cIdx) => (
+                          <TableCell
+                            key={col}
+                            className={
+                              cIdx > 0
+                                ? "text-right text-label font-medium tabular-nums"
+                                : "text-label"
+                            }
+                          >
                             {row[col] ?? "—"}
                           </TableCell>
                         ))}
@@ -307,7 +422,7 @@ export function ScoutReportReader({
                   </TableBody>
                 </Table>
               </div>
-            </Card>
+            </div>
           )}
         </div>
       </div>
