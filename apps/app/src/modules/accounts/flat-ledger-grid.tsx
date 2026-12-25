@@ -712,8 +712,9 @@ export function FlatLedgerGrid({
               fullscreen: true,
               virtualize: "auto",
               pagination: false,
-              globalSearch: false,
-              columnFilters: false,
+              globalSearch: true,
+              columnFilters: true,
+              filterBuilder: true,
             }}
           />
         </FramePanel>

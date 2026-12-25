@@ -6,6 +6,7 @@ import type { RowData } from "@tanstack/react-table";
 import {
   DataGrid,
   type DataGridColumnDef,
+  type DataGridFeatures,
 } from "@coridawn/ui/components/data-grid";
 
 export interface RecordDataGridProps<TData extends RowData> {
@@ -17,11 +18,17 @@ export interface RecordDataGridProps<TData extends RowData> {
   onRowClick?: (row: TData) => void;
   paginate?: boolean;
   className?: string;
+  /** Toolbar defaults ON so every RecordDataGrid exposes search, filters, columns, density, and export. */
+  showToolbar?: boolean;
+  features?: DataGridFeatures;
+  viewStorageKey?: string;
+  exportFileName?: string;
 }
 
 /**
  * Shared operational index DataGrid wrapper backed by the unified
- * `@coridawn/ui` DataGrid engine.
+ * `@coridawn/ui` DataGrid engine with full search, filtering, column chooser,
+ * density control, and CSV/Excel export enabled by default.
  */
 export function RecordDataGrid<TData extends RowData>({
   data,
@@ -32,6 +39,10 @@ export function RecordDataGrid<TData extends RowData>({
   onRowClick,
   paginate = false,
   className,
+  showToolbar = true,
+  features,
+  viewStorageKey,
+  exportFileName,
 }: RecordDataGridProps<TData>) {
   const unifiedColumns = useMemo<DataGridColumnDef<TData>[]>(
     () =>
@@ -91,24 +102,28 @@ export function RecordDataGrid<TData extends RowData>({
         emptyContent={emptyMessage}
         onRowClick={onRowClick}
         className={className}
-        showToolbar={false}
+        showToolbar={showToolbar}
+        viewStorageKey={viewStorageKey}
+        exportFileName={exportFileName}
         showPagination={paginate && data.length > 0}
         density="comfortable"
         features={{
           sorting: true,
           multiSort: true,
           columnResizing: true,
-          columnPinning: false,
+          columnPinning: true,
           columnReordering: false,
-          columnVisibility: false,
-          globalSearch: false,
-          columnFilters: false,
-          densityControl: false,
+          columnVisibility: true,
+          globalSearch: true,
+          columnFilters: true,
+          filterBuilder: true,
+          densityControl: true,
           pagination: paginate,
           contextMenu: true,
-          export: false,
+          export: true,
           virtualize: "auto",
           mobileCardView: true,
+          ...features,
         }}
       />
     </div>

@@ -71,6 +71,7 @@ export interface ManagedGridColumnItem {
   canPin: boolean;
   dataType: ColumnDataType;
   operators: FilterOperator[];
+  enumValues?: readonly string[];
 }
 
 export interface UnifiedDataGridToolbarProps {
@@ -699,6 +700,23 @@ export function UnifiedDataGridToolbar({
                             onChange={(e) => setDraftValueEnd(e.target.value)}
                           />
                         </div>
+                      ) : resolvedDraftCol?.enumValues &&
+                        resolvedDraftCol.enumValues.length > 0 ? (
+                        <Select
+                          value={draftValue}
+                          onValueChange={(val) => setDraftValue(val ?? "")}
+                        >
+                          <SelectTrigger size="sm">
+                            <SelectValue placeholder="Choose value..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {resolvedDraftCol.enumValues.map((opt) => (
+                              <SelectItem key={opt} value={opt}>
+                                {opt}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       ) : (
                         <Input
                           size="sm"
