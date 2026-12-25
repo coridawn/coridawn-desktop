@@ -1139,8 +1139,12 @@
   --color-primary-active: var(--primary-active);
   --color-btn-primary-emphasis-ring: var(--btn-primary-emphasis-ring);
   --color-btn-primary-emphasis-bg: var(--btn-primary-emphasis-bg);
+  --color-btn-primary-emphasis-hover-bg: var(--btn-primary-emphasis-hover-bg);
+  --color-btn-primary-emphasis-active-bg: var(--btn-primary-emphasis-active-bg);
   --color-btn-primary-emphasis-start: var(--btn-primary-emphasis-start);
   --color-btn-primary-emphasis-end: var(--btn-primary-emphasis-end);
+  --color-btn-primary-emphasis-sheen-start: var(--btn-primary-emphasis-sheen-start);
+  --color-btn-primary-emphasis-sheen-end: var(--btn-primary-emphasis-sheen-end);
   --color-btn-ai-bg: var(--btn-ai-bg);
   --color-btn-ai-start: var(--btn-ai-start);
   --color-btn-ai-end: var(--btn-ai-end);
@@ -1407,7 +1411,10 @@
   --shadow-button-primary: var(--p-shadow-button-primary);
   --shadow-button-primary-hover: var(--p-shadow-button-primary-hover);
   --shadow-button-primary-inset: var(--p-shadow-button-primary-inset);
+  --shadow-btn-primary-emphasis: var(--btn-primary-emphasis-shadow);
   --shadow-btn-primary-emphasis-inset: var(--btn-primary-emphasis-inset);
+  --shadow-btn-primary-emphasis-inset-hover: var(--btn-primary-emphasis-inset-hover);
+  --shadow-btn-primary-emphasis-inset-active: var(--btn-primary-emphasis-inset-active);
   --shadow-btn-ai-inset: var(--btn-ai-inset);
   --shadow-button-critical: var(--p-shadow-button-primary-critical);
   --shadow-button-critical-hover: var(--p-shadow-button-primary-critical-hover);
@@ -1762,13 +1769,13 @@
   --chrome-brand-fg: var(--color-sky-950);
   --btn-primary-gradient: linear-gradient(
     180deg,
-    var(--btn-primary-emphasis-start) 0%,
-    var(--btn-primary-emphasis-end) 100%
+    var(--btn-primary-emphasis-bg) 0%,
+    var(--btn-primary-emphasis-bg) 100%
   );
   --btn-primary-gradient-hover: linear-gradient(
     180deg,
-    color-mix(in oklch, var(--color-sky-400) 35%, var(--color-azure-500)) 0%,
-    var(--color-azure-600) 100%
+    var(--btn-primary-emphasis-hover-bg) 0%,
+    var(--btn-primary-emphasis-hover-bg) 100%
   );
   --btn-critical-gradient: linear-gradient(
     180deg,
@@ -2021,22 +2028,27 @@
   --p-color-icon-critical: var(--color-red-600);
   --p-color-scrollbar-thumb-bg-hover: var(--color-black-alpha-600);
 
-  /* Interactive Elements — Vibrant Chalkhill Blue + Electric Iris AI */
-  --interactive: var(--color-azure-500);
-  --interactive-primary: var(--color-azure-500);
-  --primary: var(--color-azure-500);
-  --primary-hover: var(--color-azure-600);
-  --primary-active: var(--color-azure-700);
-  --btn-primary-emphasis-bg: var(--color-azure-500);
-  --btn-primary-emphasis-start: color-mix(in oklch, var(--color-cerulean-400) 45%, var(--color-azure-500));
-  --btn-primary-emphasis-end: color-mix(in oklch, var(--color-azure-600) 78%, var(--color-cobalt-600));
-  --btn-primary-emphasis-ring: color-mix(in oklch, var(--color-azure-700) 85%, transparent);
-  --btn-primary-emphasis: color-mix(in oklch, var(--color-white) 38%, transparent);
-  --btn-primary-emphasis-inset:
-    inset 0rem 0rem 0rem 0.0625rem var(--btn-primary-emphasis-ring),
-    inset 0rem 0.0625rem 0rem 0rem var(--btn-primary-emphasis),
-    0rem 0.0625rem 0.125rem 0rem color-mix(in oklch, var(--color-azure-600) 32%, transparent),
-    0rem 0.25rem 0.75rem -0.125rem color-mix(in oklch, var(--color-sky-500) 28%, transparent);
+  /* Interactive Elements — Flat True Cobalt Blue (WCAG AA 4.54:1, zero glow, crisp 1px edge) + Electric Iris AI */
+  --interactive: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --interactive-primary: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --primary: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --primary-hover: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
+  --primary-active: color-mix(in oklch, var(--color-royal-600) 70%, var(--color-royal-700));
+  --btn-primary-emphasis-bg: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --btn-primary-emphasis-hover-bg: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
+  --btn-primary-emphasis-active-bg: color-mix(in oklch, var(--color-royal-600) 70%, var(--color-royal-700));
+  --btn-primary-emphasis-start: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --btn-primary-emphasis-end: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --btn-primary-emphasis-sheen-start: transparent;
+  --btn-primary-emphasis-sheen-end: transparent;
+  --btn-primary-emphasis-ring: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
+  --btn-primary-emphasis-ring-hover: color-mix(in oklch, var(--color-royal-600) 65%, var(--color-royal-700));
+  --btn-primary-emphasis-ring-active: var(--color-royal-700);
+  --btn-primary-emphasis: transparent;
+  --btn-primary-emphasis-shadow: none;
+  --btn-primary-emphasis-inset: inset 0 0 0 1px var(--btn-primary-emphasis-ring);
+  --btn-primary-emphasis-inset-hover: inset 0 0 0 1px var(--btn-primary-emphasis-ring-hover);
+  --btn-primary-emphasis-inset-active: inset 0 0 0 1px var(--btn-primary-emphasis-ring-active);
   --btn-ai-bg: var(--color-iris-600);
   --btn-ai-start: color-mix(in oklch, var(--color-iris-500) 85%, var(--color-white));
   --btn-ai-end: var(--color-iris-600);
