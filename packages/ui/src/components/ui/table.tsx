@@ -4,6 +4,8 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import type React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
+import { ColumnTypeIcon } from "@coridawn/ui/components/ui/column-type-icon";
+import type { ColumnDataType } from "@coridawn/ui/components/data-grid/types";
 
 export type TableVariant = "default" | "card";
 export type TableDensity = "compact" | "comfortable" | "spacious";
@@ -12,6 +14,7 @@ export type TableProps = React.ComponentProps<"table"> & {
   variant?: TableVariant;
   fixedLayout?: boolean;
   borderless?: boolean;
+  borderedCells?: boolean;
   density?: TableDensity;
   stickyHeader?: boolean;
   render?: useRender.ComponentProps<"div">["render"];
@@ -22,6 +25,7 @@ export function Table({
   variant = "default",
   fixedLayout = false,
   borderless = false,
+  borderedCells = false,
   density = "comfortable",
   stickyHeader = false,
   render,
@@ -33,8 +37,11 @@ export function Table({
         className={cn(
           "w-full caption-bottom in-data-[variant=card]:border-separate in-data-[variant=card]:border-spacing-0 text-table",
           fixedLayout && "table-fixed",
+          borderedCells &&
+            "[&_th:not(:last-child)]:border-e [&_th:not(:last-child)]:border-grid-cell-divider [&_td:not(:last-child)]:border-e [&_td:not(:last-child)]:border-grid-cell-divider",
           className,
         )}
+        data-bordered-cells={borderedCells ? "true" : undefined}
         data-density={density}
         data-slot="table"
         {...props}
@@ -45,7 +52,7 @@ export function Table({
       stickyHeader ? "overflow-auto" : "overflow-x-auto",
       borderless
         ? "bg-transparent shadow-none"
-        : "rounded-card border-0 bg-card shadow-container has-[.remove-shadow]:shadow-none",
+        : "rounded-frame border-0 bg-card shadow-container has-[.remove-shadow]:shadow-none",
     ),
     "data-slot": "table-container",
     "data-variant": variant,
@@ -66,7 +73,7 @@ export function TableHeader({
   return (
     <thead
       className={cn(
-        "bg-grid-header-bg border-b border-grid-border [&_tr]:border-b [&_tr]:border-grid-border",
+        "bg-grid-header-bg border-b border-grid-border-strong [&_tr]:border-b [&_tr]:border-grid-border-strong",
         className,
       )}
       data-slot="table-header"
@@ -98,7 +105,7 @@ export function TableFooter({
   return (
     <tfoot
       className={cn(
-        "border-t border-grid-border bg-grid-header-bg font-medium [&>tr]:last:border-b-0",
+        "border-t border-grid-border-strong bg-grid-header-bg font-medium [&>tr]:last:border-b-0",
         className,
       )}
       data-slot="table-footer"
@@ -123,19 +130,41 @@ export function TableRow({
   );
 }
 
+export type TableHeadProps = React.ComponentProps<"th"> & {
+  /** Renders the shared Airtable-style typed column icon to the left of the header label. */
+  dataType?: ColumnDataType | string;
+};
+
 export function TableHead({
   className,
+  dataType,
+  children,
   ...props
-}: React.ComponentProps<"th">): React.ReactElement {
+}: TableHeadProps): React.ReactElement {
+  const isRight = typeof className === "string" && /\btext-right\b/.test(className);
   return (
     <th
       className={cn(
-        "h-9 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-grid-header-bg px-3 text-left align-middle font-medium text-th has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
+        "h-9 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-grid-header-bg px-3 text-left align-middle font-medium text-xs text-foreground/80 has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
         className,
       )}
       data-slot="table-head"
       {...props}
-    />
+    >
+      {dataType ? (
+        <span
+          className={cn(
+            "inline-flex min-w-0 items-center gap-1.5",
+            isRight && "justify-end",
+          )}
+        >
+          <ColumnTypeIcon dataType={dataType} />
+          <span className="truncate">{children}</span>
+        </span>
+      ) : (
+        children
+      )}
+    </th>
   );
 }
 
@@ -146,7 +175,7 @@ export function TableCell({
   return (
     <td
       className={cn(
-        "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-clip-padding px-3 py-2 text-table in-data-[slot=table-footer]:py-3 align-middle has-[[role=checkbox]]:w-px has-[[role=checkbox]]:overflow-visible last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0 print:overflow-visible print:whitespace-normal",
+        "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-clip-padding px-3 py-2 text-table in-data-[slot=table-footer]:py-2.5 align-middle has-[[role=checkbox]]:w-px has-[[role=checkbox]]:overflow-visible last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0 print:overflow-visible print:whitespace-normal",
         className,
       )}
       data-slot="table-cell"

@@ -28,11 +28,13 @@ import {
   CopyIcon,
   CsvIcon,
   DownloadIcon,
+  EyeOffIcon,
   FilterIcon,
   ListTreeIcon,
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
+  SortIcon,
   SpreadsheetIcon,
   TableIcon,
   UnpinIcon,
@@ -103,6 +105,8 @@ export interface UnifiedDataGridToolbarProps {
   activeViewId?: string;
   onSelectView?: (viewId: string) => void;
   onSaveView?: (name: string) => void;
+  sortingCount?: number;
+  onClearSorting?: () => void;
   extra?: React.ReactNode;
 }
 
@@ -141,6 +145,8 @@ export function UnifiedDataGridToolbar({
   activeViewId,
   onSelectView,
   onSaveView,
+  sortingCount = 0,
+  onClearSorting,
   extra,
 }: UnifiedDataGridToolbarProps): React.ReactElement | null {
   const [colSearch, setColSearch] = React.useState("");
@@ -202,6 +208,13 @@ export function UnifiedDataGridToolbar({
   if (!hasSavedViews && !hasToolbarRow && filterClauses.length === 0) {
     return null;
   }
+
+  const hiddenColumnsCount = columns.filter(
+    (c) => c.canHide && !c.visible,
+  ).length;
+  const activeGroupLabel = groupBy[0]
+    ? (groupableColumns.find((g) => g.id === groupBy[0])?.label ?? groupBy[0])
+    : null;
 
   const filteredColumns = columns.filter((c) =>
     colSearch.trim()
@@ -358,14 +371,20 @@ export function UnifiedDataGridToolbar({
                     <Button
                       type="button"
                       size="sm"
+                      shape="control"
                       variant={filterClauses.length > 0 ? "secondary" : "tertiary"}
-                      className="shrink-0 gap-1.5"
+                      className={cn(
+                        "shrink-0 gap-1.5",
+                        filterClauses.length > 0 &&
+                          "bg-badge-success text-badge-success-foreground hover:bg-badge-success/85",
+                      )}
                     >
                       <FilterIcon className="size-3.5" aria-hidden="true" />
-                      <span>Filter</span>
-                      {filterClauses.length > 0 && (
-                        <Badge variant="info-light">{filterClauses.length}</Badge>
-                      )}
+                      <span>
+                        {filterClauses.length > 0
+                          ? `${filterClauses.length} ${filterClauses.length === 1 ? "filter" : "filters"}`
+                          : "Filter"}
+                      </span>
                     </Button>
                   }
                 />
@@ -477,10 +496,16 @@ export function UnifiedDataGridToolbar({
                 <SelectTrigger
                   size="sm"
                   aria-label="Group rows by"
-                  className="w-fit min-w-36"
+                  className={cn(
+                    "w-fit min-w-32",
+                    activeGroupLabel &&
+                      "border-transparent bg-badge-ai text-badge-ai-foreground hover:bg-badge-ai/85",
+                  )}
                 >
                   <ListTreeIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  <SelectValue placeholder="Group by" />
+                  <SelectValue placeholder="Group">
+                    {activeGroupLabel ? `Grouped by ${activeGroupLabel}` : "Group"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">No grouping</SelectItem>
@@ -491,6 +516,25 @@ export function UnifiedDataGridToolbar({
                   ))}
                 </SelectContent>
               </Select>
+            )}
+
+            {sortingCount > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                shape="control"
+                variant="secondary"
+                onClick={onClearSorting}
+                title="Clear active sort"
+                className="shrink-0 gap-1.5 bg-badge-warning text-badge-warning-foreground hover:bg-badge-warning/85"
+              >
+                <SortIcon className="size-3.5" aria-hidden="true" />
+                <span>
+                  Sorted by {sortingCount}{" "}
+                  {sortingCount === 1 ? "field" : "fields"}
+                </span>
+                <XIcon className="size-3 opacity-80" aria-hidden="true" />
+              </Button>
             )}
 
             {extra}
@@ -573,12 +617,25 @@ export function UnifiedDataGridToolbar({
                   render={
                     <Button
                       type="button"
-                      variant="tertiary"
+                      shape="control"
+                      variant={hiddenColumnsCount > 0 ? "secondary" : "tertiary"}
                       size="sm"
-                      className="gap-1.5"
+                      className={cn(
+                        "gap-1.5",
+                        hiddenColumnsCount > 0 &&
+                          "bg-badge-info text-badge-info-foreground hover:bg-badge-info/85",
+                      )}
                     >
-                      <ColumnsIcon className="size-3.5" aria-hidden="true" />
-                      <span>Columns</span>
+                      {hiddenColumnsCount > 0 ? (
+                        <EyeOffIcon className="size-3.5" aria-hidden="true" />
+                      ) : (
+                        <ColumnsIcon className="size-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {hiddenColumnsCount > 0
+                          ? `${hiddenColumnsCount} hidden ${hiddenColumnsCount === 1 ? "field" : "fields"}`
+                          : "Hide fields"}
+                      </span>
                     </Button>
                   }
                 />
@@ -727,6 +784,7 @@ export function UnifiedDataGridToolbar({
                   render={
                     <Button
                       type="button"
+                      shape="control"
                       variant="tertiary"
                       size="sm"
                       className="gap-1.5"

@@ -53,16 +53,32 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { ColumnTypeIcon } from "@coridawn/ui/components/ui/column-type-icon";
+import {
+  Dialog,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+} from "@coridawn/ui/components/ui/dialog";
 import { Input } from "@coridawn/ui/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@coridawn/ui/components/ui/select";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
   AlertTriangleIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpIcon,
   ChevronsUpDownIcon,
   EditIcon,
+  ExpandCellIcon,
   FilterIcon,
   GripVerticalIcon,
   LoaderIcon,
@@ -87,6 +103,7 @@ import {
 } from "../data-grid/components/DataGridToolbar";
 import {
   AggregateFooter,
+  computeColumnAggregate,
   formatIndianDecimal,
 } from "../data-grid/components/AggregateFooter";
 import {
@@ -1228,6 +1245,12 @@ const DataGridImpl = forwardRef<
     columnId: null,
     isEditing: false,
   });
+  const [expandedCell, setExpandedCell] = useState<{
+    rowId: string;
+    columnId: string;
+    label: string;
+    value: string;
+  } | null>(null);
   const [rangeSelection, setRangeSelection] = useState<RangeSelectionState>({
     startRowId: null,
     startColumnId: null,
@@ -2500,16 +2523,24 @@ const DataGridImpl = forwardRef<
     }
 
     const refCfg = def.meta?.reference ?? def.reference;
-    if (refCfg) {
+    if (refCfg && refCfg.redirectEnabled !== false) {
       const refId = refCfg.getId?.(row.original);
       const href =
         refCfg.getHref?.(row.original, value) ??
         (refId ? entityRoutes.resolveRecordHref(refCfg.entity, refId) : null);
       const label = refCfg.cellLabel?.(row.original, value);
+      const isPrimaryCol =
+        col.id === "name" ||
+        col.id === "voucherNumber" ||
+        col.id === "number" ||
+        col.id === "title";
+      const refVariant = refCfg.variant ?? (isPrimaryCol ? "inline" : "chip");
       return (
         <EntityReferenceCell
           href={href}
           label={label}
+          variant={refVariant}
+          redirectEnabled={refCfg.redirectEnabled}
           alwaysShowArrow={refCfg.alwaysShowArrow}
           onNavigate={entityRoutes.onNavigate}
           onPrefetch={entityRoutes.onPrefetch}
@@ -2644,6 +2675,8 @@ const DataGridImpl = forwardRef<
             activeViewId={activeViewId}
             onSelectView={handleSelectSavedView}
             onSaveView={features.savedViews ? handleSaveView : undefined}
+            sortingCount={sorting.length}
+            onClearSorting={() => setSorting([])}
             extra={toolbarExtra}
           />
         ))}
@@ -2806,7 +2839,7 @@ const DataGridImpl = forwardRef<
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr
                     key={headerGroup.id}
-                    className="border-b border-grid-border"
+                    className="border-b border-grid-border-strong"
                   >
                     {headerGroup.headers.map((header) => {
                       const col = header.column;
@@ -2916,7 +2949,9 @@ const DataGridImpl = forwardRef<
                             });
                           }}
                           className={cn(
-                            "group/th relative select-none whitespace-nowrap border-b border-grid-border bg-grid-header-bg px-3 text-left align-middle font-medium text-th",
+                            "group/th relative select-none whitespace-nowrap border-b border-grid-border-strong bg-grid-header-bg px-3 text-left align-middle font-medium text-xs text-foreground/80",
+                            col.id !== "actions" &&
+                              "border-e border-grid-cell-divider last:border-e-0",
                             showGridlines &&
                               "border-e border-grid-border last:border-e-0",
                             meta?.rightAlign && "text-right",
@@ -2944,10 +2979,13 @@ const DataGridImpl = forwardRef<
                                 type="button"
                                 onClick={col.getToggleSortingHandler()}
                                 className={cn(
-                                  "inline-flex min-w-0 flex-1 items-center gap-1 rounded-control text-left font-medium text-th hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                  "inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-control text-left text-xs font-medium text-foreground/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                   meta?.rightAlign && "justify-end text-right",
                                 )}
                               >
+                                <ColumnTypeIcon
+                                  dataType={meta?.dataType ?? def.dataType}
+                                />
                                 <span className="truncate">
                                   {header.isPlaceholder
                                     ? null
@@ -2974,13 +3012,23 @@ const DataGridImpl = forwardRef<
                                 )}
                               </button>
                             ) : (
-                              <div className="min-w-0 flex-1 truncate">
-                                {header.isPlaceholder
-                                  ? null
-                                  : flexRender(
-                                      col.columnDef.header,
-                                      header.getContext(),
-                                    )}
+                              <div
+                                className={cn(
+                                  "inline-flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-medium text-foreground/80",
+                                  meta?.rightAlign && "justify-end",
+                                )}
+                              >
+                                <ColumnTypeIcon
+                                  dataType={meta?.dataType ?? def.dataType}
+                                />
+                                <span className="truncate">
+                                  {header.isPlaceholder
+                                    ? null
+                                    : flexRender(
+                                        col.columnDef.header,
+                                        header.getContext(),
+                                      )}
+                                </span>
                               </div>
                             )}
 
@@ -3294,8 +3342,13 @@ const DataGridImpl = forwardRef<
                             const cellId = `${rowId}:${col.id}`;
                             const editState = cellEdits[cellId];
                             const isCellEditing = inlineEditingCellId === cellId;
+                            const isUtilityCell =
+                              col.id === "__select" ||
+                              col.id === "__row_number" ||
+                              col.id === "__expand" ||
+                              col.id === "actions";
                             const isCellFocused =
-                              (features.spreadsheetNav || features.inlineEdit) &&
+                              !isUtilityCell &&
                               focusedCell.rowId === rowId &&
                               focusedCell.columnId === col.id;
                             const inRange =
@@ -3325,12 +3378,39 @@ const DataGridImpl = forwardRef<
                                 data-pinned={pinned.pinnedSide || undefined}
                                 style={pinned.style}
                                 onMouseDown={(e) => {
+                                  if (e.button === 0 && !isUtilityCell) {
+                                    if (features.spreadsheetNav || features.inlineEdit) {
+                                      onCellMouseDown(rowId, col.id, e.shiftKey);
+                                    } else {
+                                      setFocusedCell({
+                                        rowId,
+                                        columnId: col.id,
+                                        isEditing: false,
+                                      });
+                                    }
+                                  }
+                                }}
+                                onKeyDown={(e) => {
                                   if (
-                                    e.button === 0 &&
-                                    (features.spreadsheetNav ||
-                                      features.inlineEdit)
+                                    e.shiftKey &&
+                                    (e.key === " " || e.code === "Space") &&
+                                    !isUtilityCell &&
+                                    !isCellEditing
                                   ) {
-                                    onCellMouseDown(rowId, col.id, e.shiftKey);
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    const rawVal = getCellValue(rowId, col.id);
+                                    setExpandedCell({
+                                      rowId,
+                                      columnId: col.id,
+                                      label: meta?.label ?? meta?.headerTitle ?? col.id,
+                                      value:
+                                        rawVal === null || rawVal === undefined
+                                          ? "—"
+                                          : typeof rawVal === "object"
+                                            ? JSON.stringify(rawVal, null, 2)
+                                            : String(rawVal),
+                                    });
                                   }
                                 }}
                                 onMouseEnter={(e) => {
@@ -3361,7 +3441,9 @@ const DataGridImpl = forwardRef<
                                 className={cn(
                                   "relative min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-3 align-middle text-table",
                                   pinned.pinnedSide &&
-                                    "bg-card group-hover:bg-surface-hover group-data-[state=selected]:bg-surface-secondary",
+                                    "bg-card group-hover:bg-grid-row-hover group-data-[state=selected]:bg-surface-secondary",
+                                  !isUtilityCell &&
+                                    "border-e border-grid-cell-divider last:border-e-0",
                                   showGridlines &&
                                     "border-e border-grid-border last:border-e-0",
                                   (meta?.rightAlign || meta?.tabularNums) &&
@@ -3370,7 +3452,7 @@ const DataGridImpl = forwardRef<
                                   meta?.cellClassName,
                                   inRange && "bg-primary/8",
                                   isCellFocused &&
-                                    "ring-2 ring-inset ring-primary",
+                                    "ring-2 ring-inset ring-grid-cell-focus",
                                   isCellEditing && "bg-card p-1",
                                   editState?.error && "ring-2 ring-inset ring-destructive",
                                   "group/cell",
@@ -3378,6 +3460,34 @@ const DataGridImpl = forwardRef<
                                 )}
                               >
                                 {renderCellContent(row, col)}
+                                {!isUtilityCell && !isCellEditing && isCellFocused && (
+                                  <button
+                                    type="button"
+                                    title="Expand cell · Shift+Space"
+                                    aria-label={`Expand ${meta?.label ?? col.id}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const rawVal = getCellValue(rowId, col.id);
+                                      setExpandedCell({
+                                        rowId,
+                                        columnId: col.id,
+                                        label: meta?.label ?? meta?.headerTitle ?? col.id,
+                                        value:
+                                          rawVal === null || rawVal === undefined
+                                            ? "—"
+                                            : typeof rawVal === "object"
+                                              ? JSON.stringify(rawVal, null, 2)
+                                              : String(rawVal),
+                                      });
+                                    }}
+                                    className="absolute end-1 top-1 z-10 inline-flex size-5 items-center justify-center rounded-sm bg-card/95 text-primary shadow-100 hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  >
+                                    <ExpandCellIcon
+                                      className="size-3"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                )}
                                 {editableCell &&
                                   !isCellEditing &&
                                   features.inlineEdit && (
@@ -3447,7 +3557,10 @@ const DataGridImpl = forwardRef<
                 </tbody>
               )}
 
-              {features.footerAggregates && !effectiveLoading && !isEmpty && (
+              {features.footerAggregates &&
+                !effectiveLoading &&
+                !isEmpty &&
+                !(showPagination && features.pagination && displayTotal > 0) && (
                 <AggregateFooter
                   visibleColumns={visibleColumns}
                   rows={leafRows.map((r) => r.original)}
@@ -3456,7 +3569,7 @@ const DataGridImpl = forwardRef<
                     setAggregateOverrides((prev) => ({ ...prev, [colId]: fn }))
                   }
                   showGridlines={showGridlines}
-                  showRowCount={!(showPagination && features.pagination && displayTotal > 0)}
+                  showRowCount={true}
                   getPinnedStyle={(col) =>
                     getPinnedColumnStyles(col, isScrolledLeft, isScrolledRight)
                   }
@@ -3516,10 +3629,26 @@ const DataGridImpl = forwardRef<
           </div>
         )}
 
-      {/* Pagination Footer */}
+      {/* Unified Single-Row Anchored Footer (Count + Inline Aggregates + Pagination) */}
       {showPagination && features.pagination && !effectiveLoading && displayTotal > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-grid-border bg-card px-3 py-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2 tabular-nums">
+        <div
+          data-slot="data-grid-footer"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-grid-border-strong bg-grid-header-bg px-3 py-2 text-xs text-muted-foreground"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-2 tabular-nums">
+            {onAddRow && (
+              <Button
+                type="button"
+                size="sm"
+                shape="control"
+                variant="tertiary"
+                className="h-6 gap-1 px-1.5 text-xs text-foreground"
+                onClick={() => void onAddRow({})}
+              >
+                <PlusIcon className="size-3.5" aria-hidden="true" />
+                <span>Add</span>
+              </Button>
+            )}
             <span>
               Showing{" "}
               <strong className="font-medium text-foreground">
@@ -3531,47 +3660,131 @@ const DataGridImpl = forwardRef<
               </strong>
               {cache && swr.totalEstimated ? " (approx.)" : ""}
             </span>
-            <span aria-hidden="true">·</span>
-            <div className="flex items-center gap-1">
-              <span>Rows:</span>
-              {pageSizeOptions.map((sz) => (
-                <Button
-                  key={sz}
-                  type="button"
-                  size="sm"
-                  variant={pagination.pageSize === sz ? "secondary" : "tertiary"}
-                  onClick={() => table.setPageSize(sz)}
-                >
-                  {sz}
-                </Button>
-              ))}
-            </div>
           </div>
-          {pageCount > 1 && (
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={!table.getCanPreviousPage()}
-                onClick={() => table.previousPage()}
-              >
-                Prev
-              </Button>
-              <span className="px-1.5 tabular-nums">
-                Page {pagination.pageIndex + 1} of {pageCount}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={!table.getCanNextPage()}
-                onClick={() => table.nextPage()}
-              >
-                Next
-              </Button>
+
+          {features.footerAggregates && leafRows.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-3 tabular-nums">
+              {visibleColumns
+                .map((col) => {
+                  const def = col.columnDef as unknown as DataGridColumnDef<
+                    Record<string, unknown>
+                  >;
+                  const meta = def.meta;
+                  const activeFn: AggregateFunction =
+                    aggregateOverrides[col.id] ??
+                    meta?.aggregate ??
+                    def.aggregate ??
+                    "none";
+                  if (activeFn === "none") return null;
+                  const currencySymbol =
+                    meta?.currencySymbol ??
+                    def.currencySymbol ??
+                    (meta?.dataType === "currency" || meta?.dataType === "money"
+                      ? "₹"
+                      : undefined);
+                  const values = leafRows.map((row) => {
+                    const aggExtractor =
+                      def.aggregateValue ?? meta?.aggregateValue;
+                    return aggExtractor
+                      ? aggExtractor(row.original)
+                      : row.getValue(col.id);
+                  });
+                  const computed = computeColumnAggregate(
+                    activeFn,
+                    values,
+                    currencySymbol,
+                  );
+                  const fnLabel =
+                    activeFn === "sum"
+                      ? "Sum"
+                      : activeFn === "average"
+                        ? "Avg"
+                        : activeFn === "count"
+                          ? "Count"
+                          : activeFn === "min"
+                            ? "Min"
+                            : activeFn === "max"
+                              ? "Max"
+                              : "Distinct";
+                  const colLabel =
+                    meta?.label ?? meta?.headerTitle ?? def.label ?? col.id;
+                  return (
+                    <span
+                      key={col.id}
+                      className="inline-flex items-center gap-1 whitespace-nowrap"
+                      title={`${colLabel} (${fnLabel})`}
+                    >
+                      <span className="text-muted-foreground">{fnLabel}</span>
+                      <strong className="font-semibold text-foreground">
+                        {computed}
+                      </strong>
+                    </span>
+                  );
+                })
+                .filter(Boolean)}
             </div>
           )}
+
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <span>Rows:</span>
+              <Select
+                value={String(pagination.pageSize)}
+                onValueChange={(v) => {
+                  const parsed = Number(v);
+                  if (Number.isFinite(parsed) && parsed > 0) {
+                    table.setPageSize(parsed);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Rows per page"
+                  className="h-6 w-16 px-2 text-xs tabular-nums"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {pageSizeOptions.map((sz) => (
+                    <SelectItem key={sz} value={String(sz)}>
+                      {sz}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {pageCount > 1 && (
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  shape="control"
+                  variant="tertiary"
+                  aria-label="Previous page"
+                  className="size-6"
+                  disabled={!table.getCanPreviousPage()}
+                  onClick={() => table.previousPage()}
+                >
+                  <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+                <span className="px-1 tabular-nums text-foreground">
+                  {pagination.pageIndex + 1} / {pageCount}
+                </span>
+                <Button
+                  type="button"
+                  size="icon"
+                  shape="control"
+                  variant="tertiary"
+                  aria-label="Next page"
+                  className="size-6"
+                  disabled={!table.getCanNextPage()}
+                  onClick={() => table.nextPage()}
+                >
+                  <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -3622,6 +3835,25 @@ const DataGridImpl = forwardRef<
           onToggleZebra={setShowZebra}
         />
       )}
+
+      {/* Expand Cell Dialog (Shift+Space) */}
+      <Dialog
+        open={Boolean(expandedCell)}
+        onOpenChange={(open) => {
+          if (!open) setExpandedCell(null);
+        }}
+      >
+        <DialogPopup className="max-w-xl p-5 flex flex-col gap-3">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold text-foreground">
+              {expandedCell?.label ?? "Cell details"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="max-h-96 overflow-auto rounded-lg bg-surface-secondary p-3 text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words">
+            {expandedCell?.value}
+          </div>
+        </DialogPopup>
+      </Dialog>
 
       {/* Keyboard Shortcuts Overlay */}
       {keyboardShortcuts && features.shortcutsOverlay && (
