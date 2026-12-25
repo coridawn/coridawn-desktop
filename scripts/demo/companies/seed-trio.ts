@@ -21,6 +21,7 @@ import {
   removeDemoCompany,
 } from "../framework/safety";
 import type { DemoCompanySpec } from "../framework/types";
+import { seedDenseFeatureLayers, type DenseLayerCounts } from "./dense-layers";
 import type { DemoCompanyDataset } from "./types";
 
 type Sql = ReturnType<typeof createSql>;
@@ -36,6 +37,7 @@ export interface TrioSeedResult {
   itemCount: number;
   vouchersPosted: number;
   vouchersDraft: number;
+  dense: DenseLayerCounts;
 }
 
 function hashDemoPassword(password: string): string {
@@ -528,6 +530,17 @@ export async function seedTrioCompany(
       }
     });
 
+    const dense = await seedDenseFeatureLayers({
+      sqlClient,
+      companyId,
+      ownerUserId,
+      dataset,
+      asOfIso: dataset.toDate,
+      godownsByCode,
+      accountsByKey,
+      groupsByKey,
+    });
+
     return {
       companyId,
       companyHandle: dataset.slug,
@@ -536,9 +549,10 @@ export async function seedTrioCompany(
       ownerEmail: spec.ownerEmail,
       godownCount: godownsByCode.size,
       accountCount: accountsByKey.size,
-      itemCount: itemsBySku.size,
+      itemCount: dense.stockItems,
       vouchersPosted,
       vouchersDraft,
+      dense,
     };
   });
 }
