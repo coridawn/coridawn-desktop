@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import { computeLineDiscount } from "@coridawn/contracts";
 import {
   D,
   ensureMoneyDecimalConfig,
@@ -610,7 +611,17 @@ function computePoLineAmounts(line: CreatePurchaseOrderInput["lines"][number]) {
   if (rate.lt(0)) {
     throw new Error(`Rate for "${line.itemName}" cannot be negative.`);
   }
-  const discount = round2(dec(line.discount ?? "0"));
+  let discount = round2(dec(line.discount ?? "0"));
+  if (line.discountType) {
+    const res = computeLineDiscount({
+      qty: line.orderedQty,
+      rate: line.rate,
+      discountType: line.discountType,
+      discountValue: line.discountValue ?? line.discount ?? "0",
+      freeQty: line.freeQty ?? null,
+    });
+    discount = round2(dec(res.discountAmount));
+  }
   const taxable = round2(Decimal.max(ZERO, qty.times(rate).minus(discount)));
   const gstRate = dec(line.gstRate ?? "0");
   const taxAmount = round2(taxable.times(gstRate).div(100));
@@ -1140,6 +1151,9 @@ export async function createPurchaseOrder(
           orderedQty: item.calc.orderedQty,
           rate: item.calc.rate,
           discount: item.calc.discount,
+          discountType: item.raw.discountType ?? null,
+          discountValue: item.raw.discountValue?.trim() || null,
+          freeQty: item.raw.freeQty?.trim() || "0.0000",
           gstRate: item.calc.gstRate,
           taxAmount: item.calc.taxAmount,
           lineTotal: item.calc.lineTotal,
@@ -1402,6 +1416,9 @@ export async function updatePurchaseOrder(
         orderedQty: item.calc.orderedQty,
         rate: item.calc.rate,
         discount: item.calc.discount,
+        discountType: item.raw.discountType ?? null,
+        discountValue: item.raw.discountValue?.trim() || null,
+        freeQty: item.raw.freeQty?.trim() || "0.0000",
         gstRate: item.calc.gstRate,
         taxAmount: item.calc.taxAmount,
         lineTotal: item.calc.lineTotal,
@@ -2492,7 +2509,7 @@ export async function createGrn(
           WHERE company_id = ${scope.companyId}::uuid AND id = ${gl.stockItemId}::uuid
           LIMIT 1
         `);
-          if (itemMeta?.item_type === "service") continue;
+          if ((itemMeta?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") continue;
 
           const lineValue = moneyStr(gl.amount);
           await tx.execute(sql`
@@ -2634,6 +2651,14 @@ export async function cancelGrn(
         }
 
         if (l.stockItemId && dec(l.acceptedQty).gt(0)) {
+          const [cancelItemMeta] = await tx.execute<{ item_type: string | null }>(sql`
+            SELECT item_type FROM stock_item
+            WHERE company_id = ${scope.companyId}::uuid AND id = ${l.stockItemId}::uuid
+            LIMIT 1
+          `);
+          if ((cancelItemMeta?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") {
+            continue;
+          }
           const accepted = dec(l.acceptedQty);
           const rate = dec(l.rate);
           const value = moneyStr(accepted.times(rate));
@@ -2870,7 +2895,12 @@ export async function listBillableProcurementSources(
         profitCentreId: r.profit_centre_id,
         allocationsJson: scaledAllocs,
         internalOrderId: r.internal_order_id,
-        itemType: r.item_type === "service" ? "service" : "stock",
+        itemType:
+          r.item_type === "service"
+            ? "service"
+            : r.item_type === "non-stock" || r.item_type === "non_stock"
+              ? "non-stock"
+              : "stock",
         expenseAccountId: r.expense_account_id,
         ccApplicability: r.cc_applicability,
         orderedQty: qtyStr(ordered),

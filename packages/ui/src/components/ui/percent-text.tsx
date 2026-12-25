@@ -98,7 +98,8 @@ export function PercentText({
 export const Percent = PercentText;
 
 /**
- * PercentInput component — accepts percentage or basis points input.
+ * PercentInput / PercentageInput component — accepts percentage or basis points input,
+ * with optional clamping (e.g. `0–100`) and quick presets (e.g. GST slabs `["0","5","12","18","28"]`).
  */
 export function PercentInput({
   value,
@@ -111,6 +112,9 @@ export function PercentInput({
   error,
   invalid,
   ai,
+  min = "0",
+  max = "100",
+  presets,
   size = "md",
   variant = "default",
   displayAs = "percent",
@@ -127,6 +131,9 @@ export function PercentInput({
   error?: string;
   invalid?: boolean;
   ai?: boolean;
+  min?: string;
+  max?: string;
+  presets?: readonly string[];
   size?: ControlSize;
   variant?: ControlVariant;
   displayAs?: "percent" | "bps";
@@ -150,7 +157,11 @@ export function PercentInput({
   const handleBlur = () => {
     setIsFocused(false);
     try {
-      const d = new Decimal(text || "0");
+      let d = new Decimal(text || "0");
+      if (displayAs === "percent") {
+        if (min !== undefined && d.lt(min)) d = new Decimal(min);
+        if (max !== undefined && d.gt(max)) d = new Decimal(max);
+      }
       const parsed = displayAs === "bps" ? d.div(100).toFixed(4) : d.toFixed(2);
       setText(parsed);
       onChange(parsed);
@@ -160,10 +171,10 @@ export function PercentInput({
   };
 
   return (
-    <div className={cn("relative flex flex-col gap-1", className)}>
+    <div className={cn("relative flex min-w-0 flex-col gap-1", className)}>
       <InputGroup
         ai={ai}
-        className="w-28"
+        className="w-full"
         invalid={invalid ?? Boolean(error)}
         size={size}
         variant={variant}
@@ -181,7 +192,7 @@ export function PercentInput({
           disabled={disabled}
           readOnly={readOnly}
           required={required}
-          className="text-left tabular-nums"
+          className="min-w-0 text-right tabular-nums"
         />
         <InputGroupAddon align="inline-end">
           <InputGroupText className="text-xs tabular-nums">
@@ -189,6 +200,37 @@ export function PercentInput({
           </InputGroupText>
         </InputGroupAddon>
       </InputGroup>
+      {presets && presets.length > 0 && !disabled && !readOnly && (
+        <div className="flex flex-wrap items-center gap-1">
+          {presets.map((p) => {
+            let active = false;
+            try {
+              active = new Decimal(value || "0").eq(p);
+            } catch {
+              active = false;
+            }
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => {
+                  const formatted = new Decimal(p).toFixed(2);
+                  setText(formatted);
+                  onChange(formatted);
+                }}
+                className={cn(
+                  "rounded-full px-1.5 py-0.5 text-xs tabular-nums transition-colors",
+                  active
+                    ? "bg-primary/15 font-medium text-primary"
+                    : "bg-surface-secondary text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                )}
+              >
+                {p}%
+              </button>
+            );
+          })}
+        </div>
+      )}
       {error && (
         <p className="text-destructive text-xs" role="alert">
           {error}
@@ -197,3 +239,5 @@ export function PercentInput({
     </div>
   );
 }
+
+export const PercentageInput = PercentInput;
