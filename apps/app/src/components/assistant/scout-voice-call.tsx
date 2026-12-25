@@ -17,8 +17,10 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { Card } from "@coridawn/ui/components/ui/card";
 import {
   ArrowExpandIcon,
+  ArrowUpRightIcon,
   AudioWaveIcon,
   CallEndIcon,
+  CheckCircleIcon,
   InfoIcon,
   MicIcon,
   MicOffIcon,
@@ -56,6 +58,10 @@ import {
   useVoiceTurnController,
   type VoiceCallState,
 } from "./use-voice-turn-controller";
+import {
+  useScoutGeminiLive,
+  type LiveSessionPayload,
+} from "./use-scout-gemini-live";
 import type { VoiceScriptPreference } from "./dictation-session";
 
 export type VoiceCallUiState = VoiceCallState;
@@ -74,6 +80,8 @@ export interface ScoutVoiceCallProps {
   pageContext: PageContextSnapshot;
   billingHref: string;
   onNavigate?: (href: string) => void;
+  onCommitVoiceTurn?: (role: "user" | "assistant", text: string) => void;
+  onStagedChangeFromVoice?: (payload: Record<string, unknown>) => void;
   onExpandToFullScreen?: () => void;
   onClose: () => void;
   onFallbackToDictation: () => void;
@@ -114,6 +122,8 @@ export function ScoutVoiceCall({
   pageContext,
   billingHref,
   onNavigate,
+  onCommitVoiceTurn,
+  onStagedChangeFromVoice,
   onExpandToFullScreen,
   onClose,
   onFallbackToDictation,
@@ -154,6 +164,36 @@ export function ScoutVoiceCall({
     string | null
   >(null);
   const [elapsedSec, setElapsedSec] = React.useState(0);
+  const [voiceMode, setVoiceMode] = React.useState<"live" | "fallback" | null>(
+    null,
+  );
+  const voiceModeRef = React.useRef<"live" | "fallback" | null>(null);
+  const startFallbackRef = React.useRef<((deviceId: string) => Promise<void>) | null>(
+    null,
+  );
+  const onCommitVoiceTurnRef = React.useRef(onCommitVoiceTurn);
+  onCommitVoiceTurnRef.current = onCommitVoiceTurn;
+  const onStagedChangeRef = React.useRef(onStagedChangeFromVoice);
+  onStagedChangeRef.current = onStagedChangeFromVoice;
+
+  const live = useScoutGeminiLive({
+    chatId,
+    deviceId: selectedDeviceId !== "default" ? selectedDeviceId : null,
+    onCommitTurn: (role, text) => {
+      turnsRef.current.push({ role, text });
+      onCommitVoiceTurnRef.current?.(role, text);
+    },
+    onNavigate: (href) => onNavigateRef.current?.(href),
+    onStagedChange: (payload) => onStagedChangeRef.current?.(payload),
+    onFallbackNeeded: () => {
+      if (endingStartedRef.current) return;
+      voiceModeRef.current = "fallback";
+      setVoiceMode("fallback");
+      void startFallbackRef.current?.(selectedDeviceId);
+    },
+  });
+  const liveRef = React.useRef(live);
+  liveRef.current = live;
 
   const scriptPrefRef = React.useRef(scriptPref);
   scriptPrefRef.current = scriptPref;
@@ -471,12 +511,14 @@ export function ScoutVoiceCall({
         ).trim();
 
         turnsRef.current.push({ role: "user", text: spokenUser });
+        onCommitVoiceTurnRef.current?.("user", spokenUser);
         if (spokenAssistant) {
           turnsRef.current.push({
             role: "assistant",
             text: spokenAssistant,
             toolsUsed: json.toolsUsed,
           });
+          onCommitVoiceTurnRef.current?.("assistant", spokenAssistant);
         }
 
         if (json.navigateTo && onNavigateRef.current) {
@@ -514,39 +556,9 @@ export function ScoutVoiceCall({
   const setVoiceStateRef = React.useRef(setVoiceState);
   setVoiceStateRef.current = setVoiceState;
 
-  const bootVoiceSession = React.useCallback(
+  const startFallbackAudio = React.useCallback(
     async (deviceIdToUse: string) => {
-      setErrorText(null);
-      setEntitlementMessage(null);
-      setVoiceState("connecting");
-      abortActiveTurn();
-      audioHandleRef.current?.dispose();
-      audioHandleRef.current = null;
-      setMicAnalyser(null);
-      stopAllSpeechOutput();
-      ensurePlaybackContext();
-
       try {
-        const res = await fetch("/api/assistant/voice-call/session", {
-          method: "POST",
-        });
-        const json = (await res.json()) as {
-          ok?: boolean;
-          code?: string;
-          error?: string;
-        };
-        if (res.status === 403 && json.code === "SUBSCRIPTION_REQUIRED") {
-          setEntitlementMessage(
-            json.error ??
-              "Starter subscription required for hands-free Voice Calls.",
-          );
-          setVoiceStateRef.current("subscription_required");
-          return;
-        }
-        if (!res.ok || !json.ok) {
-          throw new Error(json.error ?? "Could not start voice call session.");
-        }
-
         const audioHandle = await startScoutVoiceCallAudio({
           deviceId: deviceIdToUse,
           language: scriptPrefRef.current === "devanagari" ? "hi-IN" : "en-IN",
@@ -594,10 +606,97 @@ export function ScoutVoiceCall({
       abortActiveTurn,
       applyBands,
       commitTurn,
-      ensurePlaybackContext,
       handleTranscriptUpdate,
       setErrorText,
       setVoiceState,
+    ],
+  );
+  startFallbackRef.current = startFallbackAudio;
+
+  const bootVoiceSession = React.useCallback(
+    async (deviceIdToUse: string) => {
+      setErrorText(null);
+      setEntitlementMessage(null);
+      setVoiceState("connecting");
+      abortActiveTurn();
+      liveRef.current.stop();
+      audioHandleRef.current?.dispose();
+      audioHandleRef.current = null;
+      setMicAnalyser(null);
+      stopAllSpeechOutput();
+      ensurePlaybackContext();
+
+      try {
+        const res = await fetch("/api/assistant/voice-call/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pathname: pageContextRef.current?.pathname ?? "/",
+            scriptPreference: scriptPrefRef.current,
+          }),
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          mode?: "live" | "fallback";
+          ephemeralToken?: string;
+          apiVersion?: "v1alpha" | "v1beta";
+          model?: string;
+          config?: Record<string, unknown>;
+          code?: string;
+          error?: string;
+        };
+        if (res.status === 403 && json.code === "SUBSCRIPTION_REQUIRED") {
+          setEntitlementMessage(
+            json.error ??
+              "Starter subscription required for hands-free Voice Calls.",
+          );
+          setVoiceStateRef.current("subscription_required");
+          return;
+        }
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error ?? "Could not start voice call session.");
+        }
+
+        if (
+          json.mode === "live" &&
+          json.ephemeralToken &&
+          json.model &&
+          json.config
+        ) {
+          voiceModeRef.current = "live";
+          setVoiceMode("live");
+          const payload: LiveSessionPayload = {
+            ephemeralToken: json.ephemeralToken,
+            apiVersion: json.apiVersion ?? "v1alpha",
+            model: json.model,
+            config: json.config,
+          };
+          const started = await liveRef.current.start(payload);
+          if (started) {
+            const foundDevices = await listAudioInputDevices();
+            setDevices(foundDevices);
+            return;
+          }
+        }
+
+        voiceModeRef.current = "fallback";
+        setVoiceMode("fallback");
+        await startFallbackAudio(deviceIdToUse);
+      } catch (err) {
+        setErrorText(
+          err instanceof Error
+            ? err.message
+            : "Could not access microphone for voice call.",
+        );
+        setVoiceState("error");
+      }
+    },
+    [
+      abortActiveTurn,
+      ensurePlaybackContext,
+      setErrorText,
+      setVoiceState,
+      startFallbackAudio,
       stopAllSpeechOutput,
     ],
   );
@@ -613,6 +712,7 @@ export function ScoutVoiceCall({
     return () => {
       window.clearInterval(timerId);
       abortActiveTurn();
+      liveRef.current.stop();
       audioHandleRef.current?.dispose();
       audioHandleRef.current = null;
       stopAllSpeechOutput();
@@ -625,6 +725,13 @@ export function ScoutVoiceCall({
   }, []);
 
   const handleToggleMute = () => {
+    if (voiceModeRef.current === "live" && live.active) {
+      live.toggleMute();
+      const nextMuted = !live.muted;
+      mutedRef.current = nextMuted;
+      setMuted(nextMuted);
+      return;
+    }
     const nextMuted = !muted;
     mutedRef.current = nextMuted;
     setMuted(nextMuted);
@@ -655,6 +762,7 @@ export function ScoutVoiceCall({
     setSettingsOpen(false);
     setVoiceState("ending");
     abortActiveTurn();
+    liveRef.current.stop();
     stopAllSpeechOutput();
     audioHandleRef.current?.dispose();
     audioHandleRef.current = null;
@@ -714,10 +822,37 @@ export function ScoutVoiceCall({
     });
   };
 
+  const isLiveActive = voiceMode === "live" && live.active;
+  const effectiveState: VoiceCallUiState = isLiveActive
+    ? callState === "ending" || callState === "subscription_required"
+      ? callState
+      : live.state
+    : callState;
+  const effectiveMuted = isLiveActive ? live.muted : muted;
+  const effectiveError = isLiveActive ? live.errorText : errorMessage;
+  const effectiveCaptions = isLiveActive
+    ? live.state === "speaking" && live.caption
+      ? { speaker: "Scout" as const, text: live.caption }
+      : live.userCaption
+        ? { speaker: "You" as const, text: live.userCaption }
+        : null
+    : captions;
+  const effectiveHaloAnalyser = isLiveActive
+    ? live.state === "speaking"
+      ? live.playbackAnalyser
+      : live.micAnalyser
+    : effectiveState === "speaking"
+      ? ttsAnalyser
+      : micAnalyser;
+  const effectiveBottomAnalyser = isLiveActive ? live.micAnalyser : micAnalyser;
+
   const statusText: Record<VoiceCallUiState, string> = {
     connecting: "Connecting…",
     listening: "Listening…",
-    thinking: "Checking your books…",
+    thinking:
+      isLiveActive && live.activeTool?.status === "running"
+        ? live.activeTool.label
+        : "Thinking…",
     speaking: "Speaking",
     muted: "Muted",
     ending: "Ending conversation",
@@ -774,7 +909,8 @@ export function ScoutVoiceCall({
     <div
       ref={stageRef}
       data-testid="scout-voice-call-stage"
-      data-voice-state={callState}
+      data-voice-state={effectiveState}
+      data-voice-mode={voiceMode ?? "connecting"}
       className="scout-voice-stage flex min-h-0 flex-1 flex-col justify-between bg-page-bg p-4"
     >
       {/* Top Bar */}
@@ -861,22 +997,31 @@ export function ScoutVoiceCall({
         <div className="scout-voice-orb-wrap">
           <div className="scout-voice-orb-halo" aria-hidden="true" />
           <ScoutVoiceWaveformHalo
-            state={callState}
-            analyser={ttsAnalyser}
-            energyRef={callState === "speaking" ? ttsEnergyRef : micEnergyRef}
+            state={effectiveState}
+            analyser={effectiveHaloAnalyser}
+            energyRef={
+              effectiveState === "speaking" ? ttsEnergyRef : micEnergyRef
+            }
             size={232}
           />
           <Button
             type="button"
+            size="icon"
             variant="tertiary"
-            onClick={handleOrbTap}
+            onClick={() => {
+              if (isLiveActive) {
+                live.interrupt();
+              } else {
+                handleOrbTap();
+              }
+            }}
             aria-label={
-              callState === "speaking" || callState === "thinking"
+              effectiveState === "speaking" || effectiveState === "thinking"
                 ? "Interrupt Scout and resume listening"
                 : "Send spoken question now"
             }
             data-testid="scout-voice-orb-btn"
-            className="scout-voice-orb-core p-0 hover:bg-card"
+            className="scout-voice-orb-core size-19 aspect-square shrink-0 rounded-full p-0 hover:bg-card"
           >
             <SparklesIcon
               className="size-8 text-ai"
@@ -893,37 +1038,68 @@ export function ScoutVoiceCall({
             data-testid="scout-voice-call-status"
             className={cn(
               "flex items-center gap-2 text-label font-medium",
-              callState === "thinking" || callState === "speaking"
+              effectiveState === "thinking" || effectiveState === "speaking"
                 ? "text-ai"
                 : "text-muted-foreground",
             )}
           >
-            {callState === "connecting" ||
-            callState === "thinking" ||
-            callState === "ending" ? (
+            {effectiveState === "connecting" ||
+            effectiveState === "thinking" ||
+            effectiveState === "ending" ? (
               <Spinner />
             ) : null}
-            <span>{statusText[callState]}</span>
+            <span>{statusText[effectiveState]}</span>
           </div>
 
+          {isLiveActive && live.activeTool && live.activeTool.status === "done" && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              shape="pill"
+              data-testid="scout-voice-action-pill"
+              onClick={() => {
+                if (live.activeTool?.href) {
+                  onNavigateRef.current?.(live.activeTool.href);
+                }
+              }}
+              className="gap-1.5 bg-badge-success text-badge-success-foreground hover:bg-badge-success/90"
+            >
+              <CheckCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{live.activeTool.label}</span>
+              {live.activeTool.href && (
+                <>
+                  <span>· Open</span>
+                  <ArrowUpRightIcon className="size-3 shrink-0" aria-hidden="true" />
+                </>
+              )}
+            </Button>
+          )}
+
+          {voiceMode === "fallback" && !effectiveError && (
+            <span className="text-xs text-muted-foreground">
+              Standard voice mode
+            </span>
+          )}
+
           <div className="min-h-10 max-w-64">
-            {captions && !errorMessage && (
+            {effectiveCaptions && !effectiveError && (
               <p
                 data-testid="scout-voice-captions"
                 className="line-clamp-2 text-center text-caption leading-relaxed text-muted-foreground"
               >
                 <span className="font-medium text-foreground">
-                  {captions.speaker}:{" "}
+                  {effectiveCaptions.speaker}:{" "}
                 </span>
-                {captions.text}
+                {effectiveCaptions.text}
               </p>
             )}
           </div>
         </div>
 
-        {errorMessage && (
+        {effectiveError && (
           <Alert variant="error" className="max-w-sm text-left">
-            <AlertDescription>{errorMessage}</AlertDescription>
+            <AlertDescription>{effectiveError}</AlertDescription>
             <AlertAction>
               <Button
                 type="button"
@@ -945,8 +1121,8 @@ export function ScoutVoiceCall({
         <div className="scout-voice-horizon-band scout-voice-horizon-band-c" />
       </div>
       <ScoutVoiceBottomWave
-        state={callState}
-        analyser={micAnalyser}
+        state={effectiveState}
+        analyser={effectiveBottomAnalyser}
         energyRef={micEnergyRef}
       />
 
@@ -1041,8 +1217,8 @@ export function ScoutVoiceCall({
           <div className="flex items-start gap-2 text-xs text-muted-foreground">
             <InfoIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
-              Voice call summaries are saved to this chat. Read-only mode
-              protects your ledgers from accidental edits.
+              Voice call creates drafts for your review — nothing is
+              auto-posted.
             </span>
           </div>
 
@@ -1060,14 +1236,14 @@ export function ScoutVoiceCall({
           <Button
             type="button"
             size="icon"
-            variant={muted ? "primary" : "secondary"}
-            tone={muted ? "critical" : "auto"}
-            aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+            variant={effectiveMuted ? "primary" : "secondary"}
+            tone={effectiveMuted ? "critical" : "auto"}
+            aria-label={effectiveMuted ? "Unmute microphone" : "Mute microphone"}
             data-testid="scout-voice-mute-btn"
             onClick={handleToggleMute}
             className="size-12 rounded-full"
           >
-            {muted ? (
+            {effectiveMuted ? (
               <MicOffIcon className="size-5" aria-hidden="true" />
             ) : (
               <MicIcon className="size-5" aria-hidden="true" />
@@ -1081,7 +1257,7 @@ export function ScoutVoiceCall({
             tone="critical"
             aria-label="End voice call"
             data-testid="scout-voice-end-btn"
-            disabled={callState === "ending"}
+            disabled={effectiveState === "ending"}
             onClick={() => void handleEndCall()}
             className="size-12 rounded-full"
           >

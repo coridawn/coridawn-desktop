@@ -1941,13 +1941,31 @@ export const VOICE_CALL_READ_ONLY_TOOL_NAMES = [
 export type VoiceCallReadOnlyToolName =
   (typeof VOICE_CALL_READ_ONLY_TOOL_NAMES)[number];
 
+export const VOICE_CALL_TOOL_NAMES = [
+  ...VOICE_CALL_READ_ONLY_TOOL_NAMES,
+  "stage_draft_item",
+  "stage_draft_stock_group",
+  "stage_draft_party",
+  "stage_draft_invoice",
+  "stage_ledger_allocation",
+  "update_staged_change",
+  "create_item_draft",
+  "create_invoice_draft",
+  "record_receipt_draft",
+] as const;
+
+export type VoiceCallToolName = (typeof VOICE_CALL_TOOL_NAMES)[number];
+
 /**
- * Strictly read-only + navigation toolset for Conversational Voice Call mode.
- * Excludes all draft creation, staging, approval, and subagent mutation tools.
+ * Full safe toolset for Conversational Voice Call mode:
+ * read/analytics/SQL/navigation + human-in-the-loop draft staging tools.
+ * Never auto-posts accounting entries; all writes create drafts or staged proposals.
  */
 export function createScoutVoiceCallTools(
   scope: ReportScope,
   options: {
+    role?: AiUserRole;
+    chatId?: string;
     aiRequestId?: string;
     companyStateCode?: string | null;
     onTrace?: (trace: {
@@ -1959,14 +1977,15 @@ export function createScoutVoiceCallTools(
   } = {},
 ) {
   const full = createScoutSdkTools(scope, {
-    role: "viewer",
-    mode: "interactive",
+    role: options.role ?? "viewer",
+    chatId: options.chatId,
+    mode: "full",
     aiRequestId: options.aiRequestId,
     companyStateCode: options.companyStateCode,
     onTrace: options.onTrace,
   });
 
-  const allowedSet = new Set<string>(VOICE_CALL_READ_ONLY_TOOL_NAMES);
+  const allowedSet = new Set<string>(VOICE_CALL_TOOL_NAMES);
   const picked: Record<string, unknown> = {};
   for (const [name, def] of Object.entries(full)) {
     if (allowedSet.has(name)) {
@@ -1975,6 +1994,6 @@ export function createScoutVoiceCallTools(
   }
   return picked as Pick<
     ReturnType<typeof createScoutSdkTools>,
-    VoiceCallReadOnlyToolName
+    VoiceCallToolName
   >;
 }

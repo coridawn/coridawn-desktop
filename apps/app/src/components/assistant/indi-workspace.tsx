@@ -2451,6 +2451,22 @@ export function ScoutWorkspace({
               pageContext={pageContext}
               billingHref={buildCompanyHref("/billing")}
               onNavigate={(href) => router.push(buildCompanyHref(href))}
+              onCommitVoiceTurn={(role, text) => {
+                setMessages((prev) => [
+                  ...prev,
+                  {
+                    id: crypto.randomUUID(),
+                    role,
+                    parts: [{ type: "text", text }],
+                    metadata: { createdAt: Date.now() },
+                  },
+                ]);
+              }}
+              onStagedChangeFromVoice={(payload) => {
+                registerStagedChanges([
+                  payload as unknown as StagedWorkspaceChange,
+                ]);
+              }}
               onExpandToFullScreen={
                 variant === "panel" ? handleExpandToFullScreen : undefined
               }

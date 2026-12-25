@@ -1080,9 +1080,22 @@ export interface ScoutVoiceCallTurnResult {
 const VOICE_WRITE_INTENT_RE =
   /\b(create|make|add|post|edit|update|delete|remove|banao|bana\s*do|daal\s*do|record)\b.*\b(invoice|bill|voucher|receipt|payment|journal|credit\s*note|debit\s*note|item|product|party|customer|supplier|vendor|ledger)\b/i;
 
+function isSimpleConversationalVoiceTurn(text: string): boolean {
+  const t = text.trim();
+  if (!t || t.length > 90) return false;
+  if (
+    /\b(sales?|revenue|expense|profit|loss|p&l|gst|tax|hsn|sac|stock|inventory|item|product|party|customer|supplier|vendor|invoice|bill|voucher|receipt|payment|balance|receivable|payable|report|ledger|godown|cpc|budget|margin|create|draft|add|make|stage|open|go to|navigate|banao|bana|daal|dikhao|kitna|kitni|paisa|rupee|crore|lakh)\b/i.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
 /**
- * Cost-efficient conversational Voice Call turn engine (strictly read-only + navigation).
- * Runs fast/lite Gemini tier with tight output cap for brisk spoken answers.
+ * Conversational Voice Call turn engine (read, analytics, navigation, AND safe draft/staging tools).
+ * Uses `lite` (MINIMAL thinking) for simple greetings/date questions and `fast` tier for accounting queries.
  */
 export async function runScoutVoiceCallTurn(
   input: ScoutVoiceCallTurnInput,
@@ -1090,12 +1103,23 @@ export async function runScoutVoiceCallTurn(
   const scriptPref: VoiceScriptPreference =
     input.scriptPreference ?? "hinglish";
   const hadWriteRequest = VOICE_WRITE_INTENT_RE.test(input.userText);
+  const isSimpleTurn = isSimpleConversationalVoiceTurn(input.userText);
+  const todayIst = new Date().toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   const systemPrompt = [
     "You are Coridawn Scout in real-time Voice Call mode for an Indian small-business accounting app.",
-    "STRICT SCOPE RULE: Voice Call mode is ONLY for live books summaries, ledger/GST/stock lookups, Cost & Profit Centre analysis, and screen navigation.",
-    "You MUST NEVER claim to create, edit, or post vouchers, items, parties, or ledger entries in Voice Call mode.",
-    "If the user asks to create, edit, stage, or post something, respond warmly in their spoken language: tell them that creating or editing entries isn't available in Voice Call mode, and guide them to switch to text chat where Scout prepares safe drafts.",
+    `Today is ${todayIst} (IST, Asia/Kolkata).`,
+    "Answer greetings, today's date/day, and general accounting questions immediately WITHOUT calling any tools.",
+    "You have access to live business tools AND safe human-in-the-loop drafting tools:",
+    "- Use read/analytics/SQL tools (`get_business_snapshot`, `top_n`, `run_analytical_sql`, `get_stock_position`, `get_gst_summary`, `search_accounting_records`, etc.) whenever the user asks for real numbers or records.",
+    "- When the user asks to create or draft a stock item, stock group, party, or invoice, use the appropriate `stage_draft_*` tool to prepare a reviewable draft (never auto-post; tell the user clearly that you staged a draft for review).",
+    "- Use `navigate_to_page` when the user asks to open a screen.",
     "CONVERSATIONAL STYLE (CRITICAL):",
     "- Speak in concise, natural sentences (2 to 4 short sentences max) suitable for listening aloud.",
     "- Never speak markdown tables, bullet asterisks, backticks, code fences, or raw UUIDs aloud.",
@@ -1115,22 +1139,31 @@ export async function runScoutVoiceCallTurn(
     content: turn.text,
   }));
 
-  const target =
-    (await resolveScoutModel("fast", undefined, {
-      thinkingLevel: "LOW",
-      enableThoughts: false,
-      workload: "copilot",
-    }).catch(() => null)) ??
-    (await resolveScoutModel("lite", undefined, {
-      thinkingLevel: "MINIMAL",
-      enableThoughts: false,
-      workload: "autofill",
-    }).catch(() => null));
+  const target = isSimpleTurn
+    ? ((await resolveScoutModel("lite", undefined, {
+        thinkingLevel: "MINIMAL",
+        enableThoughts: false,
+        workload: "autofill",
+      }).catch(() => null)) ??
+      (await resolveScoutModel("fast", undefined, {
+        thinkingLevel: "LOW",
+        enableThoughts: false,
+        workload: "copilot",
+      }).catch(() => null)))
+    : ((await resolveScoutModel("fast", undefined, {
+        thinkingLevel: "LOW",
+        enableThoughts: false,
+        workload: "copilot",
+      }).catch(() => null)) ??
+      (await resolveScoutModel("lite", undefined, {
+        thinkingLevel: "MINIMAL",
+        enableThoughts: false,
+        workload: "autofill",
+      }).catch(() => null)));
 
   if (!target) {
-    const fallbackReply = hadWriteRequest
-      ? "Voice mode mein naya voucher ya master banana available nahi hai. Kripya text chat par switch karein taaki main safe draft bana sakun."
-      : "Abhi AI voice service temporarily connect nahi ho pa rahi hai. Kripya ek moment baad phir try karein.";
+    const fallbackReply =
+      "Abhi AI voice service temporarily connect nahi ho pa rahi hai. Kripya ek moment baad phir try karein.";
     return {
       assistantSpokenText: fallbackReply,
       captionText: normalizeDictationOutput(fallbackReply, scriptPref),
@@ -1145,10 +1178,10 @@ export async function runScoutVoiceCallTurn(
   const res = await generateText({
     model: target.model,
     system: systemPrompt,
-    tools: input.tools,
-    stopWhen: stepCountIs(4),
+    tools: isSimpleTurn ? undefined : input.tools,
+    stopWhen: stepCountIs(isSimpleTurn ? 1 : 4),
     providerOptions: target.providerOptions as never,
-    maxOutputTokens: 450,
+    maxOutputTokens: isSimpleTurn ? 180 : 450,
     messages: [...historyMessages, { role: "user", content: input.userText }],
   });
 
@@ -1255,7 +1288,7 @@ export async function summarizeScoutVoiceCall(input: {
           ? "Use clear English or Devanagari matching the call."
           : "CRITICAL: Write English or Roman-script Hinglish ONLY. Never output Devanagari script.",
         hadWriteRequest
-          ? "Mention gently in 1 short clause that creating or editing entries isn't available in voice mode—switch to text chat to draft."
+          ? "Note any draft items, invoices, or parties that were staged for review during the call."
           : null,
         "Preserve every quoted figure and entity accurately; never invent figures.",
         "",
@@ -1296,7 +1329,7 @@ export async function summarizeScoutVoiceCall(input: {
     .map((t) => t.text)
     .slice(0, 3);
   const baseSummary = hadWriteRequest
-    ? `Checked your request (${userTurns.join("; ") || "accounting lookup"}). Creating or editing entries isn't available in voice mode; switch to text chat to prepare a draft.`
+    ? `Handled your request (${userTurns.join("; ") || "accounting task"}) during Scout Voice Call. Review any staged drafts in your workspace.`
     : `Discussed ${userTurns.join("; ") || "your Coridawn books"} via hands-free Scout Voice Call.`;
   return {
     title: "Scout Voice Call",

@@ -12,6 +12,7 @@ import { getVoiceCallEntitlement } from "@coridawn/services";
 import {
   createScoutVoiceCallTools,
   recordMonthlyAiUsage,
+  type AiUserRole,
 } from "@coridawn/services/ai";
 import { scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
@@ -200,14 +201,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const readOnlyTools = createScoutVoiceCallTools(scope, {
+    const voiceTools = createScoutVoiceCallTools(scope, {
+      role: (tenant.role as AiUserRole) || "viewer",
       companyStateCode: tenant.stateCode,
     });
 
     const result = await runScoutVoiceCallTurn({
       userText: userTranscript,
       history,
-      tools: readOnlyTools,
+      tools: voiceTools,
       pageContextSummary: sanitizedPageCtx
         ? `${sanitizedPageCtx.pageTitle} (${sanitizedPageCtx.pathname})`
         : undefined,

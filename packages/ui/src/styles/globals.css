@@ -3782,6 +3782,13 @@
     justify-content: center;
     width: 4.75rem;
     height: 4.75rem;
+    min-width: 4.75rem;
+    min-height: 4.75rem;
+    max-width: 4.75rem;
+    max-height: 4.75rem;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+    padding: 0;
     border-radius: 9999px;
     background-color: var(--card);
     box-shadow: var(--p-shadow-200);

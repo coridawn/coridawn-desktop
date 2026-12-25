@@ -36,6 +36,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@google-cloud/speech": "^8.3.0",
+    "@google/genai": "^3.12.0",
     "@tanstack/react-table": "^9.3.1",
     "@xyflow/react": "^13.0.2",
     "ai": "^7.0.173",
