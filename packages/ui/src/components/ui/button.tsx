@@ -32,6 +32,7 @@ export const buttonVariants = cva(
         auto: "",
         neutral: "",
         critical: "",
+        ai: "",
       },
       size: {
         sm: "h-control-sm gap-1.5 text-xs font-medium px-3",
@@ -59,12 +60,26 @@ export const buttonVariants = cva(
         className:
           "bg-fill-critical bg-btn-critical text-primary-foreground font-semibold shadow-button-critical hover:bg-fill-critical-hover hover:bg-btn-critical-hover hover:shadow-button-critical-hover active:bg-fill-critical-active active:shadow-button-critical-inset data-pressed:bg-fill-critical-active data-pressed:shadow-button-critical-inset",
       },
-      // Secondary (and Auto default) + Neutral / Auto: tactile hairline-rimmed pill
+      // Primary + AI: electric iris gradient pill for Create with AI / Scout CTAs
+      {
+        tone: "ai",
+        variant: "primary",
+        className:
+          "group bg-btn-ai-bg text-primary-foreground font-semibold shadow-xs",
+      },
+      // Secondary (and Auto default) + Neutral / Auto: crisp hairline-rimmed white pill
       {
         tone: ["auto", "neutral"],
         variant: ["auto", "secondary"],
         className:
-          "bg-fill-secondary text-fill-secondary-foreground font-medium shadow-xs hover:bg-fill-secondary-hover active:bg-fill-secondary-active active:shadow-button-inset data-[popup-open]:bg-fill-secondary-active data-pressed:bg-fill-secondary-active",
+          "bg-card text-foreground font-medium shadow-button hover:bg-surface-secondary hover:shadow-button-hover active:bg-fill-secondary-active active:shadow-button-inset data-[popup-open]:bg-fill-secondary-active data-pressed:bg-fill-secondary-active",
+      },
+      // Secondary + AI: soft iris tint pill
+      {
+        tone: "ai",
+        variant: ["auto", "secondary"],
+        className:
+          "bg-ai-surface text-ai font-medium shadow-none hover:bg-badge-ai/60 active:bg-badge-ai/80",
       },
       // Secondary + Critical: soft red-tinted pill, crimson text
       {
@@ -87,6 +102,13 @@ export const buttonVariants = cva(
         className:
           "bg-transparent text-destructive font-medium shadow-none hover:bg-fill-critical-soft active:bg-fill-critical-soft-active data-pressed:bg-fill-critical-soft-active",
       },
+      // Tertiary + AI: transparent iris text, hover soft iris wash
+      {
+        tone: "ai",
+        variant: "tertiary",
+        className:
+          "bg-transparent text-ai font-medium shadow-none hover:bg-ai-surface active:bg-badge-ai/60",
+      },
     ],
   },
 );
@@ -100,6 +122,8 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
   loading?: boolean;
   /** Marks this button as the single primary CTA in the view (`data-primary-cta`). */
   primaryCta?: boolean;
+  /** Allows multi-line content inside option rows (disables fixed height & truncate wrapper). */
+  multiline?: boolean;
   /** Tooltip / title explanation shown when the button is disabled (`U5`). */
   disabledReason?: string;
 }
@@ -115,6 +139,7 @@ export function Button({
   children,
   loading = false,
   primaryCta = false,
+  multiline = false,
   disabledReason,
   disabled: disabledProp,
   ...props
@@ -132,7 +157,7 @@ export function Button({
   const effectiveTone = tone === "auto" ? "neutral" : tone;
   const showPrimaryEmphasisOverlay =
     effectiveVariant === "primary" &&
-    effectiveTone === "neutral" &&
+    (effectiveTone === "neutral" || effectiveTone === "ai") &&
     !(isDisabled && !loading);
 
   const defaultProps = {
@@ -142,12 +167,19 @@ export function Button({
           <span
             aria-hidden="true"
             data-slot="button-emphasis-overlay"
-            className="pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b from-btn-primary-emphasis-start to-btn-primary-emphasis-end shadow-btn-primary-emphasis-inset transition-[filter,opacity] duration-150 group-hover:brightness-105 group-active:from-btn-primary-emphasis-end group-active:to-btn-primary-emphasis-ring group-data-pressed:from-btn-primary-emphasis-end group-data-pressed:to-btn-primary-emphasis-ring"
+            className={cn(
+              "pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b transition-[filter,opacity] duration-150 motion-reduce:transition-none group-hover:brightness-105",
+              effectiveTone === "ai"
+                ? "from-btn-ai-start to-btn-ai-end shadow-btn-ai-inset"
+                : "from-btn-primary-emphasis-start to-btn-primary-emphasis-end shadow-btn-primary-emphasis-inset group-active:from-btn-primary-emphasis-end group-active:to-btn-primary-emphasis-ring group-data-pressed:from-btn-primary-emphasis-end group-data-pressed:to-btn-primary-emphasis-ring",
+            )}
           />
         )}
         <span
           className={cn(
-            "inline-flex min-w-0 items-center justify-center gap-1.5 truncate",
+            multiline
+              ? "inline-flex w-full min-w-0 items-center justify-between gap-2 whitespace-normal text-left"
+              : "inline-flex min-w-0 items-center justify-center gap-1.5 truncate",
             showPrimaryEmphasisOverlay && "relative z-10",
             loading && "invisible",
           )}
@@ -173,6 +205,7 @@ export function Button({
         tone: effectiveTone,
         variant: effectiveVariant,
       }),
+      multiline && "h-auto min-h-9 overflow-visible whitespace-normal py-2",
       className,
     ),
     "aria-busy": loading || undefined,

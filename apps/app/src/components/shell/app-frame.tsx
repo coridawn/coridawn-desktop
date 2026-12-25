@@ -34,9 +34,12 @@ import { FavoritesProvider, useFavorites } from "./favorites-context";
 import { KeyboardShortcutsModal } from "./modals/keyboard-shortcuts-modal";
 import { StarredManagerModal } from "./modals/starred-manager-modal";
 import { PrimarySidebar } from "./primary-sidebar";
-import { SectionSidebar } from "./section-sidebar";
 import { SettingsSidebar } from "./settings-sidebar";
-import { ShellProvider, useShell } from "./shell-context";
+import {
+  isVoucherStudioRoute,
+  ShellProvider,
+  useShell,
+} from "./shell-context";
 import {
   AssistantContextProvider,
   buildRouteFallbackContext,
@@ -305,8 +308,10 @@ function AppFrameContent({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  const isVoucherStudio = isVoucherStudioRoute(pathname);
   const shouldAutoRailForScout =
-    open && viewportWidth >= 1024 && viewportWidth < 1600;
+    (open && viewportWidth >= 1024 && viewportWidth < 1600) ||
+    (isVoucherStudio && viewportWidth >= 1024 && viewportWidth < 1500);
 
   useEffect(() => {
     if (!shouldAutoRailForScout) {
@@ -387,23 +392,25 @@ function AppFrameContent({
                   open={!isRail}
                   onOpenChange={handleSidebarOpenChange}
                 >
-                  {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
+                  {/* Single unified 220px sidebar (swaps seamlessly into Settings mode, collapses to 56px rail) */}
                   {!isStudioLayout && (
                     <div
                       data-print-hide
                       className="hidden h-dvh shrink-0 lg:flex print:hidden"
                     >
                       <Suspense fallback={null}>
-                        <PrimarySidebar
-                          initialTenant={initialTenant}
-                          initialBillingSummary={initialBillingSummary}
-                        />
+                        {isSettingsMode ? (
+                          <SettingsSidebar
+                            initialTenant={initialTenant}
+                            widthClassName="w-nav"
+                          />
+                        ) : (
+                          <PrimarySidebar
+                            initialTenant={initialTenant}
+                            initialBillingSummary={initialBillingSummary}
+                          />
+                        )}
                       </Suspense>
-                      {isSettingsMode ? (
-                        <SettingsSidebar initialTenant={initialTenant} />
-                      ) : (
-                        <SectionSidebar />
-                      )}
                     </div>
                   )}
 

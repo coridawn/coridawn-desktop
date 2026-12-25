@@ -122,6 +122,18 @@ export function isDocumentStudioRoute(pathname: string): boolean {
   );
 }
 
+export function isVoucherStudioRoute(pathname: string): boolean {
+  return (
+    pathname === "/sales/invoices/new" ||
+    pathname === "/purchases/bills/new" ||
+    pathname === "/vouchers/new" ||
+    pathname === "/purchases/orders/new" ||
+    pathname === "/purchases/grn/new" ||
+    pathname === "/sales/credit-notes/new" ||
+    pathname === "/purchases/debit-notes/new"
+  );
+}
+
 export function isFocusLayoutRoute(pathname: string): boolean {
   return (
     pathname === "/billing/plans" ||
@@ -246,15 +258,14 @@ export function ShellProvider({
     [prefs.secondaryCollapsed],
   );
 
-  // Secondary sidebar opens on secondary sections unless Settings, Focus, or Scout auto-rail is active
-  const isSecondaryVisible =
-    !isSettingsMode && !isFocusLayout && !scoutAutoRail && isSectionSecondary;
+  // Unified single-sidebar architecture (Shopify Sep-2026): zero dual-rail collision.
+  const isSecondaryVisible = false;
 
-  const primaryRailForced =
-    isSettingsMode || isSecondaryVisible || isFocusLayout;
+  const primaryRailForced = isFocusLayout;
 
-  // Auto-rail: primary turns into rail if settings mode, secondary is visible, focus flow is active, Scout auto-collapsed, or explicit preference
+  // Auto-rail: collapse to 56px rail only for focus flows, Scout/Voucher auto-rail, or explicit preference
   const isRail = primaryRailForced || scoutAutoRail || prefs.collapsed;
+  void isSectionSecondary;
 
   // Clear pendingHref & progress bar whenever pathname updates
   React.useEffect(() => {
