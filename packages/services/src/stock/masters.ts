@@ -645,7 +645,7 @@ function buildItemSelect(includeLineGranularityCols: boolean) {
          ROUND(
            CASE
              WHEN (
-               COALESCE(i.item_type, 'stock') = 'service'
+               COALESCE(i.item_type, 'stock') <> 'stock'
                OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
              )
                THEN 0::numeric
@@ -658,7 +658,7 @@ function buildItemSelect(includeLineGranularityCols: boolean) {
          ROUND(
            CASE
              WHEN (
-               COALESCE(i.item_type, 'stock') = 'service'
+               COALESCE(i.item_type, 'stock') <> 'stock'
                OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
              )
                THEN 0::numeric
@@ -1635,15 +1635,26 @@ export function createStockMasters(): StockMasters {
       );
     }
 
-    const effectiveTrackExpiry = Boolean(input.trackExpiry);
+    const rawItemType = input.itemType?.trim().toLowerCase();
+    const normalizedItemType =
+      rawItemType === "service"
+        ? "service"
+        : rawItemType === "non-stock" || rawItemType === "non_stock"
+          ? "non-stock"
+          : "stock";
+    const isStockItem = normalizedItemType === "stock";
+    const effectiveTrackExpiry = isStockItem && Boolean(input.trackExpiry);
     const effectiveBatchWise =
-      Boolean(input.isBatchWise) || effectiveTrackExpiry;
-    const firstOpeningGodownId =
-      input.openingBalances?.find((r) => Boolean(r.godownId))?.godownId ??
-      input.godownId ??
-      null;
-    const effectiveDefaultGodownId =
-      input.defaultGodownId ?? firstOpeningGodownId ?? null;
+      isStockItem && (Boolean(input.isBatchWise) || effectiveTrackExpiry);
+    const effectiveSerialWise = isStockItem && Boolean(input.isSerialWise);
+    const firstOpeningGodownId = isStockItem
+      ? (input.openingBalances?.find((r) => Boolean(r.godownId))?.godownId ??
+        input.godownId ??
+        null)
+      : null;
+    const effectiveDefaultGodownId = isStockItem
+      ? (input.defaultGodownId ?? firstOpeningGodownId ?? null)
+      : null;
     const caps = await getCpcSchemaCapsInTx(tx);
     const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
     const rows = await tx.execute<{ id: string }>(sql`
@@ -1714,7 +1725,7 @@ export function createStockMasters(): StockMasters {
         ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
         true,
         ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`NULL`},
-        ${input.gstSupplyType ?? (input.itemType === "service" ? "services" : "goods")},
+        ${input.gstSupplyType ?? (normalizedItemType === "service" ? "services" : "goods")},
         ${input.taxInclusive ?? false},
         ${input.isTaxInclusivePurchase ?? false},
         ${input.isNonGst ?? false},
@@ -1727,7 +1738,7 @@ export function createStockMasters(): StockMasters {
         ${input.cessPerUnitPaise ?? 0},
         ${input.taxEffectiveFrom ? sql`${input.taxEffectiveFrom}::date` : sql`NULL`},
         ${input.status ?? "active"},
-        ${input.itemType ?? "stock"},
+        ${normalizedItemType},
         ${input.vendor ?? null},
         ${input.preferredSupplierId ? sql`${input.preferredSupplierId}::uuid` : sql`NULL`},
         ${input.supplierPartNumber ?? null},
@@ -1754,7 +1765,7 @@ export function createStockMasters(): StockMasters {
         ${effectiveTrackExpiry},
         ${input.shelfLifeDays ?? null},
         ${input.expiryAlertDays ?? 30},
-        ${input.isSerialWise ?? false},
+        ${effectiveSerialWise},
         ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
         ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
         ${input.salesDescription ?? null},
@@ -2451,10 +2462,20 @@ export function createStockMasters(): StockMasters {
         input.hsnSac !== undefined ? input.hsnSac : current.hsnSac;
       const nextGstRate =
         input.gstRate !== undefined ? input.gstRate : current.gstRate;
-      const nextItemType =
+      const rawNextItemType = (
         input.itemType !== undefined
           ? input.itemType
-          : (current.itemType ?? "stock");
+          : (current.itemType ?? "stock")
+      )
+        ?.trim()
+        .toLowerCase();
+      const nextItemType =
+        rawNextItemType === "service"
+          ? "service"
+          : rawNextItemType === "non-stock" || rawNextItemType === "non_stock"
+            ? "non-stock"
+            : "stock";
+      const nextIsStockItem = nextItemType === "stock";
       const nextGstSupplyType =
         input.gstSupplyType !== undefined
           ? input.gstSupplyType
@@ -2531,11 +2552,13 @@ export function createStockMasters(): StockMasters {
             },
             stock_category_name = ${category[0]?.name ?? null},
             default_godown_id = ${
-              input.defaultGodownId !== undefined
-                ? input.defaultGodownId
-                  ? sql`${input.defaultGodownId}::uuid`
-                  : sql`NULL`
-                : sql`default_godown_id`
+              !nextIsStockItem
+                ? sql`NULL`
+                : input.defaultGodownId !== undefined
+                  ? input.defaultGodownId
+                    ? sql`${input.defaultGodownId}::uuid`
+                    : sql`NULL`
+                  : sql`default_godown_id`
             },
             unit_id = ${nextUnitId ? sql`${nextUnitId}::uuid` : sql`NULL`},
             base_unit = ${

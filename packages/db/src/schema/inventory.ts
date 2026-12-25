@@ -552,6 +552,11 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
   tdsSection: text("tds_section"),
   tdsRate: numeric("tds_rate", { precision: 5, scale: 2 }),
   discountPercent: numeric("discount_percent", { precision: 7, scale: 4 }),
+  discountType: text("discount_type"),
+  discountValue: numeric("discount_value", { precision: 18, scale: 4 }),
+  freeQty: numeric("free_qty", { precision: 18, scale: 4 })
+    .notNull()
+    .default("0.0000"),
   sourceOrderLineId: uuid("source_order_line_id"),
   sourceGrnLineId: uuid("source_grn_line_id"),
   sourceChallanLineId: uuid("source_challan_line_id"),

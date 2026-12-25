@@ -27,6 +27,7 @@ export type ItemImportUpload = {
 export type ItemImportRow = {
   line: number;
   name: string;
+  itemType?: string | null;
   hsnSac: string | null;
   unit: string | null;
   sellingPrice: string | null;
@@ -168,6 +169,7 @@ export async function parseItemImport(
     );
     const openingRateRaw = get(values, "openingrate", "costperunit", "rate");
     const reorderRaw = get(values, "reorderlevel", "reorderpoint");
+    const itemTypeRaw = get(values, "itemtype", "type", "supplytype");
 
     const messages: string[] = [];
 
@@ -260,6 +262,7 @@ export async function parseItemImport(
     rows.push({
       line,
       name,
+      itemType: itemTypeRaw || null,
       hsnSac,
       unit,
       sellingPrice,
@@ -353,11 +356,20 @@ export async function importItems(
           }
         }
 
+        const rawRowType = row.itemType?.trim().toLowerCase();
+        const normalizedRowType =
+          rawRowType === "service"
+            ? "service"
+            : rawRowType === "non-stock" || rawRowType === "non_stock"
+              ? "non-stock"
+              : "stock";
+        const isRowStock = normalizedRowType === "stock";
         const insertedItem = await tx.execute<{ id: string }>(sql`
           INSERT INTO stock_item (
             company_id, name, hsn_sac, unit_id, base_unit,
             standard_selling_price, standard_cost, reorder_level,
-            opening_quantity, opening_rate, opening_value, is_active
+            opening_quantity, opening_rate, opening_value, item_type,
+            gst_supply_type, is_active
           )
           VALUES (
             ${scope.companyId}::uuid,
@@ -368,16 +380,18 @@ export async function importItems(
             ${row.sellingPrice ? sql`${row.sellingPrice}::numeric` : sql`NULL`},
             ${row.buyingPrice ? sql`${row.buyingPrice}::numeric` : sql`NULL`},
             ${row.reorderLevel ? sql`${row.reorderLevel}::numeric` : sql`NULL`},
-            ${row.openingQuantity}::numeric,
-            ${row.openingRate}::numeric,
-            ${row.openingValue}::numeric,
+            ${isRowStock ? sql`${row.openingQuantity}::numeric` : sql`0::numeric`},
+            ${isRowStock ? sql`${row.openingRate}::numeric` : sql`0::numeric`},
+            ${isRowStock ? sql`${row.openingValue}::numeric` : sql`0::numeric`},
+            ${normalizedRowType},
+            ${normalizedRowType === "service" ? "services" : "goods"},
             true
           )
           RETURNING id::text AS id
         `);
         const newItemId = insertedItem[0]?.id;
-        const rowOpenQty = D(row.openingQuantity || "0");
-        const rowOpenVal = D(row.openingValue || "0");
+        const rowOpenQty = isRowStock ? D(row.openingQuantity || "0") : D(0);
+        const rowOpenVal = isRowStock ? D(row.openingValue || "0") : D(0);
         if (newItemId && rowOpenQty.gt(0)) {
           await tx.execute(sql`
             INSERT INTO stock_opening (

@@ -59,6 +59,9 @@ export interface PurchaseOrderLineInput {
   orderedQty: string;
   rate: string;
   discount?: string;
+  discountType?: "percent" | "flat" | "per_unit" | "free_qty" | null;
+  discountValue?: string | null;
+  freeQty?: string | null;
   gstRate?: string;
   godownId?: string | null;
   costCentreId?: string | null;
@@ -302,7 +305,7 @@ export interface BillableProcurementLine {
   profitCentreId?: string | null;
   allocationsJson?: ProcurementAllocationEntry[] | null;
   internalOrderId?: string | null;
-  itemType?: "stock" | "service" | null;
+  itemType?: "stock" | "service" | "non-stock" | null;
   expenseAccountId?: string | null;
   ccApplicability?: string | null;
   orderedQty: Quantity;

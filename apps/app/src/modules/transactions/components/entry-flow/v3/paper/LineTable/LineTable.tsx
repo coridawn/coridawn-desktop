@@ -1404,7 +1404,8 @@ export function LineTable({
                       )}
 
                       {selectedItem &&
-                        selectedItem.itemType !== "service" &&
+                        (!selectedItem.itemType ||
+                          selectedItem.itemType === "stock") &&
                         (showLineGodown ||
                           (!selectedItem.isBatchWise &&
                             !selectedItem.trackExpiry &&
@@ -1875,21 +1876,29 @@ export function LineTable({
 
                   {showColGodown && (
                     <TableCell className="align-top py-2.5 voucher-no-print">
-                      <GodownPicker
-                        godowns={godowns}
-                        value={line.godownId ?? selectedGodownId ?? ""}
-                        allowClear
-                        onValueChange={(nextWh) =>
-                          handleUpdateLine(idx, {
-                            godownId: nextWh || null,
-                            godownOverridden: Boolean(
-                              nextWh && nextWh !== selectedGodownId,
-                            ),
-                          })
-                        }
-                        placeholder="Warehouse"
-                        size="xs"
-                      />
+                      {!selectedItem ||
+                      !selectedItem.itemType ||
+                      selectedItem.itemType === "stock" ? (
+                        <GodownPicker
+                          godowns={godowns}
+                          value={line.godownId ?? selectedGodownId ?? ""}
+                          allowClear
+                          onValueChange={(nextWh) =>
+                            handleUpdateLine(idx, {
+                              godownId: nextWh || null,
+                              godownOverridden: Boolean(
+                                nextWh && nextWh !== selectedGodownId,
+                              ),
+                            })
+                          }
+                          placeholder="Warehouse"
+                          size="xs"
+                        />
+                      ) : (
+                        <span className="inline-flex h-7 items-center px-2 text-xs text-muted-foreground">
+                          —
+                        </span>
+                      )}
                     </TableCell>
                   )}
 

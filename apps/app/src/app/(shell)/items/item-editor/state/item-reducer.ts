@@ -184,13 +184,32 @@ export function itemEditorReducer(
     }
 
     case "SET_ITEM_TYPE": {
+      const isStock = action.itemType === "stock";
       return {
         ...state,
         dirty: true,
+        activeTab:
+          !isStock &&
+          (state.activeTab === "inventory" || state.activeTab === "variants")
+            ? "overview"
+            : state.activeTab,
         data: {
           ...state.data,
           itemType: action.itemType,
           gstSupplyType: action.itemType === "service" ? "services" : "goods",
+          trackInventory: isStock,
+          ...(isStock
+            ? {}
+            : {
+                defaultGodownId: null,
+                godownId: null,
+                openingQuantity: "0",
+                openingBalances: [],
+                isBatchWise: false,
+                hasBatchTracking: false,
+                isSerialWise: false,
+                trackExpiry: false,
+              }),
         },
         provenance: {
           ...state.provenance,

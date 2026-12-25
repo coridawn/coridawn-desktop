@@ -1718,6 +1718,21 @@ export async function recordStockMovementInTx(
     sql`SELECT pg_advisory_xact_lock(hashtext(${scope.companyId} || ':stock:' || ${movement.stockItemId}))`,
   );
 
+  // Guard: service and non-stock items NEVER create physical inventory or perpetual stock/COGS movements.
+  const typeRows = await tx.execute<{ item_type: string | null }>(sql`
+    SELECT item_type FROM stock_item
+    WHERE company_id = ${scope.companyId}::uuid AND id = ${movement.stockItemId}::uuid
+    LIMIT 1
+  `);
+  const resolvedType = typeRows[0]?.item_type?.trim().toLowerCase() ?? "stock";
+  if (
+    resolvedType === "service" ||
+    resolvedType === "non-stock" ||
+    resolvedType === "non_stock"
+  ) {
+    return;
+  }
+
   const config = await provision(tx, scope);
   const ledgers = await resolveItemLedgersInTx(
     tx,
@@ -2087,6 +2102,17 @@ export async function postOpeningStock(
   const value = money(new Decimal(input.quantity).times(input.rate));
   const rateStr = rate6(new Decimal(input.rate || "0"));
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const typeRows = await tx.execute<{ item_type: string | null }>(sql`
+      SELECT item_type FROM stock_item
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.stockItemId}::uuid
+      LIMIT 1
+    `);
+    const resolvedType = typeRows[0]?.item_type?.trim().toLowerCase() ?? "stock";
+    if (resolvedType !== "stock") {
+      throw new Error(
+        "Opening stock can only be posted for physical stock items (not service or non-stock items).",
+      );
+    }
     const config = await provision(tx, scope);
     const ledgers = await resolveItemLedgersInTx(
       tx,
@@ -2271,7 +2297,8 @@ export async function syncOpeningStockByGodownInTx(
     track_expiry: false,
     default_godown_id: null,
   };
-  const isServiceItem = itemFlags.item_type === "service";
+  const isNonTrackedItem =
+    (itemFlags.item_type?.trim().toLowerCase() ?? "stock") !== "stock";
   const ratioByUnitId = new Map(
     itemConvRows.map((c) => [
       c.alt_unit_id,
@@ -2320,8 +2347,10 @@ export async function syncOpeningStockByGodownInTx(
       throw new Error("Opening stock quantity cannot be negative.");
     }
     if (enteredQty.isZero()) continue;
-    if (isServiceItem) {
-      throw new Error("Service items cannot hold opening stock allocations.");
+    if (isNonTrackedItem) {
+      throw new Error(
+        "Service and non-stock items cannot hold opening stock allocations.",
+      );
     }
 
     let convRatio = { num: D(1), den: D(1), factor: D(1) };
@@ -2818,6 +2847,16 @@ export async function transferStock(
     throw new Error("Pick two different godowns.");
   }
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const typeRows = await tx.execute<{ item_type: string | null }>(sql`
+      SELECT item_type FROM stock_item
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.stockItemId}::uuid
+      LIMIT 1
+    `);
+    if ((typeRows[0]?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") {
+      throw new Error(
+        "Stock transfers are only allowed for physical stock items.",
+      );
+    }
     await assertGodownAllowsDirectPostingInTx(
       tx,
       scope.companyId,
@@ -3050,6 +3089,16 @@ export async function postStockCount(
 ): Promise<{ booked: Quantity; difference: Quantity; postedValue: Money }> {
   const counted = new Decimal(input.countedQuantity);
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const typeRows = await tx.execute<{ item_type: string | null }>(sql`
+      SELECT item_type FROM stock_item
+      WHERE company_id = ${scope.companyId}::uuid AND id = ${input.stockItemId}::uuid
+      LIMIT 1
+    `);
+    if ((typeRows[0]?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") {
+      throw new Error(
+        "Stock counts are only allowed for physical stock items.",
+      );
+    }
     await assertGodownAllowsDirectPostingInTx(
       tx,
       scope.companyId,

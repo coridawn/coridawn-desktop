@@ -104,6 +104,11 @@ export const purchaseOrderLine = pgTable(
     discount: numeric("discount", { precision: 18, scale: 2 })
       .notNull()
       .default("0.00"),
+    discountType: text("discount_type"),
+    discountValue: numeric("discount_value", { precision: 18, scale: 4 }),
+    freeQty: numeric("free_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
     gstRate: numeric("gst_rate", { precision: 5, scale: 2 })
       .notNull()
       .default("0.00"),

@@ -480,7 +480,7 @@ export function ItemEditorMain() {
                     />
                   }
                 />
-                {data.itemType !== "service" && (
+                {data.itemType === "stock" && (
                   <InspectorKeyValueRow
                     label="Default godown"
                     control={
