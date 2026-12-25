@@ -111,26 +111,27 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`flex flex-col gap-2 rounded-xl bg-surface-secondary p-2.5 ${className}`}
+      className={`flex flex-col overflow-hidden rounded-xl border border-border bg-card ${className}`}
     >
-      <div className="flex flex-col gap-3 rounded-lg bg-card p-3.5 shadow-100">
-        <div className="flex items-center justify-between gap-2 border-b border-border-subdued pb-2.5">
-          <div className="flex items-center gap-2">
-            <Badge variant="warning-light" className="font-semibold">
-              DRAFT (NOT POSTED)
-            </Badge>
-            <span className="text-xs font-semibold text-foreground capitalize">
-              {entity === "voucher"
-                ? `${data.kind || "Sale"} Voucher`
-                : `New ${entity} Master`}
-            </span>
-          </div>
-          {data.amount && (
-            <div className="text-sm font-bold text-foreground tabular-nums">
-              <Money value={String(data.amount)} tabular />
-            </div>
-          )}
+      <div className="flex items-center justify-between gap-2 border-b border-border-subdued bg-surface-subdued/60 px-3.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <Badge variant="warning-light" className="font-semibold">
+            DRAFT
+          </Badge>
+          <span className="text-xs font-semibold text-foreground capitalize">
+            {entity === "voucher"
+              ? `${data.kind || "Sale"} Voucher`
+              : `New ${entity} Master`}
+          </span>
         </div>
+        {data.amount && (
+          <div className="text-sm font-bold text-foreground tabular-nums">
+            <Money value={String(data.amount)} tabular />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3 px-3.5 py-3">
 
       {entity === "voucher" && (
         <div className="space-y-2 text-xs">
@@ -160,7 +161,7 @@ export function DraftConfirmationCard({
 
           {Array.isArray(data.items) && data.items.length > 0 && (
             <div className="mt-2">
-              <Table className="text-table">
+              <Table borderless className="text-table">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Description</TableHead>
@@ -263,7 +264,7 @@ export function DraftConfirmationCard({
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-wrap items-center justify-end gap-2 px-0.5 pt-0.5">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subdued px-3.5 py-2.5">
         {actions.includes("discard") && (
           <Button
             type="button"

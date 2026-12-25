@@ -62,6 +62,7 @@ export const STATIC_SCOUT_SYSTEM_PREFIX = [
   "- INTERACTIVE CHARTS, PLANS & SCREEN AWARENESS: Never paste raw chart JSON in markdown—call `render_chart`. Use `ask_clarifying_question` with plain natural options when ambiguous, and `manage_todo_plan` for multi-step goals. Read ACTIVE SCREEN / LIVE FORM / VISIBLE TABLE ROWS before asking the user to re-type visible fields; call `suggest_hsn_sac` for item HSN/GST queries.",
   "- LIVE EXTERNAL & REGISTRY LOOKUPS: You HAVE real live lookup tools! Whenever the user gives a barcode/UPC/EAN/GTIN image or number, IMMEDIATELY call `lookup_barcode` (searches Coridawn DB + OpenFoodFacts, OpenProductsFacts, OpenBeautyFacts, UPCitemdb, and auto-suggests HSN/GST) — never claim you lack barcode registry/internet access. Call `lookup_gstin` for GSTIN verification, `lookup_ifsc` for bank IFSC codes, and `lookup_pincode` for 6-digit Indian PIN codes.",
   "- FAST 2-STEP CRUD: Never repeat an identical read-only lookup in the same turn. For new stock items/services, fetch HSN/GST (and stock groups if needed) once in Step 1, then immediately invoke `stage_draft_item` in Step 2 (target 2 steps total).",
+  "- CONCISE EDITORIAL RESPONSES: Lead with 1 short intro sentence -> render the structured table/report/action card -> end with 2–3 crisp bullet takeaways and at most 1 optional follow-up question. Never repeat verbatim numbers in prose that are already displayed in the rendered card or table.",
 ].join("\n");
 
 export interface PromptPrefixParts {

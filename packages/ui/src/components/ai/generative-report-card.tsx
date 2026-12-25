@@ -10,8 +10,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card } from "@coridawn/ui/components/ui/card";
-import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ChartContainer,
@@ -19,6 +17,11 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@coridawn/ui/components/ui/chart";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@coridawn/ui/components/ui/collapsible";
 import {
   Table,
   TableBody,
@@ -29,9 +32,9 @@ import {
 } from "@coridawn/ui/components/ui/table";
 import { Money } from "@coridawn/ui/components/ui/money";
 import {
+  ArrowUpRightIcon,
+  ChevronDownIcon,
   DownloadIcon,
-  ExternalLinkIcon,
-  FileTextIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import { cn } from "@coridawn/ui/lib/utils";
@@ -73,6 +76,22 @@ const REPORT_CHART_CONFIG: ChartConfig = {
   },
 };
 
+function formatCompactInr(raw: number): string {
+  if (!Number.isFinite(raw) || raw === 0) return "₹0";
+  const sign = raw < 0 ? "-" : "";
+  const abs = Math.abs(raw);
+  if (abs >= 1_00_00_000) {
+    return `${sign}₹${(abs / 1_00_00_000).toFixed(abs >= 10_00_00_000 ? 0 : 1)}Cr`;
+  }
+  if (abs >= 1_00_000) {
+    return `${sign}₹${(abs / 1_00_000).toFixed(abs >= 10_00_000 ? 0 : 1)}L`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}₹${(abs / 1_000).toFixed(abs >= 10_000 ? 0 : 1)}K`;
+  }
+  return `${sign}₹${Math.round(abs).toLocaleString("en-IN")}`;
+}
+
 function triggerCsvDownload(
   filename: string,
   columns: string[],
@@ -107,6 +126,9 @@ export function GenerativeReportCard({
   onOpenReader,
   className,
 }: GenerativeReportCardProps) {
+  const [breakdownOpen, setBreakdownOpen] = React.useState(false);
+  const gradientId = React.useId().replace(/:/g, "");
+
   const chartData = React.useMemo(() => {
     if (!chart?.points) return [];
     return chart.points.map((p) => ({
@@ -114,6 +136,33 @@ export function GenerativeReportCard({
       amount: Number(p.value) || 0,
     }));
   }, [chart]);
+
+  // Single quiet metadata line — never duplicate period strings
+  const subtitle = React.useMemo(() => {
+    const cleanPeriod = periodLabel?.trim();
+    const cleanSummary = summary?.trim();
+    if (cleanPeriod && cleanSummary) {
+      if (cleanSummary.toLowerCase().includes(cleanPeriod.toLowerCase())) {
+        return cleanPeriod;
+      }
+      if (/^period\b/i.test(cleanSummary)) {
+        return cleanPeriod;
+      }
+      return `${cleanPeriod} · ${cleanSummary}`;
+    }
+    return cleanPeriod || cleanSummary || "";
+  }, [periodLabel, summary]);
+
+  // Deduplicate KPI metrics against table rows (never show 2 identical datasets)
+  const kpiLabels = React.useMemo(
+    () => new Set(totals.slice(0, 4).map((m) => m.label.trim().toLowerCase())),
+    [totals],
+  );
+  const extraRows = React.useMemo(() => {
+    if (columns.length < 2 || rows.length === 0) return rows;
+    const labelCol = columns[0]!;
+    return rows.filter((r) => !kpiLabels.has((r[labelCol] ?? "").trim().toLowerCase()));
+  }, [columns, rows, kpiLabels]);
 
   const handleExportCsv = () => {
     const slug = title
@@ -124,77 +173,82 @@ export function GenerativeReportCard({
   };
 
   return (
-    <Card
+    <div
       data-slot="generative-report-card"
       data-testid="assistant-report-card"
-      className={cn("gap-3 p-3.5", className)}
+      className={cn(
+        "flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
+        className,
+      )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-control bg-fill-secondary text-foreground">
-            <FileTextIcon className="size-3.5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-semibold text-sm text-foreground truncate">
-                {title}
-              </span>
-              {periodLabel && <Badge variant="outline">{periodLabel}</Badge>}
-            </div>
-            <p className="text-xs text-muted-foreground">{summary}</p>
-          </div>
+      {/* Compact Single-Line Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-border-subdued px-3.5 py-2.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-label font-semibold text-foreground">
+            {title}
+          </span>
+          {subtitle && (
+            <span className="truncate text-caption text-muted-foreground">
+              {subtitle}
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
           {columns.length > 0 && rows.length > 0 && (
             <Button
               type="button"
-              size="sm"
-              variant="secondary"
+              size="icon"
+              shape="control"
+              variant="tertiary"
+              className="size-7"
               onClick={handleExportCsv}
+              title={`Export ${title} as CSV`}
               aria-label={`Export ${title} as CSV`}
             >
               <DownloadIcon className="size-3.5" aria-hidden="true" />
-              <span>CSV</span>
             </Button>
           )}
           {onOpenReader && (
             <Button
               type="button"
               size="sm"
-              variant="primary"
+              shape="control"
+              variant="secondary"
               data-testid="scout-open-report-reader-btn"
               onClick={onOpenReader}
             >
               <span>Open report</span>
-              <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+              <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
             </Button>
           )}
           {onOpenReport && !onOpenReader && (
             <Button
               type="button"
               size="sm"
+              shape="control"
               variant="secondary"
               onClick={() => onOpenReport(link)}
             >
-              <span>Open in Reports</span>
-              <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+              <span>Open report</span>
+              <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
             </Button>
           )}
         </div>
       </div>
 
+      {/* Borderless 2x2 Hairline Metric Grid (ZERO nested gray boxes) */}
       {totals.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 border-t border-border/50 pt-2.5">
+        <div className="grid grid-cols-2 divide-x divide-y divide-border-subdued border-b border-border-subdued">
           {totals.slice(0, 4).map((item, idx) => (
             <div
               key={`${item.key}-${idx}`}
-              className="flex flex-col gap-0.5 rounded-control bg-surface-secondary/60 px-2.5 py-2"
+              className="flex min-w-0 flex-col gap-0.5 bg-card px-3.5 py-2.5"
             >
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-caption text-muted-foreground">
                 {item.label}
               </span>
-              <span className="text-sm font-semibold text-foreground tabular-nums">
+              <span className="truncate text-heading-sm font-semibold tabular-nums text-foreground">
                 {item.kind === "money" ? (
                   <Money value={item.value} tabular />
                 ) : (
@@ -206,53 +260,103 @@ export function GenerativeReportCard({
         </div>
       )}
 
+      {/* Single Clean Visualization */}
       {chart && chartData.length > 0 && (
-        <div className="border-t border-border/50 pt-2.5">
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-            {chart.title}
-          </p>
-          <ChartContainer config={REPORT_CHART_CONFIG} className="h-36 w-full">
+        <div className="px-3.5 py-3">
+          {chart.title && (
+            <p className="mb-2 text-caption font-medium text-muted-foreground">
+              {chart.title}
+            </p>
+          )}
+          <ChartContainer config={REPORT_CHART_CONFIG} className="h-40 w-full">
             {chart.type === "area" ? (
               <AreaChart
                 data={chartData}
-                margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+                margin={{ top: 6, right: 6, left: -12, bottom: 0 }}
               >
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <defs>
+                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor="var(--color-amount)"
+                      stopOpacity={0.18}
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="var(--color-amount)"
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="label"
                   tickLine={false}
                   axisLine={false}
-                  fontSize={12}
+                  fontSize={11}
                 />
-                <YAxis hide />
-                <ChartTooltip content={<ChartTooltipContent />} />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={11}
+                  width={56}
+                  tickFormatter={(v) => formatCompactInr(Number(v))}
+                />
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(val) => (
+                        <span className="font-semibold tabular-nums">
+                          {formatCompactInr(Number(val))}
+                        </span>
+                      )}
+                    />
+                  }
+                />
                 <Area
                   type="monotone"
                   dataKey="amount"
-                  fill="var(--color-amount)"
-                  fillOpacity={0.2}
+                  fill={`url(#${gradientId})`}
                   stroke="var(--color-amount)"
                   strokeWidth={2}
+                  activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
                 />
               </AreaChart>
             ) : (
               <BarChart
                 data={chartData}
-                margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+                margin={{ top: 6, right: 6, left: -12, bottom: 0 }}
               >
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="label"
                   tickLine={false}
                   axisLine={false}
-                  fontSize={12}
+                  fontSize={11}
                 />
-                <YAxis hide />
-                <ChartTooltip content={<ChartTooltipContent />} />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={11}
+                  width={56}
+                  tickFormatter={(v) => formatCompactInr(Number(v))}
+                />
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(val) => (
+                        <span className="font-semibold tabular-nums">
+                          {formatCompactInr(Number(val))}
+                        </span>
+                      )}
+                    />
+                  }
+                />
                 <Bar
                   dataKey="amount"
                   fill="var(--color-amount)"
-                  radius={[4, 4, 0, 0]}
+                  barSize={26}
+                  radius={[6, 6, 0, 0]}
                 />
               </BarChart>
             )}
@@ -260,44 +364,70 @@ export function GenerativeReportCard({
         </div>
       )}
 
-      {columns.length > 0 && rows.length > 0 && (
-        <div className="overflow-x-auto border-t border-border/50 pt-2">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((col, idx) => (
-                  <TableHead
-                    key={col}
-                    className={cn(
-                      "text-xs font-medium",
-                      idx > 0 && "text-right",
-                    )}
-                  >
-                    {col}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.slice(0, 8).map((row, rowIdx) => (
-                <TableRow key={rowIdx}>
-                  {columns.map((col, colIdx) => (
-                    <TableCell
-                      key={`${rowIdx}-${col}`}
-                      className={cn(
-                        "text-xs",
-                        colIdx > 0 && "text-right tabular-nums font-medium",
-                      )}
-                    >
-                      {row[col] ?? "—"}
-                    </TableCell>
+      {/* Optional Non-Duplicate Breakdown (Collapsible) */}
+      {columns.length > 0 && extraRows.length > 0 && (
+        <Collapsible
+          open={breakdownOpen}
+          onOpenChange={setBreakdownOpen}
+          className="border-t border-border-subdued"
+        >
+          <CollapsibleTrigger
+            type="button"
+            className="flex w-full items-center justify-between px-3.5 py-2 text-caption font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+          >
+            <span>
+              {breakdownOpen
+                ? "Hide breakdown"
+                : `View breakdown (${extraRows.length} ${extraRows.length === 1 ? "item" : "items"})`}
+            </span>
+            <ChevronDownIcon
+              className={cn(
+                "size-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                breakdownOpen && "rotate-180",
+              )}
+              aria-hidden="true"
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="overflow-x-auto border-t border-border-subdued">
+              <Table borderless>
+                <TableHeader>
+                  <TableRow>
+                    {columns.map((col, idx) => (
+                      <TableHead
+                        key={col}
+                        className={cn(
+                          "text-caption font-medium",
+                          idx > 0 && "text-right",
+                        )}
+                      >
+                        {col}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {extraRows.slice(0, 8).map((row, rowIdx) => (
+                    <TableRow key={rowIdx}>
+                      {columns.map((col, colIdx) => (
+                        <TableCell
+                          key={`${rowIdx}-${col}`}
+                          className={cn(
+                            "text-caption",
+                            colIdx > 0 && "text-right tabular-nums font-medium",
+                          )}
+                        >
+                          {row[col] ?? "—"}
+                        </TableCell>
+                      ))}
+                    </TableRow>
                   ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                </TableBody>
+              </Table>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       )}
-    </Card>
+    </div>
   );
 }
