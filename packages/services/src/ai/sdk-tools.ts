@@ -31,6 +31,10 @@ import { suggestHsnAndTax } from "../stock/hsn-suggestions";
 import { createPartyService } from "../parties/index";
 import { createTransactionService } from "../transactions/index";
 import { resolveEntryFlow } from "../transactions/flows";
+import {
+  executeScoutAnalyticalSql,
+  getReportingSchema,
+} from "../reports/studio";
 import type { AiUserRole } from "./answer";
 
 const executor = createAiExecutor();
@@ -485,6 +489,95 @@ export function createScoutSdkTools(
           options.onTrace,
           turnDedupe,
         ),
+    }),
+
+    top_n: tool({
+      description:
+        'Rank top records from real books. Use dimension="products" for best-selling products by actual posted sales revenue & qty, "customers" for top customers, "suppliers" for top suppliers, "expenses" for top expenses, or "items" for highest closing stock value.',
+      inputSchema: z.object({
+        dimension: z
+          .enum(["products", "customers", "suppliers", "expenses", "items"])
+          .default("products"),
+        limit: z.number().int().min(1).max(25).optional(),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
+      execute: async (input) =>
+        runCachedReadTool(
+          scope,
+          "top_n",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
+    }),
+
+    describe_data_schema: tool({
+      description:
+        "Inspect the exact read-only reporting SQL views, columns, types, enum values, and join keys available for dynamic ad-hoc analytics via run_analytical_sql. Call once before writing custom SQL.",
+      inputSchema: z.object({}),
+      toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
+      execute: async () => {
+        const schema = await getReportingSchema(scope);
+        const out = sanitizeForAssistant({
+          views: schema.views.map((v) => ({
+            viewName: v.viewName,
+            description: v.description,
+            dateField: v.dateField,
+            joinKeys: v.joinKeys,
+            columns: v.columns.map((c) => ({
+              key: c.key,
+              type: c.type,
+              description: c.description,
+              ...(c.enumValues ? { enumValues: c.enumValues } : {}),
+            })),
+          })),
+          note: "For individual sold line-item product rankings (qty & revenue sold per item), prefer top_n(dimension='products'). For any other custom filter, grouping, comparison, or metric across vouchers, invoices, bills, ledger entries, parties, stock, cost centres, or budgets, write a single read-only PostgreSQL SELECT against reporting.rpt_* and pass it to run_analytical_sql.",
+        });
+        options.onTrace?.({
+          tool: "describe_data_schema",
+          input: {},
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    run_analytical_sql: tool({
+      description:
+        "Execute a dynamic read-only PostgreSQL SELECT (or WITH CTE) query against allowlisted reporting.rpt_* views inside FORCE RLS + report_reader sandbox. Use for ANY custom, comparative, filtered, grouped, or ad-hoc question not covered verbatim by another tool. NEVER show raw SQL to the user.",
+      inputSchema: z.object({
+        sql: z
+          .string()
+          .min(6)
+          .max(4000)
+          .describe(
+            "Single read-only PostgreSQL SELECT query against reporting.rpt_* views (no trailing semicolon needed, no DDL/DML).",
+          ),
+        purpose: z
+          .string()
+          .max(120)
+          .optional()
+          .describe("Short plain-English summary of what this query answers"),
+        limit: z.number().int().min(1).max(100).optional(),
+      }),
+      toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
+      execute: async (input) => {
+        const result = await executeScoutAnalyticalSql(scope, {
+          sqlText: input.sql,
+          limit: input.limit ?? 50,
+        });
+        options.onTrace?.({
+          tool: "run_analytical_sql",
+          input: { purpose: input.purpose ?? "Custom analytical query" },
+          status: result.ok ? "ok" : "failed",
+          output: result.ok ? undefined : result.error,
+        });
+        return sanitizeForAssistant(result);
+      },
     }),
 
     generate_financial_report: tool({
@@ -1829,6 +1922,9 @@ export const VOICE_CALL_READ_ONLY_TOOL_NAMES = [
   "get_party_statement",
   "search_accounting_records",
   "generate_financial_report",
+  "describe_data_schema",
+  "run_analytical_sql",
+  "top_n",
   "navigate_to_page",
   "suggest_hsn_sac",
   "read_company_settings",

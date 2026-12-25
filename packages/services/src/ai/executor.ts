@@ -41,6 +41,7 @@ import { createStockMasters, type StockItemRow } from "../stock/masters";
 import { createStockValuation } from "../stock/valuation";
 import { createGstService } from "../gst/index";
 import { createReportQueries } from "../report-queries";
+import { queryTopSellingItems } from "./top-selling-items";
 import { listUserCompanies } from "./companies";
 import { createAiGlossary } from "./glossary";
 import { findOverlaps } from "./overlap";
@@ -1484,7 +1485,65 @@ async function runCompanyTool(
           sources: [sourceFor("Profit and loss", from, to)],
         };
       }
-      // dimension === "items"
+      if (dim === "products" || dim === "items_by_sales") {
+        const soldItems = await queryTopSellingItems(window, limit);
+        const top = soldItems[0];
+        const total = sum(soldItems.map((r) => r.netSalesAmount));
+        return {
+          facts: [
+            textFact("f_dimension", "Dimension", "best-selling product"),
+            textFact(
+              "f_top_name",
+              "Best-selling product",
+              top?.stockItemName ?? "No product sales found",
+            ),
+            moneyFact(
+              "f_top_value",
+              "Top product sales",
+              top?.netSalesAmount ?? "0.00",
+            ),
+            countFact("f_count", "Products sold", soldItems.length),
+            moneyFact("f_total", "Total sales", total),
+          ],
+          blocks:
+            soldItems.length === 0
+              ? []
+              : [
+                  tableBlock(
+                    `Top ${soldItems.length} best-selling products`,
+                    ["Product", "Qty sold", "Invoices", "Net sales"],
+                    soldItems.map((r) => [
+                      textFact("product", "Product", r.stockItemName),
+                      {
+                        key: "qty",
+                        label: "Qty sold",
+                        value: `${r.quantitySold}${r.unitSymbol ? ` ${r.unitSymbol}` : ""}`,
+                        kind: "quantity" as const,
+                      },
+                      countFact("invoices", "Invoices", r.invoiceCount),
+                      moneyFact("sales", "Net sales", r.netSalesAmount),
+                    ]),
+                    {
+                      hrefs: soldItems.map((r) =>
+                        r.stockItemId ? `/items/${r.stockItemId}` : "/items",
+                      ),
+                      reportHref: "/items",
+                    },
+                  ),
+                  chartBlock(
+                    "bar",
+                    `Top ${soldItems.length} products by sales (INR)`,
+                    "money",
+                    soldItems.map((r) => ({
+                      label: r.stockItemName,
+                      value: r.netSalesAmount,
+                    })),
+                  ),
+                ],
+          sources: [sourceFor("Sales item lines", from, to)],
+        };
+      }
+      // dimension === "items" (ranked by closing stock value)
       const stockVals = await valuation.listStockValues(window, { asOf: to });
       const rows = topRows(stockVals, (r) => r.value, limit);
       const top = rows[0];
@@ -2690,7 +2749,8 @@ async function runCompanyTool(
       }
 
       if (reportType === "top_items_and_parties") {
-        const [rec, entries] = await Promise.all([
+        const [topItems, rec, entries] = await Promise.all([
+          queryTopSellingItems(window, limit),
           reports.getReceivables(window, to),
           reports.listRecentEntries(window, 100),
         ]);
@@ -2708,44 +2768,76 @@ async function runCompanyTool(
         const rankedCustomers = Array.from(customerTotals.entries())
           .sort((a, b) => b[1].comparedTo(a[1]))
           .slice(0, limit);
-        const topTotal = rankedCustomers.reduce(
+        const topItemTotal = topItems.reduce(
+          (acc, it) => acc.plus(it.netSalesAmount),
+          new Decimal(0),
+        );
+        const topCustTotal = rankedCustomers.reduce(
           (acc, [, amt]) => acc.plus(amt),
           new Decimal(0),
         );
-        const totals: Fact[] = [
-          textFact("f_report", "Report", "Top Parties & Sales"),
-          moneyFact("f_top_sales", "Top Customer Sales", topTotal.toFixed(2)),
-          moneyFact("f_rec", "Total Receivables", rec.total),
-          countFact("f_cust", "Active Customers", rankedCustomers.length),
-        ];
+        const hasItems = topItems.length > 0;
+        const totals: Fact[] = hasItems
+          ? [
+              textFact("f_report", "Report", "Top Products & Customers"),
+              textFact("f_best_item", "Best Seller", topItems[0]!.stockItemName),
+              moneyFact("f_item_sales", "Top Product Sales", topItemTotal.toFixed(2)),
+              moneyFact("f_top_sales", "Top Customer Sales", topCustTotal.toFixed(2)),
+              moneyFact("f_rec", "Total Receivables", rec.total),
+            ]
+          : [
+              textFact("f_report", "Report", "Top Parties & Sales"),
+              moneyFact("f_top_sales", "Top Customer Sales", topCustTotal.toFixed(2)),
+              moneyFact("f_rec", "Total Receivables", rec.total),
+              countFact("f_cust", "Active Customers", rankedCustomers.length),
+            ];
         return sanitizeForAssistant({
           facts: totals,
           blocks: [
             {
               kind: "report",
-              title: "Top Customers & Sales",
-              summary: `${formatDdMmYyyy(from)} to ${formatDdMmYyyy(to)}`,
+              title: hasItems ? "Top Products & Customers" : "Top Customers & Sales",
+              summary: hasItems
+                ? "Net sales after credit notes"
+                : "Top customers by posted sales",
               periodLabel: `${formatDdMmYyyy(from)} – ${formatDdMmYyyy(to)}`,
-              totals: totals.slice(1),
-              link: "/parties",
-              columns: ["Customer", "Sales Total"],
-              rows: rankedCustomers.map(([name, amt]) => ({
-                Customer: name,
-                "Sales Total": formatInrString(amt.toFixed(2)),
-              })),
-              chart: rankedCustomers.length
+              totals: totals.slice(1, 5),
+              link: hasItems ? "/items" : "/parties",
+              columns: hasItems
+                ? ["Product", "Qty Sold", "Net Sales"]
+                : ["Customer", "Sales Total"],
+              rows: hasItems
+                ? topItems.map((it) => ({
+                    Product: it.stockItemName,
+                    "Qty Sold": `${it.quantitySold}${it.unitSymbol ? ` ${it.unitSymbol}` : ""}`,
+                    "Net Sales": formatInrString(it.netSalesAmount),
+                  }))
+                : rankedCustomers.map(([name, amt]) => ({
+                    Customer: name,
+                    "Sales Total": formatInrString(amt.toFixed(2)),
+                  })),
+              chart: hasItems
                 ? {
                     type: "bar",
-                    title: "Top Customers (INR)",
-                    points: rankedCustomers.slice(0, 6).map(([name, amt]) => ({
-                      label: name.slice(0, 18),
-                      value: amt.toFixed(2),
+                    title: "Top Products by Sales (INR)",
+                    points: topItems.slice(0, 6).map((it) => ({
+                      label: it.stockItemName,
+                      value: it.netSalesAmount,
                     })),
                   }
-                : undefined,
+                : rankedCustomers.length
+                  ? {
+                      type: "bar",
+                      title: "Top Customers (INR)",
+                      points: rankedCustomers.slice(0, 6).map(([name, amt]) => ({
+                        label: name,
+                        value: amt.toFixed(2),
+                      })),
+                    }
+                  : undefined,
             },
           ],
-          sources: [sourceFor("Sales & Parties", from, to)],
+          sources: [sourceFor("Sales, Products & Parties", from, to)],
         });
       }
 
