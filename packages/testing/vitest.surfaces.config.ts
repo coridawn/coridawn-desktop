@@ -88,6 +88,7 @@ export default defineConfig({
       "src/__tests__/sidebar-fluid-dom.test.tsx",
       "src/__tests__/workstreams-ui-dom.test.tsx",
       "src/__tests__/print-engine.test.ts",
+      "src/__tests__/ui-a11y-primitives.test.tsx",
     ],
   },
 });

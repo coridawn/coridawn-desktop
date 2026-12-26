@@ -1,0 +1,123 @@
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import {
+  CheckIcon,
+  InfoIcon,
+  XIcon,
+} from "@coridawn/ui/components/ui/icons";
+import { LiveAnnouncerProvider } from "@coridawn/ui/components/ui/live-announcer";
+import { PercentInput } from "@coridawn/ui/components/ui/percent-text";
+import { SkipLink } from "@coridawn/ui/components/ui/skip-link";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@coridawn/ui/components/ui/table";
+
+describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
+  it("renders SkipLink pointing to #main-content with sr-only focus reveal", () => {
+    const html = renderToStaticMarkup(<SkipLink />);
+    expect(html).toContain('href="#main-content"');
+    expect(html).toContain("Skip to main content");
+    expect(html).toContain("sr-only");
+    expect(html).toContain("focus:not-sr-only");
+  });
+
+  it("renders persistent polite and assertive live regions in LiveAnnouncerProvider", () => {
+    const html = renderToStaticMarkup(
+      <LiveAnnouncerProvider>
+        <div>App</div>
+      </LiveAnnouncerProvider>,
+    );
+    expect(html).toContain('data-slot="live-announcer-polite"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('data-slot="live-announcer-assertive"');
+    expect(html).toContain('aria-live="assertive"');
+  });
+
+  it("defaults decorative icons to aria-hidden=true and respects explicit aria-label", () => {
+    const decorative = renderToStaticMarkup(<CheckIcon />);
+    expect(decorative).toContain('aria-hidden="true"');
+
+    const labeled = renderToStaticMarkup(<InfoIcon aria-label="Tax info" />);
+    expect(labeled).toContain('aria-label="Tax info"');
+    expect(labeled).not.toContain('aria-hidden="true"');
+
+    const closeBtn = renderToStaticMarkup(
+      <Button size="icon" aria-label="Close dialog">
+        <XIcon />
+      </Button>,
+    );
+    expect(closeBtn).toContain('aria-label="Close dialog"');
+    expect(closeBtn).toContain('aria-hidden="true"');
+  });
+
+  it("expands Checkbox and Switch hit targets to >= 24px for WCAG 2.5.8", () => {
+    const cb = renderToStaticMarkup(<Checkbox aria-label="Select row" />);
+    expect(cb).toContain("before:-inset-1");
+
+    const sw = renderToStaticMarkup(<Switch aria-label="Toggle contrast" />);
+    expect(sw).toContain("before:-inset-y-1");
+  });
+
+  it("uses role=status for info/success Alerts and role=alert for error/warning Alerts", () => {
+    const info = renderToStaticMarkup(
+      <Alert variant="info">
+        <AlertDescription>Saved</AlertDescription>
+      </Alert>,
+    );
+    expect(info).toContain('role="status"');
+
+    const err = renderToStaticMarkup(
+      <Alert variant="error">
+        <AlertDescription>Failed</AlertDescription>
+      </Alert>,
+    );
+    expect(err).toContain('role="alert"');
+  });
+
+  it("sets scope=col by default on TableHead", () => {
+    const html = renderToStaticMarkup(
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Party</TableHead>
+            <TableHead scope="row">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell>Acme</TableCell>
+            <TableCell>₹100.00</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    expect(html).toContain('scope="col"');
+    expect(html).toContain('scope="row"');
+  });
+
+  it("links PercentInput inline error via aria-describedby and keeps >= 24px preset trigger", () => {
+    const html = renderToStaticMarkup(
+      <PercentInput
+        value="18.00"
+        onChange={() => {}}
+        presets={["0", "5", "12", "18", "28"]}
+        aria-label="GST rate"
+        error="Rate must be between 0 and 28"
+      />,
+    );
+    expect(html).toContain("aria-describedby=");
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("min-w-6");
+    expect(html).toContain("min-h-6");
+  });
+});

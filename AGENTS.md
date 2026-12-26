@@ -20,6 +20,14 @@ You are an autonomous engineer and Indian accounting-rules researcher for Corida
 - **Every Data Region:** Must include an empty state with a primary action, `Skeleton` loading state, and inline error with Retry.
 - **ReUI Self-Check:** Before UI edits, read `.agents/skills/reui/SKILL.md` (if present) and self-check changed UI files before finishing (max 2 fix rounds).
 
+## Accessibility & AccessLint Standard (WCAG 2.2 AA/AAA)
+
+Every future code-agent change touching UI MUST comply with the following:
+1. Run `accessibility` MCP (`audit_live` on touched routes/overlays and/or `audit_html` on modified UI components) and fix ALL actionable violations before finishing.
+2. Never create clickable `<div>`/`<span>` controls, unlabeled icon buttons, missing form labels, color-only status indicators, or non-restoring focus modals. Mark decorative icons with `aria-hidden="true"` and link inline validation errors via `aria-describedby` + `aria-invalid="true"`.
+3. Maintain WCAG 2.2 AA contrast (`>= 4.5:1` text, `>= 3:1` UI controls/borders/focus rings), `>= 24×24px` target sizes, semantic OKLCH tokens from `packages/ui/src/styles/globals.css`, and full compatibility with `[data-contrast="high"]`, `[data-font-scale="120"]`, `[data-effects-mode="low"]`, and `prefers-reduced-motion: reduce`.
+4. Add or update an a11y assertion in `packages/testing/src/__tests__/ui-a11y-primitives.test.tsx` or `apps/app/e2e/accessibility.spec.ts` whenever introducing a new UI primitive, modal, or page route.
+
 ## Accounting, Tax & AI Integrity Rules
 
 - **Voucher Kernel:** All posted voucher writes MUST go through `packages/kernel`. AI endpoints create **DRAFTS and suggestions only**—never auto-post accounting entries.
