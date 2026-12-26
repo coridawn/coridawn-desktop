@@ -17,11 +17,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type {
-  AgeingBucket,
-  CashFlowPoint,
-  OverdueInvoiceRow,
-  RecentEntryRow,
+import {
+  formatVoucherType,
+  type AgeingBucket,
+  type CashFlowPoint,
+  type OverdueInvoiceRow,
+  type RecentEntryRow,
 } from "@coridawn/contracts";
 import type { ChecklistItem } from "@coridawn/services/automation";
 import {
@@ -154,17 +155,6 @@ interface SetupCardItem {
   icon: React.ComponentType<{ className?: string }>;
   accentClass: string;
 }
-
-const VOUCHER_TYPE_LABELS: Record<string, string> = {
-  sales: "Sales Invoice",
-  purchases: "Purchase Bill",
-  receipt: "Receipt",
-  payment: "Payment",
-  journal: "Journal",
-  contra: "Contra",
-  credit_note: "Credit Note",
-  debit_note: "Debit Note",
-};
 
 const AGEING_LABELS: Array<{ key: AgeingBucket; label: string }> = [
   { key: "current", label: "Current" },
@@ -990,7 +980,7 @@ function VouchersCommandGrid({
       kind: "recent",
       id: item.voucherId,
       voucherNumber: item.voucherNumber,
-      subtitle: VOUCHER_TYPE_LABELS[item.voucherType] ?? item.voucherType,
+      subtitle: formatVoucherType(item.voucherType, "ca_pro"),
       partyName: item.partyName ?? "Direct ledger entry",
       date: item.date,
       amount: item.amount,
