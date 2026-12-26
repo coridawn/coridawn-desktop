@@ -40,6 +40,7 @@ export function EntryStudio({
   saveStatus,
   lastSavedAt,
   reviewIssues,
+  hasAttemptedSubmit,
   onFixWithIndi,
   fixableCount,
   isPosting,
@@ -129,6 +130,7 @@ export function EntryStudio({
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
+        hasAttemptedSubmit={hasAttemptedSubmit}
         onFixWithIndi={onFixWithIndi}
         fixableCount={fixableCount}
         isPosting={isPosting}

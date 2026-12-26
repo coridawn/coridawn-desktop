@@ -44,6 +44,7 @@ export interface ActionBarProps {
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
   reviewIssues: ReviewIssue[];
+  hasAttemptedSubmit?: boolean;
   onFixWithIndi?: () => void;
   fixableCount?: number;
   isPosting: boolean;
@@ -92,6 +93,7 @@ export function ActionBar({
   saveStatus,
   lastSavedAt,
   reviewIssues,
+  hasAttemptedSubmit = true,
   onFixWithIndi,
   fixableCount = 0,
   isPosting,
@@ -270,6 +272,7 @@ export function ActionBar({
         {entryModeControl}
         <ReviewPopover
           issues={reviewIssues}
+          hasAttemptedSubmit={hasAttemptedSubmit}
           open={reviewOpen}
           onOpenChange={setReviewOpen}
           onFixWithIndi={onFixWithIndi}

@@ -323,7 +323,7 @@ export function DetailsGrid({
         </div>
 
         {hasDueDate && (
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             <span className="block text-label text-paper-label">
               {dueDateLabel}
             </span>
@@ -336,6 +336,49 @@ export function DetailsGrid({
               aiFilled={aiFilledDates}
               className="-translate-x-2 print:translate-x-0"
             />
+            <div
+              className="flex flex-wrap items-center gap-1 voucher-no-print"
+              role="group"
+              aria-label="Quick due date presets"
+            >
+              {(
+                [
+                  { label: "Due on receipt", days: 0 },
+                  { label: "Net 7", days: 7 },
+                  { label: "Net 15", days: 15 },
+                  { label: "Net 30", days: 30 },
+                ] as const
+              ).map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    onCreditDaysChange(preset.days);
+                    const base = issueDate
+                      ? new Date(`${issueDate}T12:00:00`)
+                      : new Date();
+                    const next = new Date(
+                      base.getFullYear(),
+                      base.getMonth(),
+                      base.getDate() + preset.days,
+                      12,
+                      0,
+                      0,
+                    );
+                    const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+                    onDueDateChange(iso);
+                  }}
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-xs transition-colors",
+                    creditDays === preset.days
+                      ? "bg-primary/12 font-medium text-primary"
+                      : "bg-surface-secondary text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                  )}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>

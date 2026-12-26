@@ -5414,6 +5414,7 @@ export function EntryFlowForm({
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
+        hasAttemptedSubmit={attemptedSubmit}
         onFixWithIndi={handleOpenFixWithIndi}
         fixableCount={fixableCount}
         isPosting={isPosting}
