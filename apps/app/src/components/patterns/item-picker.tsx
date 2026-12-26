@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Decimal from "decimal.js";
+import { normalizeItemType, type ItemType } from "@coridawn/contracts";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { QuickCreateItemDialog } from "@/modules/transactions/components/entry-flow/v3/dialogs/QuickCreateItemDialog";
 import { EntityCombobox, type ComboboxOption } from "./entity-combobox";
@@ -56,6 +56,8 @@ export function formatPickerInr(
   }
 }
 
+import Decimal from "decimal.js";
+
 export interface ItemPickerProps {
   id?: string;
   context: "purchase" | "sale" | "grn";
@@ -63,6 +65,7 @@ export interface ItemPickerProps {
   value: string | null | undefined;
   onValueChange: (itemId: string, item: PickerStockItem | null) => void;
   onItemCreated?: (created: PickerStockItem) => void;
+  allowedItemTypes?: readonly ItemType[];
   placeholder?: string;
   allowCreate?: boolean;
   loading?: boolean;
@@ -79,6 +82,7 @@ export function ItemPicker({
   value,
   onValueChange,
   onItemCreated,
+  allowedItemTypes,
   placeholder = "Select item…",
   allowCreate = true,
   loading = false,
@@ -93,24 +97,46 @@ export function ItemPicker({
   const [createOpen, setCreateOpen] = React.useState(false);
   const [initialName, setInitialName] = React.useState("");
 
+  const effectiveAllowed = React.useMemo<readonly ItemType[] | null>(() => {
+    if (allowedItemTypes && allowedItemTypes.length > 0) return allowedItemTypes;
+    if (context === "grn") return ["stock"];
+    return null;
+  }, [allowedItemTypes, context]);
+
   const mergedItems = React.useMemo(() => {
     const seen = new Set(items.map((i) => i.id));
     const extras = optimisticItems.filter((i) => !seen.has(i.id));
     const combined = extras.length > 0 ? [...extras, ...items] : items;
-    return combined.filter((it) => it.isActive !== false || it.id === value);
-  }, [items, optimisticItems, value]);
+    return combined.filter((it) => {
+      if (it.isActive === false && it.id !== value) return false;
+      if (effectiveAllowed && it.id !== value) {
+        return effectiveAllowed.includes(normalizeItemType(it.itemType));
+      }
+      return true;
+    });
+  }, [items, optimisticItems, value, effectiveAllowed]);
 
   const options = React.useMemo<ComboboxOption<PickerStockItem>[]>(
     () =>
       mergedItems.map((it) => {
         const rate = context === "sale" ? it.sellingPrice : it.buyingPrice;
         const formattedPrice = formatPickerInr(rate);
+        const type = normalizeItemType(it.itemType);
         const parts: string[] = [];
-        if (it.hsnSac) parts.push(`HSN ${it.hsnSac}`);
+        parts.push(
+          type === "service"
+            ? "Service"
+            : type === "non-stock"
+              ? "Non-stock"
+              : "Stock",
+        );
+        if (it.hsnSac) {
+          parts.push(`${type === "service" ? "SAC" : "HSN"} ${it.hsnSac}`);
+        }
         if (it.unitSymbol) parts.push(it.unitSymbol);
         if (formattedPrice) parts.push(formattedPrice);
-        if (it.isBatchWise) parts.push("Batch");
-        if (it.isSerialWise) parts.push("Serial");
+        if (type === "stock" && it.isBatchWise) parts.push("Batch");
+        if (type === "stock" && it.isSerialWise) parts.push("Serial");
 
         let gstBadge: string | null = null;
         if (it.gstRate && it.gstRate.trim() !== "") {
@@ -121,13 +147,26 @@ export function ItemPicker({
           }
         }
 
+        const badge =
+          gstBadge ??
+          (type === "service"
+            ? "Service"
+            : type === "non-stock"
+              ? "Non-stock"
+              : null);
+
         return {
           id: it.id,
           label: it.name,
           subtitle: parts.length > 0 ? parts.join(" · ") : null,
-          badge: gstBadge,
-          badgeVariant: "info-light",
-          keywords: `${it.hsnSac ?? ""} ${it.unitSymbol ?? ""} ${it.itemType ?? ""} ${it.stockGroupName ?? ""} ${it.stockCategoryName ?? ""}`,
+          badge,
+          badgeVariant:
+            type === "service"
+              ? "neutral"
+              : type === "non-stock"
+                ? "warning-light"
+                : "info-light",
+          keywords: `${it.hsnSac ?? ""} ${it.unitSymbol ?? ""} ${type} ${it.stockGroupName ?? ""} ${it.stockCategoryName ?? ""}`,
           meta: it,
         };
       }),

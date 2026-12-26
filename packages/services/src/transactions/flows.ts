@@ -1,5 +1,9 @@
 import Decimal from "decimal.js";
 import {
+  computeLineDiscount,
+  type DiscountType,
+} from "@coridawn/contracts";
+import {
   D,
   ensureMoneyDecimalConfig,
   formatMoney,
@@ -359,6 +363,9 @@ export interface FlowPostingLineMeta {
   tdsRate?: string | null;
   discountAmount?: string | null;
   discountPercent?: string | null;
+  discountType?: DiscountType | null;
+  discountValue?: string | null;
+  freeQty?: string | null;
   postingType?: "REAL" | "STATISTICAL" | null;
 }
 
@@ -373,6 +380,9 @@ export interface FlowLine {
   /** Discount as an amount, not a percentage, so totals stay exact. */
   discount: string;
   discountPercent?: string | null;
+  discountType?: DiscountType | null;
+  discountValue?: string | null;
+  freeQty?: string | null;
   stockItemId: string | null;
   taxRateId: string | null;
   hsnSac?: string | null;
@@ -434,7 +444,16 @@ export function isBlankFlowLine(line: FlowLine): boolean {
 
 /** Resolves effective line discount amount (Decimal.js) and optional percent string. */
 export function resolveLineDiscount(
-  line: Pick<FlowLine, "quantity" | "rate" | "discount" | "discountPercent">,
+  line: Pick<
+    FlowLine,
+    | "quantity"
+    | "rate"
+    | "discount"
+    | "discountPercent"
+    | "discountType"
+    | "discountValue"
+    | "freeQty"
+  >,
 ): {
   discountAmount: Decimal;
   discountPercent: string | null;
@@ -442,13 +461,31 @@ export function resolveLineDiscount(
   const quantity = new Decimal(line.quantity || "0");
   const rate = new Decimal(line.rate || "0");
   const gross = quantity.times(rate);
-  const explicitDiscount = new Decimal(line.discount || "0");
   const rawPct =
     line.discountPercent !== undefined &&
     line.discountPercent !== null &&
     String(line.discountPercent).trim() !== ""
       ? String(line.discountPercent).trim()
       : null;
+
+  if (line.discountType) {
+    const res = computeLineDiscount({
+      qty: line.quantity,
+      rate: line.rate,
+      discountType: line.discountType,
+      discountValue: line.discountValue ?? line.discountPercent ?? line.discount,
+      freeQty: line.freeQty ?? null,
+    });
+    return {
+      discountAmount: new Decimal(res.discountAmount),
+      discountPercent:
+        line.discountType === "percent"
+          ? (line.discountValue ?? rawPct)
+          : res.effectiveDiscountPercent,
+    };
+  }
+
+  const explicitDiscount = new Decimal(line.discount || "0");
 
   if (!explicitDiscount.isZero()) {
     return {
@@ -684,6 +721,9 @@ export interface BuildFlowArgs {
     tdsRate?: string | null;
     discountAmount?: string | null;
     discountPercent?: string | null;
+  discountType?: DiscountType | null;
+  discountValue?: string | null;
+  freeQty?: string | null;
     narration?: string | null;
     postingType?: "REAL" | "STATISTICAL" | null;
   }>;

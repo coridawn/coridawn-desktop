@@ -353,8 +353,9 @@ function ReportDataGrid({
         fullscreen: true,
         virtualize: "auto",
         pagination: true,
-        globalSearch: false,
-        columnFilters: false,
+        globalSearch: true,
+        columnFilters: true,
+        filterBuilder: true,
       }}
     />
   );

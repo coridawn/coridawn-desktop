@@ -343,19 +343,20 @@ function GstRateDataGrid({
         getRowId={(r) => `${section}-${r.rate}`}
         embedded
         density="comfortable"
-        showToolbar={false}
+        showToolbar={true}
         showPagination={false}
         emptyContent={emptyMessage}
         features={{
           sorting: true,
           columnResizing: true,
           footerAggregates: true,
-          export: false,
+          export: true,
           pagination: false,
-          globalSearch: false,
-          columnFilters: false,
-          columnVisibility: false,
-          columnPinning: false,
+          globalSearch: true,
+          columnFilters: true,
+          filterBuilder: true,
+          columnVisibility: true,
+          columnPinning: true,
         }}
       />
     </FramePanel>
@@ -561,19 +562,20 @@ function HsnSummaryDataGrid({
         getRowId={(r) => `${r.hsnSac}-${r.rate}`}
         embedded
         density="comfortable"
-        showToolbar={false}
+        showToolbar={true}
         showPagination={false}
         emptyContent="No HSN / SAC outward supplies recorded in this period."
         features={{
           sorting: true,
           columnResizing: true,
           footerAggregates: true,
-          export: false,
+          export: true,
           pagination: false,
-          globalSearch: false,
-          columnFilters: false,
-          columnVisibility: false,
-          columnPinning: false,
+          globalSearch: true,
+          columnFilters: true,
+          filterBuilder: true,
+          columnVisibility: true,
+          columnPinning: true,
         }}
       />
     </FramePanel>

@@ -958,17 +958,18 @@ async function seedSampleCompanyData(params: {
 
   const createdItems = [];
   for (const spec of sampleItemsSpec) {
-    const hasOpening = Number(spec.openingQuantity) > 0;
+    const isService = spec.itemType === "service";
+    const hasOpening = !isService && Number(spec.openingQuantity) > 0;
     const item = await stockSvc.createItem(scope, {
       ...spec,
       unitId: pcsUnitId,
-      ...(hasOpening && defaultGodownId
-        ? { godownId: defaultGodownId, defaultGodownId }
-        : defaultGodownId
-          ? { defaultGodownId }
-          : {}),
+      ...(!isService && defaultGodownId
+        ? hasOpening
+          ? { godownId: defaultGodownId, defaultGodownId }
+          : { defaultGodownId }
+        : {}),
       openingDate: params.voucherDate,
-      allowNegativeStock: true,
+      allowNegativeStock: !isService,
     });
     createdItems.push({ ...item, gstRate: spec.gstRate });
   }

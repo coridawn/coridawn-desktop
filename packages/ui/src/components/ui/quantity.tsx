@@ -4,7 +4,16 @@ import * as React from "react";
 import { formatNumber, normalizeNumberInput } from "@coridawn/i18n";
 import { Decimal } from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
-import { Input } from "@coridawn/ui/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@coridawn/ui/components/ui/input-group";
+import type {
+  ControlSize,
+  ControlVariant,
+} from "@coridawn/ui/lib/control-styles";
 import {
   Select,
   SelectTrigger,
@@ -181,8 +190,16 @@ export function Quantity({
 
 export const Qty = Quantity;
 
+export interface AlternateUnitOption {
+  symbol: string;
+  label?: string;
+  /** Factor multiplying 1 of this unit into the base unit (Decimal string). */
+  toBaseFactor: string;
+}
+
 /**
- * Quantity input component — accepts decimal input with attached unit selector or badge.
+ * Quantity input component — `InputGroup` with inline unit suffix badge or clickable
+ * alternate-unit switcher and live base-unit conversion caption (Decimal.js).
  */
 export function QuantityInput({
   value,
@@ -190,6 +207,12 @@ export function QuantityInput({
   unit,
   onUnitChange,
   units,
+  alternateUnits,
+  baseUnit,
+  size = "md",
+  variant = "default",
+  invalid,
+  ai,
   className,
   placeholder = "0",
   disabled = false,
@@ -203,6 +226,12 @@ export function QuantityInput({
   unit?: string;
   onUnitChange?: (unit: string) => void;
   units?: string[];
+  alternateUnits?: AlternateUnitOption[];
+  baseUnit?: string;
+  size?: ControlSize;
+  variant?: ControlVariant;
+  invalid?: boolean;
+  ai?: boolean;
   className?: string;
   placeholder?: string;
   disabled?: boolean;
@@ -227,10 +256,40 @@ export function QuantityInput({
     }
   }
 
+  const allUnits = React.useMemo(() => {
+    if (alternateUnits && alternateUnits.length > 0) {
+      return alternateUnits.map((a) => a.symbol);
+    }
+    return units ?? [];
+  }, [alternateUnits, units]);
+
+  const conversionCaption = React.useMemo(() => {
+    if (!alternateUnits || !unit || !baseUnit) return null;
+    if (unit.toLowerCase() === baseUnit.toLowerCase()) return null;
+    const match = alternateUnits.find(
+      (a) => a.symbol.toLowerCase() === unit.toLowerCase(),
+    );
+    if (!match) return null;
+    try {
+      const qty = new Decimal(draft || "0");
+      const factor = new Decimal(match.toBaseFactor || "1");
+      if (!qty.isFinite() || !factor.isFinite() || qty.lte(0)) return null;
+      const baseQty = qty.times(factor).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+      return `= ${formatQuantityValue(baseQty.toString(), undefined, baseUnit)} ${formatUnitLabel(baseUnit, false)}`;
+    } catch {
+      return null;
+    }
+  }, [alternateUnits, unit, baseUnit, draft]);
+
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
-      <div className="relative flex items-center gap-1.5">
-        <Input
+    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
+      <InputGroup
+        ai={ai}
+        invalid={invalid ?? Boolean(error)}
+        size={size}
+        variant={variant}
+      >
+        <InputGroupInput
           id={id}
           aria-label={ariaLabel}
           type="text"
@@ -263,36 +322,44 @@ export function QuantityInput({
           placeholder={placeholder}
           disabled={disabled}
           required={required}
-          aria-invalid={error ? true : undefined}
-          className="w-28 [&_input]:text-left [&_input]:tabular-nums"
+          className="min-w-0 text-right tabular-nums"
         />
-        {units && units.length > 0 && onUnitChange ? (
-          <Select
-            value={unit}
-            onValueChange={(val) => {
-              if (val) onUnitChange(val);
-            }}
-            disabled={disabled}
-          >
-            <SelectTrigger className="w-28 font-medium">
-              <SelectValue placeholder="Unit">
-                {unit ? formatUnitLabel(unit, false) : "Unit"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {units.map((u) => (
-                <SelectItem key={u} value={u}>
-                  {formatUnitLabel(u, true)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        {allUnits.length > 0 && onUnitChange ? (
+          <InputGroupAddon align="inline-end" className="pr-1">
+            <Select
+              value={unit}
+              onValueChange={(val) => {
+                if (val) onUnitChange(val);
+              }}
+              disabled={disabled}
+            >
+              <SelectTrigger className="h-6 border-0 bg-surface-secondary px-1.5 text-xs font-medium text-foreground shadow-none hover:bg-surface-hover">
+                <SelectValue placeholder="Unit">
+                  {unit ? formatUnitLabel(unit, false) : "Unit"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {allUnits.map((u) => (
+                  <SelectItem key={u} value={u}>
+                    {formatUnitLabel(u, true)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </InputGroupAddon>
         ) : unit ? (
-          <span className="inline-flex h-control-default items-center rounded-control border border-border bg-surface-secondary px-2.5 text-label font-medium text-text-secondary">
-            {formatUnitLabel(unit, false)}
-          </span>
+          <InputGroupAddon align="inline-end">
+            <InputGroupText className="text-xs font-medium text-muted-foreground">
+              {formatUnitLabel(unit, false)}
+            </InputGroupText>
+          </InputGroupAddon>
         ) : null}
-      </div>
+      </InputGroup>
+      {conversionCaption && !error && (
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {conversionCaption}
+        </p>
+      )}
       {error && (
         <p className="text-destructive text-xs" role="alert">
           {error}

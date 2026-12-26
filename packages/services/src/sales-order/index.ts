@@ -1124,45 +1124,57 @@ export async function createDeliveryNote(
         );
 
       if (sol.stockItemId) {
-        await recordStockMovementInTx(
-          tx,
-          {
-            companyId: scope.companyId,
-            userId: scope.userId,
-            period: {
-              key: "custom",
-              from: input.deliveryDate as IsoDate,
-              to: input.deliveryDate as IsoDate,
+        const dnItemMeta = await tx
+          .select({ itemType: stockItem.itemType })
+          .from(stockItem)
+          .where(
+            and(
+              eq(stockItem.companyId, scope.companyId),
+              eq(stockItem.id, sol.stockItemId),
+            ),
+          )
+          .limit(1);
+        const dnItemType = dnItemMeta[0]?.itemType?.trim().toLowerCase() ?? "stock";
+        if (dnItemType === "stock") {
+          await recordStockMovementInTx(
+            tx,
+            {
+              companyId: scope.companyId,
+              userId: scope.userId,
+              period: {
+                key: "custom",
+                from: input.deliveryDate as IsoDate,
+                to: input.deliveryDate as IsoDate,
+              },
             },
-          },
-          {
-            companyId: scope.companyId,
-            stockItemId: sol.stockItemId,
-            godownId:
-              reqLine.godownId ?? sol.godownId ?? input.godownId ?? null,
-            voucherId: null,
-            voucherLineId: null,
-            deliveryNoteId: dn!.id,
-            batchName: reqLine.batchName ?? null,
-            serialNumber: reqLine.serialNumber ?? null,
-            direction: "out",
-            quantity: formatQty(qtyDec),
-            rate: sol.rate,
-            amount: formatMoney(qtyDec.times(sol.rate)) as Money,
-            date: input.deliveryDate as IsoDate,
-            idempotencyKey: `dn:${dn!.id}:${sol.id}`,
-          },
-          {
-            confirmNegativeStock: input.confirmNegativeStock ?? false,
-            cogsAnalysis:
-              lineProfitCentreId || scaledAllocs.length > 0
-                ? {
-                    profitCentreId: lineProfitCentreId,
-                    profitCentreSource: "rule",
-                    internalOrderId: lineInternalOrderId,
-                    costCentreAllocations: scaledAllocs.map((a) => ({
-                      costCategoryId: a.costCategoryId ?? null,
-                      costCentreId: a.costCentreId,
+            {
+              companyId: scope.companyId,
+              stockItemId: sol.stockItemId,
+              godownId:
+                reqLine.godownId ?? sol.godownId ?? input.godownId ?? null,
+              voucherId: null,
+              voucherLineId: null,
+              deliveryNoteId: dn!.id,
+              batchName: reqLine.batchName ?? null,
+              serialNumber: reqLine.serialNumber ?? null,
+              direction: "out",
+              quantity: formatQty(qtyDec),
+              rate: sol.rate,
+              amount: formatMoney(qtyDec.times(sol.rate)) as Money,
+              date: input.deliveryDate as IsoDate,
+              idempotencyKey: `dn:${dn!.id}:${sol.id}`,
+            },
+            {
+              confirmNegativeStock: input.confirmNegativeStock ?? false,
+              cogsAnalysis:
+                lineProfitCentreId || scaledAllocs.length > 0
+                  ? {
+                      profitCentreId: lineProfitCentreId,
+                      profitCentreSource: "rule",
+                      internalOrderId: lineInternalOrderId,
+                      costCentreAllocations: scaledAllocs.map((a) => ({
+                        costCategoryId: a.costCategoryId ?? null,
+                        costCentreId: a.costCentreId,
                       costCentreName: a.costCentreName || "Cost Centre",
                       sharePercent: a.percent ?? null,
                       amount: a.amount,
@@ -1170,8 +1182,9 @@ export async function createDeliveryNote(
                     })),
                   }
                 : undefined,
-          },
-        );
+            },
+          );
+        }
       }
 
       await tx.insert(documentLinks).values({
@@ -1867,7 +1880,7 @@ export async function createInvoiceFromSalesOrders(
           );
       }
 
-      if (m.stockOutQty.gt(0) && m.itemType !== "service") {
+      if (m.stockOutQty.gt(0) && (m.itemType?.trim().toLowerCase() ?? "stock") === "stock") {
         await recordStockMovementInTx(
           tx,
           {

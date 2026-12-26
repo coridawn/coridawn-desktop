@@ -21,6 +21,7 @@
     "./components/patterns/*": "./src/components/patterns/*.tsx",
     "./components/*": "./src/components/*.tsx",
     "./components/ui/icons/duotone": "./src/components/ui/icons/duotone.tsx",
+    "./print": "./src/print/index.ts",
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts"
   },

@@ -41,11 +41,16 @@ import {
   PanelLeftIcon,
   SearchIcon,
   SettingsIcon,
+  SparklesIcon,
   StarFilledIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
+import {
+  SlidingNavIndicators,
+  useSlidingNavIndicators,
+} from "./nav-sliding-indicators";
 import { AlertsPopover } from "./popovers/alerts-popover";
 import { CompanySwitcherPopover } from "./popovers/company-switcher-popover";
 import { CreateMenuPopover } from "./popovers/create-menu-popover";
@@ -104,6 +109,7 @@ function RailFlyoutItem({
           <Link
             href={destHref}
             data-nav-parent={entry.id}
+            data-nav-row="true"
             aria-label={
               isCollapsedSecondary
                 ? `${entry.title} (Show ${entry.title} menu)`
@@ -123,7 +129,7 @@ function RailFlyoutItem({
               }
             }}
             className={cn(
-              "relative mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
+              "relative z-10 mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
               isActive
                 ? "shell-nav-active text-chrome-fg"
                 : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -131,7 +137,7 @@ function RailFlyoutItem({
           />
         }
       >
-        <Icon className="size-4 shrink-0" aria-hidden={true} />
+        <Icon className="shell-nav-icon size-4 shrink-0" aria-hidden={true} />
         {hasBadgeDot && (
           <span
             data-slot="parent-badge-dot"
@@ -226,11 +232,12 @@ function RailTooltipLink({
           <Link
             href={destHref}
             data-nav-parent={entry.id}
+            data-nav-row="true"
             aria-label={entry.title}
             aria-current={isActive ? "page" : undefined}
             onClick={() => onNavigate(destHref)}
             className={cn(
-              "relative mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none",
+              "relative z-10 mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
               isActive
                 ? "shell-nav-active text-chrome-fg"
                 : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -238,7 +245,7 @@ function RailTooltipLink({
           />
         }
       >
-        <Icon className="size-4 shrink-0" aria-hidden={true} />
+        <Icon className="shell-nav-icon size-4 shrink-0" aria-hidden={true} />
         {hasBadgeDot && (
           <span
             data-slot="parent-badge-dot"
@@ -414,8 +421,9 @@ function ExpandedStarredRow({
       }}
     >
       <div
+        data-nav-row="true"
         className={cn(
-          "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
+          "shell-nav-row-inner relative z-10 flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
           isCurrent
             ? "font-semibold text-chrome-fg"
             : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -443,8 +451,8 @@ function ExpandedStarredRow({
           )}
           <Icon
             className={cn(
-              "size-4 shrink-0",
-              isCurrent ? "text-chrome-fg" : "text-shell-text",
+              "shell-nav-icon size-4 shrink-0",
+              isCurrent ? "text-chrome-fg" : "text-shell-text-muted",
             )}
             aria-hidden={true}
           />
@@ -528,8 +536,9 @@ function ExpandedLeafRow({
       }}
     >
       <div
+        data-nav-row="true"
         className={cn(
-          "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
+          "shell-nav-row-inner relative z-10 flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
           isActive
             ? "shell-nav-active font-semibold text-chrome-fg"
             : isPending
@@ -552,8 +561,8 @@ function ExpandedLeafRow({
         >
           <Icon
             className={cn(
-              "size-4 shrink-0",
-              isActive ? "text-chrome-fg" : "text-shell-text",
+              "shell-nav-icon size-4 shrink-0",
+              isActive ? "text-chrome-fg" : "text-shell-text-muted",
             )}
             aria-hidden={true}
           />
@@ -592,14 +601,55 @@ function ExpandedLeafRow({
   );
 }
 
+export function ShellTrialAurora({
+  className,
+}: {
+  className?: string;
+}): React.ReactElement {
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="shell-trial-fluid"
+      className={cn("shell-trial-fluid-wrap", className)}
+    >
+      <div className="shell-trial-fluid">
+        <span className="shell-trial-blob shell-trial-blob-a" />
+        <span className="shell-trial-blob shell-trial-blob-b" />
+        <span className="shell-trial-blob shell-trial-blob-c" />
+        <span className="shell-trial-blob shell-trial-blob-d" />
+      </div>
+    </div>
+  );
+}
+
+export function shouldShowTrialAurora(
+  billingSummary: BillingSummary | null | undefined,
+): boolean {
+  return (
+    isBillingEnabled() &&
+    !billingSummary?.isWriteBlocked &&
+    (!billingSummary ||
+      billingSummary.isTrial ||
+      billingSummary.status === "past_due")
+  );
+}
+
 export function PrimarySidebar({
   initialTenant,
   initialBillingSummary = null,
   forceExpanded = false,
+  forceRail = false,
+  renderLocalAurora = true,
+  transparentCanvas = false,
 }: {
   initialTenant?: Tenant | null;
   initialBillingSummary?: BillingSummary | null;
   forceExpanded?: boolean;
+  forceRail?: boolean;
+  /** When false, AppFrame renders one unified L0 aurora behind both sidebar and L1 frame. */
+  renderLocalAurora?: boolean;
+  /** When true, leaves sidebar background transparent so the shared L0 shell canvas and aurora show through. */
+  transparentCanvas?: boolean;
 }) {
   const pathname = useCompanyPathname();
   const router = useRouter();
@@ -625,7 +675,7 @@ export function PrimarySidebar({
     notifyNavigationStart,
   } = useShell();
 
-  const isRail = forceExpanded ? false : shellIsRail;
+  const isRail = forceExpanded ? false : Boolean(forceRail || shellIsRail);
 
   const primaryGroups = React.useMemo(() => getPrimaryGroups(), []);
   const mainEntries = React.useMemo(() => getSidebarMainEntries(), []);
@@ -667,6 +717,7 @@ export function PrimarySidebar({
 
   // Scroll fade mask tracking
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const navListRef = React.useRef<HTMLDivElement | null>(null);
   const [fadeTop, setFadeTop] = React.useState(false);
   const [fadeBottom, setFadeBottom] = React.useState(false);
 
@@ -676,6 +727,62 @@ export function PrimarySidebar({
     setFadeTop(el.scrollTop > 4);
     setFadeBottom(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
   }, []);
+
+  const expandedKey = React.useMemo(
+    () =>
+      Object.entries(expandedParents)
+        .filter(([, v]) => v)
+        .map(([k]) => k)
+        .sort()
+        .join(","),
+    [expandedParents],
+  );
+
+  // Mobile drawer drilldown mode
+  const isMobileDrilldown = forceExpanded && drilldownSectionId !== null;
+
+  const { active: activeIndicator, indicatorActive } =
+    useSlidingNavIndicators(
+      navListRef,
+      `${pathname}|${activeSectionId ?? ""}|${activeChildId ?? ""}|${isRail}|${expandedKey}|${isMobileDrilldown ? drilldownSectionId : ""}|${isSettingsMode}`,
+      !isMobileDrilldown,
+    );
+
+  const handleNavKeyDown = React.useCallback(
+    (e: React.KeyboardEvent<HTMLElement>) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+      const container = navListRef.current;
+      if (!container) return;
+      const focusables = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          "a[href], button:not([disabled])",
+        ),
+      ).filter(
+        (el) =>
+          !el.closest("[inert]") &&
+          el.getAttribute("tabindex") !== "-1" &&
+          el.offsetParent !== null,
+      );
+      const currentIdx = focusables.indexOf(target);
+      if (currentIdx === -1 || focusables.length === 0) return;
+      e.preventDefault();
+      const nextIdx =
+        e.key === "ArrowDown"
+          ? (currentIdx + 1) % focusables.length
+          : (currentIdx - 1 + focusables.length) % focusables.length;
+      focusables[nextIdx]?.focus();
+    },
+    [],
+  );
 
   const visibleFavorites = React.useMemo(
     () => fav?.visibleFavorites ?? [],
@@ -717,8 +824,6 @@ export function PrimarySidebar({
     [fav, visibleFavorites],
   );
 
-  // Mobile drawer drilldown mode
-  const isMobileDrilldown = forceExpanded && drilldownSectionId !== null;
   const drilldownParent = React.useMemo(
     () =>
       drilldownSectionId
@@ -835,19 +940,28 @@ export function PrimarySidebar({
       );
     }
 
-    // 2. Inline Accordion Parent (Inventory)
+    // 2. Inline Accordion Parent (Sales, Purchases, Inventory, Accounting, Reports)
     if (renderMode.mode === "inline") {
       const parentIsActive = activeSectionId === entry.id;
       const isParentOpen = expandedParents[entry.id] ?? parentIsActive;
+      const hasActiveChild =
+        parentIsActive &&
+        activeChildId !== null &&
+        children.some((c) => c.id === activeChildId);
+      const parentIsCurrentPage =
+        parentIsActive && (!hasActiveChild || !isParentOpen);
 
       return (
         <div key={entry.id} className="flex flex-col">
           <div
+            data-nav-row="true"
             className={cn(
-              "group/parent flex h-nav-row items-center rounded-nav pr-1.5 transition-colors duration-fast",
-              parentIsActive
+              "shell-nav-row-inner group/parent relative z-10 flex h-nav-row items-center rounded-nav pr-1.5 transition-colors duration-fast",
+              parentIsCurrentPage
                 ? "shell-nav-active text-chrome-fg"
-                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
+                : parentIsActive
+                  ? "text-chrome-fg"
+                  : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
             )}
           >
             <Link
@@ -865,13 +979,15 @@ export function PrimarySidebar({
                   setMobileDrawerOpen(false);
                 }
               }}
-              aria-current={parentIsActive ? "page" : undefined}
+              aria-current={parentIsCurrentPage ? "page" : undefined}
+              aria-expanded={isParentOpen}
+              aria-controls={`nav-sub-${entry.id}`}
               className="flex min-w-0 flex-1 items-center gap-2 px-2.5 h-full text-label whitespace-nowrap overflow-hidden focus-visible:outline-none rounded-nav"
             >
               <Icon
                 className={cn(
-                  "size-4 shrink-0",
-                  parentIsActive ? "text-chrome-fg" : "text-shell-text",
+                  "shell-nav-icon size-4 shrink-0",
+                  parentIsActive ? "text-chrome-fg" : "text-shell-text-muted",
                 )}
                 aria-hidden={true}
               />
@@ -910,7 +1026,7 @@ export function PrimarySidebar({
               <ChevronRightIcon
                 aria-hidden={true}
                 className={cn(
-                  "size-3.5 -mr-0.5 transition-transform duration-base ease-standard",
+                  "size-3.5 -mr-0.5 transition-transform duration-base ease-[cubic-bezier(0.22,1,0.36,1)]",
                   isParentOpen && "rotate-90",
                 )}
               />
@@ -919,10 +1035,10 @@ export function PrimarySidebar({
 
           <div
             id={`nav-sub-${entry.id}`}
-            className={cn(
-              "grid transition-[grid-template-rows] duration-base ease-standard",
-              isParentOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-            )}
+            data-open={isParentOpen ? "true" : "false"}
+            aria-hidden={!isParentOpen}
+            inert={!isParentOpen}
+            className="shell-accordion"
           >
             <div className="min-h-0 overflow-hidden">
               <div className="flex flex-col gap-nav-gap py-0.5">
@@ -933,32 +1049,38 @@ export function PrimarySidebar({
                   return (
                     <div
                       key={child.id}
-                      style={{
-                        transitionDelay: isParentOpen
-                          ? `${Math.min(idx, 5) * 20}ms`
-                          : "0ms",
-                      }}
+                      data-nav-row="true"
+                      style={
+                        {
+                          "--sub-index": Math.min(idx, 8),
+                        } as React.CSSProperties
+                      }
                       className={cn(
-                        "group/row flex h-nav-sub-row items-center justify-between rounded-nav pl-4 pr-1.5 text-sm whitespace-nowrap overflow-hidden transition-[color,background-color,opacity,transform] duration-fast",
-                        isParentOpen
-                          ? "translate-y-0 opacity-100"
-                          : "-translate-y-0.5 opacity-0",
-                        isChildActive
-                          ? "bg-chrome-hover font-semibold text-chrome-fg"
-                          : "font-normal text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
+                        "shell-sub-item shell-nav-row-inner group/row relative z-10 flex h-nav-sub-row items-center justify-between rounded-nav pl-4 pr-1.5 text-sm whitespace-nowrap overflow-hidden",
+                        isChildActive && isParentOpen
+                          ? "shell-nav-active font-semibold text-chrome-fg"
+                          : isChildActive
+                            ? "font-semibold text-chrome-fg"
+                            : "font-normal text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                       )}
                     >
                       <Link
                         href={childHref}
                         title={child.title}
+                        tabIndex={isParentOpen ? undefined : -1}
                         onClick={() => {
                           notifyNavigationStart(childHref);
                           if (forceExpanded) setMobileDrawerOpen(false);
                         }}
-                        aria-current={isChildActive ? "page" : undefined}
-                        className="flex min-w-0 flex-1 items-center h-full focus-visible:outline-none"
+                        aria-current={
+                          isChildActive && isParentOpen ? "page" : undefined
+                        }
+                        className="flex min-w-0 flex-1 items-center h-full focus-visible:outline-none rounded-nav"
                       >
-                        <CornerDownRightIcon className="size-3.5 mr-1.5 shrink-0 text-shell-text-muted/60" />
+                        <CornerDownRightIcon
+                          aria-hidden={true}
+                          className="shell-sub-arrow size-3.5 mr-1.5 shrink-0 text-shell-text-muted/60"
+                        />
                         <span className="truncate">{child.title}</span>
                       </Link>
                       <div className="hidden w-0 overflow-hidden shrink-0 items-center group-hover/row:flex group-hover/row:w-auto group-hover/row:overflow-visible group-focus-within/row:flex group-focus-within/row:w-auto group-focus-within/row:overflow-visible">
@@ -1074,7 +1196,8 @@ export function PrimarySidebar({
       aria-label="Primary navigation"
       data-rail={isRail ? "true" : "false"}
       className={cn(
-        "relative flex h-dvh shrink-0 flex-col bg-shell-bg text-shell-text select-none transition-[width] duration-slow ease-standard print:hidden",
+        "shell-sidebar-width relative flex h-dvh shrink-0 flex-col text-shell-text select-none overflow-hidden print:hidden",
+        transparentCanvas ? "bg-transparent" : "bg-shell-bg",
         isRail ? "w-nav-rail" : "w-nav",
       )}
     >
@@ -1170,7 +1293,7 @@ export function PrimarySidebar({
                   >
                     <CoridawnMark className="size-4.5" />
                   </span>
-                  <span className="text-sm font-semibold tracking-tight text-chrome-fg">
+                  <span className="whitespace-nowrap overflow-hidden text-sm font-semibold tracking-tight text-chrome-fg">
                     coridawn
                   </span>
                 </Link>
@@ -1214,11 +1337,11 @@ export function PrimarySidebar({
                     size="icon"
                     aria-label="Search (Ctrl K)"
                     onClick={() => setCommandOpen(true)}
-                    className="h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
+                    className="shell-search-pill h-7.5 w-8 rounded-nav text-shell-text hover:text-chrome-fg"
                   />
                 }
               >
-                <SearchIcon aria-hidden="true" />
+                <SearchIcon className="shell-nav-icon" aria-hidden="true" />
               </TooltipTrigger>
               <TooltipPopup side="right" sideOffset={16}>
                 Search{" "}
@@ -1237,10 +1360,10 @@ export function PrimarySidebar({
               type="button"
               variant="tertiary"
               onClick={() => setCommandOpen(true)}
-              className="h-7.5 [&>span]:w-full [&>span]:justify-between w-full justify-between rounded-nav bg-shell-search-bg pl-2.5 pr-1.5 text-sm font-normal text-shell-text-muted transition-colors duration-fast hover:bg-shell-search-hover-bg"
+              className="shell-search-pill h-7.5 [&>span]:w-full [&>span]:justify-between w-full justify-between rounded-nav bg-shell-search-bg pl-2.5 pr-1.5 text-sm font-normal text-shell-text-muted hover:text-chrome-fg"
             >
-              <span className="flex items-center gap-2">
-                <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="flex items-center gap-2 whitespace-nowrap overflow-hidden">
+                <SearchIcon className="shell-nav-icon size-3.5 shrink-0" aria-hidden="true" />
                 <span>Search</span>
               </span>
               <span
@@ -1272,23 +1395,19 @@ export function PrimarySidebar({
         </div>
       )}
 
-      {/* 3. Scrollable nav region with top/bottom overflow fade masks */}
+      {/* 3. Scrollable nav region with smooth CSS mask edge fades */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {fadeTop && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 left-0 z-10 h-5 bg-linear-to-b from-shell-bg to-transparent"
-          />
-        )}
-
         <nav
           ref={scrollRef}
           onScroll={updateScrollFades}
+          onKeyDown={handleNavKeyDown}
+          data-fade-top={fadeTop ? "true" : "false"}
+          data-fade-bottom={fadeBottom ? "true" : "false"}
           aria-label={
             isMobileDrilldown ? `${drilldownParent?.title} menu` : "Main menu"
           }
           className={cn(
-            "shell-nav-scroll flex-1 overflow-y-auto overflow-x-hidden py-1",
+            "shell-nav-scroll shell-nav-scroll-mask flex-1 overflow-y-auto overflow-x-hidden py-1",
             isRail ? "px-2" : "px-2.5",
           )}
         >
@@ -1334,7 +1453,12 @@ export function PrimarySidebar({
             </div>
           ) : (
             /* Grouped Primary Items: Home | Starred (when >0) | Business | Books */
-            <div className="flex flex-col">
+            <div
+              ref={navListRef}
+              data-indicator-active={indicatorActive ? "true" : "false"}
+              className="relative flex flex-col"
+            >
+              <SlidingNavIndicators active={activeIndicator} />
               {primaryGroups.map((group) => {
                 if (group.id === "home") {
                   return (
@@ -1455,19 +1579,12 @@ export function PrimarySidebar({
             </div>
           )}
         </nav>
-
-        {fadeBottom && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 left-0 z-10 h-5 bg-linear-to-t from-shell-bg to-transparent"
-          />
-        )}
       </div>
 
-      {/* 4. Non-scrolling footer + bottom green-lime trial glow */}
+      {/* 4. Non-scrolling footer + living Chalkhill Blue fluid aurora trial dock */}
       {isRail ? (
-        <div className="w-full flex items-center flex-col gap-1.5 px-2 py-2.5">
-          <div className="w-full flex shrink-0 flex-col items-center border-t border-shell-border pt-2.5 gap-1">
+        <div className="flex w-full shrink-0 flex-col items-center gap-1.5 px-2 py-2.5">
+          <div className="flex w-full shrink-0 flex-col items-center gap-1 border-t border-shell-border pt-2.5">
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -1476,7 +1593,7 @@ export function PrimarySidebar({
                     aria-label="Settings"
                     aria-current={isSettingsMode ? "page" : undefined}
                     className={cn(
-                      "flex h-7.5 w-8 items-center justify-center transition-colors duration-fast focus-visible:outline-none",
+                      "flex h-7.5 w-8 items-center justify-center transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                       isSettingsMode
                         ? "rounded-full bg-chrome-active text-chrome-fg"
                         : "rounded-nav text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -1484,7 +1601,7 @@ export function PrimarySidebar({
                   />
                 }
               >
-                <SettingsIcon aria-hidden="true" />
+                <SettingsIcon className="shell-nav-icon" aria-hidden="true" />
               </TooltipTrigger>
               <TooltipPopup side="right" sideOffset={16}>
                 Settings
@@ -1493,11 +1610,63 @@ export function PrimarySidebar({
 
             <AlertsPopover side="right" />
             <CompanySwitcherPopover initialTenant={initialTenant} mode="rail" />
+
+            {isBillingEnabled() &&
+              (!initialBillingSummary ||
+                initialBillingSummary.isTrial ||
+                initialBillingSummary.status === "past_due" ||
+                initialBillingSummary.isWriteBlocked) && (
+                <div className="mt-1 shell-trial-rail-wrap">
+                  {!initialBillingSummary?.isWriteBlocked && (
+                    <span aria-hidden="true" className="shell-trial-rail-halo" />
+                  )}
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Link
+                          href={hrefFor(
+                            initialBillingSummary?.status === "past_due"
+                              ? "/billing"
+                              : "/billing/plans",
+                          )}
+                          data-testid="sidebar-billing-pill"
+                          aria-label={
+                            initialBillingSummary?.isWriteBlocked
+                              ? "Locked · Renew plan"
+                              : initialBillingSummary?.status === "past_due"
+                                ? "Payment past due · Fix"
+                                : "Subscribe for ₹20"
+                          }
+                          className={cn(
+                            "relative z-10 flex size-8 items-center justify-center rounded-full transition-transform duration-fast ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            initialBillingSummary?.isWriteBlocked
+                              ? "bg-fill-critical text-primary-foreground shadow-button-critical"
+                              : "bg-card text-foreground shadow-100",
+                          )}
+                        />
+                      }
+                    >
+                      <SparklesIcon className="size-4 shrink-0" aria-hidden={true} />
+                    </TooltipTrigger>
+                    <TooltipPopup side="right" sideOffset={16}>
+                      {initialBillingSummary?.isWriteBlocked
+                        ? "Locked · Renew plan"
+                        : initialBillingSummary?.status === "past_due"
+                          ? "Payment past due · Fix"
+                          : "Subscribe for ₹20"}
+                    </TooltipPopup>
+                  </Tooltip>
+                </div>
+              )}
           </div>
         </div>
       ) : (
-        <div className="shell-trial-glow flex shrink-0 flex-col gap-0.5 px-5 pt-2 pb-3">
-          <div className="flex flex-col h-nav-row gap-0.5 -mx-2.5">
+        <div className="shell-trial-dock flex shrink-0 flex-col gap-0.5 px-5 pt-2 pb-3">
+          {renderLocalAurora && shouldShowTrialAurora(initialBillingSummary) && (
+            <ShellTrialAurora />
+          )}
+
+          <div className="relative z-10 flex flex-col h-nav-row gap-0.5 -mx-2.5">
             <Link
               href={hrefFor("/settings/profile")}
               onClick={() => {
@@ -1505,19 +1674,19 @@ export function PrimarySidebar({
               }}
               aria-current={isSettingsMode ? "page" : undefined}
               className={cn(
-                "flex h-full flex-1 items-center gap-2 rounded-nav px-2.5 text-label font-medium transition-colors duration-fast focus-visible:outline-none",
+                "group/row flex h-full flex-1 items-center gap-2 rounded-nav px-2.5 text-label font-medium whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                 isSettingsMode
                   ? "shell-nav-active font-semibold text-chrome-fg"
                   : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
               )}
             >
-              <SettingsIcon className="size-4 shrink-0" aria-hidden="true" />
-              <span>Settings</span>
+              <SettingsIcon className="shell-nav-icon size-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">Settings</span>
             </Link>
           </div>
 
           {/* Company switcher and alerts */}
-          <div className="flex items-center justify-between -ml-2.5 -mr-1 gap-nav-gap mt-1">
+          <div className="relative z-10 flex items-center justify-between -ml-2.5 -mr-1 gap-nav-gap mt-1">
             <CompanySwitcherPopover
               initialTenant={initialTenant}
               mode="expanded"
@@ -1526,7 +1695,7 @@ export function PrimarySidebar({
           </div>
 
           {isBillingEnabled() && (
-            <div className="flex flex-col gap-1.5 w-full border-t border-chrome-border pt-3 mt-2">
+            <div className="relative z-10 flex flex-col gap-1.5 w-full border-t border-chrome-border/60 pt-3 mt-2">
               {initialBillingSummary?.isWriteBlocked ? (
                 <Button
                   render={
@@ -1552,7 +1721,7 @@ export function PrimarySidebar({
                   }
                   variant="secondary"
                   size="md"
-                  className="w-full text-xs truncate"
+                  className="shell-trial-cta w-full text-xs truncate"
                 >
                   Payment past due · Fix
                 </Button>
@@ -1572,27 +1741,22 @@ export function PrimarySidebar({
                   {initialBillingSummary && (
                     <div
                       data-testid="sidebar-trial-status"
-                      className="flex items-center justify-between px-1 text-2xs text-shell-text-muted"
+                      className="flex items-center justify-between px-1 text-xs font-medium text-foreground"
                     >
                       <span>{initialBillingSummary.planDisplayName} Trial</span>
-                      <span className="tabular-nums font-medium text-shell-text">
+                      <span className="tabular-nums font-semibold text-chrome-fg-muted">
                         {initialBillingSummary.trialDaysLeft}d left
                       </span>
                     </div>
                   )}
-                  <Button
-                    render={
-                      <Link
-                        href={hrefFor("/billing/plans")}
-                        data-testid="sidebar-billing-pill"
-                      />
-                    }
-                    variant="secondary"
-                    size="md"
-                    className="w-full text-xs truncate"
+                  <Link
+                    href={hrefFor("/billing/plans")}
+                    data-testid="sidebar-billing-pill"
+                    className="shell-trial-cta inline-flex h-control-md w-full items-center justify-center gap-1.5 px-3 text-xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-shell-bg"
                   >
-                    Subscribe for ₹20
-                  </Button>
+                    <SparklesIcon className="relative z-10 size-3.5 shrink-0" aria-hidden={true} />
+                    <span className="relative z-10 truncate">Subscribe for ₹20</span>
+                  </Link>
                 </>
               )}
             </div>

@@ -25,9 +25,9 @@ const TABS: TabDef[] = [
 
 export function TabNavigation() {
   const { state, dispatch } = useItemEditor();
-  const isService = state.data.itemType === "service";
+  const isStock = state.data.itemType === "stock";
 
-  const visibleTabs = TABS.filter((t) => !(isService && t.hideIfService));
+  const visibleTabs = TABS.filter((t) => !(t.hideIfService && !isStock));
 
   // Count errors per tab
   const getTabErrorCount = (tabId: ItemTabId): number => {

@@ -20,7 +20,7 @@ export const buttonVariants = cva(
     variants: {
       shape: {
         pill: "rounded-full",
-        control: "rounded-md",
+        control: "rounded-lg",
       },
       variant: {
         auto: "",
@@ -46,12 +46,12 @@ export const buttonVariants = cva(
       },
     },
     compoundVariants: [
-      // Primary + Neutral / Auto: brand emphasis fill with a specular gradient overlay
+      // Primary + Neutral / Auto: Kumo-style Chalkhill Blue fill with crisp 1px ring + inner top bevel
       {
         tone: ["auto", "neutral"],
         variant: "primary",
         className:
-          "group bg-btn-primary-emphasis-bg text-primary-foreground font-semibold shadow-xs",
+          "group bg-btn-primary-emphasis-bg text-primary-foreground font-medium shadow-btn-primary-emphasis hover:bg-btn-primary-emphasis-hover-bg active:bg-btn-primary-emphasis-active-bg data-pressed:bg-btn-primary-emphasis-active-bg",
       },
       // Primary + Critical: saturated red Polaris gradient pill with soft red glow
       {
@@ -168,10 +168,10 @@ export function Button({
             aria-hidden="true"
             data-slot="button-emphasis-overlay"
             className={cn(
-              "pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b transition-[filter,opacity] duration-150 motion-reduce:transition-none group-hover:brightness-105",
+              "pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b duration-150 motion-reduce:transition-none",
               effectiveTone === "ai"
-                ? "from-btn-ai-start to-btn-ai-end shadow-btn-ai-inset"
-                : "from-btn-primary-emphasis-start to-btn-primary-emphasis-end shadow-btn-primary-emphasis-inset group-active:from-btn-primary-emphasis-end group-active:to-btn-primary-emphasis-ring group-data-pressed:from-btn-primary-emphasis-end group-data-pressed:to-btn-primary-emphasis-ring",
+                ? "from-btn-ai-start to-btn-ai-end shadow-btn-ai-inset transition-[filter,opacity] group-hover:brightness-105"
+                : "from-btn-primary-emphasis-sheen-start to-btn-primary-emphasis-sheen-end shadow-btn-primary-emphasis-inset transition-[box-shadow,opacity] group-hover:shadow-btn-primary-emphasis-inset-hover group-active:shadow-btn-primary-emphasis-inset-active group-data-pressed:shadow-btn-primary-emphasis-inset-active",
             )}
           />
         )}

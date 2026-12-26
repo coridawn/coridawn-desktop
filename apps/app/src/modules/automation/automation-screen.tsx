@@ -548,6 +548,8 @@ export function AutomationScreen({
           />
         ) : (
           <DataTable
+            searchable
+            searchPlaceholder="Search drafts..."
             density="comfortable"
             data={openDrafts}
             columns={draftColumns}
@@ -567,6 +569,8 @@ export function AutomationScreen({
           />
         ) : (
           <DataTable
+            searchable
+            searchPlaceholder="Search run logs..."
             density="comfortable"
             data={overview.runs}
             columns={runColumns}

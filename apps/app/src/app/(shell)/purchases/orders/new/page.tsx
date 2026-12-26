@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function NewPurchaseOrderPage() {
   const res = await getProcurementMastersAction();
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-5">
       <SceneHeader
         title="New purchase order"
         description="Issue a formal purchase order with expected delivery date, GST rates, and approval workflow."

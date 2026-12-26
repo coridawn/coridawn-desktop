@@ -28,6 +28,34 @@ export type ItemTabId =
   | "additional";
 
 export type ItemType = "stock" | "service" | "non-stock";
+
+/**
+ * Canonical normalizer for item_type values across DB, imports, forms, and UI.
+ * Maps `"service"` -> `"service"`, `"non-stock"` / `"non_stock"` -> `"non-stock"`,
+ * and everything else to `"stock"`.
+ */
+export function normalizeItemType(value?: string | null): ItemType {
+  const cleaned = value?.trim().toLowerCase();
+  if (cleaned === "service") return "service";
+  if (cleaned === "non-stock" || cleaned === "non_stock") return "non-stock";
+  return "stock";
+}
+
+/** True only for physical inventory-tracked stock items (`item_type === "stock"`). */
+export function isStockTrackedItem(itemType?: string | null): boolean {
+  return normalizeItemType(itemType) === "stock";
+}
+
+/** True for service items (`item_type === "service"`). */
+export function isServiceItemType(itemType?: string | null): boolean {
+  return normalizeItemType(itemType) === "service";
+}
+
+/** True for non-stock consumables/items (`item_type === "non-stock"`). */
+export function isNonStockItemType(itemType?: string | null): boolean {
+  return normalizeItemType(itemType) === "non-stock";
+}
+
 export type ItemStatus = "active" | "draft" | "archived";
 export type Taxability = "taxable" | "exempt" | "nil_rated" | "non_gst";
 
@@ -327,7 +355,7 @@ export const itemFormSchema = z
     tags: z.array(z.string()).default([]),
   })
   .superRefine((data, ctx) => {
-    // 1. Stock item must have group and unit
+    // 1. Stock item must have group and unit; non-stock/service cannot carry inventory tracking or opening stock
     if (data.itemType === "stock") {
       if (!data.stockGroupId) {
         ctx.addIssue({
@@ -341,6 +369,52 @@ export const itemFormSchema = z
           code: z.ZodIssueCode.custom,
           path: ["unitId"],
           message: "Primary unit of measure is required for stock items",
+        });
+      }
+    } else {
+      const label = data.itemType === "service" ? "service" : "non-stock";
+      const hasOpeningBalance =
+        new Decimal(data.openingQuantity || "0").gt(0) ||
+        data.openingBalances.some((row) => {
+          try {
+            return new Decimal(row.quantity || "0").gt(0);
+          } catch {
+            return false;
+          }
+        });
+      if (hasOpeningBalance) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingBalances"],
+          message: `Opening stock is not allowed for ${label} items`,
+        });
+      }
+      if (data.isBatchWise || data.hasBatchTracking) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["isBatchWise"],
+          message: `Batch tracking is not allowed for ${label} items`,
+        });
+      }
+      if (data.isSerialWise) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["isSerialWise"],
+          message: `Serial tracking is not allowed for ${label} items`,
+        });
+      }
+      if (data.trackExpiry) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["trackExpiry"],
+          message: `Expiry tracking is not allowed for ${label} items`,
+        });
+      }
+      if (data.defaultGodownId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["defaultGodownId"],
+          message: `Default godown is not applicable for ${label} items`,
         });
       }
     }

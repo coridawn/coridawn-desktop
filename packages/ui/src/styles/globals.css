@@ -1139,8 +1139,12 @@
   --color-primary-active: var(--primary-active);
   --color-btn-primary-emphasis-ring: var(--btn-primary-emphasis-ring);
   --color-btn-primary-emphasis-bg: var(--btn-primary-emphasis-bg);
+  --color-btn-primary-emphasis-hover-bg: var(--btn-primary-emphasis-hover-bg);
+  --color-btn-primary-emphasis-active-bg: var(--btn-primary-emphasis-active-bg);
   --color-btn-primary-emphasis-start: var(--btn-primary-emphasis-start);
   --color-btn-primary-emphasis-end: var(--btn-primary-emphasis-end);
+  --color-btn-primary-emphasis-sheen-start: var(--btn-primary-emphasis-sheen-start);
+  --color-btn-primary-emphasis-sheen-end: var(--btn-primary-emphasis-sheen-end);
   --color-btn-ai-bg: var(--btn-ai-bg);
   --color-btn-ai-start: var(--btn-ai-start);
   --color-btn-ai-end: var(--btn-ai-end);
@@ -1407,7 +1411,10 @@
   --shadow-button-primary: var(--p-shadow-button-primary);
   --shadow-button-primary-hover: var(--p-shadow-button-primary-hover);
   --shadow-button-primary-inset: var(--p-shadow-button-primary-inset);
+  --shadow-btn-primary-emphasis: var(--btn-primary-emphasis-shadow);
   --shadow-btn-primary-emphasis-inset: var(--btn-primary-emphasis-inset);
+  --shadow-btn-primary-emphasis-inset-hover: var(--btn-primary-emphasis-inset-hover);
+  --shadow-btn-primary-emphasis-inset-active: var(--btn-primary-emphasis-inset-active);
   --shadow-btn-ai-inset: var(--btn-ai-inset);
   --shadow-button-critical: var(--p-shadow-button-primary-critical);
   --shadow-button-critical-hover: var(--p-shadow-button-primary-critical-hover);
@@ -1762,13 +1769,13 @@
   --chrome-brand-fg: var(--color-sky-950);
   --btn-primary-gradient: linear-gradient(
     180deg,
-    var(--btn-primary-emphasis-start) 0%,
-    var(--btn-primary-emphasis-end) 100%
+    var(--btn-primary-emphasis-bg) 0%,
+    var(--btn-primary-emphasis-bg) 100%
   );
   --btn-primary-gradient-hover: linear-gradient(
     180deg,
-    color-mix(in oklch, var(--color-sky-400) 35%, var(--color-azure-500)) 0%,
-    var(--color-azure-600) 100%
+    var(--btn-primary-emphasis-hover-bg) 0%,
+    var(--btn-primary-emphasis-hover-bg) 100%
   );
   --btn-critical-gradient: linear-gradient(
     180deg,
@@ -2021,22 +2028,27 @@
   --p-color-icon-critical: var(--color-red-600);
   --p-color-scrollbar-thumb-bg-hover: var(--color-black-alpha-600);
 
-  /* Interactive Elements — Vibrant Chalkhill Blue + Electric Iris AI */
-  --interactive: var(--color-azure-500);
-  --interactive-primary: var(--color-azure-500);
-  --primary: var(--color-azure-500);
-  --primary-hover: var(--color-azure-600);
-  --primary-active: var(--color-azure-700);
-  --btn-primary-emphasis-bg: var(--color-azure-500);
-  --btn-primary-emphasis-start: color-mix(in oklch, var(--color-cerulean-400) 45%, var(--color-azure-500));
-  --btn-primary-emphasis-end: color-mix(in oklch, var(--color-azure-600) 78%, var(--color-cobalt-600));
-  --btn-primary-emphasis-ring: color-mix(in oklch, var(--color-azure-700) 85%, transparent);
-  --btn-primary-emphasis: color-mix(in oklch, var(--color-white) 38%, transparent);
-  --btn-primary-emphasis-inset:
-    inset 0rem 0rem 0rem 0.0625rem var(--btn-primary-emphasis-ring),
-    inset 0rem 0.0625rem 0rem 0rem var(--btn-primary-emphasis),
-    0rem 0.0625rem 0.125rem 0rem color-mix(in oklch, var(--color-azure-600) 32%, transparent),
-    0rem 0.25rem 0.75rem -0.125rem color-mix(in oklch, var(--color-sky-500) 28%, transparent);
+  /* Interactive Elements — Flat True Cobalt Blue (WCAG AA 4.54:1, zero glow, crisp 1px edge) + Electric Iris AI */
+  --interactive: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --interactive-primary: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --primary: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --primary-hover: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
+  --primary-active: color-mix(in oklch, var(--color-royal-600) 70%, var(--color-royal-700));
+  --btn-primary-emphasis-bg: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --btn-primary-emphasis-hover-bg: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
+  --btn-primary-emphasis-active-bg: color-mix(in oklch, var(--color-royal-600) 70%, var(--color-royal-700));
+  --btn-primary-emphasis-start: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --btn-primary-emphasis-end: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  --btn-primary-emphasis-sheen-start: transparent;
+  --btn-primary-emphasis-sheen-end: transparent;
+  --btn-primary-emphasis-ring: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
+  --btn-primary-emphasis-ring-hover: color-mix(in oklch, var(--color-royal-600) 65%, var(--color-royal-700));
+  --btn-primary-emphasis-ring-active: var(--color-royal-700);
+  --btn-primary-emphasis: transparent;
+  --btn-primary-emphasis-shadow: none;
+  --btn-primary-emphasis-inset: inset 0 0 0 1px var(--btn-primary-emphasis-ring);
+  --btn-primary-emphasis-inset-hover: inset 0 0 0 1px var(--btn-primary-emphasis-ring-hover);
+  --btn-primary-emphasis-inset-active: inset 0 0 0 1px var(--btn-primary-emphasis-ring-active);
   --btn-ai-bg: var(--color-iris-600);
   --btn-ai-start: color-mix(in oklch, var(--color-iris-500) 85%, var(--color-white));
   --btn-ai-end: var(--color-iris-600);
@@ -2921,18 +2933,33 @@
 
 @utility shell-nav-active {
   background-color: var(--shell-active-bg);
-  box-shadow: inset 0 1px 0 var(--shell-active-highlight);
+  box-shadow:
+    inset 0 1px 0 var(--shell-active-highlight),
+    var(--p-shadow-nav-selected);
 }
 
 @utility shell-trial-glow {
   background:
     radial-gradient(
-      120% 90% at 50% 100%,
-      var(--shell-glow-lime) 0%,
-      var(--shell-glow-olive) 48%,
-      transparent 100%
+      115% 88% at 24% 100%,
+      color-mix(in oklch, var(--color-sky-300) 28%, transparent) 0%,
+      transparent 62%
     ),
-    linear-gradient(to top, var(--shell-glow-olive) 0%, transparent 78%);
+    radial-gradient(
+      110% 84% at 84% 96%,
+      color-mix(in oklch, var(--color-cobalt-300) 24%, transparent) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      85% 68% at 52% 100%,
+      color-mix(in oklch, var(--color-iris-300) 22%, transparent) 0%,
+      transparent 68%
+    ),
+    linear-gradient(
+      to top,
+      color-mix(in oklch, var(--color-lagoon-200) 16%, transparent) 0%,
+      transparent 82%
+    );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -3150,6 +3177,50 @@
     .secondary-nav-stagger li {
       animation: none;
     }
+
+    .shell-trial-blob,
+    .shell-trial-rail-halo {
+      animation: none !important;
+    }
+
+    .shell-trial-fluid {
+      display: none;
+    }
+
+    .shell-trial-fluid-wrap {
+      background:
+        radial-gradient(
+          115% 88% at 24% 100%,
+          color-mix(in oklch, var(--color-sky-300) 30%, transparent) 0%,
+          transparent 62%
+        ),
+        radial-gradient(
+          110% 84% at 84% 96%,
+          color-mix(in oklch, var(--color-cobalt-300) 26%, transparent) 0%,
+          transparent 60%
+        ),
+        radial-gradient(
+          85% 68% at 52% 100%,
+          color-mix(in oklch, var(--color-iris-300) 22%, transparent) 0%,
+          transparent 68%
+        );
+    }
+
+    .shell-trial-cta::after {
+      display: none;
+    }
+
+    .shell-accordion,
+    .shell-sub-item,
+    .shell-nav-indicator[data-ready="true"],
+    .shell-sidebar-width,
+    .shell-secondary-slot,
+    .shell-sub-arrow,
+    .shell-nav-icon,
+    .shell-search-pill {
+      transition: none !important;
+      transition-delay: 0ms !important;
+    }
   }
 
   /* Secondary sidebar staggered left-to-right blurred item entrance */
@@ -3169,6 +3240,473 @@
   .secondary-nav-stagger li {
     animation: secondary-nav-item-in 600ms cubic-bezier(0.2, 0.8, 0, 1)
       calc(var(--nav-item-index, 0) * 30ms) backwards;
+  }
+
+  /* ── Shopify 2026 Fluid Sidebar Motion & Sliding Indicators ── */
+  .shell-sidebar-width {
+    transition: width 260ms var(--ease-spring-snappy);
+    will-change: width;
+  }
+
+  .shell-secondary-slot {
+    width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(-12px, 0, 0);
+    pointer-events: none;
+    overflow: hidden;
+    transition:
+      width 260ms var(--ease-spring-snappy),
+      opacity 200ms var(--ease-standard),
+      transform 260ms var(--ease-spring-snappy),
+      visibility 0s linear 260ms;
+  }
+
+  .shell-secondary-slot[data-open="true"] {
+    width: var(--nav-secondary-width);
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    transition:
+      width 260ms var(--ease-spring-snappy),
+      opacity 220ms var(--ease-enter) 40ms,
+      transform 260ms var(--ease-spring-snappy),
+      visibility 0s linear 0s;
+  }
+
+  /* When JS-measured sliding indicator is active, delegate pill fill/shadow to it
+     while keeping `.shell-nav-active` class on the canonical DOM node for semantics & tests. */
+  [data-indicator-active="true"] .shell-nav-active,
+  [data-indicator-active="true"] .shell-nav-active:hover {
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .shell-nav-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--nav-radius);
+    background-color: var(--shell-active-bg);
+    box-shadow:
+      inset 0 1px 0 var(--shell-active-highlight),
+      var(--p-shadow-nav-selected);
+    pointer-events: none;
+    z-index: 0;
+    transform: translate3d(var(--active-x, 0px), var(--active-y, 0px), 0);
+    width: var(--active-w, 100%);
+    height: var(--active-h, 0px);
+    opacity: 0;
+    will-change: transform, width, height, opacity;
+  }
+
+  .shell-nav-indicator[data-visible="true"] {
+    opacity: 1;
+  }
+
+  .shell-nav-indicator[data-ready="true"] {
+    transition:
+      transform 240ms var(--ease-spring-snappy),
+      width 240ms var(--ease-spring-snappy),
+      height 240ms var(--ease-spring-snappy),
+      opacity 180ms var(--ease-standard);
+  }
+
+  /* Smooth accordion reveal + staggered sub-items */
+  .shell-accordion {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 260ms var(--ease-spring-snappy);
+  }
+
+  .shell-accordion[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  .shell-sub-item {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+    transition:
+      opacity 180ms var(--ease-standard),
+      transform 220ms var(--ease-spring-snappy),
+      color var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .shell-accordion[data-open="true"] .shell-sub-item {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay: calc(var(--sub-index, 0) * 22ms),
+      calc(var(--sub-index, 0) * 22ms), 0ms, 0ms;
+  }
+
+  .shell-sub-arrow {
+    transition:
+      transform 180ms var(--ease-spring-snappy),
+      color 150ms var(--ease-standard);
+  }
+
+  .group\/row:hover .shell-sub-arrow,
+  .group\/row:focus-within .shell-sub-arrow {
+    transform: translate3d(1.5px, 0, 0);
+    color: var(--shell-text);
+  }
+
+  /* Tactile nav icon micro-motion */
+  .shell-nav-icon {
+    transition:
+      transform 180ms var(--ease-spring-snappy),
+      color 150ms var(--ease-standard);
+  }
+
+  [data-nav-row]:hover .shell-nav-icon,
+  [data-nav-row]:focus-visible .shell-nav-icon,
+  .group\/row:hover .shell-nav-icon,
+  .group\/parent:hover .shell-nav-icon {
+    transform: scale(1.06);
+  }
+
+  [data-nav-row]:active .shell-nav-icon,
+  .group\/row:active .shell-nav-icon,
+  .group\/parent:active .shell-nav-icon {
+    transform: scale(0.94);
+  }
+
+  /* Tactile search & quick-create pill micro-motion */
+  .shell-search-pill {
+    transition:
+      background-color 160ms var(--ease-standard),
+      box-shadow 180ms var(--ease-spring-snappy),
+      transform 140ms var(--ease-spring-snappy),
+      color 150ms var(--ease-standard);
+  }
+
+  .shell-search-pill:hover {
+    background-color: var(--shell-search-hover-bg);
+    box-shadow: var(--p-shadow-100);
+  }
+
+  .shell-search-pill:active {
+    transform: scale(0.98);
+  }
+
+  /* Scroll region edge masks when overflowing */
+  .shell-nav-scroll-mask {
+    transition: mask-image 180ms var(--ease-standard);
+  }
+
+  .shell-nav-scroll-mask[data-fade-top="true"][data-fade-bottom="false"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black 100%
+    );
+  }
+
+  .shell-nav-scroll-mask[data-fade-top="false"][data-fade-bottom="true"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+  }
+
+  .shell-nav-scroll-mask[data-fade-top="true"][data-fade-bottom="true"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+  }
+
+  /* ── Living Chalkhill Blue Fluid Aurora Trial Dock ── */
+  @keyframes shell-trial-drift-a {
+    0%,
+    100% {
+      transform: translate3d(-16%, 10%, 0) scale(1.08, 0.96) rotate(-6deg);
+    }
+    33% {
+      transform: translate3d(18%, -4%, 0) scale(0.96, 1.14) rotate(8deg);
+    }
+    66% {
+      transform: translate3d(4%, 14%, 0) scale(1.16, 0.9) rotate(-10deg);
+    }
+  }
+
+  @keyframes shell-trial-drift-b {
+    0%,
+    100% {
+      transform: translate3d(18%, 6%, 0) scale(1.12, 0.92) rotate(10deg);
+    }
+    35% {
+      transform: translate3d(-14%, -6%, 0) scale(0.92, 1.16) rotate(-8deg);
+    }
+    70% {
+      transform: translate3d(6%, 12%, 0) scale(1.08, 0.96) rotate(12deg);
+    }
+  }
+
+  @keyframes shell-trial-drift-c {
+    0%,
+    100% {
+      transform: translate3d(-8%, 8%, 0) scale(1.02, 1.06) rotate(-4deg);
+    }
+    50% {
+      transform: translate3d(14%, -6%, 0) scale(1.2, 0.88) rotate(9deg);
+    }
+  }
+
+  @keyframes shell-trial-drift-d {
+    0%,
+    100% {
+      transform: translate3d(-22%, 18%, 0) scale(1.1, 0.84) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(24%, 14%, 0) scale(0.96, 1.08) rotate(6deg);
+    }
+  }
+
+  .shell-trial-dock {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .shell-trial-fluid-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      to top,
+      black 0%,
+      black 62%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to top,
+      black 0%,
+      black 62%,
+      transparent 100%
+    );
+    opacity: 0.52;
+    transition:
+      opacity 260ms var(--ease-standard),
+      filter 260ms var(--ease-standard);
+  }
+
+  .shell-trial-dock:hover .shell-trial-fluid-wrap,
+  .shell-trial-dock:focus-within .shell-trial-fluid-wrap,
+  [data-layer="L0"]:has(.shell-trial-dock:hover) .shell-trial-fluid-backdrop,
+  [data-layer="L0"]:has(.shell-trial-dock:focus-within) .shell-trial-fluid-backdrop {
+    opacity: 0.72;
+    filter: saturate(1.06);
+  }
+
+  /* L0 shell backdrop variant: extends seamlessly past the sidebar boundary
+     behind the rounded bottom-left corner and bottom gutter of the L1 frame. */
+  .shell-trial-fluid-backdrop {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    width: min(36rem, 62vw);
+    height: 18rem;
+    -webkit-mask-image:
+      linear-gradient(to top, black 0%, black 52%, transparent 100%),
+      linear-gradient(to right, black 0%, black 55%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to top, black 0%, black 52%, transparent 100%),
+      linear-gradient(to right, black 0%, black 55%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .shell-trial-fluid {
+    position: absolute;
+    inset: -30%;
+    filter: blur(24px) saturate(1.08);
+    contain: strict;
+    pointer-events: none;
+  }
+
+  .shell-trial-blob {
+    position: absolute;
+    border-radius: 46% 54% 58% 42% / 50% 44% 56% 50%;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .shell-trial-blob-a {
+    bottom: -14%;
+    left: -10%;
+    width: 78%;
+    height: 82%;
+    background-image: radial-gradient(
+      ellipse 68% 60% at 50% 54%,
+      color-mix(in oklch, var(--color-sky-300) 68%, transparent) 0%,
+      color-mix(in oklch, var(--color-cerulean-300) 44%, transparent) 44%,
+      transparent 76%
+    );
+    animation: shell-trial-drift-a 11s ease-in-out infinite;
+  }
+
+  .shell-trial-blob-b {
+    bottom: -12%;
+    right: -10%;
+    width: 76%;
+    height: 80%;
+    background-image: radial-gradient(
+      ellipse 64% 58% at 50% 54%,
+      color-mix(in oklch, var(--color-cobalt-300) 62%, transparent) 0%,
+      color-mix(in oklch, var(--color-azure-300) 40%, transparent) 46%,
+      transparent 76%
+    );
+    animation: shell-trial-drift-b 14s ease-in-out -3s infinite;
+  }
+
+  .shell-trial-blob-c {
+    bottom: -6%;
+    left: 16%;
+    width: 68%;
+    height: 76%;
+    opacity: 0.72;
+    background-image: radial-gradient(
+      ellipse 62% 54% at 50% 56%,
+      color-mix(in oklch, var(--color-iris-300) 56%, transparent) 0%,
+      color-mix(in oklch, var(--color-orchid-200) 32%, transparent) 48%,
+      transparent 78%
+    );
+    animation: shell-trial-drift-c 17s ease-in-out -6s infinite;
+  }
+
+  .shell-trial-blob-d {
+    bottom: -24%;
+    left: 6%;
+    width: 88%;
+    height: 58%;
+    background-image: radial-gradient(
+      ellipse 66% 52% at 50% 58%,
+      color-mix(in oklch, var(--color-lagoon-200) 48%, transparent) 0%,
+      color-mix(in oklch, var(--color-lime-200) 26%, transparent) 50%,
+      transparent 80%
+    );
+    animation: shell-trial-drift-d 19s ease-in-out -9s infinite;
+  }
+
+  /* High-grasp white elevated "Subscribe for ₹20" CTA with flowing chromatic rim & hover sheen */
+  .shell-trial-cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--color-white);
+    color: var(--color-stone-900);
+    font-weight: 600;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--color-cobalt-400) 34%, var(--color-stone-200)),
+      inset 0 1px 0 0 color-mix(in oklch, var(--color-white) 90%, transparent),
+      0 2px 10px -2px color-mix(in oklch, var(--color-cobalt-500) 28%, transparent),
+      0 1px 2px 0 color-mix(in oklch, var(--color-black) 7%, transparent);
+    transition:
+      transform 200ms var(--ease-spring-snappy),
+      box-shadow 220ms var(--ease-spring-snappy),
+      background-color 180ms var(--ease-standard);
+  }
+
+  .shell-trial-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      color-mix(in oklch, var(--color-sky-200) 55%, var(--color-white)) 48%,
+      transparent 76%
+    );
+    transform: translate3d(-120%, 0, 0);
+    transition: transform 620ms var(--ease-spring-snappy);
+  }
+
+  .shell-trial-cta:hover,
+  .shell-trial-dock:hover .shell-trial-cta {
+    transform: translate3d(0, -1px, 0);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--color-azure-500) 48%, var(--color-iris-400) 26%),
+      inset 0 1px 0 0 var(--color-white),
+      0 6px 18px -4px color-mix(in oklch, var(--color-cobalt-500) 38%, transparent),
+      0 2px 6px -1px color-mix(in oklch, var(--color-iris-400) 22%, transparent);
+  }
+
+  .shell-trial-cta:hover::after {
+    transform: translate3d(120%, 0, 0);
+  }
+
+  .shell-trial-cta:active {
+    transform: translate3d(0, 0, 0) scale(0.975);
+  }
+
+  /* Collapsed rail ambient Chalkhill fluid halo around Subscribe icon button */
+  .shell-trial-rail-wrap {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border-radius: 9999px;
+  }
+
+  .shell-trial-rail-halo {
+    position: absolute;
+    inset: -5px;
+    z-index: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background-image: conic-gradient(
+      from 0deg,
+      color-mix(in oklch, var(--color-sky-300) 58%, transparent),
+      color-mix(in oklch, var(--color-cobalt-300) 52%, transparent),
+      color-mix(in oklch, var(--color-iris-300) 54%, transparent),
+      color-mix(in oklch, var(--color-lagoon-200) 48%, transparent),
+      color-mix(in oklch, var(--color-sky-300) 58%, transparent)
+    );
+    filter: blur(8px) saturate(1.08);
+    opacity: 0.4;
+    animation: shell-trial-drift-c 10s ease-in-out infinite;
+    transition: opacity 200ms var(--ease-standard);
+  }
+
+  .shell-trial-rail-wrap:hover .shell-trial-rail-halo,
+  .shell-trial-rail-wrap:focus-within .shell-trial-rail-halo {
+    opacity: 0.62;
   }
 
   @keyframes scout-shimmer-sweep {
@@ -4191,7 +4729,7 @@
   .cd-grid-pinned-right-edge {
     box-shadow:
       inset 1px 0 0 var(--grid-border),
-      -4px 0 8px 0 oklch(0% 0 0 / 6%);
+      var(--p-shadow-grid-pinned);
   }
 
   /* 60fps Resize Handle (generous 9px hit area, crisp 2px active hairline) */
@@ -4553,14 +5091,42 @@
 
   [data-effects-mode="balanced"] .scout-prism-halo,
   [data-effects-mode="balanced"] .scout-todo-fluid-stage,
-  [data-effects-mode="balanced"] .scout-voice-horizon {
+  [data-effects-mode="balanced"] .scout-voice-horizon,
+  [data-effects-mode="balanced"] .shell-trial-fluid {
     display: none !important;
+  }
+
+  [data-effects-mode="balanced"] .shell-trial-fluid-wrap {
+    background:
+      radial-gradient(
+        115% 88% at 24% 100%,
+        color-mix(in oklch, var(--color-sky-300) 28%, transparent) 0%,
+        transparent 62%
+      ),
+      radial-gradient(
+        110% 84% at 84% 96%,
+        color-mix(in oklch, var(--color-cobalt-300) 24%, transparent) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        85% 68% at 52% 100%,
+        color-mix(in oklch, var(--color-iris-300) 20%, transparent) 0%,
+        transparent 68%
+      );
+  }
+
+  [data-effects-mode="balanced"] .shell-trial-rail-halo {
+    filter: none !important;
+    animation: none !important;
+    inset: -2px;
+    opacity: 0.28;
   }
 
   [data-effects-mode="balanced"] .scout-prism-rim::before,
   [data-effects-mode="balanced"] .scout-working-glow,
   [data-effects-mode="balanced"] .scout-shimmer-text,
   [data-effects-mode="balanced"] .scout-todo-mesh,
+  [data-effects-mode="balanced"] .shell-trial-blob,
   [data-effects-mode="balanced"] .map-corner-ring-outer {
     animation: none !important;
   }
@@ -4599,8 +5165,42 @@
 
   [data-effects-mode="low"] .scout-prism-halo,
   [data-effects-mode="low"] .scout-todo-fluid-stage,
-  [data-effects-mode="low"] .scout-voice-horizon {
+  [data-effects-mode="low"] .scout-voice-horizon,
+  [data-effects-mode="low"] .shell-trial-fluid {
     display: none !important;
+  }
+
+  [data-effects-mode="low"] .shell-trial-fluid-wrap {
+    background: linear-gradient(
+      to top,
+      color-mix(in oklch, var(--color-sky-200) 30%, transparent) 0%,
+      color-mix(in oklch, var(--color-cobalt-100) 18%, transparent) 52%,
+      transparent 100%
+    );
+    opacity: 1;
+    filter: none !important;
+  }
+
+  [data-effects-mode="low"] .shell-trial-cta::after,
+  [data-effects-mode="low"] .shell-trial-rail-halo {
+    display: none !important;
+  }
+
+  [data-effects-mode="low"] .shell-trial-cta:hover,
+  [data-effects-mode="low"] .shell-trial-dock:hover .shell-trial-cta,
+  [data-effects-mode="low"] .shell-sub-arrow,
+  [data-effects-mode="low"] .shell-nav-icon,
+  [data-effects-mode="low"] .shell-search-pill:active {
+    transform: none !important;
+  }
+
+  [data-effects-mode="low"] .shell-nav-indicator[data-ready="true"],
+  [data-effects-mode="low"] .shell-accordion,
+  [data-effects-mode="low"] .shell-sub-item,
+  [data-effects-mode="low"] .shell-sidebar-width,
+  [data-effects-mode="low"] .shell-secondary-slot {
+    transition: none !important;
+    transition-delay: 0ms !important;
   }
 
   [data-effects-mode="low"] .scout-shimmer-text {

@@ -31,6 +31,8 @@ export interface ReviewIssue {
 
 interface ReviewPopoverProps {
   issues: ReviewIssue[];
+  /** When false and blocking issues exist, show a calm neutral readiness hint instead of a red error pill. */
+  hasAttemptedSubmit?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   onFixWithIndi?: () => void;
@@ -40,6 +42,7 @@ interface ReviewPopoverProps {
 
 export function ReviewPopover({
   issues,
+  hasAttemptedSubmit = true,
   open,
   onOpenChange,
   onFixWithIndi,
@@ -52,6 +55,7 @@ export function ReviewPopover({
   ).length;
   const warningCount = issues.filter((i) => i.type === "warning").length;
   const isClean = blockingCount === 0 && warningCount === 0;
+  const showCalmReadiness = !hasAttemptedSubmit && blockingCount > 0;
 
   const handleFocusIssue = (issue: ReviewIssue) => {
     if (issue.onFix) {
@@ -85,9 +89,11 @@ export function ReviewPopover({
               "h-control-compact gap-1.5 rounded-full px-3 text-label font-medium border-0",
               isClean
                 ? "bg-badge-success text-badge-success-foreground hover:bg-badge-success/80"
-                : blockingCount > 0
-                  ? "bg-badge-critical text-badge-critical-foreground hover:bg-badge-critical/80"
-                  : "bg-badge-warning text-badge-warning-foreground hover:bg-badge-warning/80",
+                : showCalmReadiness
+                  ? "bg-surface-secondary text-muted-foreground hover:bg-surface-hover"
+                  : blockingCount > 0
+                    ? "bg-badge-critical text-badge-critical-foreground hover:bg-badge-critical/80"
+                    : "bg-badge-warning text-badge-warning-foreground hover:bg-badge-warning/80",
               className,
             )}
           />
@@ -97,6 +103,16 @@ export function ReviewPopover({
           <>
             <CheckCircle2Icon className="size-3.5 shrink-0" />
             <span>Ready to Post</span>
+          </>
+        ) : showCalmReadiness ? (
+          <>
+            <span
+              className="size-2 shrink-0 rounded-full bg-primary/70"
+              aria-hidden="true"
+            />
+            <span className="tabular-nums">
+              {blockingCount} {blockingCount === 1 ? "step" : "steps"} to post
+            </span>
           </>
         ) : blockingCount > 0 && warningCount > 0 ? (
           <>

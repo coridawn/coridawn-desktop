@@ -78,7 +78,7 @@ type BillAllocationRow = typeof schema.billAllocation.$inferSelect;
 export type StockItemOption = {
   id: string;
   name: string;
-  itemType: "stock" | "service";
+  itemType: "stock" | "service" | "non-stock";
   unitId?: string | null;
   baseUnit: string | null;
   defaultPurchaseUnitId?: string | null;
@@ -919,7 +919,7 @@ export interface QuickCreateItemInput {
   sku?: string | null;
   alias?: string | null;
   description?: string | null;
-  itemType: "stock" | "service";
+  itemType: "stock" | "service" | "non-stock";
   stockGroupId?: string | null;
   stockCategoryId?: string | null;
   defaultGodownId?: string | null;

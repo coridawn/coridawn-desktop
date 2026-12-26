@@ -77,6 +77,14 @@ import {
 } from "./hooks/useVoucherCalculations";
 import { listChargesAction } from "@/app/(shell)/charges/actions";
 import { getEligibleCounterLedgers } from "@/lib/accounting/ledger-eligibility";
+import {
+  StudioSidebar,
+  type StudioSectionItem,
+  type StudioSidebarTab,
+} from "./components/entry-flow/v3/inspector/StudioSidebar";
+import { CanvasSection } from "./components/entry-flow/v3/paper/CanvasSection";
+import { useStudioHistory } from "./components/entry-flow/v3/useStudioHistory";
+import type { StudioPaperMode } from "./components/entry-flow/v3/bar/ActionBar";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
@@ -1098,6 +1106,101 @@ export function EntryFlowForm({
   const [currentPage, setCurrentPage] = useState(1);
   const [styleConfig, setStyleConfig] = useState<InvoiceStyleConfig>(
     DEFAULT_INVOICE_STYLE,
+  );
+  const [studioTab, setStudioTab] = useState<StudioSidebarTab>("sections");
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
+    null,
+  );
+  const [inspectMode, setInspectMode] = useState<boolean>(true);
+  const [paperMode, setPaperMode] = useState<StudioPaperMode>("a4");
+  const [showNotesBlock, setShowNotesBlock] = useState<boolean>(true);
+  const [showTermsBlock, setShowTermsBlock] = useState<boolean>(true);
+  const studioHistory = useStudioHistory<InvoiceStyleConfig>({
+    onApplySnapshot: (snap) => setStyleConfig(snap),
+  });
+  const updateStyleWithHistory = useCallback(
+    (updater: (prev: InvoiceStyleConfig) => InvoiceStyleConfig) => {
+      setStyleConfig((prev) => {
+        studioHistory.pushSnapshot(prev);
+        return updater(prev);
+      });
+    },
+    [studioHistory],
+  );
+  const studioSections = useMemo<StudioSectionItem[]>(
+    () => [
+      { id: "header", label: "Header & Logo", visible: true, canHide: false },
+      { id: "party", label: "Party & Billing", visible: true, canHide: false },
+      { id: "items", label: "Line Items", visible: true, canHide: false },
+      { id: "tax-totals", label: "Totals & Taxes", visible: true, canHide: false },
+      {
+        id: "hsn-summary",
+        label: "HSN / SAC Summary",
+        visible: styleConfig.showHsnSummary,
+        canHide: true,
+      },
+      {
+        id: "notes",
+        label: "Notes",
+        visible: showNotesBlock,
+        canHide: true,
+      },
+      {
+        id: "terms",
+        label: "Terms & Conditions",
+        visible: showTermsBlock,
+        canHide: true,
+      },
+      {
+        id: "bank",
+        label: "Bank Details",
+        visible: styleConfig.showBankDetails,
+        canHide: true,
+      },
+      {
+        id: "upi-qr",
+        label: "UPI QR Code",
+        visible: styleConfig.showUpiQr,
+        canHide: true,
+      },
+      {
+        id: "signature",
+        label: "Authorised Signatory",
+        visible: styleConfig.showSignatureBlock,
+        canHide: true,
+      },
+    ],
+    [styleConfig, showNotesBlock, showTermsBlock],
+  );
+  const handleToggleStudioSection = useCallback(
+    (sectionId: string) => {
+      if (sectionId === "notes") {
+        setShowNotesBlock((p) => !p);
+      } else if (sectionId === "terms") {
+        setShowTermsBlock((p) => !p);
+      } else if (sectionId === "hsn-summary") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showHsnSummary: !prev.showHsnSummary,
+        }));
+      } else if (sectionId === "bank") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showBankDetails: !prev.showBankDetails,
+        }));
+      } else if (sectionId === "upi-qr") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showUpiQr: !prev.showUpiQr,
+        }));
+      } else if (sectionId === "signature") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showSignatureBlock: !prev.showSignatureBlock,
+        }));
+      }
+    },
+    [updateStyleWithHistory],
   );
   const [onlinePayment, setOnlinePayment] = useState<OnlinePaymentConfig>({
     enabled: false,
@@ -5298,10 +5401,20 @@ export function EntryFlowForm({
       )}
       <EntryStudio
         title={studioTitle}
+        onBack={() =>
+          router.push(
+            flow.id === "sale"
+              ? "/sales/invoices"
+              : flow.id === "purchase"
+                ? "/purchases/bills"
+                : "/vouchers",
+          )
+        }
         status={isVoucherPosted ? "posted" : "draft"}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
+        hasAttemptedSubmit={attemptedSubmit}
         onFixWithIndi={handleOpenFixWithIndi}
         fixableCount={fixableCount}
         isPosting={isPosting}
@@ -5319,7 +5432,34 @@ export function EntryFlowForm({
           else handlePost("default");
         }}
         onOpenTemplates={() => setTemplateGalleryOpen(true)}
-        onOpenCustomizePdf={() => setCustomizePdfOpen(true)}
+        onOpenCustomizePdf={() => setStudioTab("theme")}
+        paperMode={paperMode}
+        onPaperModeChange={(nextMode) => {
+          setPaperMode(nextMode);
+          if (nextMode === "thermal-80") {
+            updateStyleWithHistory((prev) => ({
+              ...prev,
+              templateId: "thermal-pos-80mm",
+            }));
+          } else if (
+            nextMode === "a4" &&
+            styleConfig.templateId === "thermal-pos-80mm"
+          ) {
+            updateStyleWithHistory((prev) => ({
+              ...prev,
+              templateId: "modern-gst-a4",
+            }));
+          }
+          if (nextMode === "preview") {
+            setInspectMode(false);
+          }
+        }}
+        canUndo={studioHistory.canUndo}
+        canRedo={studioHistory.canRedo}
+        onUndo={() => studioHistory.undo()}
+        onRedo={() => studioHistory.redo()}
+        inspectMode={inspectMode}
+        onToggleInspectMode={() => setInspectMode((p) => !p)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onReplayTour={handleReplayTour}
         onPrintPreview={() => window.print()}
@@ -5330,6 +5470,210 @@ export function EntryFlowForm({
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}
+        leftSidebar={
+          <StudioSidebar
+            activeTab={studioTab}
+            onActiveTabChange={setStudioTab}
+            sections={studioSections}
+            selectedSectionId={selectedSectionId}
+            onSelectSection={(id) => {
+              setSelectedSectionId(id);
+              if (
+                id === "header" ||
+                id === "party" ||
+                id === "items" ||
+                id === "tax-totals"
+              ) {
+                handleJumpToSection(id);
+              }
+            }}
+            onToggleSectionVisibility={handleToggleStudioSection}
+            renderSectionInspector={(secId) => {
+              if (secId === "header") {
+                return (
+                  <div className="flex flex-col gap-3 text-xs">
+                    <span className="font-medium text-foreground">
+                      Logo placement
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(["left", "right", "hidden"] as const).map((pos) => (
+                        <button
+                          key={pos}
+                          type="button"
+                          onClick={() =>
+                            updateStyleWithHistory((prev) => ({
+                              ...prev,
+                              logoPosition: pos,
+                            }))
+                          }
+                          className={
+                            styleConfig.logoPosition === pos
+                              ? "rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
+                              : "rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
+                          }
+                        >
+                          {pos}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div className="flex flex-col gap-2 text-xs text-muted-foreground">
+                  <p>
+                    Click directly on the canvas to edit this section inline.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    shape="control"
+                    onClick={() => setStudioTab("theme")}
+                  >
+                    Open Theme &amp; Style
+                  </Button>
+                </div>
+              );
+            }}
+            themeContent={
+              <div className="flex flex-col gap-4 text-xs">
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-medium text-foreground">Template</span>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {(
+                      [
+                        { id: "modern-gst-a4", label: "Modern GST A4" },
+                        { id: "classic-tally-gst", label: "Classic Tally GST" },
+                        {
+                          id: "minimal-service-proforma",
+                          label: "Minimal Service",
+                        },
+                        { id: "thermal-pos-80mm", label: "Thermal POS 80mm" },
+                      ] as const
+                    ).map((tpl) => (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() =>
+                          updateStyleWithHistory((prev) => ({
+                            ...prev,
+                            templateId: tpl.id,
+                          }))
+                        }
+                        className={
+                          styleConfig.templateId === tpl.id
+                            ? "rounded-md bg-primary/12 px-2.5 py-2 text-left font-medium text-primary"
+                            : "rounded-md bg-surface-secondary px-2.5 py-2 text-left text-foreground hover:bg-surface-hover"
+                        }
+                      >
+                        {tpl.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-medium text-foreground">
+                    Paper density
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(["compact", "default", "spacious"] as const).map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() =>
+                          updateStyleWithHistory((prev) => ({
+                            ...prev,
+                            density: d,
+                          }))
+                        }
+                        className={
+                          (styleConfig.density ?? "default") === d
+                            ? "rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
+                            : "rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
+                        }
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            }
+            booksContent={
+              <SettingsRail
+                flow={flow}
+                companyProfile={companyProfile}
+                numberingSeries={resolvedSeriesPrefix}
+                selectedPartyName={party?.name ?? null}
+                styleConfig={styleConfig}
+                onStyleConfigChange={(next) =>
+                  updateStyleWithHistory(() => next)
+                }
+                onlinePayment={onlinePayment}
+                onOnlinePaymentChange={setOnlinePayment}
+                recurring={recurring}
+                onRecurringChange={setRecurring}
+                reminders={reminders}
+                onRemindersChange={setReminders}
+                lateFee={lateFee}
+                onLateFeeChange={setLateFee}
+                attachPdfToEmails={attachPdfToEmails}
+                onAttachPdfToEmailsChange={setAttachPdfToEmails}
+                attachments={attachments}
+                onAttachmentsChange={setAttachments}
+                attachmentCount={attachments.length}
+                onJumpToSection={handleJumpToSection}
+                preview={preview}
+                previewPending={previewPending}
+                accounts={accounts}
+                savedVoucherId={savedVoucherId ?? null}
+                lastSavedAt={lastSavedAt}
+                voucherNumber={voucherNumber || reference}
+                partyAccountId={partyAccountId}
+                supplyCategory={supplyCategory}
+                onSupplyCategoryChange={(cat) => {
+                  setSupplyCategory(cat as SupplyCategory);
+                  setSaveStatus("dirty");
+                }}
+                copyLabel={copyLabel}
+                onCopyLabelChange={(l) => {
+                  setCopyLabel(l as PrintCopyLabel);
+                  setSaveStatus("dirty");
+                }}
+                reverseCharge={reverseCharge}
+                onReverseChargeChange={(val) => {
+                  setReverseCharge(val);
+                  setSaveStatus("dirty");
+                }}
+                taxInclusive={taxInclusive}
+                onTaxInclusiveChange={(val) => {
+                  setTaxInclusive(val);
+                  setSaveStatus("dirty");
+                }}
+                autoRoundOff={autoRoundOff}
+                onAutoRoundOffChange={(val) => {
+                  setAutoRoundOff(val);
+                  setSaveStatus("dirty");
+                }}
+                godowns={godowns}
+                selectedGodownId={selectedGodownId}
+                onGodownChange={handleGodownChange}
+                onOpenTemplatesGallery={() => setTemplateGalleryOpen(true)}
+                cpcSummary={cpcSummaryForInspector}
+                customizePdfOpen={customizePdfOpen}
+                onCustomizePdfOpenChange={setCustomizePdfOpen}
+                hasPartyOrNotRequired={hasPartyOrNotRequired}
+                hasVoucherNumber={
+                  Boolean(voucherNumber.trim()) && voucherNumberUnique
+                }
+                hasValidLines={hasValidLines}
+                mobileOpen={mobileSettingsOpen}
+                onMobileOpenChange={setMobileSettingsOpen}
+              />
+            }
+          />
+        }
         importAction={
           (flow.id === "purchase" || flow.id === "sale") && mode === "create" ? (
             <Popover>
@@ -6061,7 +6405,16 @@ export function EntryFlowForm({
                       </span>
                     </div>
                   ) : (
-                    <div id="section-header">
+                    <CanvasSection
+                      id="header"
+                      label="Header & Logo"
+                      inspectMode={inspectMode}
+                      selected={selectedSectionId === "header"}
+                      onSelect={(secId) => {
+                        setSelectedSectionId(secId);
+                        setStudioTab("sections");
+                      }}
+                    >
                       <PageHeader
                         blueprint={blueprint}
                         companyProfile={companyProfile}
@@ -6080,11 +6433,12 @@ export function EntryFlowForm({
                         }
                         templateId={styleConfig.templateId}
                         accentColor={styleConfig.accentColor}
+                        logoPosition={styleConfig.logoPosition}
                         reverseCharge={reverseCharge}
                         voucherStatus={initialVoucher?.voucher.status ?? "draft"}
                         isCancelled={Boolean(initialVoucher?.voucher.isCancelled)}
                       />
-                    </div>
+                    </CanvasSection>
                   )
                 }
                 footer={
@@ -6195,6 +6549,12 @@ export function EntryFlowForm({
                         blueprint={blueprint}
                         voucherType={flow.voucherType}
                         templateId={styleConfig.templateId}
+                        showHsnSummary={styleConfig.showHsnSummary}
+                        showBankDetails={styleConfig.showBankDetails}
+                        showUpiQr={styleConfig.showUpiQr}
+                        showSignatureBlock={styleConfig.showSignatureBlock}
+                        showNotes={showNotesBlock}
+                        showTerms={showTermsBlock}
                       />
                     </div>
                   ) : null

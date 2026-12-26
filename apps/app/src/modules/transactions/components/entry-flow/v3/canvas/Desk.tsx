@@ -109,7 +109,7 @@ export function Desk({
       {/* Dot-grid background + Scrollable Paper Viewport (100% scale by default, crisp breathable desk) */}
       <div
         ref={deskRef}
-        className="relative flex-1 overflow-y-auto overflow-x-auto flex justify-center py-6 px-4 sm:px-8 print:overflow-visible print:p-0 print:block"
+        className="relative flex min-h-0 flex-1 items-start justify-center overflow-y-auto overflow-x-auto py-6 px-4 sm:px-8 print:block print:overflow-visible print:p-0"
         style={{ backgroundImage: V3_TOKENS.desk.dotGrid }}
       >
         <div

@@ -161,7 +161,7 @@ const DEFAULT_FEATURES: Required<DataGridFeatures> = {
   fullscreen: false,
   globalSearch: true,
   columnFilters: true,
-  filterBuilder: false,
+  filterBuilder: true,
   savedViews: false,
   grouping: false,
   rowSelection: false,

@@ -50,6 +50,12 @@ export interface FooterBlocksProps {
   blueprint?: VoucherBlueprint;
   voucherType?: string;
   templateId?: string;
+  showHsnSummary?: boolean;
+  showBankDetails?: boolean;
+  showUpiQr?: boolean;
+  showSignatureBlock?: boolean;
+  showNotes?: boolean;
+  showTerms?: boolean;
   className?: string;
 }
 
@@ -72,6 +78,12 @@ export function FooterBlocks({
   blueprint,
   voucherType,
   templateId = "modern-gst-a4",
+  showHsnSummary,
+  showBankDetails,
+  showUpiQr,
+  showSignatureBlock,
+  showNotes = true,
+  showTerms,
   className,
 }: FooterBlocksProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
@@ -80,14 +92,21 @@ export function FooterBlocks({
   const isMinimal = canonicalTemplate === "minimal-service-proforma";
   const caps = voucherType ? getDocTypeCapabilities(voucherType) : null;
   const hasUpiQr =
-    blueprint?.hasUpiQr ?? (caps ? caps.bankAndUpiBlock.showUpiQr : true);
+    showUpiQr ??
+    blueprint?.hasUpiQr ??
+    (caps ? caps.bankAndUpiBlock.showUpiQr : true);
   const hasBankDetails =
+    showBankDetails ??
     blueprint?.hasBankDetails ??
     (caps ? caps.bankAndUpiBlock.showBankDetails : true);
-  const hasDefaultTerms = caps
-    ? caps.defaultTerms.allowSuggestTermsAction ||
-      caps.fields.termsAndConditions.visible
-    : true;
+  const hasDefaultTerms =
+    showTerms ??
+    (caps
+      ? caps.defaultTerms.allowSuggestTermsAction ||
+        caps.fields.termsAndConditions.visible
+      : true);
+  const effectiveShowHsn = showHsnSummary ?? !isMinimal;
+  const effectiveShowSignature = showSignatureBlock ?? true;
 
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
 
@@ -180,7 +199,7 @@ export function FooterBlocks({
       className={cn("flex flex-col gap-6", className)}
     >
       {/* 1. Synchronized Tax & HSN Summary Table */}
-      {hsnSummary.length > 0 && !isMinimal && (
+      {hsnSummary.length > 0 && effectiveShowHsn && (
         <div
           data-testid="hsn-tax-summary-table"
           data-print-keep=""
@@ -272,22 +291,24 @@ export function FooterBlocks({
       >
         {/* Left: FreshBooks stacked Notes & Terms with AI Suggest Terms */}
         <div className="space-y-4">
-          <div
-            data-print-empty={!notes?.trim() ? "true" : undefined}
-            className="space-y-1"
-          >
-            <span className="text-label text-paper-label">Notes</span>
-            <InlineTextarea
-              id="voucher-notes-input"
-              ariaLabel="Notes"
-              value={notes}
-              placeholder="Enter notes or special delivery instructions (option)"
-              onChange={onNotesChange}
-              minRows={2}
-              maxRows={5}
-              valueClassName="text-caption leading-relaxed text-paper-foreground"
-            />
-          </div>
+          {showNotes && (
+            <div
+              data-print-empty={!notes?.trim() ? "true" : undefined}
+              className="space-y-1"
+            >
+              <span className="text-label text-paper-label">Notes</span>
+              <InlineTextarea
+                id="voucher-notes-input"
+                ariaLabel="Notes"
+                value={notes}
+                placeholder="Enter notes or special delivery instructions (option)"
+                onChange={onNotesChange}
+                minRows={2}
+                maxRows={5}
+                valueClassName="text-caption leading-relaxed text-paper-foreground"
+              />
+            </div>
+          )}
 
           {hasDefaultTerms && (
             <div
@@ -401,65 +422,67 @@ export function FooterBlocks({
             )
           ) : null}
 
-          <div
-            className={cn(
-              "grid gap-4",
-              isMinimal ? "grid-cols-2" : "grid-cols-1",
-            )}
-          >
-            {isMinimal && (
-              <div className="rounded-control border border-paper-border p-3 text-center">
-                <div className="h-12 border-b border-solid border-paper-border" />
-                <p className="mt-2 text-caption font-medium text-paper-muted">
-                  Client Acceptance
-                </p>
-              </div>
-            )}
-
+          {effectiveShowSignature && (
             <div
               className={cn(
-                "p-3 text-right",
-                isClassic
-                  ? "border border-paper-foreground"
-                  : "rounded-control border border-paper-border",
+                "grid gap-4",
+                isMinimal ? "grid-cols-2" : "grid-cols-1",
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-caption text-paper-muted">
-                  For {companyName || "Authorised Issuer"}
-                </span>
-                {onOpenSignatureModal && (
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="sm"
-                    onClick={onOpenSignatureModal}
-                    className="h-6 gap-1 px-1.5 text-caption text-info-foreground voucher-no-print"
-                  >
-                    <EditIcon className="size-3" />
-                    <span>Sign</span>
-                  </Button>
-                )}
-              </div>
-
-              {companyProfile.signatoryImageUrl ? (
-                <div className="mt-2 flex justify-end">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={companyProfile.signatoryImageUrl}
-                    alt="Authorised Signatory"
-                    className="h-12 object-contain"
-                  />
+              {isMinimal && (
+                <div className="rounded-control border border-paper-border p-3 text-center">
+                  <div className="h-12 border-b border-solid border-paper-border" />
+                  <p className="mt-2 text-caption font-medium text-paper-muted">
+                    Client Acceptance
+                  </p>
                 </div>
-              ) : (
-                <div className="h-12" />
               )}
 
-              <p className="border-t border-paper-border/70 pt-1.5 text-caption font-semibold text-paper-foreground">
-                {companyProfile.signatoryName || "Authorised Signatory"}
-              </p>
+              <div
+                className={cn(
+                  "p-3 text-right",
+                  isClassic
+                    ? "border border-paper-foreground"
+                    : "rounded-control border border-paper-border",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-caption text-paper-muted">
+                    For {companyName || "Authorised Issuer"}
+                  </span>
+                  {onOpenSignatureModal && (
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="sm"
+                      onClick={onOpenSignatureModal}
+                      className="h-6 gap-1 px-1.5 text-caption text-info-foreground voucher-no-print"
+                    >
+                      <EditIcon className="size-3" />
+                      <span>Sign</span>
+                    </Button>
+                  )}
+                </div>
+
+                {companyProfile.signatoryImageUrl ? (
+                  <div className="mt-2 flex justify-end">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={companyProfile.signatoryImageUrl}
+                      alt="Authorised Signatory"
+                      className="h-12 object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="h-12" />
+                )}
+
+                <p className="border-t border-paper-border/70 pt-1.5 text-caption font-semibold text-paper-foreground">
+                  {companyProfile.signatoryName || "Authorised Signatory"}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </footer>

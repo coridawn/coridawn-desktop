@@ -346,6 +346,8 @@ export function RatesScreen({
         ) : (
           <DataTable
             embedded
+            searchable
+            searchPlaceholder="Search tax rates..."
             density="comfortable"
             data={rates}
             columns={columns}

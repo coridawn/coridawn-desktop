@@ -11,7 +11,12 @@ import React, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type { IsoDate } from "@coridawn/contracts";
+import {
+  computeLineDiscount,
+  isStockTrackedItem,
+  type DiscountType,
+  type IsoDate,
+} from "@coridawn/contracts";
 import type {
   ProcurementAllocationEntry,
   PurchaseOrderDetail,
@@ -51,7 +56,6 @@ import {
 import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
-import { Box } from "@coridawn/ui/components/ui/box";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
   Card,
@@ -60,8 +64,6 @@ import {
   CardTitle,
 } from "@coridawn/ui/components/patterns";
 import { FormField } from "@coridawn/ui/components/ui/field";
-import { Grid } from "@coridawn/ui/components/ui/grid";
-import { QueryContainer } from "@coridawn/ui/components/ui/query-container";
 import {
   Dialog,
   DialogContent,
@@ -72,17 +74,35 @@ import {
 } from "@coridawn/ui/components/ui/dialog";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
+import { CurrencyInput } from "@coridawn/ui/components/ui/currency-input";
+import { DiscountField } from "@coridawn/ui/components/ui/discount-field";
 import { Money } from "@coridawn/ui/components/ui/money";
-import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import { PercentageInput } from "@coridawn/ui/components/ui/percent-text";
+import { Quantity, QuantityInput } from "@coridawn/ui/components/ui/quantity";
 import { DateField } from "@coridawn/ui/components/ui/date-field";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@coridawn/ui/components/ui/table";
+import {
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "@coridawn/ui/components/ui/tabs";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import {
   ArrowLeftIcon,
   CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
   CopyIcon,
+  FileTextIcon,
+  InfoIcon,
   PlusIcon,
   PrinterIcon,
   RefreshCwIcon,
@@ -99,6 +119,9 @@ type LineState = {
   orderedQty: string;
   rate: string;
   discount: string;
+  discountType?: DiscountType;
+  discountValue?: string;
+  freeQty?: string;
   gstRate: string;
   godownId: string;
   costCentreId: string | null;
@@ -130,6 +153,14 @@ const PO_BADGE_MAP: Record<
   closed: "secondary",
   cancelled: "destructive-light",
 };
+
+const PAYMENT_TERM_PRESETS = [
+  "Due on receipt",
+  "Net 15 days",
+  "Net 30 days",
+  "Net 45 days",
+  "50% Advance",
+] as const;
 
 const DRAFT_STORAGE_KEY = "indisoftpro:po:draft:v1";
 
@@ -172,6 +203,7 @@ export function PurchaseOrderEditor({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const submittingRef = useRef(false);
+  const [activeTab, setActiveTab] = useState<string>("order");
 
   const [suppliersList, setSuppliersList] = useState<PartyOption[]>(() =>
     masters.suppliers.map((s) => ({
@@ -219,12 +251,7 @@ export function PurchaseOrderEditor({
   const [aiCcFilled, setAiCcFilled] = useState(false);
   const [aiPcFilled, setAiPcFilled] = useState(false);
   const [aiGodownFilled, setAiGodownFilled] = useState(false);
-  const [defaultsOpen, setDefaultsOpen] = useState(() =>
-    Boolean(initialPo?.costCentreId || initialPo?.profitCentreId),
-  );
-  const [expandedDiscountKeys, setExpandedDiscountKeys] = useState<
-    Record<string, boolean>
-  >({});
+
   const [lines, setLines] = useState<LineState[]>(
     initialPo?.lines.length
       ? initialPo.lines.map((l) => ({
@@ -415,9 +442,6 @@ export function PurchaseOrderEditor({
     }
   }, [isLockedForEdit, poGodownSuggestion, deliveryGodownId, aiGodownFilled]);
 
-    // Keep document header Default CC/PC unselected until user sets them explicitly
-    // so item/stock-group controlling masters are never overridden by stale defaults.
-
   const supplierTaxInfo = useMemo(
     () =>
       autofillSupplierTerms(selectedSupplier, masters.companyStateCode, poDate),
@@ -428,6 +452,21 @@ export function PurchaseOrderEditor({
     () => computePurchaseOrderTotals(lines, supplierTaxInfo.isInterstate),
     [lines, supplierTaxInfo.isInterstate],
   );
+
+  const requiresApproval = useMemo(() => {
+    if (!masters.settings.poApprovalEnabled) return false;
+    try {
+      return new Decimal(totals.grandTotal || "0").gte(
+        new Decimal(masters.settings.poApprovalThreshold || "0"),
+      );
+    } catch {
+      return false;
+    }
+  }, [
+    masters.settings.poApprovalEnabled,
+    masters.settings.poApprovalThreshold,
+    totals.grandTotal,
+  ]);
 
   const addLine = useCallback(() => {
     setIsDirty(true);
@@ -476,8 +515,7 @@ export function PurchaseOrderEditor({
       "purchase",
       currentLine?.rate ?? "0.00",
     );
-    const fullItem =
-      masters.stockItems.find((i) => i.id === item.id) ?? item;
+    const fullItem = masters.stockItems.find((i) => i.id === item.id) ?? item;
     const lineGodown =
       masters.godowns.find(
         (g) => g.id === (currentLine?.godownId || deliveryGodownId),
@@ -522,13 +560,14 @@ export function PurchaseOrderEditor({
           nextPendingPcId = derivedPc.id;
         }
 
-        const isService = fullItem.itemType === "service";
+        const isInventoryTracked =
+          !fullItem.itemType || fullItem.itemType === "stock";
         let nextCostCentreId = l.costCentreId;
         let nextAllocs = l.allocationsJson;
         let nextCcAiFilled = l.costCentreAiFilled;
         let nextOverride = l.costCentreOverride;
 
-        if (isService && !l.costCentreManual) {
+        if (!isInventoryTracked && !l.costCentreManual) {
           if (lineSug?.costCentre) {
             nextCostCentreId = lineSug.costCentre.id;
             nextCcAiFilled = lineSug.costCentre.confidenceLabel !== "Rule";
@@ -545,7 +584,7 @@ export function PurchaseOrderEditor({
             nextCcAiFilled = false;
             nextAllocs = null;
           }
-        } else if (!isService && !l.costCentreOverride) {
+        } else if (isInventoryTracked && !l.costCentreOverride) {
           nextCostCentreId = null;
           nextAllocs = null;
           nextCcAiFilled = false;
@@ -649,6 +688,9 @@ export function PurchaseOrderEditor({
               orderedQty: l.orderedQty,
               rate: l.rate,
               discount: l.discount || "0.00",
+              discountType: l.discountType ?? "flat",
+              discountValue: l.discountValue ?? l.discount ?? "0",
+              freeQty: l.freeQty ?? "0",
               gstRate: l.gstRate,
               godownId: l.godownId || deliveryGodownId || null,
               costCentreId: l.costCentreId ?? null,
@@ -705,9 +747,24 @@ export function PurchaseOrderEditor({
     });
   };
 
+  const showGodownColumn = isMultiGodown || masters.godowns.length > 1;
+  const showPcPicker =
+    Boolean(cpcContext?.enabled) &&
+    cpcContext?.settings?.trackProfitCentres !== false;
+  const showCcPicker =
+    Boolean(cpcContext?.enabled) &&
+    cpcContext?.settings?.trackCostCentres !== false;
+
+  const linkedDocsCount = initialPo
+    ? initialPo.linkedGrns.length + initialPo.linkedBills.length
+    : 0;
+  const hasTermsMeta = Boolean(
+    referenceNo.trim() || notes.trim() || costCentreId || profitCentreId,
+  );
+
   return (
     <div
-      className="flex flex-col gap-6 cd-scroll-pb"
+      className="flex flex-col gap-4 pb-6"
       onKeyDown={(e) => {
         if (!isLockedForEdit && (e.ctrlKey || e.metaKey) && e.key === "Enter") {
           e.preventDefault();
@@ -717,7 +774,7 @@ export function PurchaseOrderEditor({
     >
       {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             size="sm"
             variant="tertiary"
@@ -726,7 +783,7 @@ export function PurchaseOrderEditor({
             <ArrowLeftIcon aria-hidden="true" />
             All POs
           </Button>
-          {initialPo && (
+          {initialPo ? (
             <div className="flex items-center gap-2">
               <span className="text-base font-semibold tracking-tight text-foreground">
                 {initialPo.poNumber}
@@ -735,6 +792,26 @@ export function PurchaseOrderEditor({
                 {initialPo.status.replace(/_/g, " ")}
               </Badge>
             </div>
+          ) : (
+            <Badge variant="secondary">Draft</Badge>
+          )}
+          {selectedSupplier && (
+            <Badge
+              variant={
+                supplierTaxInfo.isInterstate ? "warning-light" : "info-light"
+              }
+            >
+              {supplierTaxInfo.isInterstate
+                ? "Interstate · IGST"
+                : "Intrastate · CGST + SGST"}
+            </Badge>
+          )}
+          {masters.settings.poApprovalEnabled && (
+            <Badge variant={requiresApproval ? "warning-light" : "secondary"}>
+              {requiresApproval
+                ? "Needs approval"
+                : "Below approval threshold"}
+            </Badge>
           )}
         </div>
 
@@ -779,7 +856,7 @@ export function PurchaseOrderEditor({
                 variant="secondary"
                 render={
                   <Link
-                    href={`/vouchers/new?flow=purchase&poId=${initialPo.id}`}
+                    href={`/purchases/bills/new?poId=${initialPo.id}`}
                   />
                 }
               >
@@ -828,754 +905,431 @@ export function PurchaseOrderEditor({
         </Alert>
       )}
 
-      {masters.settings.poApprovalEnabled && (
-        <Alert variant="info">
-          <AlertDescription>
-            Approval rule active: POs of{" "}
-            <Money value={masters.settings.poApprovalThreshold} tabular /> or
-            more require manager/accountant sign-off before GRN receipt.
-          </AlertDescription>
-        </Alert>
-      )}
+      {/* Clean Tabbed Workspace */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(next) => setActiveTab(String(next))}
+        className="gap-4"
+      >
+        <div className="border-b border-border print:hidden">
+          <TabsList variant="underline" className="gap-2 py-0">
+            <TabsTab value="order">
+              Order &amp; items ({validLines.length})
+            </TabsTab>
+            <TabsTab value="terms">
+              Terms, notes &amp; defaults
+              {hasTermsMeta ? " ·" : ""}
+            </TabsTab>
+            {initialPo && (
+              <TabsTab value="linked">Linked docs ({linkedDocsCount})</TabsTab>
+            )}
+          </TabsList>
+        </div>
 
-      {/* Supplier & Order Details — 12-column aligned grid */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>Supplier &amp; order terms</CardTitle>
-          {selectedSupplier && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {selectedSupplier.gstin && (
-                <Badge variant="neutral" size="xs">
-                  GSTIN {selectedSupplier.gstin}
-                </Badge>
-              )}
-              <Badge
-                variant={
-                  supplierTaxInfo.isInterstate ? "warning-light" : "info-light"
-                }
-                size="xs"
-              >
-                {supplierTaxInfo.isInterstate
-                  ? "Interstate · IGST"
-                  : "Intrastate · CGST + SGST"}
-              </Badge>
-            </div>
-          )}
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className="flex flex-col gap-1.5 md:col-span-6">
-            <Label htmlFor="po-supplier" className="text-xs font-medium">
-              Supplier *
-            </Label>
-            <PartyPicker
-              id="po-supplier"
-              kind="supplier"
-              parties={suppliersList}
-              value={supplierAccountId}
-              companyStateCode={masters.companyStateCode}
-              onValueChange={handleSelectSupplier}
-              onPartyCreated={(created) =>
-                setSuppliersList((prev) =>
-                  prev.some((p) => p.id === created.id)
-                    ? prev
-                    : [created, ...prev],
-                )
-              }
-              placeholder="Select or add supplier…"
-              disabled={isLockedForEdit}
-            />
-          </div>
+        {/* ── TAB 1: Order & Line Items ── */}
+        <TabsPanel value="order" className="flex flex-col gap-4">
+          {/* Focused Supplier & Schedule Card */}
+          <Card>
+            <CardContent className="grid grid-cols-1 gap-4 pt-5 md:grid-cols-12">
+              <div className="flex flex-col gap-1.5 md:col-span-5">
+                <Label htmlFor="po-supplier" className="text-xs font-medium">
+                  Supplier *
+                </Label>
+                <PartyPicker
+                  id="po-supplier"
+                  kind="supplier"
+                  parties={suppliersList}
+                  value={supplierAccountId}
+                  companyStateCode={masters.companyStateCode}
+                  onValueChange={handleSelectSupplier}
+                  onPartyCreated={(created) =>
+                    setSuppliersList((prev) =>
+                      prev.some((p) => p.id === created.id)
+                        ? prev
+                        : [created, ...prev],
+                    )
+                  }
+                  placeholder="Select or add supplier…"
+                  disabled={isLockedForEdit}
+                />
+                <span className="text-xs text-muted-foreground">
+                  {selectedSupplier?.gstin
+                    ? `GSTIN ${selectedSupplier.gstin} · sets ${supplierTaxInfo.isInterstate ? "IGST" : "CGST + SGST"} automatically`
+                    : "Determines GST tax type (IGST vs CGST + SGST) and default payment terms."}
+                </span>
+              </div>
 
-          <div className="flex flex-col gap-1.5 md:col-span-3">
-            <Label htmlFor="po-date" className="text-xs font-medium">
-              PO date *
-            </Label>
-            <DateField
-              id="po-date"
-              required
-              value={poDate}
-              onChange={(val) => {
-                setIsDirty(true);
-                setPoDate(val);
-              }}
-              disabled={isLockedForEdit}
-            />
-          </div>
+              <div className="flex flex-col gap-1.5 md:col-span-2">
+                <Label htmlFor="po-date" className="text-xs font-medium">
+                  PO date *
+                </Label>
+                <DateField
+                  id="po-date"
+                  required
+                  value={poDate}
+                  onChange={(val) => {
+                    setIsDirty(true);
+                    setPoDate(val);
+                  }}
+                  disabled={isLockedForEdit}
+                />
+                <span className="text-xs text-muted-foreground">
+                  Order issue date
+                </span>
+              </div>
 
-          <div className="flex flex-col gap-1.5 md:col-span-3">
-            <Label htmlFor="po-expected-date" className="text-xs font-medium">
-              Expected delivery date
-            </Label>
-            <DateField
-              id="po-expected-date"
-              value={expectedDeliveryDate}
-              min={poDate}
-              onChange={(val) => {
-                setIsDirty(true);
-                setExpectedDeliveryDate(val);
-              }}
-              invalid={Boolean(
-                expectedDeliveryDate && expectedDeliveryDate < poDate,
-              )}
-              disabled={isLockedForEdit}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5 md:col-span-4">
-            <Label htmlFor="po-godown" className="text-xs font-medium">
-              Delivery godown {isMultiGodown ? "*" : ""}
-            </Label>
-            <GodownPicker
-              id="po-godown"
-              godowns={masters.godowns}
-              value={deliveryGodownId}
-              aiSuggested={aiGodownFilled}
-              suggested={
-                poGodownSuggestion
-                  ? {
-                      id: poGodownSuggestion.id,
-                      confidenceLabel: poGodownSuggestion.confidenceLabel,
-                      reason: poGodownSuggestion.reason,
-                    }
-                  : null
-              }
-              onValueChange={(id) => {
-                userTouchedGodownRef.current = true;
-                setAiGodownFilled(false);
-                setIsDirty(true);
-                const prev = deliveryGodownId;
-                setDeliveryGodownId(id);
-                setLines((curr) =>
-                  curr.map((l) =>
-                    !l.godownId || l.godownId === prev
-                      ? { ...l, godownId: id }
-                      : l,
-                  ),
-                );
-              }}
-              placeholder="Select godown"
-              allowClear={!isMultiGodown}
-              disabled={isLockedForEdit}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5 md:col-span-4">
-            <Label htmlFor="po-ref" className="text-xs font-medium">
-              Quotation / reference #
-            </Label>
-            <Input
-              id="po-ref"
-              size="sm"
-              value={referenceNo}
-              onChange={(e) => {
-                setIsDirty(true);
-                setReferenceNo(e.target.value);
-              }}
-              placeholder="e.g. QTN-8821"
-              disabled={isLockedForEdit}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5 md:col-span-4">
-            <Label htmlFor="po-terms" className="text-xs font-medium">
-              Payment terms
-            </Label>
-            <Input
-              id="po-terms"
-              size="sm"
-              value={paymentTerms}
-              onChange={(e) => {
-                setIsDirty(true);
-                setPaymentTerms(e.target.value);
-              }}
-              placeholder="e.g. Net 30 days"
-              disabled={isLockedForEdit}
-            />
-          </div>
-
-          {cpcContext?.enabled && (
-            <div className="border-t border-border-subdued pt-3 md:col-span-12">
-              <Button
-                type="button"
-                size="sm"
-                variant="tertiary"
-                onClick={() => setDefaultsOpen((v) => !v)}
-                className="text-muted-foreground"
-              >
-                {defaultsOpen ? (
-                  <ChevronDownIcon className="size-4" aria-hidden="true" />
-                ) : (
-                  <ChevronRightIcon className="size-4" aria-hidden="true" />
-                )}
-                <span>Document default cost &amp; profit centres</span>
-                {(costCentreId || profitCentreId) && (
-                  <Badge variant="info-light" size="xs">
-                    {[costCentreId, profitCentreId].filter(Boolean).length} set
-                  </Badge>
-                )}
-              </Button>
-              {defaultsOpen && (
-                <Box
-                  background="subdued"
-                  borderRadius="large"
-                  padding="base"
-                  border="base subdued"
-                  className="mt-3"
+              <div className="flex flex-col gap-1.5 md:col-span-2">
+                <Label
+                  htmlFor="po-expected-date"
+                  className="text-xs font-medium"
                 >
-                  <QueryContainer>
-                    <Grid
-                      gridTemplateColumns="@container (inline-size > 520px) 1fr 1fr, 1fr"
-                      gap="base"
-                    >
-                      <FormField
-                        label="Default cost centre"
-                        optional
-                        info="Fallback for new service rows when the item has no default."
-                      >
-                        <CostCentrePicker
-                          costCentres={cpcContext.costCentres}
-                          value={costCentreId}
-                          aiSuggested={aiCcFilled}
-                          suggested={
-                            poCpcSuggestion.costCentre
-                              ? {
-                                  id: poCpcSuggestion.costCentre.id,
-                                  confidenceLabel:
-                                    poCpcSuggestion.costCentre.confidenceLabel,
-                                  reason: poCpcSuggestion.costCentre.reason,
-                                }
-                              : null
-                          }
-                          onChange={(id) => {
-                            userTouchedCcRef.current = Boolean(id);
-                            setAiCcFilled(false);
-                            setIsDirty(true);
-                            setCostCentreId(id);
-                          }}
-                          postingDate={poDate}
-                          allowClear
-                          disabled={isLockedForEdit}
-                          onCreated={cpcContext.onCreateCostCentre}
-                        />
-                      </FormField>
+                  Expected delivery
+                </Label>
+                <DateField
+                  id="po-expected-date"
+                  value={expectedDeliveryDate}
+                  min={poDate}
+                  onChange={(val) => {
+                    setIsDirty(true);
+                    setExpectedDeliveryDate(val);
+                  }}
+                  invalid={Boolean(
+                    expectedDeliveryDate && expectedDeliveryDate < poDate,
+                  )}
+                  disabled={isLockedForEdit}
+                />
+                <span className="text-xs text-muted-foreground">
+                  Tracks overdue POs
+                </span>
+              </div>
 
-                      <FormField
-                        label="Default profit centre"
-                        optional
-                        info="Used only when selected item and stock group have no Profit Centre."
-                      >
-                        <ProfitCentrePicker
-                          profitCentres={cpcContext.profitCentres}
-                          value={profitCentreId}
-                          aiSuggested={aiPcFilled}
-                          suggested={
-                            poCpcSuggestion.profitCentre
-                              ? {
-                                  id: poCpcSuggestion.profitCentre.id,
-                                  confidenceLabel:
-                                    poCpcSuggestion.profitCentre.confidenceLabel,
-                                  reason: poCpcSuggestion.profitCentre.reason,
-                                }
-                              : null
-                          }
-                          onChange={(id) => {
-                            userTouchedPcRef.current = Boolean(id);
-                            setAiPcFilled(false);
-                            setIsDirty(true);
-                            const prev = profitCentreId;
-                            setProfitCentreId(id);
-                            setLines((curr) =>
-                              curr.map((l) =>
-                                !l.profitCentreManual &&
-                                (!l.profitCentreId || l.profitCentreId === prev)
-                                  ? {
-                                      ...l,
-                                      profitCentreId: id,
-                                      profitCentreAiFilled: false,
-                                      profitCentreSourceLabel: id
-                                        ? "From header default"
-                                        : null,
-                                    }
-                                  : l,
-                              ),
-                            );
-                          }}
-                          postingDate={poDate}
-                          allowClear
-                          disabled={isLockedForEdit}
-                          onCreated={cpcContext.onCreateProfitCentre}
-                        />
-                      </FormField>
-                    </Grid>
-                  </QueryContainer>
-                </Box>
+              <div className="flex flex-col gap-1.5 md:col-span-3">
+                <Label htmlFor="po-godown" className="text-xs font-medium">
+                  Default receiving godown {isMultiGodown ? "*" : ""}
+                </Label>
+                <GodownPicker
+                  id="po-godown"
+                  godowns={masters.godowns}
+                  value={deliveryGodownId}
+                  aiSuggested={aiGodownFilled}
+                  suggested={
+                    poGodownSuggestion
+                      ? {
+                          id: poGodownSuggestion.id,
+                          confidenceLabel: poGodownSuggestion.confidenceLabel,
+                          reason: poGodownSuggestion.reason,
+                        }
+                      : null
+                  }
+                  onValueChange={(id) => {
+                    userTouchedGodownRef.current = true;
+                    setAiGodownFilled(false);
+                    setIsDirty(true);
+                    const prev = deliveryGodownId;
+                    setDeliveryGodownId(id);
+                    setLines((curr) =>
+                      curr.map((l) =>
+                        !l.godownId || l.godownId === prev
+                          ? { ...l, godownId: id }
+                          : l,
+                      ),
+                    );
+                  }}
+                  placeholder="Select godown"
+                  allowClear={!isMultiGodown}
+                  disabled={isLockedForEdit}
+                />
+                <span className="text-xs text-muted-foreground">
+                  Pre-fills receiving warehouse on lines &amp; GRN
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Horizontal-Scrollable Line Items Spreadsheet Table */}
+          <Card className="overflow-hidden">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
+              <div className="flex flex-col gap-0.5">
+                <CardTitle>Order line items</CardTitle>
+                <span className="text-xs text-muted-foreground">
+                  Edit HSN/SAC, Qty/Unit, Discount, GST{showGodownColumn ? ", Godown" : ""}
+                  {showPcPicker || showCcPicker ? " & Cost/Profit Centres" : ""} inline per row — scroll horizontally to see all columns.
+                </span>
+              </div>
+              {!isLockedForEdit && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  shape="control"
+                  onClick={addLine}
+                >
+                  <PlusIcon className="size-3.5" aria-hidden="true" />
+                  Add line
+                </Button>
               )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            </CardHeader>
 
-      {/* Order line items */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <CardTitle>Order line items</CardTitle>
-            <span className="text-xs text-muted-foreground">
-              Press Ctrl+Enter to add a line
-            </span>
-          </div>
-          {!isLockedForEdit && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={addLine}
-            >
-              <PlusIcon className="size-3.5" aria-hidden="true" />
-              Add line
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {/* Aligned 2-tier Order Line Items (pixel-aligned header + primary grid + structured meta strip) */}
-          <div data-line-list="" className="flex flex-col">
-            <div className="hidden md:grid cd-po-line-grid rounded-t-card border-b border-border-subdued bg-surface-subdued px-3 py-2 text-caption font-medium text-muted-foreground">
-              <div>Item</div>
-              <div className="text-right">Qty</div>
-              <div className="text-right">Rate (₹)</div>
-              <div className="text-right">GST %</div>
-              <div className="text-right">Line total</div>
-              <div aria-hidden="true" />
-            </div>
+            <CardContent className="p-0">
+              <Table borderless borderedCells density="comfortable">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-10 text-center">#</TableHead>
+                    <TableHead dataType="stock" className="min-w-64">
+                      Item / service
+                    </TableHead>
+                    <TableHead dataType="text" className="min-w-28">
+                      HSN / SAC
+                    </TableHead>
+                    <TableHead dataType="number" className="min-w-36 text-right">
+                      Qty / Unit
+                    </TableHead>
+                    <TableHead dataType="currency" className="min-w-36 text-right">
+                      Rate
+                    </TableHead>
+                    <TableHead dataType="currency" className="min-w-44 text-right">
+                      Discount
+                    </TableHead>
+                    <TableHead dataType="currency" className="min-w-28 text-right">
+                      Taxable (₹)
+                    </TableHead>
+                    <TableHead dataType="percent" className="min-w-36 text-right">
+                      GST %
+                    </TableHead>
+                    <TableHead dataType="currency" className="min-w-26 text-right">
+                      Tax (₹)
+                    </TableHead>
+                    {showGodownColumn && (
+                      <TableHead dataType="reference" className="min-w-44">
+                        Godown
+                      </TableHead>
+                    )}
+                    {showPcPicker && (
+                      <TableHead dataType="reference" className="min-w-44">
+                        Profit centre
+                      </TableHead>
+                    )}
+                    {showCcPicker && (
+                      <TableHead dataType="reference" className="min-w-44">
+                        Cost centre
+                      </TableHead>
+                    )}
+                    <TableHead
+                      dataType="currency"
+                      className="sticky right-[92px] z-30 min-w-[124px] w-[124px] border-e-0 bg-grid-header-bg pr-3 text-right cd-grid-pinned-right-edge"
+                    >
+                      Line total (₹)
+                    </TableHead>
+                    <TableHead className="sticky right-0 z-30 min-w-[92px] w-[92px] bg-grid-header-bg text-right">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
 
-            <div className="divide-y divide-border/60">
-              {lines.map((line, idx) => {
-                let qty = new Decimal(0);
-                let rate = new Decimal(0);
-                let disc = new Decimal(0);
-                let gst = new Decimal(0);
-                try {
-                  qty = new Decimal(line.orderedQty || "0");
-                  rate = new Decimal(line.rate || "0");
-                  disc = new Decimal(line.discount || "0");
-                  gst = new Decimal(line.gstRate || "0");
-                } catch {
-                  // keep 0 on partial numeric typing
-                }
-                const taxable = Decimal.max(0, qty.times(rate).minus(disc));
-                const total = taxable.plus(taxable.times(gst).div(100));
+                <TableBody>
+                  {lines.map((line, idx) => {
+                    let qty = new Decimal(0);
+                    let rate = new Decimal(0);
+                    let disc = new Decimal(0);
+                    let gst = new Decimal(0);
+                    try {
+                      qty = new Decimal(line.orderedQty || "0");
+                      rate = new Decimal(line.rate || "0");
+                      disc = new Decimal(line.discount || "0");
+                      gst = new Decimal(line.gstRate || "0");
+                    } catch {
+                      // keep 0 on partial numeric typing
+                    }
+                    const taxable = Decimal.max(0, qty.times(rate).minus(disc));
+                    const taxAmt = taxable.times(gst).div(100);
+                    const total = taxable.plus(taxAmt);
 
-                const lineStockItem = line.stockItemId
-                  ? (masters.stockItems.find(
-                      (i) => i.id === line.stockItemId,
-                    ) ??
-                    itemsList.find((i) => i.id === line.stockItemId) ??
-                    null)
-                  : null;
-                const lineGodown =
-                  masters.godowns.find(
-                    (g) => g.id === (line.godownId || deliveryGodownId),
-                  ) ?? selectedDeliveryGodown;
-                const lineCpcSug = cpcContext?.enabled
-                  ? suggestCpcForContext({
-                      flowType: "purchase",
-                      postingDate: poDate,
-                      costCentres: cpcContext.costCentres,
-                      profitCentres: cpcContext.profitCentres,
-                      selectedCostCentreId: line.costCentreId,
-                      party: selectedSupplier,
-                      godown: lineGodown,
-                      stockItem: lineStockItem,
-                      lineDescription: line.itemName || null,
-                      documentDefaultCostCentreId: userTouchedCcRef.current
-                        ? costCentreId
-                        : null,
-                      documentDefaultProfitCentreId: userTouchedPcRef.current
-                        ? profitCentreId
-                        : null,
-                      companyDefaultProfitCentreId:
-                        cpcContext.settings?.defaultProfitCentreId ?? null,
-                    })
-                  : null;
+                    const lineStockItem = line.stockItemId
+                      ? (masters.stockItems.find(
+                          (i) => i.id === line.stockItemId,
+                        ) ??
+                        itemsList.find((i) => i.id === line.stockItemId) ??
+                        null)
+                      : null;
+                    const lineGodown =
+                      masters.godowns.find(
+                        (g) => g.id === (line.godownId || deliveryGodownId),
+                      ) ?? selectedDeliveryGodown;
+                    const lineCpcSug = cpcContext?.enabled
+                      ? suggestCpcForContext({
+                          flowType: "purchase",
+                          postingDate: poDate,
+                          costCentres: cpcContext.costCentres,
+                          profitCentres: cpcContext.profitCentres,
+                          selectedCostCentreId: line.costCentreId,
+                          party: selectedSupplier,
+                          godown: lineGodown,
+                          stockItem: lineStockItem,
+                          lineDescription: line.itemName || null,
+                          documentDefaultCostCentreId: userTouchedCcRef.current
+                            ? costCentreId
+                            : null,
+                          documentDefaultProfitCentreId:
+                            userTouchedPcRef.current ? profitCentreId : null,
+                          companyDefaultProfitCentreId:
+                            cpcContext.settings?.defaultProfitCentreId ?? null,
+                        })
+                      : null;
 
-                const pcSuggestions: CentrePickerSuggestion[] = [];
-                if (lineCpcSug?.profitCentre) {
-                  pcSuggestions.push({
-                    id: lineCpcSug.profitCentre.id,
-                    confidenceLabel: lineCpcSug.profitCentre.confidenceLabel,
-                    reason: lineCpcSug.profitCentre.reason,
-                  });
-                }
-                if (
-                  userTouchedPcRef.current &&
-                  profitCentreId &&
-                  !pcSuggestions.some((s) => s.id === profitCentreId)
-                ) {
-                  pcSuggestions.push({
-                    id: profitCentreId,
-                    confidenceLabel: "Rule",
-                    reason: "From header default",
-                  });
-                }
+                    const pcSuggestions: CentrePickerSuggestion[] = [];
+                    if (lineCpcSug?.profitCentre) {
+                      pcSuggestions.push({
+                        id: lineCpcSug.profitCentre.id,
+                        confidenceLabel:
+                          lineCpcSug.profitCentre.confidenceLabel,
+                        reason: lineCpcSug.profitCentre.reason,
+                      });
+                    }
+                    if (
+                      userTouchedPcRef.current &&
+                      profitCentreId &&
+                      !pcSuggestions.some((s) => s.id === profitCentreId)
+                    ) {
+                      pcSuggestions.push({
+                        id: profitCentreId,
+                        confidenceLabel: "Rule",
+                        reason: "From header default",
+                      });
+                    }
 
-                const ccSuggestions: CentrePickerSuggestion[] = [];
-                if (lineCpcSug?.costCentre) {
-                  ccSuggestions.push({
-                    id: lineCpcSug.costCentre.id,
-                    confidenceLabel: lineCpcSug.costCentre.confidenceLabel,
-                    reason: lineCpcSug.costCentre.reason,
-                  });
-                }
-                if (
-                  userTouchedCcRef.current &&
-                  costCentreId &&
-                  lineStockItem?.itemType === "service" &&
-                  !ccSuggestions.some((s) => s.id === costCentreId)
-                ) {
-                  ccSuggestions.push({
-                    id: costCentreId,
-                    confidenceLabel: "Rule",
-                    reason: "From header default",
-                  });
-                }
+                    const ccSuggestions: CentrePickerSuggestion[] = [];
+                    if (lineCpcSug?.costCentre) {
+                      ccSuggestions.push({
+                        id: lineCpcSug.costCentre.id,
+                        confidenceLabel: lineCpcSug.costCentre.confidenceLabel,
+                        reason: lineCpcSug.costCentre.reason,
+                      });
+                    }
+                    if (
+                      userTouchedCcRef.current &&
+                      costCentreId &&
+                      lineStockItem?.itemType === "service" &&
+                      !ccSuggestions.some((s) => s.id === costCentreId)
+                    ) {
+                      ccSuggestions.push({
+                        id: costCentreId,
+                        confidenceLabel: "Rule",
+                        reason: "From header default",
+                      });
+                    }
 
-                const isInventoryLine = Boolean(
-                  lineStockItem && lineStockItem.itemType !== "service",
-                );
-                const ccNaState: CentrePickerNaState | null =
-                  !line.costCentreId &&
-                  !line.costCentreOverride &&
-                  isInventoryLine &&
-                  lineCpcSug?.recommendedCostCentreNa
-                    ? {
-                        isNa: true,
-                        label: "N/A (Resale Stock)",
-                        reason:
-                          lineCpcSug.naReason ??
-                          "Inventory purchases for resale are excluded from Cost Centres by default",
-                        onAllowOverride: !isLockedForEdit
-                          ? () => {
-                              setIsDirty(true);
-                              setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx
-                                    ? { ...x, costCentreOverride: true }
-                                    : x,
-                                ),
-                              );
-                            }
-                          : undefined,
-                      }
-                    : null;
-
-                const showPcPicker =
-                  Boolean(cpcContext?.enabled) &&
-                  cpcContext?.settings?.trackProfitCentres !== false;
-                const showCcPicker =
-                  Boolean(cpcContext?.enabled) &&
-                  cpcContext?.settings?.trackCostCentres !== false;
-                const showDiscountField =
-                  disc.gt(0) || Boolean(expandedDiscountKeys[line.key]);
-                const pendingPcName = line.pendingItemProfitCentreId
-                  ? (cpcContext?.profitCentres.find(
-                      (p) => p.id === line.pendingItemProfitCentreId,
-                    )?.name ?? null)
-                  : null;
-
-                return (
-                  <div
-                    key={line.key}
-                    data-po-line-row=""
-                    className="flex flex-col gap-2.5 py-3 first:pt-2 last:pb-1"
-                  >
-                    {/* Tier 1: Aligned 6-track Primary Line Row */}
-                    <div className="cd-po-line-grid">
-                      <div className="min-w-0">
-                        <ItemPicker
-                          id={`po-item-${idx}`}
-                          context="purchase"
-                          items={itemsList}
-                          value={line.stockItemId}
-                          onValueChange={(id, item) =>
-                            handleSelectItem(idx, id, item)
-                          }
-                          onItemCreated={(created) =>
-                            setItemsList((prev) =>
-                              prev.some((i) => i.id === created.id)
-                                ? prev
-                                : [created, ...prev],
-                            )
-                          }
-                          placeholder={line.itemName || "Select or add item…"}
-                          disabled={isLockedForEdit}
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <Input
-                          aria-label={`Row ${idx + 1} quantity`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.orderedQty}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? { ...x, orderedQty: e.target.value }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <Input
-                          aria-label={`Row ${idx + 1} rate`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.rate}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? {
-                                      ...x,
-                                      rate: e.target.value,
-                                      autofilledFromMaster: false,
-                                    }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <Input
-                          aria-label={`Row ${idx + 1} GST percent`}
-                          size="sm"
-                          inputMode="decimal"
-                          className="text-right tabular-nums"
-                          value={line.gstRate}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            setLines((p) =>
-                              p.map((x, i) =>
-                                i === idx
-                                  ? {
-                                      ...x,
-                                      gstRate: e.target.value,
-                                      autofilledFromMaster: false,
-                                    }
-                                  : x,
-                              ),
-                            );
-                          }}
-                          disabled={isLockedForEdit}
-                        />
-                      </div>
-
-                      <div
-                        data-po-line-total=""
-                        className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground"
-                      >
-                        <Money value={total.toFixed(2)} tabular />
-                      </div>
-
-                      {!isLockedForEdit ? (
-                        <div
-                          data-po-line-actions=""
-                          className="flex items-center justify-end gap-0.5"
-                        >
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="tertiary"
-                            aria-label={`Duplicate row ${idx + 1}`}
-                            onClick={() => duplicateLine(idx)}
-                          >
-                            <CopyIcon
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                          </Button>
-                          {lines.length > 1 && (
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="tertiary"
-                              aria-label={`Remove row ${idx + 1}`}
-                              onClick={() => {
-                                setIsDirty(true);
-                                setLines((p) =>
-                                  p.filter((_, i) => i !== idx),
-                                );
-                              }}
-                            >
-                              <TrashIcon
-                                className="size-3.5 text-muted-foreground hover:text-critical"
-                                aria-hidden="true"
-                              />
-                            </Button>
-                          )}
-                        </div>
-                      ) : (
-                        <div aria-hidden="true" />
-                      )}
-                    </div>
-
-                    {/* Tier 2: Structured Secondary Strip */}
-                    <div className="flex flex-col gap-2.5 rounded-card bg-surface-subdued px-3 py-2.5 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
-                          {line.hsnSac && (
-                            <Badge variant="outline" size="xs">
-                              HSN {line.hsnSac}
-                            </Badge>
-                          )}
-                          {line.unitSymbol && (
-                            <Badge variant="outline" size="xs">
-                              Unit: {line.unitSymbol}
-                            </Badge>
-                          )}
-                          {line.stockItemId && line.autofilledFromMaster && (
-                            <span className="text-2xs text-muted-foreground">
-                              Master rate
-                            </span>
-                          )}
-                          {line.profitCentreId && line.profitCentreSourceLabel && (
-                            <Badge variant="ai-light" size="xs">
-                              {line.profitCentreSourceLabel}
-                            </Badge>
-                          )}
-                          {line.pendingItemProfitCentreId && pendingPcName && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="tertiary"
-                              className="h-auto px-1.5 py-0.5 text-2xs text-ai"
-                              onClick={() => {
-                                setIsDirty(true);
-                                setLines((p) =>
-                                  p.map((x, i) =>
-                                    i === idx
-                                      ? {
-                                          ...x,
-                                          profitCentreId:
-                                            x.pendingItemProfitCentreId ?? null,
-                                          profitCentreAiFilled: false,
-                                          profitCentreManual: false,
-                                          profitCentreSourceLabel:
-                                            "From item master",
-                                          pendingItemProfitCentreId: null,
-                                        }
-                                      : x,
-                                  ),
-                                );
-                              }}
-                            >
-                              Update to {pendingPcName}
-                            </Button>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          {showDiscountField ? (
-                            <div className="flex items-center gap-1.5">
-                              <span className="shrink-0 text-muted-foreground">
-                                Disc (₹)
-                              </span>
-                              <div className="w-24">
-                                <Input
-                                  aria-label={`Row ${idx + 1} discount`}
-                                  size="sm"
-                                  inputMode="decimal"
-                                  className="text-right tabular-nums"
-                                  value={line.discount}
-                                  onChange={(e) => {
-                                    setIsDirty(true);
-                                    setLines((p) =>
-                                      p.map((x, i) =>
-                                        i === idx
-                                          ? { ...x, discount: e.target.value }
-                                          : x,
-                                      ),
-                                    );
-                                  }}
-                                  disabled={isLockedForEdit}
-                                />
-                              </div>
-                            </div>
-                          ) : (
-                            !isLockedForEdit && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="tertiary"
-                                onClick={() =>
-                                  setExpandedDiscountKeys((prev) => ({
-                                    ...prev,
-                                    [line.key]: true,
-                                  }))
+                    const isInventoryLine = Boolean(
+                      lineStockItem &&
+                        (!lineStockItem.itemType ||
+                          lineStockItem.itemType === "stock"),
+                    );
+                    const ccNaState: CentrePickerNaState | null =
+                      !line.costCentreId &&
+                      !line.costCentreOverride &&
+                      isInventoryLine &&
+                      lineCpcSug?.recommendedCostCentreNa
+                        ? {
+                            isNa: true,
+                            label: "N/A (Resale Stock)",
+                            reason:
+                              lineCpcSug.naReason ??
+                              "Inventory purchases for resale are excluded from Cost Centres by default",
+                            onAllowOverride: !isLockedForEdit
+                              ? () => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? { ...x, costCentreOverride: true }
+                                        : x,
+                                    ),
+                                  );
                                 }
-                                className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground"
-                              >
-                                + Discount
-                              </Button>
-                            )
-                          )}
-                          {line.stockItemId && !isLockedForEdit && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="tertiary"
-                              onClick={() => handleResetLineToMaster(idx)}
-                              className="h-auto px-1.5 py-0.5 text-xs text-muted-foreground"
-                            >
-                              <RefreshCwIcon
-                                className="size-3"
-                                aria-hidden="true"
-                              />
-                              Reset
-                            </Button>
-                          )}
-                        </div>
-                      </div>
+                              : undefined,
+                          }
+                        : null;
 
-                      <div className="cd-po-meta-grid">
-                        {(isMultiGodown || masters.godowns.length > 1) && (
-                          <FormField label="Godown">
-                            <GodownPicker
-                              id={`po-line-godown-${idx}`}
-                              godowns={masters.godowns}
-                              value={line.godownId || deliveryGodownId}
-                              onValueChange={(nextGodownId) => {
-                                setIsDirty(true);
-                                setLines((p) =>
-                                  p.map((x, i) =>
-                                    i === idx
-                                      ? { ...x, godownId: nextGodownId }
-                                      : x,
-                                  ),
-                                );
-                              }}
-                              placeholder="Select godown"
-                              allowClear={false}
+                    const pendingPcName = line.pendingItemProfitCentreId
+                      ? (cpcContext?.profitCentres.find(
+                          (p) => p.id === line.pendingItemProfitCentreId,
+                        )?.name ?? null)
+                      : null;
+
+                    return (
+                      <TableRow key={line.key} data-po-line-row="" className="group">
+                        <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
+                          {idx + 1}
+                        </TableCell>
+
+                        <TableCell className="overflow-visible px-2 py-2">
+                          <div className="flex flex-col gap-1">
+                            <ItemPicker
+                              id={`po-item-${idx}`}
+                              context="purchase"
+                              items={itemsList}
+                              value={line.stockItemId}
+                              onValueChange={(id, item) =>
+                                handleSelectItem(idx, id, item)
+                              }
+                              onItemCreated={(created) =>
+                                setItemsList((prev) =>
+                                  prev.some((i) => i.id === created.id)
+                                    ? prev
+                                    : [created, ...prev],
+                                )
+                              }
+                              placeholder={
+                                line.itemName || "Select or add item…"
+                              }
                               disabled={isLockedForEdit}
                             />
-                          </FormField>
-                        )}
+                            {(line.autofilledFromMaster ||
+                              (line.pendingItemProfitCentreId &&
+                                pendingPcName)) && (
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                {line.autofilledFromMaster && (
+                                  <span>Autofilled from master</span>
+                                )}
+                                {line.pendingItemProfitCentreId &&
+                                  pendingPcName && (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="tertiary"
+                                      className="h-auto px-1 py-0 text-xs text-ai"
+                                      onClick={() => {
+                                        setIsDirty(true);
+                                        setLines((p) =>
+                                          p.map((x, i) =>
+                                            i === idx
+                                              ? {
+                                                  ...x,
+                                                  profitCentreId:
+                                                    x.pendingItemProfitCentreId ??
+                                                    null,
+                                                  profitCentreAiFilled: false,
+                                                  profitCentreManual: false,
+                                                  profitCentreSourceLabel:
+                                                    "From item master",
+                                                  pendingItemProfitCentreId:
+                                                    null,
+                                                }
+                                              : x,
+                                          ),
+                                        );
+                                      }}
+                                    >
+                                      Update PC → {pendingPcName}
+                                    </Button>
+                                  )}
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
 
-                        <FormField label="HSN / SAC">
+                        <TableCell className="overflow-visible px-2 py-2">
                           <Input
-                            aria-label={`Row ${idx + 1} HSN`}
+                            aria-label={`Row ${idx + 1} HSN / SAC`}
                             size="sm"
                             placeholder="HSN / SAC"
                             className="tabular-nums"
@@ -1596,10 +1350,169 @@ export function PurchaseOrderEditor({
                             }}
                             disabled={isLockedForEdit}
                           />
-                        </FormField>
+                        </TableCell>
+
+                        <TableCell className="overflow-visible px-2 py-2">
+                          <QuantityInput
+                            aria-label={`Row ${idx + 1} quantity`}
+                            size="sm"
+                            value={line.orderedQty}
+                            unit={line.unitSymbol || undefined}
+                            onChange={(nextQty) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) => {
+                                  if (i !== idx) return x;
+                                  const dRes = computeLineDiscount({
+                                    qty: nextQty,
+                                    rate: x.rate,
+                                    discountType: x.discountType ?? "flat",
+                                    discountValue:
+                                      x.discountValue ?? x.discount,
+                                    freeQty: x.freeQty,
+                                  });
+                                  return {
+                                    ...x,
+                                    orderedQty: nextQty,
+                                    discount: dRes.discountAmount,
+                                  };
+                                }),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </TableCell>
+
+                        <TableCell className="overflow-visible px-2 py-2">
+                          <CurrencyInput
+                            aria-label={`Row ${idx + 1} rate`}
+                            size="sm"
+                            value={line.rate}
+                            onChange={(nextRate) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) => {
+                                  if (i !== idx) return x;
+                                  const dRes = computeLineDiscount({
+                                    qty: x.orderedQty,
+                                    rate: nextRate,
+                                    discountType: x.discountType ?? "flat",
+                                    discountValue:
+                                      x.discountValue ?? x.discount,
+                                    freeQty: x.freeQty,
+                                  });
+                                  return {
+                                    ...x,
+                                    rate: nextRate,
+                                    discount: dRes.discountAmount,
+                                    autofilledFromMaster: false,
+                                  };
+                                }),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </TableCell>
+
+                        <TableCell className="overflow-visible px-2 py-2">
+                          <DiscountField
+                            aria-label={`Row ${idx + 1} discount`}
+                            size="sm"
+                            mode={line.discountType ?? "flat"}
+                            value={line.discountValue ?? line.discount}
+                            computedDeduction={line.discount}
+                            onChange={({ mode: nextMode, value: nextVal }) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) => {
+                                  if (i !== idx) return x;
+                                  const dRes = computeLineDiscount({
+                                    qty: x.orderedQty,
+                                    rate: x.rate,
+                                    discountType: nextMode,
+                                    discountValue: nextVal,
+                                    freeQty:
+                                      nextMode === "free_qty" ? nextVal : "0",
+                                  });
+                                  return {
+                                    ...x,
+                                    discountType: nextMode,
+                                    discountValue: nextVal,
+                                    freeQty:
+                                      nextMode === "free_qty" ? nextVal : "0",
+                                    discount: dRes.discountAmount,
+                                  };
+                                }),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </TableCell>
+
+                        <TableCell className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                          <Money value={taxable.toFixed(2)} tabular />
+                        </TableCell>
+
+                        <TableCell className="overflow-visible px-2 py-2">
+                          <PercentageInput
+                            aria-label={`Row ${idx + 1} GST percent`}
+                            size="sm"
+                            value={line.gstRate}
+                            presets={["0", "5", "12", "18", "28"]}
+                            onChange={(nextGst) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? {
+                                        ...x,
+                                        gstRate: nextGst,
+                                        autofilledFromMaster: false,
+                                      }
+                                    : x,
+                                ),
+                              );
+                            }}
+                            disabled={isLockedForEdit}
+                          />
+                        </TableCell>
+
+                        <TableCell className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                          <Money value={taxAmt.toFixed(2)} tabular />
+                        </TableCell>
+
+                        {showGodownColumn && (
+                          <TableCell className="overflow-visible px-2 py-2">
+                            {!lineStockItem ||
+                            isStockTrackedItem(lineStockItem.itemType) ? (
+                              <GodownPicker
+                                id={`po-line-godown-${idx}`}
+                                godowns={masters.godowns}
+                                value={line.godownId || deliveryGodownId}
+                                onValueChange={(nextGodownId) => {
+                                  setIsDirty(true);
+                                  setLines((p) =>
+                                    p.map((x, i) =>
+                                      i === idx
+                                        ? { ...x, godownId: nextGodownId }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                placeholder="Select godown"
+                                allowClear={false}
+                                disabled={isLockedForEdit}
+                              />
+                            ) : (
+                              <span className="inline-flex h-8 items-center px-2 text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </TableCell>
+                        )}
 
                         {showPcPicker && cpcContext && (
-                          <FormField label="Profit centre">
+                          <TableCell className="overflow-visible px-2 py-2">
                             <ProfitCentrePicker
                               size="sm"
                               profitCentres={cpcContext.profitCentres}
@@ -1633,11 +1546,11 @@ export function PurchaseOrderEditor({
                               ariaLabel={`Row ${idx + 1} profit centre`}
                               onCreated={cpcContext.onCreateProfitCentre}
                             />
-                          </FormField>
+                          </TableCell>
                         )}
 
                         {showCcPicker && cpcContext && (
-                          <FormField label="Cost centre">
+                          <TableCell className="overflow-visible px-2 py-2">
                             <CostCentrePicker
                               size="sm"
                               costCentres={cpcContext.costCentres}
@@ -1682,142 +1595,564 @@ export function PurchaseOrderEditor({
                               ariaLabel={`Row ${idx + 1} cost centre`}
                               onCreated={cpcContext.onCreateCostCentre}
                             />
-                          </FormField>
+                          </TableCell>
                         )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* Notes + GST Totals Breakdown */}
-          <div className="grid grid-cols-1 gap-6 border-t border-border pt-4 md:grid-cols-12">
-            <div className="flex flex-col gap-1.5 md:col-span-7">
-              <Label htmlFor="po-notes" className="text-xs font-medium">
-                Notes / delivery instructions
-              </Label>
-              <Textarea
-                id="po-notes"
-                rows={3}
-                value={notes}
-                onChange={(e) => {
-                  setIsDirty(true);
-                  setNotes(e.target.value);
-                }}
-                placeholder="Delivery window, packaging requirements, or vendor instructions…"
-                disabled={isLockedForEdit}
-              />
-            </div>
+                        <TableCell
+                          data-po-line-total=""
+                          className="sticky right-[92px] z-20 min-w-[124px] w-[124px] border-e-0 bg-card px-3 py-2 text-right font-semibold tabular-nums text-foreground group-hover:bg-grid-row-hover cd-grid-pinned-right-edge"
+                        >
+                          <Money value={total.toFixed(2)} tabular />
+                        </TableCell>
 
-            <div className="flex flex-col gap-1.5 rounded-md bg-muted/40 p-4 text-sm md:col-span-5">
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Taxable subtotal</span>
-                <Money value={totals.subtotal} tabular />
-              </div>
-              {new Decimal(totals.discountTotal).gt(0) && (
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Line discounts</span>
-                  <Money value={totals.discountTotal} tabular />
-                </div>
-              )}
-              {supplierTaxInfo.isInterstate ? (
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>IGST</span>
-                  <Money value={totals.igstTotal} tabular />
-                </div>
-              ) : (
-                <>
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>CGST</span>
-                    <Money value={totals.cgstTotal} tabular />
-                  </div>
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>SGST</span>
-                    <Money value={totals.sgstTotal} tabular />
-                  </div>
-                </>
-              )}
-              {!new Decimal(totals.roundOff).isZero() && (
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Round-off</span>
-                  <Money value={totals.roundOff} tabular />
-                </div>
-              )}
-              <div className="mt-1 flex justify-between border-t border-border pt-2 text-sm font-semibold text-foreground">
-                <span>Order grand total</span>
-                <Money value={totals.grandTotal} tabular />
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+                        <TableCell className="sticky right-0 z-20 min-w-[92px] w-[92px] overflow-visible bg-card px-2 py-2 group-hover:bg-grid-row-hover">
+                          {!isLockedForEdit ? (
+                            <div
+                              data-po-line-actions=""
+                              className="flex items-center justify-end gap-0.5"
+                            >
+                              {line.stockItemId && (
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="tertiary"
+                                  aria-label={`Reset row ${idx + 1} to master`}
+                                  title="Reset rate, HSN, unit & GST from item master"
+                                  onClick={() => handleResetLineToMaster(idx)}
+                                >
+                                  <RefreshCwIcon
+                                    className="size-3.5 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="tertiary"
+                                aria-label={`Duplicate row ${idx + 1}`}
+                                onClick={() => duplicateLine(idx)}
+                              >
+                                <CopyIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                              {lines.length > 1 && (
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="tertiary"
+                                  aria-label={`Remove row ${idx + 1}`}
+                                  onClick={() => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.filter((_, i) => i !== idx),
+                                    );
+                                  }}
+                                >
+                                  <TrashIcon
+                                    className="size-3.5 text-muted-foreground hover:text-critical"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              )}
+                            </div>
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
 
-      {/* Linked documents (for existing PO) */}
-      {initialPo &&
-        (initialPo.linkedGrns.length > 0 ||
-          initialPo.linkedBills.length > 0) && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  Linked Goods Receipt Notes ({initialPo.linkedGrns.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                {initialPo.linkedGrns.map((g) => (
-                  <div
-                    key={g.id}
-                    className="flex items-center justify-between border-b border-border/50 pb-2 text-xs last:border-0"
+              {/* Inline bottom table rail */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-grid-border bg-grid-header-bg px-3 py-2">
+                {!isLockedForEdit ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    shape="control"
+                    onClick={addLine}
                   >
-                    <div className="flex flex-col">
-                      <Link
-                        href={`/purchases/grn/${g.id}`}
-                        className="font-medium text-primary hover:underline"
+                    <PlusIcon className="size-3.5" aria-hidden="true" />
+                    Add line
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    {validLines.length}{" "}
+                    {validLines.length === 1 ? "line item" : "line items"}
+                  </span>
+                )}
+                <span className="text-xs text-muted-foreground">
+                  Ctrl+Enter to add a line · scroll table sideways for all
+                  columns
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Focused Totals & Tax Summary Card */}
+          <Card>
+            <CardContent className="grid grid-cols-1 gap-6 pt-5 md:grid-cols-12">
+              <div className="flex flex-col justify-between gap-3 md:col-span-7">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    <InfoIcon
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span>Tax &amp; workflow summary</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedSupplier
+                      ? supplierTaxInfo.isInterstate
+                        ? `Supplier state differs from your company state — IGST is applied across all taxable lines.`
+                        : `Same-state supply — GST is split evenly between CGST and SGST on each line.`
+                      : `Select a supplier above to calculate interstate IGST vs intrastate CGST + SGST accurately.`}
+                  </p>
+                  {masters.settings.poApprovalEnabled && (
+                    <p className="text-xs text-muted-foreground">
+                      Approval policy: orders of{" "}
+                      <Money
+                        value={masters.settings.poApprovalThreshold}
+                        tabular
+                      />{" "}
+                      or more require sign-off before receiving a GRN.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>Payment terms: {paymentTerms || "Not set"}</span>
+                  {referenceNo && <span>· Ref: {referenceNo}</span>}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    className="h-auto px-1.5 py-0.5 text-xs text-primary"
+                    onClick={() => setActiveTab("terms")}
+                  >
+                    Edit terms, notes &amp; defaults
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 text-sm md:col-span-5">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Taxable subtotal</span>
+                  <Money value={totals.subtotal} tabular />
+                </div>
+                {new Decimal(totals.discountTotal).gt(0) && (
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Line discounts</span>
+                    <Money value={totals.discountTotal} tabular />
+                  </div>
+                )}
+                {supplierTaxInfo.isInterstate ? (
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>IGST</span>
+                    <Money value={totals.igstTotal} tabular />
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>CGST</span>
+                      <Money value={totals.cgstTotal} tabular />
+                    </div>
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>SGST</span>
+                      <Money value={totals.sgstTotal} tabular />
+                    </div>
+                  </>
+                )}
+                {!new Decimal(totals.roundOff).isZero() && (
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Round-off</span>
+                    <Money value={totals.roundOff} tabular />
+                  </div>
+                )}
+                <div className="mt-1 flex justify-between border-t border-border pt-2 text-sm font-semibold text-foreground">
+                  <span>Order grand total</span>
+                  <Money value={totals.grandTotal} tabular />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsPanel>
+
+        {/* ── TAB 2: Terms, Notes & Accounting Defaults ── */}
+        <TabsPanel value="terms" className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Commercial terms &amp; instructions</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-12">
+              <div className="flex flex-col gap-2 md:col-span-6">
+                <FormField
+                  label="Payment terms"
+                  info="Printed on the PO PDF and used to pre-fill the supplier bill due date."
+                >
+                  <Input
+                    id="po-terms"
+                    size="sm"
+                    value={paymentTerms}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setPaymentTerms(e.target.value);
+                    }}
+                    placeholder="e.g. Net 30 days"
+                    disabled={isLockedForEdit}
+                  />
+                </FormField>
+                {!isLockedForEdit && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {PAYMENT_TERM_PRESETS.map((preset) => (
+                      <Button
+                        key={preset}
+                        type="button"
+                        size="sm"
+                        variant={
+                          paymentTerms === preset ? "primary" : "secondary"
+                        }
+                        shape="pill"
+                        onClick={() => {
+                          setIsDirty(true);
+                          setPaymentTerms(preset);
+                        }}
                       >
-                        {g.grnNumber}
-                      </Link>
-                      <span className="text-muted-foreground">
-                        <DateText value={g.grnDate} /> · Accepted{" "}
-                        <Quantity decimals={2} value={g.acceptedQtyTotal} />
-                      </span>
-                    </div>
-                    <Badge variant="outline">
-                      {g.status.replace(/_/g, " ")}
-                    </Badge>
+                        {preset}
+                      </Button>
+                    ))}
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                )}
+              </div>
 
+              <div className="flex flex-col gap-1.5 md:col-span-6">
+                <FormField
+                  label="Quotation / reference #"
+                  optional
+                  info="Vendor quote, RFP, or tender reference linked to this purchase order."
+                >
+                  <Input
+                    id="po-ref"
+                    size="sm"
+                    value={referenceNo}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setReferenceNo(e.target.value);
+                    }}
+                    placeholder="e.g. QTN-8821"
+                    disabled={isLockedForEdit}
+                  />
+                </FormField>
+              </div>
+
+              <div className="flex flex-col gap-1.5 md:col-span-12">
+                <FormField
+                  label="Delivery instructions &amp; vendor notes"
+                  optional
+                  info="Shown on the printed purchase order PDF — include delivery window, dock contact, or packaging rules."
+                >
+                  <Textarea
+                    id="po-notes"
+                    rows={4}
+                    value={notes}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setNotes(e.target.value);
+                    }}
+                    placeholder="Delivery window, packaging requirements, unloading contact, or quality inspection notes…"
+                    disabled={isLockedForEdit}
+                  />
+                </FormField>
+              </div>
+            </CardContent>
+          </Card>
+
+          {cpcContext?.enabled && (
             <Card>
               <CardHeader>
-                <CardTitle>
-                  Linked Purchase Bills ({initialPo.linkedBills.length})
-                </CardTitle>
+                <CardTitle>Document default cost &amp; profit centres</CardTitle>
               </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                {initialPo.linkedBills.map((b) => (
-                  <div
-                    key={b.voucherId}
-                    className="flex items-center justify-between border-b border-border/50 pb-2 text-xs last:border-0"
+              <CardContent className="flex flex-col gap-4">
+                <p className="text-xs text-muted-foreground">
+                  Used strictly as a fallback when an item and its stock group
+                  do not define their own centre. Resolution order:{" "}
+                  <span className="font-medium text-foreground">
+                    Item master → Stock group → Document default → Company
+                    default
+                  </span>
+                  .
+                </p>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <FormField
+                    label="Default cost centre"
+                    optional
+                    info="Applied to newly added service lines that have no item-level cost centre."
                   >
-                    <Link
-                      href={`/vouchers/${b.voucherId}`}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {b.voucherNumber}
-                    </Link>
-                    <Money value={b.totalAmount} tabular />
-                  </div>
-                ))}
+                    <CostCentrePicker
+                      costCentres={cpcContext.costCentres}
+                      value={costCentreId}
+                      aiSuggested={aiCcFilled}
+                      suggested={
+                        poCpcSuggestion.costCentre
+                          ? {
+                              id: poCpcSuggestion.costCentre.id,
+                              confidenceLabel:
+                                poCpcSuggestion.costCentre.confidenceLabel,
+                              reason: poCpcSuggestion.costCentre.reason,
+                            }
+                          : null
+                      }
+                      onChange={(id) => {
+                        userTouchedCcRef.current = Boolean(id);
+                        setAiCcFilled(false);
+                        setIsDirty(true);
+                        setCostCentreId(id);
+                      }}
+                      postingDate={poDate}
+                      allowClear
+                      disabled={isLockedForEdit}
+                      onCreated={cpcContext.onCreateCostCentre}
+                    />
+                  </FormField>
+
+                  <FormField
+                    label="Default profit centre"
+                    optional
+                    info="Applied to lines when neither the item nor stock group specifies a profit centre."
+                  >
+                    <ProfitCentrePicker
+                      profitCentres={cpcContext.profitCentres}
+                      value={profitCentreId}
+                      aiSuggested={aiPcFilled}
+                      suggested={
+                        poCpcSuggestion.profitCentre
+                          ? {
+                              id: poCpcSuggestion.profitCentre.id,
+                              confidenceLabel:
+                                poCpcSuggestion.profitCentre.confidenceLabel,
+                              reason: poCpcSuggestion.profitCentre.reason,
+                            }
+                          : null
+                      }
+                      onChange={(id) => {
+                        userTouchedPcRef.current = Boolean(id);
+                        setAiPcFilled(false);
+                        setIsDirty(true);
+                        const prev = profitCentreId;
+                        setProfitCentreId(id);
+                        setLines((curr) =>
+                          curr.map((l) =>
+                            !l.profitCentreManual &&
+                            (!l.profitCentreId || l.profitCentreId === prev)
+                              ? {
+                                  ...l,
+                                  profitCentreId: id,
+                                  profitCentreAiFilled: false,
+                                  profitCentreSourceLabel: id
+                                    ? "From header default"
+                                    : null,
+                                }
+                              : l,
+                          ),
+                        );
+                      }}
+                      postingDate={poDate}
+                      allowClear
+                      disabled={isLockedForEdit}
+                      onCreated={cpcContext.onCreateProfitCentre}
+                    />
+                  </FormField>
+                </div>
               </CardContent>
             </Card>
-          </div>
-        )}
+          )}
 
-      {/* Grounded totals & action bar (clears Notes/Totals and floating Scout dock) */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Approval policy</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div className="flex flex-col gap-0.5">
+                <span className="font-medium text-foreground">
+                  {masters.settings.poApprovalEnabled
+                    ? "Sign-off required above threshold"
+                    : "Direct approval enabled"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {masters.settings.poApprovalEnabled ? (
+                    <>
+                      Purchase orders totaling{" "}
+                      <Money
+                        value={masters.settings.poApprovalThreshold}
+                        tabular
+                      />{" "}
+                      or more wait for manager/accountant approval before GRN
+                      receipt.
+                    </>
+                  ) : (
+                    "Purchase orders can be approved and received into GRN without a threshold hold."
+                  )}
+                </span>
+              </div>
+              <Badge
+                variant={requiresApproval ? "warning-light" : "success-light"}
+              >
+                {requiresApproval ? "Approval required" : "Auto-eligible"}
+              </Badge>
+            </CardContent>
+          </Card>
+        </TabsPanel>
+
+        {/* ── TAB 3: Linked GRNs & Purchase Bills (existing POs) ── */}
+        {initialPo && (
+          <TabsPanel value="linked" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card className="overflow-hidden">
+              <CardHeader>
+                <CardTitle>
+                  Goods Receipt Notes ({initialPo.linkedGrns.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {initialPo.linkedGrns.length > 0 ? (
+                  <Table borderless density="compact">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead dataType="reference">GRN #</TableHead>
+                        <TableHead dataType="dateTime">Date</TableHead>
+                        <TableHead dataType="number" className="text-right">
+                          Accepted
+                        </TableHead>
+                        <TableHead dataType="status">Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {initialPo.linkedGrns.map((g) => (
+                        <TableRow key={g.id}>
+                          <TableCell>
+                            <Link
+                              href={`/purchases/grn/${g.id}`}
+                              className="font-medium text-primary hover:underline"
+                            >
+                              {g.grnNumber}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            <DateText value={g.grnDate} />
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            <Quantity decimals={2} value={g.acceptedQtyTotal} />
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">
+                              {g.status.replace(/_/g, " ")}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="p-4">
+                    <EmptyState
+                      icon={FileTextIcon}
+                      title="No GRNs received yet"
+                      description="Record a Goods Receipt Note once the supplier delivers stock."
+                      primaryAction={
+                        initialPo.status === "approved" ||
+                        initialPo.status === "partially_received" ? (
+                          <Button
+                            size="sm"
+                            data-primary-cta=""
+                            render={
+                              <Link
+                                href={`/purchases/grn/new?poId=${initialPo.id}`}
+                              />
+                            }
+                          >
+                            Receive GRN
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="overflow-hidden">
+              <CardHeader>
+                <CardTitle>
+                  Purchase Bills ({initialPo.linkedBills.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {initialPo.linkedBills.length > 0 ? (
+                  <Table borderless density="compact">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead dataType="reference">Voucher #</TableHead>
+                        <TableHead dataType="currency" className="text-right">
+                          Amount (₹)
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {initialPo.linkedBills.map((b) => (
+                        <TableRow key={b.voucherId}>
+                          <TableCell>
+                            <Link
+                              href={`/vouchers/${b.voucherId}`}
+                              className="font-medium text-primary hover:underline"
+                            >
+                              {b.voucherNumber}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            <Money value={b.totalAmount} tabular />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="p-4">
+                    <EmptyState
+                      icon={FileTextIcon}
+                      title="No purchase bills linked"
+                      description="Create a supplier bill against this PO for 3-way match tracking."
+                      primaryAction={
+                        [
+                          "approved",
+                          "partially_received",
+                          "fully_received",
+                        ].includes(initialPo.status) ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            render={
+                              <Link
+                                href={`/purchases/bills/new?poId=${initialPo.id}`}
+                              />
+                            }
+                          >
+                            Create Purchase Bill
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsPanel>
+        )}
+      </Tabs>
+
+      {/* Grounded totals & action bar */}
       {!isLockedForEdit && (
         <div
           data-form-footer=""

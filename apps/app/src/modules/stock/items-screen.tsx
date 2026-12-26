@@ -75,7 +75,13 @@ import {
 } from "@/app/(shell)/items/actions";
 import { downloadCatalogWorkbookAction } from "@/app/(shell)/import/actions";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
-import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
+import {
+  isLowStock,
+  isNonStockItem,
+  isOutOfStock,
+  isServiceItem,
+  tracksInventory,
+} from "./item-predicates";
 import {
   usePersistedTableColumns,
   type ManagedColumnMeta,
@@ -102,6 +108,7 @@ const ITEMS_TABLE_COLUMNS: ManagedColumnMeta[] = [
 
 /** Blank master. Amounts and dates stay strings so nothing becomes a float. */
 const EMPTY_ITEM: ItemForm = {
+  itemType: "stock",
   name: "",
   alias: "",
   description: "",
@@ -121,6 +128,7 @@ const EMPTY_ITEM: ItemForm = {
 };
 
 type ItemForm = {
+  itemType: "stock" | "service" | "non-stock";
   name: string;
   alias: string;
   description: string;
@@ -142,7 +150,9 @@ type ItemForm = {
 const blank = (value: string) => (value.trim() === "" ? null : value.trim());
 
 function toInput(form: ItemForm): ItemInput {
+  const isStock = form.itemType === "stock";
   return {
+    itemType: form.itemType,
     name: form.name.trim(),
     alias: blank(form.alias),
     description: blank(form.description),
@@ -152,12 +162,13 @@ function toInput(form: ItemForm): ItemInput {
     sellingPrice: blank(form.sellingPrice),
     buyingPrice: blank(form.buyingPrice),
     mrp: blank(form.mrp),
-    reorderLevel: blank(form.reorderLevel),
-    openingQuantity: blank(form.openingQuantity) ?? "0",
-    openingRate: blank(form.openingRate) ?? "0",
-    openingDate: form.openingDate ? (form.openingDate as IsoDate) : undefined,
-    godownId: form.godownId || null,
-    defaultGodownId: form.godownId || null,
+    reorderLevel: isStock ? blank(form.reorderLevel) : null,
+    openingQuantity: isStock ? (blank(form.openingQuantity) ?? "0") : "0",
+    openingRate: isStock ? (blank(form.openingRate) ?? "0") : "0",
+    openingDate:
+      isStock && form.openingDate ? (form.openingDate as IsoDate) : undefined,
+    godownId: isStock ? form.godownId || null : null,
+    defaultGodownId: isStock ? form.godownId || null : null,
     defaultCostCentreId: form.defaultCostCentreId ?? null,
     defaultProfitCentreId: form.defaultProfitCentreId ?? null,
   };
@@ -332,24 +343,38 @@ export function ItemsScreen({
     [bundle.items],
   );
 
+  const stockItemsCount = useMemo(
+    () => bundle.items.filter(tracksInventory).length,
+    [bundle.items],
+  );
+
   const servicesCount = useMemo(
     () => bundle.items.filter(isServiceItem).length,
     [bundle.items],
   );
 
+  const nonStockCount = useMemo(
+    () => bundle.items.filter(isNonStockItem).length,
+    [bundle.items],
+  );
+
   const builtInTabs: SavedViewTabItem[] = useMemo(
     () => [
-      { id: "all", label: "All items", count: bundle.items.length },
+      { id: "all", label: "All", count: bundle.items.length },
+      { id: "stock", label: "Stock Items", count: stockItemsCount },
+      { id: "services", label: "Services", count: servicesCount },
+      { id: "non_stock", label: "Non-Stock", count: nonStockCount },
       { id: "low_stock", label: "Low stock", count: lowStockCount },
       { id: "out_of_stock", label: "Out of stock", count: outOfStockCount },
-      { id: "services", label: "Services", count: servicesCount },
       { id: "inactive", label: "Inactive", count: inactiveCount },
     ],
     [
       bundle.items.length,
+      stockItemsCount,
+      servicesCount,
+      nonStockCount,
       lowStockCount,
       outOfStockCount,
-      servicesCount,
       inactiveCount,
     ],
   );
@@ -367,9 +392,11 @@ export function ItemsScreen({
 
   const rowFilter = useCallback(
     (item: StockItemRow) => {
+      if (activeTab === "stock") return tracksInventory(item);
+      if (activeTab === "services") return isServiceItem(item);
+      if (activeTab === "non_stock") return isNonStockItem(item);
       if (activeTab === "low_stock") return isLowStock(item);
       if (activeTab === "out_of_stock") return isOutOfStock(item);
-      if (activeTab === "services") return isServiceItem(item);
       if (activeTab === "inactive") return !item.isActive;
       return true;
     },
@@ -686,12 +713,26 @@ export function ItemsScreen({
                 }}
               />
               <Button
+                variant="secondary"
+                size="sm"
+                render={<Link href="/items/new?type=service" />}
+              >
+                New Service
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                render={<Link href="/items/new?type=non-stock" />}
+              >
+                New Non-Stock
+              </Button>
+              <Button
                 variant="primary"
                 size="md"
-                render={<Link href="/items/new" />}
+                render={<Link href="/items/new?type=stock" />}
               >
                 <PlusIcon className="size-4" aria-hidden="true" />
-                New item
+                New Stock Item
               </Button>
             </div>
           )
@@ -748,7 +789,7 @@ export function ItemsScreen({
           bulkActions: true,
           inlineEdit: canWrite,
           footerAggregates: true,
-          export: false,
+          export: true,
           pagination: true,
           virtualize: "auto",
           contextMenu: true,
@@ -931,6 +972,35 @@ export function ItemsScreen({
               </div>
             )}
           <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="item-type" label="Item type">
+              <Picker
+                id="item-type"
+                items={[
+                  { value: "stock", label: "Stock item (tracked inventory)" },
+                  { value: "service", label: "Service (SAC / no stock)" },
+                  { value: "non-stock", label: "Non-stock (consumable)" },
+                ]}
+                placeholder="Stock item"
+                value={form.itemType}
+                onChange={(val) => {
+                  const nextType =
+                    val === "service" || val === "non-stock" ? val : "stock";
+                  setForm({
+                    ...form,
+                    itemType: nextType,
+                    ...(nextType !== "stock"
+                      ? {
+                          openingQuantity: "",
+                          openingRate: "",
+                          openingDate: "",
+                          godownId: "",
+                          reorderLevel: "",
+                        }
+                      : {}),
+                  });
+                }}
+              />
+            </Field>
             <Field id="item-name" label="Item name" required>
               <Input
                 id="item-name"

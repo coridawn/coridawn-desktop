@@ -78,8 +78,9 @@ function SectionSidebarRow({
       }}
     >
       <div
+        data-nav-row="true"
         className={cn(
-          "flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
+          "shell-nav-row-inner relative z-10 flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
           isCurrent
             ? "shell-nav-active font-semibold text-chrome-fg"
             : isPending
@@ -98,8 +99,8 @@ function SectionSidebarRow({
         >
           <Icon
             className={cn(
-              "size-4 shrink-0",
-              isCurrent ? "text-chrome-fg" : "text-shell-text",
+              "shell-nav-icon size-4 shrink-0",
+              isCurrent ? "text-chrome-fg" : "text-shell-text-muted",
             )}
             aria-hidden={true}
           />
@@ -198,6 +199,7 @@ export function SectionSidebar(): React.ReactElement | null {
     <SecondarySidebarShell
       ariaLabel={`${parent.title} navigation`}
       widthClassName="w-nav-secondary"
+      navActiveKey={`${parent.id}|${activeChildId ?? ""}|${pathname}`}
       entering={mounted && !isCrossFading}
       className={cn(
         isCrossFading && "animate-in fade-in-50 duration-150 ease-standard",

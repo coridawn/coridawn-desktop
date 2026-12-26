@@ -2906,7 +2906,11 @@ export function createTransactionService(deps?: {
       const src = submission.stock[matchIdx]!;
       const mfg = src.manufacturingDate?.trim() || null;
       const exp = src.expiryDate?.trim() || null;
-      if (!mfg && !exp) continue;
+      const itemInput = submission.items[matchIdx];
+      const discType = itemInput?.discountType ?? null;
+      const discVal = itemInput?.discountValue?.trim() || null;
+      const freeQtyStr = itemInput?.freeQty?.trim() || null;
+      if (!mfg && !exp && !discType && !discVal && !freeQtyStr) continue;
       if (mfg && exp && exp < mfg) {
         throw new Error(
           `Expiry date (${exp}) cannot be earlier than manufacturing date (${mfg}) for "${src.stockItemName}".`,
@@ -2915,7 +2919,10 @@ export function createTransactionService(deps?: {
       await tx.execute(sql`
         UPDATE voucher_stock_line
         SET manufacturing_date = ${mfg ? sql`${mfg}::date` : sql`NULL`},
-            expiry_date = ${exp ? sql`${exp}::date` : sql`NULL`}
+            expiry_date = ${exp ? sql`${exp}::date` : sql`NULL`},
+            discount_type = ${discType},
+            discount_value = ${discVal ? sql`${discVal}::numeric` : sql`NULL`},
+            free_qty = ${freeQtyStr ? sql`${freeQtyStr}::numeric` : sql`0::numeric`}
         WHERE company_id = ${companyId}::uuid
           AND id = ${row.id}::uuid
       `);
@@ -3049,7 +3056,7 @@ export function createTransactionService(deps?: {
         WHERE company_id = ${scope.companyId} AND id = ${row.stock_item_id}::uuid
         LIMIT 1
       `);
-      if (itemRows[0]?.item_type === "service") {
+      if ((itemRows[0]?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") {
         continue;
       }
 
@@ -3078,16 +3085,22 @@ export function createTransactionService(deps?: {
 
       const grnMatch = grnCoveredByItemIndex?.get(matchIdx);
       const enteredFullQty = new Decimal(source.quantity);
+      const rawFreeQty = submission.items[matchIdx]?.freeQty;
+      const freeQtyDec =
+        rawFreeQty && rawFreeQty.trim() !== ""
+          ? Decimal.max(new Decimal(0), new Decimal(rawFreeQty))
+          : new Decimal(0);
       const enteredEffectiveQty = grnMatch
         ? Decimal.max(
             new Decimal(0),
             enteredFullQty.minus(grnMatch.grnCoveredQty),
           )
         : enteredFullQty;
-      if (enteredEffectiveQty.lte(0)) {
+      const physicalEffectiveQty = enteredEffectiveQty.plus(freeQtyDec);
+      if (physicalEffectiveQty.lte(0)) {
         continue;
       }
-      const effectiveQty = enteredEffectiveQty
+      const effectiveQty = physicalEffectiveQty
         .mul(unitFactor)
         .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
 

@@ -40,6 +40,7 @@ export interface PageHeaderProps {
   } | null;
   templateId?: string;
   accentColor?: PaperAccentColor;
+  logoPosition?: "left" | "center" | "right" | "hidden";
   reverseCharge?: boolean;
   voucherStatus?: string;
   isCancelled?: boolean;
@@ -60,6 +61,7 @@ export function PageHeader({
   onEditBusinessProfile,
   irnData,
   templateId = "modern-gst-a4",
+  logoPosition = "left",
   reverseCharge = false,
   voucherStatus = "draft",
   isCancelled = false,
@@ -115,6 +117,22 @@ export function PageHeader({
         label: lbl,
       })),
     [blueprint.copyLabels],
+  );
+
+  const safeDocumentTitle = React.useMemo(
+    () =>
+      titleOptions.some((o) => o.value === documentTitle)
+        ? documentTitle
+        : (titleOptions[0]?.value ?? documentTitle),
+    [titleOptions, documentTitle],
+  );
+
+  const safeCopyLabel = React.useMemo(
+    () =>
+      copyOptions.some((o) => o.value === selectedCopyLabel)
+        ? selectedCopyLabel
+        : (copyOptions[0]?.value ?? selectedCopyLabel),
+    [copyOptions, selectedCopyLabel],
   );
 
   // 1. Thermal POS Receipt Header (centered tabular)
@@ -316,25 +334,32 @@ export function PageHeader({
       )}
     >
       {/* Left Tier: Brand Logo / Monogram + Seller Identity */}
-      <div className="flex items-start gap-4 min-w-0 max-w-md">
-        {companyProfile.logoUrl ? (
-          <div className="relative size-14 shrink-0 overflow-hidden rounded-card border border-paper-border bg-paper p-1">
-            <Image
-              src={companyProfile.logoUrl}
-              alt={companyName}
-              fill
-              className="object-contain"
-              unoptimized
-            />
-          </div>
-        ) : (
-          <div
-            aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-card border border-paper-border bg-paper-accent text-sm font-bold tracking-wider uppercase text-paper-foreground"
-          >
-            {companyMonogram}
-          </div>
+      <div
+        className={cn(
+          "flex min-w-0 max-w-md items-start gap-4",
+          logoPosition === "right" && "flex-row-reverse text-right",
+          logoPosition === "center" && "flex-col items-center text-center",
         )}
+      >
+        {logoPosition !== "hidden" &&
+          (companyProfile.logoUrl ? (
+            <div className="relative size-14 shrink-0 overflow-hidden rounded-card border border-paper-border bg-paper p-1">
+              <Image
+                src={companyProfile.logoUrl}
+                alt={companyName}
+                fill
+                className="object-contain"
+                unoptimized
+              />
+            </div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex size-14 shrink-0 items-center justify-center rounded-card border border-paper-border bg-paper-accent text-sm font-bold tracking-wider uppercase text-paper-foreground"
+            >
+              {companyMonogram}
+            </div>
+          ))}
 
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">
@@ -396,7 +421,7 @@ export function PageHeader({
         <InlineSelect
           id="document-title-select"
           ariaLabel="Document title"
-          value={documentTitle}
+          value={safeDocumentTitle}
           options={titleOptions}
           onChange={onDocumentTitleChange}
           align="end"
@@ -409,7 +434,7 @@ export function PageHeader({
         <div className="flex flex-wrap items-center justify-end gap-2">
           <InlineSelect
             ariaLabel="Print copy label"
-            value={selectedCopyLabel}
+            value={safeCopyLabel}
             options={copyOptions}
             onChange={(val: string) => onCopyLabelChange(val as PrintCopyLabel)}
             align="end"

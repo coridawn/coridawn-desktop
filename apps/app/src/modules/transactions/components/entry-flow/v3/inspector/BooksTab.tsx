@@ -9,15 +9,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
-import {
-  ScaleIcon,
-  ViewIcon,
-  TrendingUpIcon,
-  TrendingDownIcon,
-  HelpCircleIcon,
-  CheckIcon,
-  AlertTriangleIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { HelpCircleIcon, ViewIcon, ScaleIcon, TrendingUpIcon, TrendingDownIcon, CheckIcon, AlertTriangleIcon } from "@coridawn/ui/components/ui/icons";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { cn } from "@coridawn/ui/lib/utils";
 import {
   generateVoucherEffectExplanation,
@@ -246,9 +239,40 @@ export function BooksTab({
     : "0.00";
   const subtotal = preview?.tax?.taxableValue ?? totalAmount;
 
+  const shell = useOptionalShell();
+  const isFounderSimple = shell ? shell.isFounderSimple : true;
+  const [showRawJournal, setShowRawJournal] = React.useState(!isFounderSimple);
+
   return (
     <div className={cn("flex flex-col gap-4 text-xs", className)}>
-      {cpcSummary?.enabled && (
+      {/* Plain-English Founder Mode Summary */}
+      {isFounderSimple && (
+        <section
+          aria-label="Plain-English summary"
+          className="rounded-xl bg-surface-secondary p-3.5 space-y-1.5"
+        >
+          <p className="text-xs font-semibold text-foreground">
+            What happens when you post this?
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {flow?.id === "purchase" || flow?.id === "purchase-return"
+              ? `Records ${formatInr(subtotal)} in purchase cost and ${formatInr(taxAmount)} in GST with ${partyName}.`
+              : `Records ${formatInr(subtotal)} in sales and ${formatInr(taxAmount)} in GST owed by ${partyName}.`}
+          </p>
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            onClick={() => setShowRawJournal((p) => !p)}
+            className="h-auto px-0 py-0.5 text-xs font-medium text-primary"
+          >
+            {showRawJournal
+              ? "Hide Dr/Cr Journal"
+              : "View Dr/Cr Journal (Learn accounting)"}
+          </Button>
+        </section>
+      )}
+      {(!isFounderSimple || showRawJournal) && cpcSummary?.enabled && (
         <section
           aria-label="Cost and profit centre summary"
           className="rounded-card bg-card p-4 shadow-container"
@@ -285,6 +309,7 @@ export function BooksTab({
       )}
 
       {/* 1. Double-Entry Balance Status Card */}
+      {(!isFounderSimple || showRawJournal) && (
       <section
         aria-label="Accounting double-entry status"
         className="rounded-xl bg-card p-4 shadow-2xs"
@@ -352,9 +377,10 @@ export function BooksTab({
           </div>
         )}
       </section>
+      )}
 
       {/* 2. Live Ledger Lines Preview */}
-      {preview && preview.lines.length > 0 && (
+      {(!isFounderSimple || showRawJournal) && preview && preview.lines.length > 0 && (
         <section
           aria-label="Double-entry journal lines"
           className="rounded-xl bg-card p-4 shadow-2xs space-y-2"

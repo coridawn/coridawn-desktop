@@ -19,7 +19,13 @@ import {
 } from "@coridawn/ui/components/ui/menu";
 import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
 import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
-import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
+import {
+  isLowStock,
+  isNonStockItem,
+  isOutOfStock,
+  isServiceItem,
+  tracksInventory,
+} from "./item-predicates";
 
 export interface ItemColumnConfig {
   id: string;
@@ -333,24 +339,45 @@ export function buildItemColumns({
     },
     {
       id: "type",
-      accessorFn: (item) => (isServiceItem(item) ? "Service" : "Goods"),
+      accessorFn: (item) =>
+        isServiceItem(item)
+          ? "Service"
+          : isNonStockItem(item)
+            ? "Non-stock"
+            : "Stock",
       label: "Type",
       header: "Type",
       cell: ({ row }) => {
-        const isService = isServiceItem(row.original);
+        const item = row.original;
+        const isService = isServiceItem(item);
+        const isNonStock = isNonStockItem(item);
         return (
-          <Badge variant="outline" className="shrink-0 whitespace-nowrap">
-            {isService ? "Service" : "Goods"}
+          <Badge
+            variant={
+              isService
+                ? "secondary"
+                : isNonStock
+                  ? "warning-light"
+                  : "info-light"
+            }
+            className="shrink-0 whitespace-nowrap"
+          >
+            {isService ? "Service" : isNonStock ? "Non-stock" : "Stock"}
           </Badge>
         );
       },
-      size: 96,
-      minSize: 92,
-      maxSize: 120,
+      size: 108,
+      minSize: 96,
+      maxSize: 132,
       meta: {
         headerTitle: "Type",
         dataType: "enum",
-        skeleton: <Skeleton className="h-5 w-14 rounded-full" />,
+        enumValues: [
+          { value: "Stock", label: "Stock" },
+          { value: "Service", label: "Service" },
+          { value: "Non-stock", label: "Non-stock" },
+        ],
+        skeleton: <Skeleton className="h-5 w-16 rounded-full" />,
       },
     },
     {
@@ -360,7 +387,7 @@ export function buildItemColumns({
       header: "In stock",
       cell: ({ row }) => {
         const item = row.original;
-        if (isServiceItem(item)) {
+        if (!tracksInventory(item)) {
           return <span className="text-text-secondary text-xs">—</span>;
         }
         if (!item.isActive) {

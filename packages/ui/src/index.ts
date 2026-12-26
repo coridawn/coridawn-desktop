@@ -59,6 +59,40 @@ export {
 } from "./components/ui/drawer";
 export { Input, inputControlVariants, type InputProps } from "./components/ui/input";
 export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+  type InputGroupAddonProps,
+  type InputGroupProps,
+} from "./components/ui/input-group";
+export {
+  AdornedInput,
+  type AdornedInputProps,
+} from "./components/ui/adorned-input";
+export {
+  CurrencyInput,
+  type CurrencyInputProps,
+} from "./components/ui/currency-input";
+export {
+  DiscountField,
+  type DiscountFieldMode,
+  type DiscountFieldProps,
+} from "./components/ui/discount-field";
+export {
+  Quantity,
+  QuantityInput,
+  type AlternateUnitOption,
+  type QuantityProps,
+} from "./components/ui/quantity";
+export {
+  PercentageInput,
+  PercentInput,
+  PercentText,
+  type PercentTextProps,
+} from "./components/ui/percent-text";
+export {
   InlineNoteCallout,
   InspectorKeyValueRow,
   InspectorRail,
