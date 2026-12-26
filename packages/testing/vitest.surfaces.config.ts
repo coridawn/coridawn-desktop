@@ -41,6 +41,10 @@ export default defineConfig({
         replacement: resolve(PACKAGES_DIR, "ui/src/index.ts"),
       },
       {
+        find: /^@coridawn\/ui\/print$/,
+        replacement: resolve(PACKAGES_DIR, "ui/src/print/index.ts"),
+      },
+      {
         find: /^@coridawn\/ui\/(.*)$/,
         replacement: resolve(PACKAGES_DIR, "ui/src/$1"),
       },
@@ -83,6 +87,7 @@ export default defineConfig({
       "src/__tests__/record-datagrid-provider.test.tsx",
       "src/__tests__/sidebar-fluid-dom.test.tsx",
       "src/__tests__/workstreams-ui-dom.test.tsx",
+      "src/__tests__/print-engine.test.ts",
     ],
   },
 });
