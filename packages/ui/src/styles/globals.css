@@ -1825,7 +1825,7 @@
   --popover-foreground: var(--color-stone-800);
   --backdrop: oklch(0 0 0 / 71%);
   --muted: var(--color-stone-100);
-  --muted-foreground: var(--color-stone-600);
+  --muted-foreground: color-mix(in oklch, var(--color-stone-600) 70%, var(--color-stone-700));
   --tint: var(--color-stone-50);
   --accent: var(--color-stone-100);
   --accent-foreground: var(--color-stone-800);
@@ -1853,7 +1853,7 @@
   --p-color-input-bg-surface-error: var(--color-red-50);
   --p-color-input-bg-surface-ai: color-mix(in oklch, var(--color-iris-100) 28%, var(--color-white));
   --input: var(--color-stone-500);
-  --ring: var(--color-azure-alpha-700);
+  --ring: color-mix(in oklch, var(--color-azure-600) 75%, transparent);
 
   /* Dependent Border Width, Radius, Space, Z-Index & Motion Tokens */
   --p-border-width-0: 0rem;
@@ -5222,6 +5222,108 @@
 /* -------------------------------------------------------------------------- */
 /* 7. Accessibility & Print Media Queries                                     */
 /* -------------------------------------------------------------------------- */
+@media (prefers-contrast: more) {
+  :root,
+  :host {
+    --border: var(--color-stone-500);
+    --border-subdued: var(--color-stone-300);
+    --grid-border: var(--color-stone-400);
+    --grid-border-strong: var(--color-stone-600);
+    --p-color-input-border: var(--color-stone-700);
+    --input: var(--color-stone-700);
+    --shell-border: var(--color-stone-500);
+    --shell-text-muted: var(--color-stone-800);
+    --muted-foreground: var(--color-stone-800);
+    --ring: var(--focus);
+    --chrome-ring: var(--focus);
+    --shell-ring: var(--focus);
+  }
+}
+
+html[data-contrast="high"] {
+  --border: var(--color-stone-500);
+  --border-subdued: var(--color-stone-300);
+  --grid-border: var(--color-stone-400);
+  --grid-border-strong: var(--color-stone-600);
+  --p-color-input-border: var(--color-stone-700);
+  --input: var(--color-stone-700);
+  --shell-border: var(--color-stone-500);
+  --shell-text-muted: var(--color-stone-800);
+  --muted-foreground: var(--color-stone-800);
+  --ring: var(--focus);
+  --chrome-ring: var(--focus);
+  --shell-ring: var(--focus);
+}
+
+html[data-contrast="high"] [data-slot="badge"],
+html[data-contrast="high"] [data-slot="button"] {
+  outline: 1px solid color-mix(in oklch, var(--foreground) 24%, transparent);
+  outline-offset: -1px;
+}
+
+/* Text scale accessibility preferences */
+:root {
+  --a11y-font-scale: 100%;
+}
+
+html[data-font-scale="95"] {
+  --a11y-font-scale: 95%;
+  font-size: 95%;
+}
+
+html[data-font-scale="100"] {
+  --a11y-font-scale: 100%;
+  font-size: 100%;
+}
+
+html[data-font-scale="110"] {
+  --a11y-font-scale: 110%;
+  font-size: 110%;
+}
+
+html[data-font-scale="120"] {
+  --a11y-font-scale: 120%;
+  font-size: 120%;
+}
+
+/* Enhanced dual-tone focus rings */
+html[data-focus-ring="enhanced"] :focus-visible {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 2px !important;
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--focus) !important;
+}
+
+/* Explicit link underlines for color-vision accessibility */
+html[data-underline-links="true"] a[href]:not([data-slot="button"]):not([role="button"]):not([data-slot="skip-link"]) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Colorblind-safe badge emphasis */
+html[data-color-vision="accessible"] [data-slot="badge"] {
+  border-width: 1px;
+  border-style: solid;
+  font-weight: 600;
+}
+
+html[data-reduced-motion="reduce"] {
+  --motion-instant: 0ms;
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+}
+
+html[data-reduced-motion="reduce"] *,
+html[data-reduced-motion="reduce"] *::before,
+html[data-reduced-motion="reduce"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root,
   :host {

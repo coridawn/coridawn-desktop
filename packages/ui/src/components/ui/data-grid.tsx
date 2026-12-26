@@ -2942,6 +2942,7 @@ const DataGridImpl = forwardRef<
                       return (
                         <th
                           key={header.id}
+                          scope="col"
                           colSpan={header.colSpan}
                           data-col-id={col.id}
                           data-pinned={pinned.pinnedSide || undefined}
@@ -3112,7 +3113,7 @@ const DataGridImpl = forwardRef<
                                       columnLabel: meta?.label ?? col.id,
                                     });
                                   }}
-                                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-hover/th:opacity-70 hover:bg-surface-hover hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-hover/th:opacity-70 hover:bg-surface-hover hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                   <ChevronDownIcon
                                     className="size-3"
@@ -3151,7 +3152,7 @@ const DataGridImpl = forwardRef<
                                     entityRoutes.onNavigate(columnHref, e);
                                   }
                                 }}
-                                className="cd-ref-jump inline-flex size-5 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="cd-ref-jump inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 <ArrowUpRightIcon
                                   className="size-3"
@@ -3164,18 +3165,44 @@ const DataGridImpl = forwardRef<
                           {canResize && (
                             <div
                               role="separator"
+                              tabIndex={0}
+                              aria-orientation="vertical"
                               aria-label={`Resize column ${meta?.label ?? col.id}`}
                               data-resizing={
                                 col.getIsResizing() ? "true" : undefined
                               }
                               onMouseDown={header.getResizeHandler()}
                               onTouchStart={header.getResizeHandler()}
+                              onKeyDown={(e) => {
+                                if (
+                                  e.key !== "ArrowLeft" &&
+                                  e.key !== "ArrowRight"
+                                ) {
+                                  return;
+                                }
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const step = e.shiftKey ? 32 : 12;
+                                const delta =
+                                  e.key === "ArrowRight" ? step : -step;
+                                setColumnSizing((prev) => {
+                                  const current =
+                                    prev[col.id] ?? col.getSize();
+                                  const min = def.minSize ?? 60;
+                                  const max = def.maxSize ?? 800;
+                                  const next = Math.max(
+                                    min,
+                                    Math.min(max, current + delta),
+                                  );
+                                  return { ...prev, [col.id]: next };
+                                });
+                              }}
                               onClick={(e) => e.stopPropagation()}
                               onDoubleClick={(e) => {
                                 e.stopPropagation();
                                 autoFitColumn(col.id, def.minSize, def.maxSize);
                               }}
-                              className="cd-grid-resizer"
+                              className="cd-grid-resizer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             />
                           )}
                         </th>
@@ -3574,7 +3601,7 @@ const DataGridImpl = forwardRef<
                                               : String(rawVal),
                                       });
                                     }}
-                                    className="absolute end-1 top-1 z-10 inline-flex size-5 items-center justify-center rounded-sm bg-card/95 text-primary shadow-100 hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="absolute end-1 top-1 z-10 inline-flex size-6 items-center justify-center rounded-sm bg-card/95 text-primary shadow-100 hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                   >
                                     <ExpandCellIcon
                                       className="size-3"

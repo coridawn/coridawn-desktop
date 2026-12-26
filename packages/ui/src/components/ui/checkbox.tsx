@@ -24,8 +24,8 @@ function Checkbox({
       checked={resolvedChecked}
       indeterminate={isIndeterminate}
       className={cn(
-        // Base & Layout (`inline-flex` required because BaseUI Checkbox renders a <span>)
-        "peer inline-flex items-center justify-center align-middle size-4 min-w-4 min-h-4 shrink-0 rounded-sm border-0 bg-surface cursor-pointer",
+        // Base & Layout (`inline-flex` required because BaseUI Checkbox renders a <span>; `before:-inset-1` expands pointer target to 24x24px)
+        "peer relative inline-flex items-center justify-center align-middle size-4 min-w-4 min-h-4 shrink-0 rounded-sm border-0 bg-surface cursor-pointer before:absolute before:-inset-1 before:content-['']",
 
         // Unchecked Hairline Ring & Transitions
         "shadow-checkbox-unchecked transition-shadow duration-fast hover:bg-surface-hover hover:shadow-checkbox-hover",
@@ -52,9 +52,9 @@ function Checkbox({
         className="flex items-center justify-center text-current transition-none"
       >
         {isIndeterminate ? (
-          <MinusIcon className="size-3 stroke-2" />
+          <MinusIcon className="size-3 stroke-2" aria-hidden="true" />
         ) : (
-          <CheckIcon className="size-3 stroke-2" />
+          <CheckIcon className="size-3 stroke-2" aria-hidden="true" />
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

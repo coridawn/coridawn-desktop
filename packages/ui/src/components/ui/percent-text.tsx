@@ -148,6 +148,7 @@ export function PercentInput({
   const [isFocused, setIsFocused] = React.useState(false);
   const [presetOpen, setPresetOpen] = React.useState(false);
   const [text, setText] = React.useState(value);
+  const errorId = React.useId();
 
   React.useEffect(() => {
     if (!isFocused) {
@@ -191,6 +192,7 @@ export function PercentInput({
         <InputGroupInput
           id={id}
           aria-label={ariaLabel}
+          aria-describedby={error ? errorId : undefined}
           type="text"
           inputMode="decimal"
           value={text}
@@ -211,7 +213,7 @@ export function PercentInput({
                   <button
                     type="button"
                     aria-label="Choose tax preset"
-                    className="inline-flex h-6 items-center rounded px-1.5 text-xs font-medium text-muted-foreground tabular-nums transition-colors hover:bg-surface-hover hover:text-foreground"
+                    className="inline-flex h-6 min-h-6 min-w-6 items-center justify-center rounded px-1.5 text-xs font-medium text-muted-foreground tabular-nums transition-colors hover:bg-surface-hover hover:text-foreground"
                   >
                     {displayAs === "bps" ? "bps" : "%"}
                   </button>
@@ -241,7 +243,7 @@ export function PercentInput({
                             setPresetOpen(false);
                           }}
                           className={cn(
-                            "rounded-md px-1.5 py-1 text-center text-xs tabular-nums transition-colors",
+                            "min-h-6 rounded-md px-1.5 py-1 text-center text-xs tabular-nums transition-colors",
                             active
                               ? "bg-primary/15 font-medium text-primary"
                               : "bg-surface-secondary text-foreground hover:bg-surface-hover",
@@ -260,7 +262,7 @@ export function PercentInput({
                         onChange("0.00");
                         setPresetOpen(false);
                       }}
-                      className="rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                      className="min-h-6 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                     >
                       Exempt
                     </button>
@@ -271,7 +273,7 @@ export function PercentInput({
                         onChange("0.00");
                         setPresetOpen(false);
                       }}
-                      className="rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                      className="min-h-6 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                     >
                       Nil-rated
                     </button>
@@ -287,7 +289,7 @@ export function PercentInput({
         </InputGroupAddon>
       </InputGroup>
       {error && (
-        <p className="text-destructive text-xs" role="alert">
+        <p id={errorId} className="text-destructive text-xs" role="alert">
           {error}
         </p>
       )}

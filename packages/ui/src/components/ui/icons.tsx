@@ -175,12 +175,16 @@ function HugeIcon({
   weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
   [key: string]: unknown;
 }) {
+  const hasAccessibleName = Boolean(
+    props["aria-label"] || props["aria-labelledby"] || props["title"],
+  );
   return (
     <HugeiconsIcon
       icon={icon}
       size={size}
       strokeWidth={2}
       className={className}
+      aria-hidden={props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       {...(props as any)}
     />
@@ -722,7 +726,15 @@ export type SvgIconProps = React.SVGProps<SVGSVGElement> & {
 };
 
 function SvgBase({ weight: _weight, ...props }: SvgIconProps) {
-  return <svg {...props} />;
+  const hasAccessibleName = Boolean(
+    props["aria-label"] || props["aria-labelledby"],
+  );
+  return (
+    <svg
+      aria-hidden={props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)}
+      {...props}
+    />
+  );
 }
 
 /** Bulk rounded fire icon with translucent outer flame and solid inner core */

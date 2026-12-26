@@ -8,9 +8,13 @@ import {
   CheckCircle2Icon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
-import type React from "react";
+import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { buttonVariants } from "@coridawn/ui/components/ui/button";
+import {
+  announceAssertive,
+  announcePolite,
+} from "@coridawn/ui/components/ui/live-announcer";
 import {
   DEFAULT_ALERT_TOAST_CONFIG,
   type ToastMotionPreset,
@@ -80,6 +84,29 @@ function Toasts({
 }): React.ReactElement {
   const { toasts } = Toast.useToastManager();
   const swipeDirection = getSwipeDirection(position);
+  const announcedIdsRef = React.useRef<Set<string>>(new Set());
+
+  React.useEffect(() => {
+    const activeIds = new Set(toasts.map((t) => String(t.id)));
+    for (const seenId of Array.from(announcedIdsRef.current)) {
+      if (!activeIds.has(seenId)) announcedIdsRef.current.delete(seenId);
+    }
+    for (const toast of toasts) {
+      const id = String(toast.id);
+      if (announcedIdsRef.current.has(id)) continue;
+      announcedIdsRef.current.add(id);
+      const titleText = typeof toast.title === "string" ? toast.title : "";
+      const descText =
+        typeof toast.description === "string" ? toast.description : "";
+      const msg = [titleText, descText].filter(Boolean).join(". ");
+      if (!msg) continue;
+      if (toast.type === "error" || toast.type === "warning") {
+        announceAssertive(msg);
+      } else {
+        announcePolite(msg);
+      }
+    }
+  }, [toasts]);
 
   return (
     <Toast.Portal data-slot="toast-portal" {...portalProps}>
@@ -168,6 +195,7 @@ function Toasts({
                       data-slot="toast-icon"
                     >
                       <Icon
+                        aria-hidden="true"
                         weight="fill"
                         className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80"
                       />
@@ -272,7 +300,10 @@ function AnchoredToasts({
                           className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                           data-slot="toast-icon"
                         >
-                          <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80" />
+                          <Icon
+                            aria-hidden="true"
+                            className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80"
+                          />
                         </div>
                       )}
 

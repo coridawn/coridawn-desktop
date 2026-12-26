@@ -267,6 +267,7 @@ export function SelectButton({
         ) : (
           iconMode !== "never" && (
             <ChevronsUpDownIcon
+              aria-hidden="true"
               className={cn(
                 selectTriggerIconClassName,
                 selectIconVisibilityClassName(iconMode),
@@ -339,6 +340,7 @@ export function SelectTrigger({
             className="print:hidden"
           >
             <ChevronsUpDownIcon
+              aria-hidden="true"
               className={cn(
                 selectTriggerIconClassName,
                 selectIconVisibilityClassName(iconMode),
@@ -411,7 +413,7 @@ export function SelectPopup({
             className="flex h-6 w-full cursor-default items-center justify-center bg-popover text-muted-foreground"
             data-slot="select-scroll-up-arrow"
           >
-            <ChevronUpIcon />
+            <ChevronUpIcon aria-hidden="true" />
           </SelectPrimitive.ScrollUpArrow>
           <SelectPrimitive.List
             className="max-h-[300px] overflow-y-auto space-y-0.5"
@@ -423,7 +425,7 @@ export function SelectPopup({
             className="flex h-6 w-full cursor-default items-center justify-center bg-popover text-muted-foreground"
             data-slot="select-scroll-down-arrow"
           >
-            <ChevronDownIcon />
+            <ChevronDownIcon aria-hidden="true" />
           </SelectPrimitive.ScrollDownArrow>
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
@@ -448,7 +450,7 @@ export function SelectItem({
 }): React.ReactElement {
   const indicator = (
     <SelectPrimitive.ItemIndicator className="inline-flex shrink-0 items-center justify-center">
-      <CheckIcon className="size-4 text-foreground" />
+      <CheckIcon className="size-4 text-foreground" aria-hidden="true" />
     </SelectPrimitive.ItemIndicator>
   );
 
