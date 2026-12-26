@@ -9,6 +9,11 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@coridawn/ui/components/ui/input-group";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
 import type {
   ControlSize,
   ControlVariant,
@@ -141,6 +146,7 @@ export function PercentInput({
   "aria-label"?: string;
 }) {
   const [isFocused, setIsFocused] = React.useState(false);
+  const [presetOpen, setPresetOpen] = React.useState(false);
   const [text, setText] = React.useState(value);
 
   React.useEffect(() => {
@@ -170,6 +176,9 @@ export function PercentInput({
     }
   };
 
+  const hasPresets =
+    Boolean(presets && presets.length > 0) && !disabled && !readOnly;
+
   return (
     <div className={cn("relative flex min-w-0 flex-col gap-1", className)}>
       <InputGroup
@@ -194,43 +203,89 @@ export function PercentInput({
           required={required}
           className="min-w-0 text-right tabular-nums"
         />
-        <InputGroupAddon align="inline-end">
-          <InputGroupText className="text-xs tabular-nums">
-            {displayAs === "bps" ? "bps" : "%"}
-          </InputGroupText>
+        <InputGroupAddon align="inline-end" className={hasPresets ? "pr-1" : undefined}>
+          {hasPresets ? (
+            <Popover open={presetOpen} onOpenChange={setPresetOpen}>
+              <PopoverTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="Choose tax preset"
+                    className="inline-flex h-6 items-center rounded px-1.5 text-xs font-medium text-muted-foreground tabular-nums transition-colors hover:bg-surface-hover hover:text-foreground"
+                  >
+                    {displayAs === "bps" ? "bps" : "%"}
+                  </button>
+                }
+              />
+              <PopoverPopup align="end" className="w-40 p-1.5">
+                <div className="flex flex-col gap-0.5">
+                  <span className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                    Quick rates
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 px-1 pb-1">
+                    {presets!.map((p) => {
+                      let active = false;
+                      try {
+                        active = new Decimal(value || "0").eq(p);
+                      } catch {
+                        active = false;
+                      }
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => {
+                            const formatted = new Decimal(p).toFixed(2);
+                            setText(formatted);
+                            onChange(formatted);
+                            setPresetOpen(false);
+                          }}
+                          className={cn(
+                            "rounded-md px-1.5 py-1 text-center text-xs tabular-nums transition-colors",
+                            active
+                              ? "bg-primary/15 font-medium text-primary"
+                              : "bg-surface-secondary text-foreground hover:bg-surface-hover",
+                          )}
+                        >
+                          {p}%
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 border-t border-border-subdued px-1 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setText("0.00");
+                        onChange("0.00");
+                        setPresetOpen(false);
+                      }}
+                      className="rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    >
+                      Exempt
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setText("0.00");
+                        onChange("0.00");
+                        setPresetOpen(false);
+                      }}
+                      className="rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    >
+                      Nil-rated
+                    </button>
+                  </div>
+                </div>
+              </PopoverPopup>
+            </Popover>
+          ) : (
+            <InputGroupText className="text-xs tabular-nums">
+              {displayAs === "bps" ? "bps" : "%"}
+            </InputGroupText>
+          )}
         </InputGroupAddon>
       </InputGroup>
-      {presets && presets.length > 0 && !disabled && !readOnly && (
-        <div className="flex flex-wrap items-center gap-1">
-          {presets.map((p) => {
-            let active = false;
-            try {
-              active = new Decimal(value || "0").eq(p);
-            } catch {
-              active = false;
-            }
-            return (
-              <button
-                key={p}
-                type="button"
-                onClick={() => {
-                  const formatted = new Decimal(p).toFixed(2);
-                  setText(formatted);
-                  onChange(formatted);
-                }}
-                className={cn(
-                  "rounded-full px-1.5 py-0.5 text-xs tabular-nums transition-colors",
-                  active
-                    ? "bg-primary/15 font-medium text-primary"
-                    : "bg-surface-secondary text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                )}
-              >
-                {p}%
-              </button>
-            );
-          })}
-        </div>
-      )}
       {error && (
         <p className="text-destructive text-xs" role="alert">
           {error}

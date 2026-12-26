@@ -4729,7 +4729,7 @@
   .cd-grid-pinned-right-edge {
     box-shadow:
       inset 1px 0 0 var(--grid-border),
-      -4px 0 8px 0 oklch(0% 0 0 / 6%);
+      var(--p-shadow-grid-pinned);
   }
 
   /* 60fps Resize Handle (generous 9px hit area, crisp 2px active hairline) */

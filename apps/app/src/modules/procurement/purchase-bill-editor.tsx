@@ -824,8 +824,16 @@ export function PurchaseBillEditor({
 
       {/* Main 2-Tab Structured Layout */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList variant="underline">
-          <TabsTab value="bill">Bill &amp; items</TabsTab>
+        <TabsList
+          variant="underline"
+          className="w-full justify-start border-b border-border"
+        >
+          <TabsTab value="bill">
+            Bill &amp; items
+            <span className="ml-1.5 rounded-full bg-surface-secondary px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+              {lines.filter((l) => l.stockItemId || l.itemName.trim()).length}
+            </span>
+          </TabsTab>
           <TabsTab value="compliance">Tax, TDS, ITC &amp; notes</TabsTab>
         </TabsList>
 
@@ -917,27 +925,29 @@ export function PurchaseBillEditor({
                   />
                 </FormField>
               </div>
+
+              {/* Integrated PO / GRN Import & 3-Way Match sub-bar */}
+              <div className="border-t border-border-subdued pt-3 sm:col-span-12">
+                <PurchaseBillMatchPanel
+                  supplierAccountId={supplierAccountId}
+                  initialPoId={initialPoId}
+                  initialGrnId={initialGrnId}
+                  currentLines={lines.map((l) => ({
+                    stockItemId: l.stockItemId || null,
+                    description: l.itemName,
+                    quantity: l.quantity,
+                    rate: l.rate,
+                  }))}
+                  procurementLink={procurementLink}
+                  overrideReason={overrideReason}
+                  onOverrideReasonChange={setOverrideReason}
+                  onApplyImported={handleApplyImported}
+                  onClearLink={() => setProcurementLink(null)}
+                  onRequiresOverrideChange={setRequiresOverride}
+                />
+              </div>
             </CardContent>
           </Card>
-
-          {/* PO / GRN Import & 3-Way Match Panel */}
-          <PurchaseBillMatchPanel
-            supplierAccountId={supplierAccountId}
-            initialPoId={initialPoId}
-            initialGrnId={initialGrnId}
-            currentLines={lines.map((l) => ({
-              stockItemId: l.stockItemId || null,
-              description: l.itemName,
-              quantity: l.quantity,
-              rate: l.rate,
-            }))}
-            procurementLink={procurementLink}
-            overrideReason={overrideReason}
-            onOverrideReasonChange={setOverrideReason}
-            onApplyImported={handleApplyImported}
-            onClearLink={() => setProcurementLink(null)}
-            onRequiresOverrideChange={setRequiresOverride}
-          />
 
           {/* Horizontal-Scrollable Line Items Table */}
           <Card className="overflow-hidden">
@@ -1009,11 +1019,11 @@ export function PurchaseBillEditor({
                     )}
                     <TableHead
                       dataType="currency"
-                      className="sticky right-20 z-10 min-w-32 bg-grid-header-bg text-right cd-grid-pinned-right-edge"
+                      className="sticky right-[92px] z-30 min-w-[124px] w-[124px] border-e-0 bg-grid-header-bg pr-3 text-right cd-grid-pinned-right-edge"
                     >
                       Line total (₹)
                     </TableHead>
-                    <TableHead className="sticky right-0 z-10 w-20 bg-grid-header-bg text-right">
+                    <TableHead className="sticky right-0 z-30 min-w-[92px] w-[92px] bg-grid-header-bg text-right">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -1041,7 +1051,7 @@ export function PurchaseBillEditor({
                       !itemMeta || isStockTrackedItem(itemMeta.itemType);
 
                     return (
-                      <TableRow key={line.key}>
+                      <TableRow key={line.key} data-pb-line-row="" className="group">
                         <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
                           {idx + 1}
                         </TableCell>
@@ -1287,15 +1297,21 @@ export function PurchaseBillEditor({
                             />
                           </TableCell>
                         )}
-                        <TableCell className="sticky right-20 z-10 bg-card px-3 py-2 text-right font-semibold tabular-nums cd-grid-pinned-right-edge">
+                        <TableCell
+                          data-pb-line-total=""
+                          className="sticky right-[92px] z-20 min-w-[124px] w-[124px] border-e-0 bg-card px-3 py-2 text-right font-semibold tabular-nums group-hover:bg-grid-row-hover cd-grid-pinned-right-edge"
+                        >
                           <Money value={lineTotal.toFixed(2)} tabular />
                         </TableCell>
-                        <TableCell className="sticky right-0 z-10 bg-card px-2 py-2">
-                          <div className="flex items-center justify-end gap-1">
+                        <TableCell className="sticky right-0 z-20 min-w-[92px] w-[92px] bg-card px-2 py-2 group-hover:bg-grid-row-hover">
+                          <div
+                            data-pb-line-actions=""
+                            className="flex items-center justify-end gap-0.5"
+                          >
                             <Button
                               type="button"
                               variant="tertiary"
-                              size="sm"
+                              size="icon"
                               aria-label="Duplicate row"
                               onClick={() =>
                                 setLines((p) => [
@@ -1313,7 +1329,7 @@ export function PurchaseBillEditor({
                             <Button
                               type="button"
                               variant="tertiary"
-                              size="sm"
+                              size="icon"
                               aria-label="Remove row"
                               disabled={lines.length <= 1}
                               onClick={() =>

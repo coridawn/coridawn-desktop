@@ -1052,7 +1052,7 @@ export function PurchaseOrderEditor({
               <div className="flex flex-col gap-0.5">
                 <CardTitle>Order line items</CardTitle>
                 <span className="text-xs text-muted-foreground">
-                  Edit HSN/SAC, Unit, Discount, GST{showGodownColumn ? ", Godown" : ""}
+                  Edit HSN/SAC, Qty/Unit, Discount, GST{showGodownColumn ? ", Godown" : ""}
                   {showPcPicker || showCcPicker ? " & Cost/Profit Centres" : ""} inline per row — scroll horizontally to see all columns.
                 </span>
               </div>
@@ -1081,11 +1081,8 @@ export function PurchaseOrderEditor({
                     <TableHead dataType="text" className="min-w-28">
                       HSN / SAC
                     </TableHead>
-                    <TableHead dataType="enum" className="min-w-22">
-                      Unit
-                    </TableHead>
-                    <TableHead dataType="number" className="min-w-24 text-right">
-                      Qty
+                    <TableHead dataType="number" className="min-w-36 text-right">
+                      Qty / Unit
                     </TableHead>
                     <TableHead dataType="currency" className="min-w-36 text-right">
                       Rate
@@ -1119,11 +1116,11 @@ export function PurchaseOrderEditor({
                     )}
                     <TableHead
                       dataType="currency"
-                      className="sticky right-24 z-10 min-w-32 bg-grid-header-bg text-right cd-grid-pinned-right-edge"
+                      className="sticky right-[92px] z-30 min-w-[124px] w-[124px] border-e-0 bg-grid-header-bg pr-3 text-right cd-grid-pinned-right-edge"
                     >
                       Line total (₹)
                     </TableHead>
-                    <TableHead className="sticky right-0 z-10 w-24 bg-grid-header-bg text-right">
+                    <TableHead className="sticky right-0 z-30 min-w-[92px] w-[92px] bg-grid-header-bg text-right">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -1259,7 +1256,7 @@ export function PurchaseOrderEditor({
                       : null;
 
                     return (
-                      <TableRow key={line.key} data-po-line-row="">
+                      <TableRow key={line.key} data-po-line-row="" className="group">
                         <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
                           {idx + 1}
                         </TableCell>
@@ -1345,30 +1342,6 @@ export function PurchaseOrderEditor({
                                     ? {
                                         ...x,
                                         hsnSac: e.target.value,
-                                        autofilledFromMaster: false,
-                                      }
-                                    : x,
-                                ),
-                              );
-                            }}
-                            disabled={isLockedForEdit}
-                          />
-                        </TableCell>
-
-                        <TableCell className="overflow-visible px-2 py-2">
-                          <Input
-                            aria-label={`Row ${idx + 1} unit`}
-                            size="sm"
-                            placeholder="Nos"
-                            value={line.unitSymbol}
-                            onChange={(e) => {
-                              setIsDirty(true);
-                              setLines((p) =>
-                                p.map((x, i) =>
-                                  i === idx
-                                    ? {
-                                        ...x,
-                                        unitSymbol: e.target.value,
                                         autofilledFromMaster: false,
                                       }
                                     : x,
@@ -1627,12 +1600,12 @@ export function PurchaseOrderEditor({
 
                         <TableCell
                           data-po-line-total=""
-                          className="sticky right-24 z-10 bg-card px-3 py-2 text-right font-semibold tabular-nums text-foreground cd-grid-pinned-right-edge"
+                          className="sticky right-[92px] z-20 min-w-[124px] w-[124px] border-e-0 bg-card px-3 py-2 text-right font-semibold tabular-nums text-foreground group-hover:bg-grid-row-hover cd-grid-pinned-right-edge"
                         >
                           <Money value={total.toFixed(2)} tabular />
                         </TableCell>
 
-                        <TableCell className="sticky right-0 z-10 overflow-visible bg-card px-2 py-2">
+                        <TableCell className="sticky right-0 z-20 min-w-[92px] w-[92px] overflow-visible bg-card px-2 py-2 group-hover:bg-grid-row-hover">
                           {!isLockedForEdit ? (
                             <div
                               data-po-line-actions=""

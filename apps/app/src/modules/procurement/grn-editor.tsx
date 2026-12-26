@@ -1098,7 +1098,7 @@ export function GrnEditor({
                 data-primary-cta=""
                 render={
                   <Link
-                    href={`/vouchers/new?flow=purchase&grnId=${initialGrn.id}`}
+                    href={`/purchases/bills/new?grnId=${initialGrn.id}`}
                   />
                 }
               >
