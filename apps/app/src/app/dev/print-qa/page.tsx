@@ -18,6 +18,7 @@ import {
 import { ReportPrintTemplate } from "@/components/print/templates/report-print-template";
 import { PurchaseOrderEditor } from "@/modules/procurement/purchase-order-editor";
 import { PurchaseBillEditor } from "@/modules/procurement/purchase-bill-editor";
+import { StudioPaperQa } from "./studio-paper-qa";
 import type { VoucherPrintTemplateId } from "@/lib/print/print-settings";
 
 function makeSampleVoucher(rowCount: number): VoucherPrintData {
@@ -183,6 +184,18 @@ function PrintQaInner() {
         : "",
     [mode, spec, thermalHeightMm],
   );
+
+  if (mode === "studio-paper") {
+    const studioTemplate =
+      template === ("classic-tally-gst" as string)
+        ? "classic-tally-gst"
+        : "modern-gst-a4";
+    return (
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
+        <StudioPaperQa templateId={studioTemplate} rows={rows} />
+      </main>
+    );
+  }
 
   if (mode === "po") {
     return (

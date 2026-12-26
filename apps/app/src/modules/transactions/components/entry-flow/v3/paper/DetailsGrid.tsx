@@ -219,7 +219,7 @@ export function DetailsGrid({
           className,
         )}
       >
-        <div className="p-2.5 space-y-1">
+        <div className="p-2.5 print:p-1.5 space-y-1 print:space-y-0.5">
           <span className="block text-caption text-paper-muted">
             {issueDateLabel}
           </span>
@@ -234,7 +234,7 @@ export function DetailsGrid({
 
         {hasDueDate && (
           <>
-            <div className="p-2.5 space-y-1">
+            <div className="p-2.5 print:p-1.5 space-y-1 print:space-y-0.5">
               <span className="block text-caption text-paper-muted">
                 Mode / Terms of Payment
               </span>
@@ -247,7 +247,7 @@ export function DetailsGrid({
               />
             </div>
 
-            <div className="p-2.5 space-y-1">
+            <div className="p-2.5 print:p-1.5 space-y-1 print:space-y-0.5">
               <span className="block text-caption text-paper-muted">
                 {dueDateLabel}
               </span>
@@ -264,7 +264,7 @@ export function DetailsGrid({
         )}
 
         {hasPoNumber && (
-          <div className="p-2.5 space-y-1">
+          <div className="p-2.5 print:p-1.5 space-y-1 print:space-y-0.5">
             <span className="block text-caption text-paper-muted">
               Buyer&apos;s Order / Ref No.
             </span>
@@ -281,7 +281,7 @@ export function DetailsGrid({
           </div>
         )}
 
-        <div className="col-span-2 flex items-center justify-between bg-paper-accent/70 p-2.5">
+        <div className="col-span-2 flex items-center justify-between bg-paper-accent/70 p-2.5 print:p-1.5">
           <span className="text-label font-semibold text-paper-foreground">
             Amount Due (INR)
           </span>

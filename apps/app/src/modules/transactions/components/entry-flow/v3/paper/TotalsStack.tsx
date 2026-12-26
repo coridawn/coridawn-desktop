@@ -409,14 +409,14 @@ export function TotalsStack({
       data-template-totals={canonicalTemplate}
       data-print-keep=""
       className={cn(
-        "flex flex-col gap-3",
+        "flex flex-col gap-3 print:gap-1.5",
         isClassic
-          ? "w-full border border-paper-foreground p-4 bg-paper-accent/30"
+          ? "w-full border border-paper-foreground p-4 print:p-2 bg-paper-accent/30"
           : "w-full max-w-sm ml-auto",
         className,
       )}
     >
-      <div className="space-y-2 text-table">
+      <div className="space-y-2 print:space-y-0.5 text-table">
         {/* Subtotal */}
         <div className="flex items-center justify-between gap-4">
           <span className="text-paper-muted font-medium">Subtotal</span>
@@ -1114,7 +1114,7 @@ export function TotalsStack({
       </div>
 
       {/* Amount due */}
-      <div className="flex items-center justify-between gap-4 border-t-3 border-double border-paper-border py-2.5">
+      <div className="flex items-center justify-between gap-4 border-t-3 border-double border-paper-border py-2.5 print:py-1">
         <span className="whitespace-nowrap text-body font-semibold text-info-foreground">
           Amount Due (INR)
         </span>

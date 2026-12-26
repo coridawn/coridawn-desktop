@@ -184,9 +184,9 @@ export function PartyBlock({
       data-testid="paper-party-block"
       data-template-party={canonicalTemplate}
       className={cn(
-        "flex flex-col gap-2.5",
+        "flex flex-col gap-2.5 print:gap-1",
         canonicalTemplate === "classic-tally-gst" &&
-          "border border-paper-foreground p-3",
+          "border border-paper-foreground p-3 print:p-2",
         className,
       )}
     >
@@ -279,7 +279,7 @@ export function PartyBlock({
         />
         <Badge
           variant={isInterState ? "info-light" : "success-light"}
-          className="text-badge"
+          className="text-badge print:hidden"
         >
           {isFounderSimple
             ? isInterState
@@ -289,6 +289,9 @@ export function PartyBlock({
               ? "Inter-State · IGST"
               : "Intra-State · CGST + SGST"}
         </Badge>
+        <span className="hidden print:inline text-caption text-paper-muted">
+          · {isInterState ? "Inter-state (IGST)" : "Intra-state (CGST + SGST)"}
+        </span>
       </div>
 
       {/* Ship To / Consignee Address (Optional Chip + Inline Editor) */}

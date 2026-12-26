@@ -10,17 +10,17 @@
 
 @page {
   size: A4 portrait;
-  margin: 12mm;
+  margin: 0;
 }
 
 @page a4-portrait {
   size: A4 portrait;
-  margin: 12mm;
+  margin: 0;
 }
 
 @page a4-landscape {
   size: A4 landscape;
-  margin: 12mm;
+  margin: 0;
 }
 
 @page a5-portrait {
@@ -125,7 +125,7 @@
     max-width: 100% !important;
     box-sizing: border-box !important;
     margin: 0 auto !important;
-    padding: 0 !important;
+    padding: 8mm 10mm !important;
     transform: none !important;
     scale: 1 !important;
     zoom: 1 !important;
@@ -153,15 +153,17 @@
 
   [data-print-paper="a4-portrait"] {
     page: a4-portrait;
-    width: 100% !important;
-    max-width: 186mm !important;
+    width: 210mm !important;
+    max-width: 100% !important;
+    padding: 8mm 10mm !important;
     margin: 0 auto !important;
   }
 
   [data-print-paper="a4-landscape"] {
     page: a4-landscape;
-    width: 100% !important;
-    max-width: 273mm !important;
+    width: 297mm !important;
+    max-width: 100% !important;
+    padding: 10mm 12mm !important;
     margin: 0 auto !important;
   }
 
@@ -169,6 +171,7 @@
     page: a5-portrait;
     width: 148mm !important;
     max-width: 148mm !important;
+    padding: 6mm 8mm !important;
     margin: 0 auto !important;
   }
 
@@ -176,6 +179,7 @@
     page: a5-landscape;
     width: 210mm !important;
     max-width: 210mm !important;
+    padding: 6mm 8mm !important;
     margin: 0 auto !important;
   }
 
@@ -183,11 +187,13 @@
     page: letter-portrait;
     width: 215.9mm !important;
     max-width: 215.9mm !important;
+    padding: 10mm 12mm !important;
     margin: 0 auto !important;
   }
 
   input::placeholder,
-  textarea::placeholder {
+  textarea::placeholder,
+  [data-print-placeholder="true"] {
     color: transparent !important;
   }
 
@@ -195,6 +201,7 @@
     page: thermal-80;
     width: 76mm !important;
     max-width: 76mm !important;
+    padding: 2mm !important;
     margin: 0 !important;
   }
 
@@ -202,6 +209,7 @@
     page: thermal-58;
     width: 54mm !important;
     max-width: 54mm !important;
+    padding: 2mm !important;
     margin: 0 !important;
   }
 
@@ -217,12 +225,49 @@
     width: 100% !important;
   }
 
+  table[data-print-table="lines"] thead th,
+  table[data-print-table="hsn"] thead th {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
   table[data-print-table="lines"] th,
   table[data-print-table="lines"] td,
   table[data-print-table="hsn"] th,
   table[data-print-table="hsn"] td {
     word-break: break-word !important;
     overflow-wrap: anywhere !important;
+    padding-block: 3px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Compact Classic GST metadata & totals blocks in print so 1–6 rows fit on 1 A4 page */
+  [data-template-id="classic-tally-gst"].voucher-a4-sheet,
+  [data-template-id="classic-tally-gst"][data-print-paper="a4-portrait"] {
+    padding: 6mm 10mm !important;
+  }
+
+  [data-template-id="classic-tally-gst"] [data-testid="paper-totals-stack"] {
+    padding: 6px 10px !important;
+    gap: 3px !important;
+  }
+
+  [data-template-id="classic-tally-gst"] [data-testid="paper-totals-stack"] .space-y-2,
+  [data-template-id="classic-tally-gst"] [data-testid="paper-totals-stack"] .space-y-0\.5 {
+    gap: 1px !important;
+  }
+
+  [data-template-id="classic-tally-gst"] [data-testid="paper-details-grid"] > div {
+    padding: 4px 8px !important;
+  }
+
+  [data-template-id="classic-tally-gst"] [data-testid="paper-party-block"] {
+    padding: 6px 8px !important;
+  }
+
+  [data-template-id="classic-tally-gst"] [data-testid="paper-footer-blocks"] {
+    gap: 6px !important;
   }
 
   thead {
@@ -235,7 +280,9 @@
   }
 
   tr,
-  [data-print-keep] {
+  [data-print-keep],
+  section[data-testid="paper-totals-stack"],
+  footer[data-testid="paper-footer-blocks"] {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }

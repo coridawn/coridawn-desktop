@@ -862,6 +862,7 @@ export function LineTable({
         )}
       >
         <Table
+          borderless
           data-testid="line-items-table-element"
           data-print-table="lines"
           className="w-full border-collapse"
@@ -869,11 +870,11 @@ export function LineTable({
           <colgroup>
             <col className="w-7" />
             <col className="min-w-44" />
-            {!isMinimal && <col className="w-28" />}
-            <col className="w-24" />
+            {!isMinimal && <col className="w-22" />}
+            <col className="w-20" />
             <col className="w-24" />
             {showColDiscountPct && <col className="w-16 voucher-no-print" />}
-            <col className="w-18 print:w-16" />
+            <col className="w-20 print:w-20" />
             <col className="w-26" />
             {showColLedger && <col className="min-w-44 voucher-no-print" />}
             {showColGodown && <col className="min-w-40 voucher-no-print" />}
@@ -900,11 +901,11 @@ export function LineTable({
                 {isMinimal ? "Deliverable & Scope" : "Item & Description"}
               </TableHead>
               {!isMinimal && (
-                <TableHead className="w-28 whitespace-nowrap text-left text-th text-paper-label">
+                <TableHead className="w-22 whitespace-nowrap text-left text-th text-paper-label">
                   HSN / SAC
                 </TableHead>
               )}
-              <TableHead className="w-24 whitespace-nowrap text-right text-th text-paper-label">
+              <TableHead className="w-20 whitespace-nowrap text-right text-th text-paper-label">
                 {isMinimal ? "Qty / Hrs" : "Qty"}
               </TableHead>
               <TableHead className="w-24 whitespace-nowrap text-right text-th text-paper-label">
@@ -915,7 +916,7 @@ export function LineTable({
                   Disc %
                 </TableHead>
               )}
-              <TableHead className="w-16 whitespace-nowrap text-center text-th text-paper-label">
+              <TableHead className="w-20 min-w-20 whitespace-nowrap text-center text-th text-paper-label">
                 GST %
               </TableHead>
               <TableHead className="w-26 whitespace-nowrap text-right text-th text-paper-label">
@@ -1237,7 +1238,14 @@ export function LineTable({
                   {/* 2. Item & Description */}
                   <TableCell className="align-top py-2.5 min-w-44">
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-start gap-1 min-w-0">
+                      <div
+                        className={cn(
+                          "flex items-start gap-1 min-w-0",
+                          !line.stockItemId &&
+                            !line.description?.trim() &&
+                            "print:hidden",
+                        )}
+                      >
                         <InlineCombobox
                           id={`line-${idx}-desc`}
                           ariaLabel={`Line ${idx + 1} item or description`}
@@ -1815,20 +1823,27 @@ export function LineTable({
 
                   {/* 6. Tax % */}
                   <TableCell className="align-top py-2.5 text-center">
-                    <InlineSelect
-                      id={`line-${idx}-tax`}
-                      ariaLabel={`Line ${idx + 1} GST rate`}
-                      value={line.taxRateId || ""}
-                      placeholder="Select"
-                      options={taxOptions}
-                      align="end"
-                      popoverAlign="end"
-                      onChange={(val: string) =>
-                        handleUpdateLine(idx, { taxRateId: val || null })
-                      }
-                      valueClassName="text-table font-medium tabular-nums justify-center print:translate-x-0"
-                      popoverWidthClass="w-64"
-                    />
+                    <div className={cn(!line.taxRateId && "print:hidden")}>
+                      <InlineSelect
+                        id={`line-${idx}-tax`}
+                        ariaLabel={`Line ${idx + 1} GST rate`}
+                        value={line.taxRateId || ""}
+                        placeholder="Select"
+                        options={taxOptions}
+                        align="end"
+                        popoverAlign="end"
+                        onChange={(val: string) =>
+                          handleUpdateLine(idx, { taxRateId: val || null })
+                        }
+                        valueClassName="text-table font-medium tabular-nums justify-center print:translate-x-0"
+                        popoverWidthClass="w-64"
+                      />
+                    </div>
+                    {!line.taxRateId && (
+                      <span className="hidden print:inline text-table tabular-nums text-paper-muted">
+                        —
+                      </span>
+                    )}
                   </TableCell>
 
                   {/* 7. Computed Line Total */}

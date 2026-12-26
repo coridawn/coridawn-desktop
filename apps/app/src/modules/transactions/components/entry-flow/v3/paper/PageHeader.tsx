@@ -239,8 +239,8 @@ export function PageHeader({
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1.35fr_1fr] divide-y md:divide-y-0 md:divide-x divide-paper-foreground">
-          <div className="flex items-start justify-between gap-3 p-3">
+        <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] print:grid-cols-[1.15fr_1fr] divide-y md:divide-y-0 md:divide-x print:divide-y-0 print:divide-x divide-paper-foreground">
+          <div className="flex items-start justify-between gap-3 p-3 print:p-2">
             <div className="space-y-0.5 min-w-0">
               <p className="text-heading-sm font-bold text-paper-foreground">
                 {companyName}
@@ -280,8 +280,8 @@ export function PageHeader({
             )}
           </div>
 
-          <div className="grid grid-cols-2 divide-x divide-paper-foreground text-caption">
-            <div className="p-2.5 space-y-1">
+          <div className="grid grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] divide-x divide-paper-foreground text-caption">
+            <div className="min-w-0 p-2.5 print:p-2 space-y-1">
               <span className="block text-caption text-paper-muted">
                 Invoice No.
               </span>
@@ -295,7 +295,7 @@ export function PageHeader({
                 fullWidth={false}
                 showEditIcon={false}
                 valueClassName={cn(
-                  "tabular-nums font-bold tabular-nums whitespace-nowrap",
+                  "tabular-nums font-bold whitespace-nowrap print:text-xs",
                   !voucherNumberUnique && "text-destructive",
                 )}
                 invalid={!voucherNumberUnique}
@@ -306,7 +306,7 @@ export function PageHeader({
                 </span>
               )}
             </div>
-            <div className="p-2.5 space-y-1">
+            <div className="min-w-0 p-2.5 print:p-2 space-y-1">
               <span className="block text-caption text-paper-muted">
                 Tax Liability (RCM)
               </span>
