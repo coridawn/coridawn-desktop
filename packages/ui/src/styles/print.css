@@ -23,6 +23,21 @@
   margin: 12mm;
 }
 
+@page a5-portrait {
+  size: 148mm 210mm;
+  margin: 0;
+}
+
+@page a5-landscape {
+  size: 210mm 148mm;
+  margin: 0;
+}
+
+@page letter-portrait {
+  size: 215.9mm 279.4mm;
+  margin: 0;
+}
+
 @page thermal-80 {
   size: 80mm auto;
   margin: 2mm;
@@ -148,6 +163,32 @@
     width: 100% !important;
     max-width: 273mm !important;
     margin: 0 auto !important;
+  }
+
+  [data-print-paper="a5-portrait"] {
+    page: a5-portrait;
+    width: 148mm !important;
+    max-width: 148mm !important;
+    margin: 0 auto !important;
+  }
+
+  [data-print-paper="a5-landscape"] {
+    page: a5-landscape;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+  }
+
+  [data-print-paper="letter-portrait"] {
+    page: letter-portrait;
+    width: 215.9mm !important;
+    max-width: 215.9mm !important;
+    margin: 0 auto !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: transparent !important;
   }
 
   [data-print-paper="thermal-80"] {

@@ -919,7 +919,25 @@ function pdfText(text: string): string {
   return `(${ascii})`;
 }
 
-export type PdfPaperFormat = "a4" | "thermal-80" | "thermal-58";
+export type PdfPaperFormat =
+  | "a4"
+  | "a4-landscape"
+  | "a5"
+  | "a5-landscape"
+  | "letter"
+  | "thermal-80"
+  | "thermal-58";
+
+const PDF_MEDIABOX_PT: Record<
+  Exclude<PdfPaperFormat, "thermal-80" | "thermal-58">,
+  [number, number]
+> = {
+  a4: [595.28, 841.89],
+  "a4-landscape": [841.89, 595.28],
+  a5: [419.53, 595.28],
+  "a5-landscape": [595.28, 419.53],
+  letter: [612, 792],
+};
 
 export interface RenderVoucherPdfOptions {
   format?: PdfPaperFormat;
@@ -980,7 +998,7 @@ export function renderVoucherPdfBuffer(
 
   if (format === "thermal-80" || format === "thermal-58") {
     const is58 = format === "thermal-58";
-    const pageW = is58 ? 164 : 226;
+    const pageW = is58 ? 164.41 : 226.77;
     const marginX = 8;
     const rightX = pageW - marginX;
     const maxChars = is58 ? 26 : 38;
@@ -1314,9 +1332,10 @@ export function renderVoucherPdfBuffer(
     }
   }
 
+  const [mediaW, mediaH] = PDF_MEDIABOX_PT[format] ?? PDF_MEDIABOX_PT.a4;
   return assemblePdf(
     pagesOps.map((p) => p.join("\n")),
-    595,
-    842,
+    mediaW,
+    mediaH,
   );
 }
