@@ -3682,6 +3682,7 @@ const DataGridImpl = forwardRef<
                 <AggregateFooter
                   visibleColumns={visibleColumns}
                   rows={leafRows.map((r) => r.original)}
+                  totalCount={displayTotal}
                   overrides={aggregateOverrides}
                   onOverrideChange={(colId, fn) =>
                     setAggregateOverrides((prev) => ({ ...prev, [colId]: fn }))

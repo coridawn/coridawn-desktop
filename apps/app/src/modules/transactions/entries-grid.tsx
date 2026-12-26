@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { formatVoucherType } from "@coridawn/contracts";
 import { Money } from "@coridawn/ui/components/ui/money";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -158,18 +159,6 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     defaultWidth: 44,
   },
 ];
-
-const TYPE_LABELS: Record<string, string> = {
-  sales: "Sale",
-  purchase: "Purchase",
-  purchases: "Purchase",
-  receipt: "Money in",
-  payment: "Money out",
-  journal: "Adjustment",
-  contra: "Bank transfer",
-  credit_note: "Sale return",
-  debit_note: "Purchase return",
-};
 
 export function EntriesGrid({
   rows,
@@ -345,7 +334,7 @@ export function EntriesGrid({
     const dataMatrix = subset.map((r) => [
       r.voucherNumber,
       r.date,
-      TYPE_LABELS[r.voucherType] ?? r.voucherType,
+      formatVoucherType(r.voucherType, "founder"),
       r.partyName ?? "",
       r.narration ?? r.referenceNo ?? "",
       r.totalAmount,
@@ -462,44 +451,83 @@ export function EntriesGrid({
         minSize: 94,
         meta: { headerTitle: "Date", dataType: "date" },
       },
-      {
-        id: "voucherType",
-        accessorFn: (row) => TYPE_LABELS[row.voucherType] ?? row.voucherType,
-        label: "Type",
-        header: "Type",
-        cell: ({ row }) => (
-          <span className="text-sm">
-            {TYPE_LABELS[row.original.voucherType] ?? row.original.voucherType}
-          </span>
-        ),
-        size: 104,
-        minSize: 94,
-        meta: { headerTitle: "Type", dataType: "enum" },
-      },
+      ...(!isSectionScoped
+        ? [
+            {
+              id: "voucherType",
+              accessorFn: (row: EntryRow) =>
+                formatVoucherType(row.voucherType, "founder"),
+              label: "Type",
+              header: "Type",
+              cell: ({ row }: { row: { original: EntryRow } }) => (
+                <span className="text-sm">
+                  {formatVoucherType(row.original.voucherType, "founder")}
+                </span>
+              ),
+              size: 124,
+              minSize: 108,
+              meta: { headerTitle: "Type", dataType: "enum" as const },
+            },
+          ]
+        : []),
       {
         id: "partyName",
         accessorFn: (row) => row.partyName ?? "",
-        label: "Party",
-        header: "Party",
+        label:
+          lockedVoucherType === "purchase"
+            ? "Supplier"
+            : lockedVoucherType === "sales"
+              ? "Customer"
+              : "Party",
+        header:
+          lockedVoucherType === "purchase"
+            ? "Supplier"
+            : lockedVoucherType === "sales"
+              ? "Customer"
+              : "Party",
         reference: {
           entity: "party",
-          getHref: (row) =>
-            row.partyName
-              ? hrefFor(`/parties?q=${encodeURIComponent(row.partyName)}`)
-              : null,
-          columnHref: hrefFor("/parties"),
+          variant: "inline",
+          getHref: (row) => {
+            if (!row.partyName) return null;
+            const sideParam =
+              lockedVoucherType === "purchase" ? "&side=creditor" : "";
+            return hrefFor(
+              `/parties?q=${encodeURIComponent(row.partyName)}${sideParam}`,
+            );
+          },
+          columnHref: hrefFor(
+            lockedVoucherType === "purchase"
+              ? "/purchases/suppliers"
+              : lockedVoucherType === "sales"
+                ? "/sales/customers"
+                : "/parties",
+          ),
           cellLabel: (row) =>
-            row.partyName ? `Find party ${row.partyName}` : "Open party",
-          columnLabel: "Open Parties register",
+            row.partyName ? `Open ${row.partyName}` : "Open party",
+          columnLabel:
+            lockedVoucherType === "purchase"
+              ? "Open Suppliers"
+              : lockedVoucherType === "sales"
+                ? "Open Customers"
+                : "Open Parties register",
         },
         cell: ({ row }) => (
           <span className="truncate block">
             {row.original.partyName ?? "—"}
           </span>
         ),
-        size: 172,
-        minSize: 136,
-        meta: { headerTitle: "Party", dataType: "party" },
+        size: 196,
+        minSize: 148,
+        meta: {
+          headerTitle:
+            lockedVoucherType === "purchase"
+              ? "Supplier"
+              : lockedVoucherType === "sales"
+                ? "Customer"
+                : "Party",
+          dataType: "party",
+        },
       },
       {
         id: "referenceNo",
@@ -509,7 +537,7 @@ export function EntriesGrid({
         hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-muted-foreground truncate block">
-            {row.original.referenceNo || "-"}
+            {row.original.referenceNo || "—"}
           </span>
         ),
         size: 130,
@@ -520,13 +548,14 @@ export function EntriesGrid({
         accessorFn: (row) => row.narration ?? row.referenceNo ?? "",
         label: "Note",
         header: "Note",
+        hiddenByDefault: isSectionScoped,
         cell: ({ row }) => (
           <span className="text-muted-foreground truncate block">
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
-        size: 96,
-        minSize: 88,
+        size: 140,
+        minSize: 100,
         meta: { headerTitle: "Note", dataType: "note" },
       },
       {
@@ -557,10 +586,11 @@ export function EntriesGrid({
           const statusTitle =
             row.original.status === "posted"
               ? "Posted"
-              : row.original.status === "draft"
-                ? "Draft"
-                : row.original.status === "reversed"
-                  ? "Cancelled"
+              : row.original.status === "reversed" ||
+                  row.original.status === "cancelled"
+                ? "Cancelled"
+                : row.original.status === "amended"
+                  ? "Amended"
                   : "Draft";
           return (
             <Badge

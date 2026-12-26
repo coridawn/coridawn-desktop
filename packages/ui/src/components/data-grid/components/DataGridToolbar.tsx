@@ -433,19 +433,25 @@ export function UnifiedDataGridToolbar({
                       className={cn(
                         "h-7 gap-1.5 px-2 text-xs",
                         hiddenColumnsCount > 0 &&
-                          "bg-badge-info text-badge-info-foreground hover:bg-badge-info/85",
+                          "border border-border bg-surface-secondary text-foreground hover:bg-surface-hover",
                       )}
                     >
                       {hiddenColumnsCount > 0 ? (
-                        <EyeOffIcon className="size-3.5" aria-hidden="true" />
+                        <EyeOffIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       ) : (
-                        <ColumnsIcon className="size-3.5" aria-hidden="true" />
+                        <ColumnsIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       )}
                       <span>
                         {hiddenColumnsCount > 0
                           ? `${hiddenColumnsCount} hidden ${hiddenColumnsCount === 1 ? "field" : "fields"}`
                           : "Hide fields"}
                       </span>
+                      {hiddenColumnsCount > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-primary"
+                        />
+                      )}
                     </Button>
                   }
                 />
@@ -479,7 +485,7 @@ export function UnifiedDataGridToolbar({
                     {filteredColumns.map((col, idx) => (
                       <div
                         key={col.id}
-                        className="flex items-center justify-between gap-1.5 rounded-md px-1.5 py-1 hover:bg-surface-hover transition-colors"
+                        className="flex min-h-8 items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-surface-hover transition-colors"
                       >
                         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs text-foreground">
                           <Checkbox
@@ -492,71 +498,40 @@ export function UnifiedDataGridToolbar({
                           <ColumnTypeIcon dataType={col.dataType} />
                           <span className="truncate">{col.label}</span>
                         </label>
-                        <div className="flex shrink-0 items-center gap-0.5">
+                        <div className="flex shrink-0 items-center gap-1">
                           {features.columnPinning && col.canPin && (
-                            <>
-                              <Button
-                                type="button"
-                                size="icon"
-                                shape="control"
-                                variant={
-                                  col.pin === "start" ? "secondary" : "tertiary"
-                                }
-                                className="size-6"
-                                aria-label={`Pin ${col.label} left`}
-                                title="Pin left"
-                                onClick={() =>
-                                  onPinColumn(
-                                    col.id,
-                                    col.pin === "start" ? false : "left",
-                                  )
-                                }
-                              >
+                            <Button
+                              type="button"
+                              size="icon"
+                              shape="control"
+                              variant={col.pin ? "secondary" : "tertiary"}
+                              className="size-7"
+                              aria-label={
+                                col.pin
+                                  ? `Unpin ${col.label}`
+                                  : `Pin ${col.label} left`
+                              }
+                              title={
+                                col.pin
+                                  ? `Pinned ${col.pin === "end" ? "right" : "left"} — click to unpin`
+                                  : "Pin column left"
+                              }
+                              onClick={() =>
+                                onPinColumn(col.id, col.pin ? false : "left")
+                              }
+                            >
+                              {col.pin ? (
+                                <UnpinIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              ) : (
                                 <ArrowLeftIcon
-                                  className="size-3"
+                                  className="size-3.5"
                                   aria-hidden="true"
                                 />
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon"
-                                shape="control"
-                                variant={
-                                  col.pin === "end" ? "secondary" : "tertiary"
-                                }
-                                className="size-6"
-                                aria-label={`Pin ${col.label} right`}
-                                title="Pin right"
-                                onClick={() =>
-                                  onPinColumn(
-                                    col.id,
-                                    col.pin === "end" ? false : "right",
-                                  )
-                                }
-                              >
-                                <ArrowRightIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                              </Button>
-                              {col.pin && (
-                                <Button
-                                  type="button"
-                                  size="icon"
-                                  shape="control"
-                                  variant="tertiary"
-                                  className="size-6"
-                                  aria-label={`Unpin ${col.label}`}
-                                  title="Unpin"
-                                  onClick={() => onPinColumn(col.id, false)}
-                                >
-                                  <UnpinIcon
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                </Button>
                               )}
-                            </>
+                            </Button>
                           )}
                           {features.columnReordering && (
                             <>
@@ -565,13 +540,14 @@ export function UnifiedDataGridToolbar({
                                 size="icon"
                                 shape="control"
                                 variant="tertiary"
-                                className="size-6"
+                                className="size-7"
                                 aria-label={`Move ${col.label} up`}
+                                title="Move up"
                                 disabled={idx === 0}
                                 onClick={() => onMoveColumn(col.id, -1)}
                               >
                                 <ArrowUpIcon
-                                  className="size-3"
+                                  className="size-3.5"
                                   aria-hidden="true"
                                 />
                               </Button>
@@ -580,13 +556,14 @@ export function UnifiedDataGridToolbar({
                                 size="icon"
                                 shape="control"
                                 variant="tertiary"
-                                className="size-6"
+                                className="size-7"
                                 aria-label={`Move ${col.label} down`}
+                                title="Move down"
                                 disabled={idx === filteredColumns.length - 1}
                                 onClick={() => onMoveColumn(col.id, 1)}
                               >
                                 <ArrowDownIcon
-                                  className="size-3"
+                                  className="size-3.5"
                                   aria-hidden="true"
                                 />
                               </Button>
@@ -614,15 +591,21 @@ export function UnifiedDataGridToolbar({
                       className={cn(
                         "h-7 shrink-0 gap-1.5 px-2 text-xs",
                         filterClauses.length > 0 &&
-                          "bg-badge-success text-badge-success-foreground hover:bg-badge-success/85",
+                          "border border-border bg-surface-secondary text-foreground hover:bg-surface-hover",
                       )}
                     >
-                      <FilterIcon className="size-3.5" aria-hidden="true" />
+                      <FilterIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       <span>
                         {filterClauses.length > 0
                           ? `${filterClauses.length} ${filterClauses.length === 1 ? "filter" : "filters"}`
                           : "Filter"}
                       </span>
+                      {filterClauses.length > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-primary"
+                        />
+                      )}
                     </Button>
                   }
                 />
@@ -758,15 +741,21 @@ export function UnifiedDataGridToolbar({
                       className={cn(
                         "h-7 shrink-0 gap-1.5 px-2 text-xs",
                         activeGroupLabel &&
-                          "bg-badge-ai text-badge-ai-foreground hover:bg-badge-ai/85",
+                          "border border-border bg-surface-secondary text-foreground hover:bg-surface-hover",
                       )}
                     >
-                      <ListTreeIcon className="size-3.5" aria-hidden="true" />
+                      <ListTreeIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       <span>
                         {activeGroupLabel
                           ? `Grouped by ${activeGroupLabel}`
                           : "Group"}
                       </span>
+                      {activeGroupLabel && (
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-primary"
+                        />
+                      )}
                     </Button>
                   }
                 />
@@ -816,35 +805,20 @@ export function UnifiedDataGridToolbar({
                       className={cn(
                         "h-7 shrink-0 gap-1.5 px-2 text-xs",
                         activeSortCount > 0 &&
-                          "bg-badge-warning text-badge-warning-foreground hover:bg-badge-warning/85",
+                          "border border-border bg-surface-secondary text-foreground hover:bg-surface-hover",
                       )}
                     >
-                      <SortIcon className="size-3.5" aria-hidden="true" />
+                      <SortIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       <span>
                         {activeSortCount > 0
                           ? `Sorted by ${activeSortCount} ${activeSortCount === 1 ? "field" : "fields"}`
                           : "Sort"}
                       </span>
-                      {activeSortCount > 0 && onClearSorting && (
+                      {activeSortCount > 0 && (
                         <span
-                          role="button"
-                          tabIndex={0}
-                          aria-label="Clear sorting"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onClearSorting();
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              onClearSorting();
-                            }
-                          }}
-                          className="inline-flex size-4 items-center justify-center rounded-sm hover:bg-foreground/10"
-                        >
-                          <XIcon className="size-3" aria-hidden="true" />
-                        </span>
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-primary"
+                        />
                       )}
                     </Button>
                   }

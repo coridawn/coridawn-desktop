@@ -2109,7 +2109,7 @@
     --s-token-color-text-info-secondary-when-prefers-contrast,
     var(--color-azure-700)
   );
-  --p-color-text-success-secondary: var(--color-jade-700);
+  --p-color-text-success-secondary: var(--color-jade-800);
   --p-color-text-warning-secondary: var(--color-orange-800);
   --p-color-text-caution-secondary: var(--color-gold-800);
   --p-color-text-critical: var(--color-red-900);
@@ -2135,7 +2135,7 @@
   --p-color-text-inverse: var(--color-white);
 
   --p-color-bg-fill-info-secondary: var(--color-azure-200);
-  --p-color-bg-fill-success-secondary: var(--color-lime-200);
+  --p-color-bg-fill-success-secondary: color-mix(in oklch, var(--color-jade-200) 65%, var(--color-white));
   --p-color-bg-fill-warning-secondary: var(--color-orange-200);
   --p-color-bg-fill-caution-secondary: var(--color-gold-200);
   --p-color-bg-fill-critical-secondary: var(--color-red-200);
@@ -4646,7 +4646,7 @@
     border: 1px solid var(--grid-border-strong);
     border-radius: var(--radius-card);
     background-color: var(--card);
-    box-shadow: var(--p-shadow-100);
+    box-shadow: none;
   }
 
   .cd-grid-shell[data-embedded="true"] {

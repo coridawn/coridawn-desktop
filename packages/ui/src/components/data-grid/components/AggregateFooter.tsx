@@ -135,6 +135,8 @@ export interface AggregateFooterProps<TData extends object> {
   getRowValueAt?: (rowIndex: number, colId: string) => unknown;
   /** Hide duplicate row count in cell 0 when pagination footer already shows "Showing X–Y of Z" */
   showRowCount?: boolean;
+  /** Total filtered row count across all pages (when > rows.length, labels sum as Page subtotal) */
+  totalCount?: number;
 }
 
 export function AggregateFooter<TData extends object>({
@@ -147,8 +149,11 @@ export function AggregateFooter<TData extends object>({
   getRowValue,
   getRowValueAt,
   showRowCount = true,
+  totalCount,
 }: AggregateFooterProps<TData>): React.ReactElement | null {
   if (visibleColumns.length === 0 || rows.length === 0) return null;
+  const isPaginatedSubset =
+    typeof totalCount === "number" && totalCount > rows.length;
 
   const firstDataColIdx = visibleColumns.findIndex(
     (col) =>
@@ -225,8 +230,9 @@ export function AggregateFooter<TData extends object>({
             >
               {showRowCount && colIdx === firstDataColIdx && activeFn === "none" ? (
                 <span className="font-medium text-muted-foreground whitespace-nowrap">
-                  {rows.length.toLocaleString("en-IN")}{" "}
-                  {rows.length === 1 ? "record" : "records"}
+                  {isPaginatedSubset
+                    ? `Showing ${rows.length.toLocaleString("en-IN")} of ${totalCount!.toLocaleString("en-IN")}`
+                    : `${rows.length.toLocaleString("en-IN")} ${rows.length === 1 ? "record" : "records"}`}
                 </span>
               ) : isUtilityCol ? null : (
                 <Popover>
@@ -249,7 +255,9 @@ export function AggregateFooter<TData extends object>({
                         {activeFn !== "none" ? (
                           <>
                             <span className="shrink-0 text-muted-foreground font-normal">
-                              {AGGREGATE_SHORT_LABEL[activeFn]}
+                              {isPaginatedSubset && activeFn === "sum"
+                                ? "Page subtotal"
+                                : AGGREGATE_SHORT_LABEL[activeFn]}
                             </span>
                             <span className="truncate">{computedText}</span>
                           </>
