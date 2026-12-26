@@ -371,7 +371,7 @@ export function DetailsGrid({
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs transition-colors",
                     creditDays === preset.days
-                      ? "bg-primary/12 font-medium text-primary"
+                      ? "border border-border-strong/50 bg-card font-semibold text-foreground"
                       : "bg-surface-secondary text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                   )}
                 >

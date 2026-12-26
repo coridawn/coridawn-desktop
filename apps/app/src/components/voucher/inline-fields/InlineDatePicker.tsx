@@ -156,7 +156,11 @@ export function InlineDatePicker({
             type="button"
             variant="tertiary"
             data-testid={dataTestId}
-            aria-label={ariaLabel}
+            aria-label={
+              value
+                ? `${ariaLabel}: ${formatDate(value)}`
+                : `${ariaLabel}: Select date`
+            }
             className={cn(
               "group/inline h-auto max-w-full border-0 shadow-none transition-colors duration-150 motion-reduce:transition-none",
               "rounded-control bg-transparent px-2 py-1",

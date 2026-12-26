@@ -793,11 +793,17 @@ export function PrimarySidebar({
 
   React.useEffect(() => {
     updateScrollFades();
+    const timer = window.setTimeout(updateScrollFades, 280);
     const el = scrollRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (!el || typeof ResizeObserver === "undefined") {
+      return () => window.clearTimeout(timer);
+    }
     const ro = new ResizeObserver(updateScrollFades);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      window.clearTimeout(timer);
+      ro.disconnect();
+    };
   }, [
     updateScrollFades,
     isRail,

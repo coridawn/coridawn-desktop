@@ -191,85 +191,62 @@ export function ActionBar({
         {importAction}
       </div>
 
-      {/* Center: Template switcher + Paper/Viewport Mode */}
+      {/* Center: Clean 3-option Studio Mode Switcher (Edit | Customize | Preview) */}
       {paperMode && onPaperModeChange && (
         <div
           role="group"
-          aria-label="Paper preview mode"
-          className="hidden items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 lg:inline-flex"
+          aria-label="Studio mode"
+          className="hidden items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 md:inline-flex"
         >
-          {(
-            [
-              { id: "a4", label: "A4" },
-              { id: "a5", label: "A5" },
-              { id: "thermal-80", label: "80mm" },
-              { id: "preview", label: "Preview" },
-            ] as const
-          ).map((mode) => (
+          <button
+            type="button"
+            onClick={() => {
+              onPaperModeChange("a4");
+              if (inspectMode && onToggleInspectMode) onToggleInspectMode();
+            }}
+            className={cn(
+              "rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+              paperMode !== "preview" && !inspectMode
+                ? "bg-card text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Edit
+          </button>
+          {onOpenCustomizePdf && (
             <button
-              key={mode.id}
               type="button"
-              onClick={() => onPaperModeChange(mode.id)}
+              onClick={() => {
+                onOpenCustomizePdf();
+                if (!inspectMode && onToggleInspectMode) onToggleInspectMode();
+              }}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                paperMode === mode.id
-                  ? "bg-card text-foreground shadow-100"
+                "rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+                paperMode !== "preview" && inspectMode
+                  ? "bg-card text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {mode.label}
+              Customize
             </button>
-          ))}
+          )}
+          <button
+            type="button"
+            onClick={() => onPaperModeChange("preview")}
+            className={cn(
+              "rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+              paperMode === "preview"
+                ? "bg-card text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Preview
+          </button>
         </div>
       )}
 
-      {/* Right: Undo/Redo + Inspect + Mode toggle + Review Popover + Customize + Templates + Save Draft + Primary Post */}
-      <div className="flex items-center gap-1.5">
-        {(onUndo || onRedo) && (
-          <div className="hidden items-center gap-0.5 sm:inline-flex">
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              shape="control"
-              aria-label="Undo (Ctrl+Z)"
-              disabled={!canUndo}
-              onClick={onUndo}
-              className="size-8"
-            >
-              <UndoIcon className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              shape="control"
-              aria-label="Redo (Ctrl+Shift+Z)"
-              disabled={!canRedo}
-              onClick={onRedo}
-              className="size-8"
-            >
-              <RedoIcon className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        )}
-        {onToggleInspectMode && (
-          <Button
-            type="button"
-            variant={inspectMode ? "secondary" : "tertiary"}
-            size="sm"
-            shape="control"
-            onClick={onToggleInspectMode}
-            className={cn(
-              "hidden whitespace-nowrap md:inline-flex",
-              inspectMode && "bg-primary/12 text-primary",
-            )}
-          >
-            <ViewIcon className="size-3.5" aria-hidden="true" />
-            <span>Inspect</span>
-          </Button>
-        )}
-        {entryModeControl}
+      {/* Right: Save Draft + Primary Post CTA + Secondary More Menu (⋯) */}
+      <div className="flex shrink-0 items-center gap-1.5">
         <ReviewPopover
           issues={reviewIssues}
           hasAttemptedSubmit={hasAttemptedSubmit}
@@ -279,118 +256,18 @@ export function ActionBar({
           fixableCount={fixableCount}
         />
 
-        {onOpenCustomizePdf && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onOpenCustomizePdf}
-            className="whitespace-nowrap"
-          >
-            <PaletteIcon className="size-3.5" aria-hidden="true" />
-            <span>Customize PDF</span>
-          </Button>
-        )}
-
-        {onOpenTemplates && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onOpenTemplates}
-            className="whitespace-nowrap"
-          >
-            <FileTextIcon className="size-3.5" aria-hidden="true" />
-            <span>Templates</span>
-          </Button>
-        )}
-
-        {/* Action Bar More Menu (⋯) */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                className="text-muted-foreground hover:text-foreground"
-                aria-label="More voucher actions"
-              >
-                <MoreHorizontalIcon />
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end" className="w-56">
-            {onToggleRail && (
-              <DropdownMenuItem onClick={onToggleRail}>
-                <span>
-                  {railCollapsed
-                    ? "Expand settings rail"
-                    : "Collapse settings rail"}
-                </span>
-              </DropdownMenuItem>
-            )}
-            {onToggleFocusMode && (
-              <DropdownMenuItem onClick={onToggleFocusMode}>
-                <ViewIcon className="mr-2 size-4" />
-                <span>
-                  {isFocusMode ? "Exit focus mode" : "Focus mode (F)"}
-                </span>
-              </DropdownMenuItem>
-            )}
-            {onChangeVoucherType && (
-              <DropdownMenuItem onClick={onChangeVoucherType}>
-                <span>Change voucher type</span>
-              </DropdownMenuItem>
-            )}
-            {onPrintPreview && (
-              <DropdownMenuItem onClick={onPrintPreview}>
-                <PrinterIcon className="mr-2 size-4" />
-                <span>Print preview (Ctrl P)</span>
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            {onOpenShortcuts && (
-              <DropdownMenuItem onClick={onOpenShortcuts}>
-                <KeyIcon className="mr-2 size-4" />
-                <span>Shortcuts (?)</span>
-              </DropdownMenuItem>
-            )}
-            {onReplayTour && (
-              <DropdownMenuItem onClick={onReplayTour}>
-                <HelpCircleIcon className="mr-2 size-4" />
-                <span>Replay guided tour</span>
-              </DropdownMenuItem>
-            )}
-            {onDeleteDraft && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={onDeleteDraft}
-                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                >
-                  <TrashIcon className="mr-2 size-4" />
-                  <span>Delete draft</span>
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
         {showSaveDraft && (
-          <>
-            <div className="mx-1 h-4 w-px bg-border" />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onSaveDraft}
-              loading={isSavingDraft}
-              disabled={isSavingDraft || disableSaveDraft}
-            >
-              Save draft
-            </Button>
-          </>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onSaveDraft}
+            loading={isSavingDraft}
+            disabled={isSavingDraft || disableSaveDraft}
+            className="whitespace-nowrap"
+          >
+            Save draft
+          </Button>
         )}
 
         <div className="inline-flex items-center">
@@ -406,7 +283,7 @@ export function ActionBar({
                   loading={isPosting}
                   disabled={isPosting || !canPost}
                   className={cn(
-                    "-mr-0.5",
+                    "-mr-0.5 whitespace-nowrap",
                     showPostOptions && "rounded-s-full rounded-e-none",
                   )}
                   aria-label={primaryActionLabel}
@@ -443,24 +320,163 @@ export function ActionBar({
                   onClick={() => onPost({ andSend: true })}
                   disabled={!canPost}
                 >
-                  <span>Post & send</span>
+                  <span>Post &amp; send</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onPost({ andPrint: true })}
                   disabled={!canPost}
                 >
-                  <span>Post & print</span>
+                  <span>Post &amp; print</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => onPost({ andNew: true })}
                   disabled={!canPost}
                 >
-                  <span>Post & new</span>
+                  <span>Post &amp; new</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
         </div>
+
+        {/* Secondary Actions Menu (⋯) — Keeps top bar calm and collision-free */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="tertiary"
+                size="icon"
+                shape="control"
+                className="size-8 text-muted-foreground hover:text-foreground"
+                aria-label="More voucher actions"
+              >
+                <MoreHorizontalIcon aria-hidden="true" />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end" className="w-60">
+            {paperMode && onPaperModeChange && (
+              <>
+                <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                  Paper format
+                </div>
+                <div className="flex gap-1 px-2 pb-1.5">
+                  {(
+                    [
+                      { id: "a4", label: "A4" },
+                      { id: "a5", label: "A5" },
+                      { id: "thermal-80", label: "80mm" },
+                    ] as const
+                  ).map((fmt) => (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      onClick={() => onPaperModeChange(fmt.id)}
+                      className={cn(
+                        "flex-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors",
+                        paperMode === fmt.id
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-card text-foreground hover:bg-surface-hover",
+                      )}
+                    >
+                      {fmt.label}
+                    </button>
+                  ))}
+                </div>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            {entryModeControl && (
+              <>
+                <div className="px-2 py-1.5">{entryModeControl}</div>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            {onOpenCustomizePdf && (
+              <DropdownMenuItem onClick={onOpenCustomizePdf}>
+                <PaletteIcon className="mr-2 size-4" aria-hidden="true" />
+                <span>Customize layout &amp; PDF</span>
+              </DropdownMenuItem>
+            )}
+            {onOpenTemplates && (
+              <DropdownMenuItem onClick={onOpenTemplates}>
+                <FileTextIcon className="mr-2 size-4" aria-hidden="true" />
+                <span>Templates</span>
+              </DropdownMenuItem>
+            )}
+            {onPrintPreview && (
+              <DropdownMenuItem onClick={onPrintPreview}>
+                <PrinterIcon className="mr-2 size-4" aria-hidden="true" />
+                <span>Print preview (Ctrl P)</span>
+              </DropdownMenuItem>
+            )}
+            {(onUndo || onRedo) && (
+              <>
+                <DropdownMenuSeparator />
+                {onUndo && (
+                  <DropdownMenuItem disabled={!canUndo} onClick={onUndo}>
+                    <UndoIcon className="mr-2 size-4" aria-hidden="true" />
+                    <span>Undo style change</span>
+                  </DropdownMenuItem>
+                )}
+                {onRedo && (
+                  <DropdownMenuItem disabled={!canRedo} onClick={onRedo}>
+                    <RedoIcon className="mr-2 size-4" aria-hidden="true" />
+                    <span>Redo style change</span>
+                  </DropdownMenuItem>
+                )}
+              </>
+            )}
+            {onToggleRail && (
+              <DropdownMenuItem onClick={onToggleRail}>
+                <span>
+                  {railCollapsed
+                    ? "Expand settings rail"
+                    : "Collapse settings rail"}
+                </span>
+              </DropdownMenuItem>
+            )}
+            {onToggleFocusMode && (
+              <DropdownMenuItem onClick={onToggleFocusMode}>
+                <ViewIcon className="mr-2 size-4" aria-hidden="true" />
+                <span>
+                  {isFocusMode ? "Exit focus mode" : "Focus mode (F)"}
+                </span>
+              </DropdownMenuItem>
+            )}
+            {onChangeVoucherType && (
+              <DropdownMenuItem onClick={onChangeVoucherType}>
+                <span>Change voucher type</span>
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            {onOpenShortcuts && (
+              <DropdownMenuItem onClick={onOpenShortcuts}>
+                <KeyIcon className="mr-2 size-4" aria-hidden="true" />
+                <span>Shortcuts (?)</span>
+              </DropdownMenuItem>
+            )}
+            {onReplayTour && (
+              <DropdownMenuItem onClick={onReplayTour}>
+                <HelpCircleIcon className="mr-2 size-4" aria-hidden="true" />
+                <span>Replay guided tour</span>
+              </DropdownMenuItem>
+            )}
+            {onDeleteDraft && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={onDeleteDraft}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  <TrashIcon className="mr-2 size-4" aria-hidden="true" />
+                  <span>Delete draft</span>
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

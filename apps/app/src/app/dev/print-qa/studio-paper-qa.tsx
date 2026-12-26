@@ -50,7 +50,9 @@ export function StudioPaperQa({
   }));
 
   return (
-    <Paper
+    <>
+      <h1 className="sr-only">Invoice Studio Preview</h1>
+      <Paper
       templateId={templateId}
       header={
         <PageHeader
@@ -226,5 +228,6 @@ export function StudioPaperQa({
         templateId={templateId}
       />
     </Paper>
+    </>
   );
 }
