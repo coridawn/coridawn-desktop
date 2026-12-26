@@ -47,6 +47,15 @@ export function SettingsSidebar({
     return () => window.cancelAnimationFrame(id);
   }, []);
 
+  const searchInputRef = React.useRef<HTMLInputElement | null>(null);
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const id = window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [isOpen]);
+
   const billingEnabled = isBillingEnabled();
 
   const rawSlug = pathname.replace(/^\/settings\/?/, "").split("/")[0];
@@ -126,6 +135,7 @@ export function SettingsSidebar({
               aria-hidden="true"
             />
             <Input
+              ref={searchInputRef}
               type="text"
               size="sm"
               variant="ghost"
@@ -145,7 +155,7 @@ export function SettingsSidebar({
                 size="icon"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="absolute right-2 size-4 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-chrome-fg z-10"
+                className="absolute right-1.5 size-6 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-chrome-fg z-10"
               >
                 <XIcon className="size-3" aria-hidden="true" />
               </Button>

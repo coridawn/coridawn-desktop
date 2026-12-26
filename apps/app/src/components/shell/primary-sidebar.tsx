@@ -307,7 +307,7 @@ function RailStarredFlyout({
             aria-expanded={open}
             onMouseEnter={handleEnter}
             onMouseLeave={handleLeave}
-            className="mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav text-star-active transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-star-active-hover focus-visible:outline-none"
+            className="mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav text-star-active transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-star-active-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring"
           />
         }
       >
@@ -440,7 +440,7 @@ function ExpandedStarredRow({
           onMouseEnter={handlePrefetch}
           onFocus={handlePrefetch}
           onClick={() => onNavigate(targetHref)}
-          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none rounded-nav"
+          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
         >
           {isCurrent && (
             <span
@@ -557,7 +557,7 @@ function ExpandedLeafRow({
             onNavigate(href);
             if (forceExpanded) onCloseMobile();
           }}
-          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none rounded-nav"
+          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
         >
           <Icon
             className={cn(
@@ -878,7 +878,7 @@ export function PrimarySidebar({
             variant="tertiary"
             onClick={() => setDrilldownSectionId(entry.id)}
             className={cn(
-              "flex h-nav-row w-full items-center justify-between rounded-nav px-2.5 text-label font-normal transition-colors duration-fast focus-visible:outline-none",
+              "flex h-nav-row w-full items-center justify-between rounded-nav px-2.5 text-label font-normal transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
               isActive
                 ? "shell-nav-active font-semibold text-chrome-fg"
                 : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -916,7 +916,7 @@ export function PrimarySidebar({
           }}
           onClick={() => notifyNavigationStart(destHref)}
           className={cn(
-            "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none",
+            "flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
             isActive
               ? "shell-nav-active font-semibold text-chrome-fg"
               : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
@@ -982,7 +982,7 @@ export function PrimarySidebar({
               aria-current={parentIsCurrentPage ? "page" : undefined}
               aria-expanded={isParentOpen}
               aria-controls={`nav-sub-${entry.id}`}
-              className="flex min-w-0 flex-1 items-center gap-2 px-2.5 h-full text-label whitespace-nowrap overflow-hidden focus-visible:outline-none rounded-nav"
+              className="flex min-w-0 flex-1 items-center gap-2 px-2.5 h-full text-label whitespace-nowrap overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
             >
               <Icon
                 className={cn(
@@ -1075,7 +1075,7 @@ export function PrimarySidebar({
                         aria-current={
                           isChildActive && isParentOpen ? "page" : undefined
                         }
-                        className="flex min-w-0 flex-1 items-center h-full focus-visible:outline-none rounded-nav"
+                        className="flex min-w-0 flex-1 items-center h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
                       >
                         <CornerDownRightIcon
                           aria-hidden={true}
@@ -1237,7 +1237,7 @@ export function PrimarySidebar({
                     "transition-[transform,opacity] duration-fast ease-standard",
                     "group-hover/rail-brand:pointer-events-none group-hover/rail-brand:scale-75 group-hover/rail-brand:opacity-0",
                     "group-focus-within/rail-brand:pointer-events-none group-focus-within/rail-brand:scale-75 group-focus-within/rail-brand:opacity-0",
-                    "focus-visible:outline-none",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                   )}
                 >
                   <span
@@ -1285,7 +1285,7 @@ export function PrimarySidebar({
               <>
                 <Link
                   href={hrefFor("/")}
-                  className="flex items-center gap-2 rounded-lg p-0.5 focus-visible:outline-none"
+                  className="flex items-center gap-2 rounded-lg p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring"
                 >
                   <span
                     aria-hidden="true"
@@ -1734,7 +1734,7 @@ export function PrimarySidebar({
                   <span className="truncate font-medium">
                     {initialBillingSummary.planDisplayName} Plan
                   </span>
-                  <span className="text-2xs text-shell-text-muted">Manage</span>
+                  <span className="text-xs text-shell-text-muted">Manage</span>
                 </Link>
               ) : (
                 <>

@@ -35,6 +35,17 @@ const GLOBAL_SHORTCUTS: ReadonlyArray<{
   { keys: ["?"], label: "Open this keyboard shortcuts guide" },
 ];
 
+const A11Y_SHORTCUTS: ReadonlyArray<{
+  keys: readonly string[];
+  label: string;
+}> = [
+  { keys: ["Tab"], label: "Reveal Skip to main content link" },
+  { keys: ["M"], label: "Mute or unmute mic in Voice Call" },
+  { keys: ["Space"], label: "Push-to-talk when enabled in Voice Call" },
+  { keys: ["←", "→"], label: "Resize focused DataGrid column" },
+  { keys: ["Esc"], label: "Close dialogs, popovers, or stop Scout" },
+];
+
 export function KeyboardShortcutsModal(): React.ReactElement | null {
   const {
     preferences,
@@ -136,6 +147,27 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
                     {workspaceMode === "ca_pro" ? sc.label : sc.founderLabel}
                   </span>
                   <Kbd>{sc.key}</Kbd>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Accessibility &amp; Voice Call
+            </h3>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {A11Y_SHORTCUTS.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs"
+                >
+                  <span className="text-foreground truncate">{item.label}</span>
+                  <span className="flex items-center gap-1 shrink-0">
+                    {item.keys.map((k) => (
+                      <Kbd key={k}>{k}</Kbd>
+                    ))}
+                  </span>
                 </div>
               ))}
             </div>

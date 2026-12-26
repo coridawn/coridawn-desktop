@@ -61,6 +61,11 @@ import {
   type VoiceInteractionMode,
 } from "./voice-engine";
 import { subscribeScoutCommands } from "@/lib/ai/scout-live-bridge";
+import {
+  A11Y_CHANGE_EVENT,
+  readA11yPreferencesClient,
+  type A11yPreferences,
+} from "@/lib/a11y-preferences";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   ScoutVoiceBottomWave,
@@ -954,21 +959,78 @@ export function ScoutVoiceCall({
     return () => window.cancelAnimationFrame(rafId);
   }, [settingsOpen, effectiveBottomAnalyser]);
 
-  // Accessibility keyboard shortcuts: M mute, Esc close settings
+  // Accessibility preferences synced with Settings -> Accessibility
+  const [a11yPrefs, setA11yPrefs] = React.useState<A11yPreferences>(() =>
+    readA11yPreferencesClient(),
+  );
+  React.useEffect(() => {
+    const onChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<A11yPreferences>).detail;
+      if (detail) setA11yPrefs(detail);
+    };
+    window.addEventListener(A11Y_CHANGE_EVENT, onChange);
+    return () => window.removeEventListener(A11Y_CHANGE_EVENT, onChange);
+  }, []);
+
+  const toggleMuteRef = React.useRef(handleToggleMute);
+  toggleMuteRef.current = handleToggleMute;
+
+  // Accessibility keyboard shortcuts: M mute, Esc close settings, Space push-to-talk
   React.useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       const tag = (ev.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        tag === "BUTTON" ||
+        tag === "A"
+      )
+        return;
       if (ev.key === "Escape" && settingsOpen) {
         setSettingsOpen(false);
       } else if (ev.key.toLowerCase() === "m" && !ev.ctrlKey && !ev.metaKey) {
         ev.preventDefault();
-        handleToggleMute();
+        toggleMuteRef.current();
+      } else if (
+        ev.code === "Space" &&
+        !ev.repeat &&
+        a11yPrefs.voicePushToTalk &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey
+      ) {
+        ev.preventDefault();
+        if (mutedRef.current) {
+          toggleMuteRef.current();
+        }
+      }
+    };
+    const onKeyUp = (ev: KeyboardEvent) => {
+      if (
+        ev.code === "Space" &&
+        a11yPrefs.voicePushToTalk &&
+        !mutedRef.current
+      ) {
+        const tag = (ev.target as HTMLElement | null)?.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          tag === "BUTTON" ||
+          tag === "A"
+        )
+          return;
+        toggleMuteRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [settingsOpen, a11yPrefs.voicePushToTalk]);
 
   const handlePreviewVoice = async (presetId: ScoutVoicePresetId) => {
     const preset = SCOUT_VOICE_PRESETS.find((p) => p.id === presetId);
@@ -1242,17 +1304,28 @@ export function ScoutVoiceCall({
           )}
 
           <div className="min-h-10 max-w-64">
-            {effectiveCaptions && !effectiveError && (
-              <p
-                data-testid="scout-voice-captions"
-                className="line-clamp-2 text-center text-caption leading-relaxed text-muted-foreground"
-              >
-                <span className="font-medium text-foreground">
-                  {effectiveCaptions.speaker}:{" "}
-                </span>
-                {effectiveCaptions.text}
-              </p>
-            )}
+            {effectiveCaptions &&
+              !effectiveError &&
+              (a11yPrefs.voiceAlwaysCaptions ||
+                voicePrefs.captionSize !== "off") && (
+                <p
+                  data-testid="scout-voice-captions"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className={cn(
+                    "line-clamp-2 text-center leading-relaxed text-muted-foreground",
+                    voicePrefs.captionSize === "large"
+                      ? "text-sm"
+                      : "text-caption",
+                  )}
+                >
+                  <span className="font-medium text-foreground">
+                    {effectiveCaptions.speaker}:{" "}
+                  </span>
+                  {effectiveCaptions.text}
+                </p>
+              )}
           </div>
         </div>
 

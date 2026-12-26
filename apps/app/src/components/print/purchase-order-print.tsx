@@ -109,7 +109,14 @@ export function PurchaseOrderPrint({
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-stone-200">
-            {lines.map((line, idx) => (
+            {lines.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-4 text-center text-muted-foreground">
+                  No line items
+                </TableCell>
+              </TableRow>
+            ) : (
+              lines.map((line, idx) => (
               <TableRow key={line.key}>
                 <TableCell className="py-2 pr-2 tabular-nums">
                   {idx + 1}
@@ -133,7 +140,8 @@ export function PurchaseOrderPrint({
                   {formatINR(line.amount)}
                 </TableCell>
               </TableRow>
-            ))}
+            ))
+            )}
           </TableBody>
         </Table>
       </div>

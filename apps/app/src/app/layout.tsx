@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { LiveAnnouncerProvider } from "@coridawn/ui/components/ui/live-announcer";
+import { SkipLink } from "@coridawn/ui/components/ui/skip-link";
 import { IspProvider } from "@/components/isp-provider";
 import { PwaRegister } from "@/components/pwa-register";
+import { A11Y_HYDRATION_SCRIPT } from "@/lib/a11y-preferences";
 import "./globals.css";
 
 const inter = Inter({
@@ -34,11 +37,20 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          // eslint-disable-next-line @next/next/no-sync-scripts
+          dangerouslySetInnerHTML={{ __html: A11Y_HYDRATION_SCRIPT }}
+        />
+      </head>
       <body
         className="min-h-dvh bg-background font-sans text-foreground antialiased"
         suppressHydrationWarning
       >
-        <IspProvider>{children}</IspProvider>
+        <SkipLink href="#main-content" label="Skip to main content" />
+        <LiveAnnouncerProvider>
+          <IspProvider>{children}</IspProvider>
+        </LiveAnnouncerProvider>
         <PwaRegister />
       </body>
     </html>

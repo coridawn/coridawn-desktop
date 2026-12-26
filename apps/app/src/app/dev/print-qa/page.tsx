@@ -186,7 +186,7 @@ function PrintQaInner() {
 
   if (mode === "po") {
     return (
-      <main className="mx-auto max-w-7xl p-5">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-5 focus:outline-none">
         <PurchaseOrderEditor masters={SAMPLE_MASTERS} />
       </main>
     );
@@ -194,7 +194,7 @@ function PrintQaInner() {
 
   if (mode === "bill") {
     return (
-      <main className="mx-auto max-w-7xl p-5">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-5 focus:outline-none">
         <PurchaseBillEditor
           masters={SAMPLE_MASTERS}
           accounts={[
@@ -222,7 +222,7 @@ function PrintQaInner() {
   }
 
   return (
-    <>
+    <main id="main-content" tabIndex={-1} className="focus:outline-none">
       <style id="cd-qa-dynamic-page-css">{dynamicCss}</style>
       {mode === "print-voucher" && (
         <VoucherPrintTemplate
@@ -341,7 +341,7 @@ function PrintQaInner() {
           }}
         />
       )}
-    </>
+    </main>
   );
 }
 

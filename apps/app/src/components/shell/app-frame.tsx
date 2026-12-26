@@ -629,6 +629,8 @@ function AppFrameMainContainer({
 
   return (
     <div
+      id="main-content"
+      tabIndex={-1}
       data-slot="app-frame-main"
       data-ai-panel-open={aiOpen ? "true" : undefined}
       onScroll={(e) => {
@@ -636,8 +638,8 @@ function AppFrameMainContainer({
       }}
       className={
         isVoucherStudio
-          ? "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
-          : "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg print:h-auto print:overflow-visible print:bg-print-surface"
+          ? "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-page-bg focus:outline-none print:h-auto print:overflow-visible print:bg-print-surface"
+          : "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg focus:outline-none print:h-auto print:overflow-visible print:bg-print-surface"
       }
     >
       <PageTransitionShell fillHeight={isVoucherStudio}>

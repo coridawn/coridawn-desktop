@@ -1425,12 +1425,34 @@ const RAW_MANIFEST: NavEntry[] = [
     group: "Your account",
     keywords: [
       "appearance",
-      "accessibility",
       "theme",
       "dark mode",
       "reduced motion",
     ],
-    aliases: ["theme", "accessibility"],
+    aliases: ["theme"],
+  },
+  {
+    id: "settings.accessibility",
+    kind: "setting",
+    title: "Accessibility",
+    description:
+      "High contrast, motion reduction, text scale, focus rings, color-vision support, and Scout voice captions.",
+    href: "/settings/accessibility",
+    icon: "sliders",
+    section: "settings",
+    group: "Your account",
+    keywords: [
+      "accessibility",
+      "a11y",
+      "wcag",
+      "contrast",
+      "font scale",
+      "text size",
+      "focus ring",
+      "captions",
+      "screen reader",
+    ],
+    aliases: ["a11y", "accessibility"],
   },
 
   // Group: "Business"

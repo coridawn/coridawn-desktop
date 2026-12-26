@@ -155,12 +155,20 @@ export function GodownPicker({
     [activeGodowns, value],
   );
 
+  const selectedGodownName = React.useMemo(
+    () => (value ? activeGodowns.find((g) => g.id === value)?.name : undefined),
+    [activeGodowns, value],
+  );
+  const accessibleLabel = selectedGodownName
+    ? `${selectedGodownName}, godown`
+    : "Select godown";
+
   if (hasHierarchy) {
     const useLeavesOnly = leavesOnly ?? hasContainerOnlyBranches;
     return (
       <HierarchicalCombobox<GodownOption>
         id={id}
-        aria-label="Select godown"
+        aria-label={accessibleLabel}
         options={treeOptions}
         value={value ?? null}
         showPathInTrigger
@@ -198,7 +206,7 @@ export function GodownPicker({
   return (
     <EntityCombobox<GodownOption>
       id={id}
-      ariaLabel="Select godown"
+      ariaLabel={accessibleLabel}
       options={flatDirectOptions}
       value={value}
       onValueChange={(nextId, opt) => onValueChange(nextId, opt?.meta ?? null)}
