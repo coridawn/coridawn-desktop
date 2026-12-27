@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { DeliveryBoxIcon } from "@coridawn/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { DeliveryBoxIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
 import { listGrnsAction } from "../actions";
 import { GrnsGrid } from "@/modules/procurement/grns-grid";
 
@@ -17,6 +19,16 @@ export default async function GrnsListPage() {
         description="Log inward deliveries, inspect accepted vs rejected quantities, and match supplier bills against receipts."
         icon={
           <DeliveryBoxIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
+        actions={
+          <Button
+            size="sm"
+            data-primary-cta=""
+            render={<Link href="/purchases/grn/new" />}
+          >
+            <PlusIcon className="size-4" aria-hidden="true" />
+            New GRN
+          </Button>
         }
       />
       <GrnsGrid

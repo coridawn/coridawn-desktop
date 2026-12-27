@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { formatVoucherType } from "@coridawn/contracts";
 import {
   paiseToDecimalString,
   parseDueDateOrCreditDays,
@@ -277,7 +278,7 @@ export function BillDrawer({
                           </div>
                           <span className="text-muted-foreground">
                             <DateText value={t.voucher_date} /> ·{" "}
-                            {t.voucher_type}
+                            {formatVoucherType(t.voucher_type, "founder")}
                           </span>
                         </div>
                         <Money value={paiseToDecimalString(t.amountPaise)} />

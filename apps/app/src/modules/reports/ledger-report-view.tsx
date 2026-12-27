@@ -4,7 +4,7 @@
 import * as React from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
-import type { LedgerRow } from "@coridawn/contracts";
+import { formatVoucherType, type LedgerRow } from "@coridawn/contracts";
 import { formatDate, getMessages, isLocale } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
@@ -174,7 +174,7 @@ export function LedgerReportView({
         size: 120,
         cell: ({ row }) => (
           <Badge variant="secondary" size="xs">
-            {row.original.voucherType.replace(/_/g, " ")}
+            {formatVoucherType(row.original.voucherType, "ca_pro")}
           </Badge>
         ),
         meta: { headerTitle: m.voucherType, dataType: "enum" },

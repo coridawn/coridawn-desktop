@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { invalidateGridResource } from "@coridawn/ui/components/data-grid";
+import { formatVoucherType } from "@coridawn/contracts";
 import { formatDate, formatINR } from "@coridawn/i18n";
 import type {
   FlowAccount,
@@ -223,7 +224,7 @@ export function VoucherDetailClient({
     Array<{ text: string; time: string }>
   >([]);
   const [tags, setTags] = useState<string[]>([
-    voucher.voucherType.replace(/_/g, " "),
+    formatVoucherType(voucher.voucherType, "founder"),
     lifecycleTagLabel(voucher.status, voucher.isCancelled),
   ]);
 
@@ -417,8 +418,8 @@ export function VoucherDetailClient({
     >
       {lifecycleTagLabel(voucher.status, voucher.isCancelled)}
     </Badge>,
-    <Badge key="type" variant="outline" className="capitalize">
-      {voucher.voucherType.replace(/_/g, " ")}
+    <Badge key="type" variant="outline">
+      {formatVoucherType(voucher.voucherType, "founder")}
     </Badge>,
     ...(voucher.isOptional
       ? [
@@ -770,7 +771,7 @@ export function VoucherDetailClient({
             >
               <div className="flex items-center justify-between border-b border-border bg-surface-secondary/50 px-4 py-2.5 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
-                  {voucher.voucherType.replace(/_/g, " ").toUpperCase()}
+                  {formatVoucherType(voucher.voucherType, "ca_pro")}
                 </span>
                 {getVoucherSectionVisibility(voucher.voucherType).godown &&
                   (() => {
@@ -1740,8 +1741,8 @@ export function VoucherDetailClient({
                     className="size-3.5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <span className="capitalize">
-                    Entry type: {voucher.voucherType.replace(/_/g, " ")}
+                  <span>
+                    Entry type: {formatVoucherType(voucher.voucherType, "founder")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-foreground">
@@ -1853,7 +1854,7 @@ export function VoucherDetailClient({
                       <span className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
                       <span className="text-foreground">
                         Entry {voucher.voucherNumber} recorded in{" "}
-                        {voucher.voucherType.replace(/_/g, " ")} register.
+                        {formatVoucherType(voucher.voucherType, "ca_pro")} register.
                       </span>
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">

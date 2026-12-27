@@ -47,6 +47,15 @@ export function SettingsSidebar({
     return () => window.cancelAnimationFrame(id);
   }, []);
 
+  const searchInputRef = React.useRef<HTMLInputElement | null>(null);
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const id = window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [isOpen]);
+
   const billingEnabled = isBillingEnabled();
 
   const rawSlug = pathname.replace(/^\/settings\/?/, "").split("/")[0];
@@ -126,6 +135,7 @@ export function SettingsSidebar({
               aria-hidden="true"
             />
             <Input
+              ref={searchInputRef}
               type="text"
               size="sm"
               variant="ghost"
@@ -136,7 +146,7 @@ export function SettingsSidebar({
               }}
               placeholder="Search settings"
               aria-label="Search settings"
-              className="shell-search-pill h-7.5 w-full rounded-nav bg-shell-search-bg pl-8 pr-7 text-sm font-normal text-chrome-fg placeholder:text-shell-text-muted focus-within:ring-2 focus-within:ring-chrome-ring"
+              className="shell-search-pill h-8 w-full rounded-nav border border-shell-border bg-shell-search-bg pl-8 pr-7 text-label font-normal text-shell-hover-text placeholder:text-shell-text-muted hover:bg-shell-search-hover-bg focus-within:ring-2 focus-within:ring-chrome-ring"
             />
             {query && (
               <Button
@@ -145,7 +155,7 @@ export function SettingsSidebar({
                 size="icon"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="absolute right-2 size-4 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-chrome-fg z-10"
+                className="absolute right-1.5 size-6 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-chrome-fg z-10"
               >
                 <XIcon className="size-3" aria-hidden="true" />
               </Button>

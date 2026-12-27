@@ -6,6 +6,12 @@ import {
   type IspDensity,
   type IspProviderProps,
 } from "@coridawn/ui/components/ui/isp-ui";
+import {
+  A11Y_CHANGE_EVENT,
+  applyA11yPreferencesToDocument,
+  readA11yPreferencesClient,
+  type A11yPreferences,
+} from "@/lib/a11y-preferences";
 
 export function IspProvider({ children, ...props }: IspProviderProps) {
   const [hydratedDensity, setHydratedDensity] = React.useState<
@@ -13,23 +19,18 @@ export function IspProvider({ children, ...props }: IspProviderProps) {
   >(props.defaultDensity);
 
   React.useEffect(() => {
-    try {
-      const contrast = localStorage.getItem("indisoftpro_contrast");
-      if (contrast === "high") {
-        document.documentElement.dataset.contrast = "high";
+    const prefs = readA11yPreferencesClient();
+    applyA11yPreferencesToDocument(prefs, { persist: false });
+    setHydratedDensity(prefs.density);
+
+    const onChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<A11yPreferences>).detail;
+      if (detail) {
+        setHydratedDensity(detail.density);
       }
-      const motion = localStorage.getItem("indisoftpro_reduced_motion");
-      if (motion === "reduce") {
-        document.documentElement.dataset.reducedMotion = "reduce";
-      }
-      const density = localStorage.getItem("indisoftpro_density");
-      if (density === "compact" || density === "comfortable") {
-        document.documentElement.dataset.density = density;
-        setHydratedDensity(density);
-      }
-    } catch {
-      // Ignore storage access errors
-    }
+    };
+    window.addEventListener(A11Y_CHANGE_EVENT, onChange);
+    return () => window.removeEventListener(A11Y_CHANGE_EVENT, onChange);
   }, []);
 
   return (

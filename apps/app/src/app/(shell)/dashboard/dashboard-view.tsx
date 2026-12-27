@@ -1,6 +1,6 @@
 "use client";
 
-import type { Observation } from "@coridawn/contracts";
+import { formatVoucherType, type Observation } from "@coridawn/contracts";
 import type { ChecklistItem } from "@coridawn/services/automation";
 import { formatDate } from "@coridawn/i18n";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -53,15 +53,6 @@ const PERIOD_LABELS = {
   this_fy: "This financial year",
   custom: "Custom range",
 } as const;
-
-const VOUCHER_TYPE_LABELS: Record<string, string> = {
-  sales: "Sale",
-  purchases: "Purchase",
-  receipt: "Money in",
-  payment: "Money out",
-  journal: "Adjustment",
-  contra: "Bank transfer",
-};
 
 const SEVERITY_DOT: Record<Observation["severity"], string> = {
   info: "bg-info",
@@ -548,9 +539,7 @@ export function DashboardView({
                     dataType: "enum",
                     sortable: true,
                     sortValue: (r) => r.voucherType,
-                    cell: (r) =>
-                      VOUCHER_TYPE_LABELS[r.voucherType] ??
-                      r.voucherType.replace(/_/g, " "),
+                    cell: (r) => formatVoucherType(r.voucherType, "founder"),
                   },
                   {
                     id: "partyName",

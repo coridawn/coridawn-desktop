@@ -88,9 +88,9 @@ export function DocumentFormShell({
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
             {backLabel}
           </Button>
-          <span className="text-sm font-semibold tabular-nums text-foreground">
+          <h1 className="text-sm font-semibold tabular-nums text-foreground">
             {documentNumber}
-          </span>
+          </h1>
           <Badge variant={statusVariant}>{statusLabel}</Badge>
           {badges}
         </div>

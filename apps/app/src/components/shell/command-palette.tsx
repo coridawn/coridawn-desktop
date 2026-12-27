@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { suggestHsnMatches } from "@coridawn/contracts";
+import { formatVoucherType, suggestHsnMatches } from "@coridawn/contracts";
 import { validateGstin } from "@coridawn/tax";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
@@ -731,7 +731,7 @@ export function CommandPalette({
           id: `voucher:${v.id}`,
           category: "entries",
           title: `${v.voucherNumber}${v.partyName ? ` · ${v.partyName}` : ""}`,
-          description: `${v.voucherType.replace(/_/g, " ")} · ${v.date}${v.totalAmount ? ` · ₹${v.totalAmount}` : ""}`,
+          description: `${formatVoucherType(v.voucherType, "founder")} · ${v.date}${v.totalAmount ? ` · ₹${v.totalAmount}` : ""}`,
           kindTag: "Entry",
           href: `/vouchers/${v.id}`,
           icon: FileTextIcon,

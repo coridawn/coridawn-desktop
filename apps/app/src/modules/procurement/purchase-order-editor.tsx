@@ -785,15 +785,20 @@ export function PurchaseOrderEditor({
           </Button>
           {initialPo ? (
             <div className="flex items-center gap-2">
-              <span className="text-base font-semibold tracking-tight text-foreground">
+              <h1 className="text-base font-semibold tracking-tight text-foreground">
                 {initialPo.poNumber}
-              </span>
+              </h1>
               <Badge variant={PO_BADGE_MAP[initialPo.status]}>
                 {initialPo.status.replace(/_/g, " ")}
               </Badge>
             </div>
           ) : (
-            <Badge variant="secondary">Draft</Badge>
+            <div className="flex items-center gap-2">
+              <h1 className="text-base font-semibold tracking-tight text-foreground">
+                New purchase order
+              </h1>
+              <Badge variant="secondary">Draft</Badge>
+            </div>
           )}
           {selectedSupplier && (
             <Badge

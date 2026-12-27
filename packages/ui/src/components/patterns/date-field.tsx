@@ -478,6 +478,7 @@ export function DateField({
             ref={inputRef}
             id={fieldId}
             data-date=""
+            role="combobox"
             aria-label={ariaLabel}
             aria-describedby={
               [detailsId, errorId].filter(Boolean).join(" ") || undefined

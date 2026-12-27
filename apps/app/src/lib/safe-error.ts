@@ -80,6 +80,12 @@ export function sanitizeActionError(
   }
 
   if (!meta.message) return fallbackMessage;
+  if (
+    meta.code === "42703" ||
+    /\bcolumn\s+"[^"]+"\s+does\s+not\s+exist/i.test(meta.message)
+  ) {
+    return "A recent database update is still pending. Please try again shortly or contact your administrator.";
+  }
   if (isUnsafeErrorMessage(meta.message)) return fallbackMessage;
   return meta.message.trim();
 }

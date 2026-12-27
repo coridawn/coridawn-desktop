@@ -1,3 +1,4 @@
+import { formatVoucherType } from "@coridawn/contracts";
 import { sql } from "drizzle-orm";
 import type { Tx } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
@@ -512,14 +513,15 @@ export async function resolveCpcEntityLabelsInTx(
         .then((rows) => {
           for (const r of rows) {
             const num = r.voucher_number?.trim() || "Draft";
-            const label = formatEntityDisplayLabel(num, r.voucher_type);
+            const typeLabel = formatVoucherType(r.voucher_type, "ca_pro");
+            const label = formatEntityDisplayLabel(num, typeLabel);
             const isActive = !r.is_cancelled && r.status !== "cancelled";
             const statusLabel = isActive ? null : "Cancelled";
             registerLabel(result, result.vouchers, {
               id: r.id,
               kind: "voucher",
               name: num,
-              code: r.voucher_type,
+              code: typeLabel,
               label,
               statusLabel,
               displayLabelWithStatus: formatDisplayLabelWithStatus(

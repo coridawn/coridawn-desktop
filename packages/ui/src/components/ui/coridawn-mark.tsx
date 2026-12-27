@@ -24,35 +24,26 @@ export function CoridawnMark({
       className={cn("size-5 shrink-0", className)}
       {...props}
     >
-      {/* Upper forewings */}
+      {/* Clean geometric dawn-wing emblem — legible down to 16px */}
       <path
-        d="M15.4 15.2C13.6 10.6 8.2 6.8 4.4 8.2C2.2 9 2.4 12.6 4.8 14.8C7.6 17.4 12 16.8 15.4 15.2Z"
+        d="M15 16.5C15 10.6 10.6 6 5.5 6C4.7 6 4 6.7 4 7.5C4 12.6 8.6 17 14.5 17H15V16.5Z"
         fill="currentColor"
-        fillOpacity={monochrome ? 1 : 0.92}
+        fillOpacity={monochrome ? 1 : 0.95}
       />
       <path
-        d="M16.6 15.2C18.4 10.6 23.8 6.8 27.6 8.2C29.8 9 29.6 12.6 27.2 14.8C24.4 17.4 20 16.8 16.6 15.2Z"
+        d="M17 16.5C17 10.6 21.4 6 26.5 6C27.3 6 28 6.7 28 7.5C28 12.6 23.4 17 17.5 17H17V16.5Z"
         fill="currentColor"
-        fillOpacity={monochrome ? 1 : 0.92}
-      />
-      {/* Lower hindwings (aberrant streaked symmetry) */}
-      <path
-        d="M15.2 16.4C12.4 16.9 7.8 18 6.4 21.2C5.4 23.5 7.4 25.4 9.8 24.4C12.6 23.2 14.4 20 15.2 16.4Z"
-        fill="currentColor"
-        fillOpacity={monochrome ? 0.9 : 0.65}
+        fillOpacity={monochrome ? 1 : 0.95}
       />
       <path
-        d="M16.8 16.4C19.6 16.9 24.2 18 25.6 21.2C26.6 23.5 24.6 25.4 22.2 24.4C19.4 23.2 17.6 20 16.8 16.4Z"
+        d="M14.8 18.2H11.5C8.5 18.2 6.2 20.6 6.2 23.6C6.2 24.4 6.8 25 7.6 25C11.4 25 14.5 22 14.8 18.2Z"
         fill="currentColor"
-        fillOpacity={monochrome ? 0.9 : 0.65}
+        fillOpacity={monochrome ? 1 : 0.58}
       />
-      {/* Central thorax & delicate antennae */}
-      <rect x="15.1" y="10.8" width="1.8" height="12.4" rx="0.9" fill="currentColor" />
       <path
-        d="M15.5 11.2L13 7.6M16.5 11.2L19 7.6"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
+        d="M17.2 18.2H20.5C23.5 18.2 25.8 20.6 25.8 23.6C25.8 24.4 25.2 25 24.4 25C20.6 25 17.5 22 17.2 18.2Z"
+        fill="currentColor"
+        fillOpacity={monochrome ? 1 : 0.58}
       />
     </svg>
   );

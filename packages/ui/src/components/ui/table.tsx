@@ -31,6 +31,12 @@ export function Table({
   render,
   ...props
 }: TableProps): React.ReactElement {
+  const explicitLabel =
+    typeof props["aria-label"] === "string" && props["aria-label"].trim()
+      ? props["aria-label"].trim()
+      : undefined;
+  const hasRegionLabel = Boolean(explicitLabel || props["aria-labelledby"]);
+
   const defaultProps = {
     children: (
       <table
@@ -56,7 +62,14 @@ export function Table({
     ),
     "data-slot": "table-container",
     "data-variant": variant,
-    tabIndex: 0,
+    ...(hasRegionLabel
+      ? {
+          role: "region",
+          "aria-label": explicitLabel,
+          "aria-labelledby": props["aria-labelledby"],
+          tabIndex: 0,
+        }
+      : {}),
   };
 
   return useRender({
@@ -139,11 +152,13 @@ export function TableHead({
   className,
   dataType,
   children,
+  scope = "col",
   ...props
 }: TableHeadProps): React.ReactElement {
   const isRight = typeof className === "string" && /\btext-right\b/.test(className);
   return (
     <th
+      scope={scope}
       className={cn(
         "h-8 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-grid-header-bg border-b border-grid-border-strong px-3 text-left align-middle font-medium text-xs text-foreground/85 has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
         className,

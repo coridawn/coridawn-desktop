@@ -2,11 +2,10 @@
 
 import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
-import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
-import { ColumnTypeIcon } from "@coridawn/ui/components/ui/column-type-icon";
 import { Input } from "@coridawn/ui/components/ui/input";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Popover,
   PopoverPopup,
@@ -20,26 +19,21 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import {
-  ArrowDownIcon,
-  ArrowExpandIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowUpIcon,
+  ArrowUpDownIcon,
+  CheckIcon,
+  ChevronsUpDownIcon,
   ColumnsIcon,
   CopyIcon,
+  CornerDownLeftIcon,
   CsvIcon,
-  DownloadIcon,
+  EyeIcon,
   EyeOffIcon,
-  FilterIcon,
+  GripVerticalIcon,
   ListTreeIcon,
   PlusIcon,
   RefreshCwIcon,
   SearchIcon,
-  SlidersIcon,
-  SortIcon,
   SpreadsheetIcon,
-  TableIcon,
-  UnpinIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
 import type { RowData } from "@tanstack/react-table";
@@ -134,81 +128,89 @@ export function UnifiedDataGridToolbar({
   onGroupByChange,
   groupableColumns,
   onToggleColumnVisibility,
-  onPinColumn,
   onMoveColumn,
   onResetView,
   showGridlines,
   onGridlinesChange,
   showZebra,
   onZebraChange,
-  isFullscreen,
-  onToggleFullscreen,
   onExportCsv,
   onExportXlsx,
   onCopyTsv,
   canRefresh,
   isRevalidating,
-  lastUpdatedAt,
   onRefresh,
   savedViews,
   activeViewId,
   onSelectView,
   onSaveView,
   sorting = [],
-  sortingCount,
   onSetSorting,
   onClearSorting,
   searchInputRef,
-  searchOpen: controlledSearchOpen,
   onSearchOpenChange,
   extra,
 }: UnifiedDataGridToolbarProps): React.ReactElement | null {
-  const [colSearch, setColSearch] = React.useState("");
-  const [saveViewName, setSaveViewName] = React.useState("");
-  const [savePopoverOpen, setSavePopoverOpen] = React.useState(false);
-  const [internalSearchOpen, setInternalSearchOpen] = React.useState(
-    Boolean(globalFilter),
-  );
   const localSearchRef = React.useRef<HTMLInputElement | null>(null);
   const resolvedSearchRef = searchInputRef ?? localSearchRef;
-  const isSearchExpanded =
-    controlledSearchOpen ?? (internalSearchOpen || globalFilter.length > 0);
+  const searchBarRef = React.useRef<HTMLDivElement | null>(null);
 
-  const setSearchOpen = React.useCallback(
-    (next: boolean) => {
-      if (controlledSearchOpen === undefined) setInternalSearchOpen(next);
-      onSearchOpenChange?.(next);
-    },
-    [controlledSearchOpen, onSearchOpenChange],
-  );
+  // Unified Search + Filter dropdown state (Shopify 2-step flow)
+  const [filterMenuOpen, setFilterMenuOpen] = React.useState(false);
+  const [selectedFilterColId, setSelectedFilterColId] = React.useState<
+    string | null
+  >(null);
+  const [highlightedColIdx, setHighlightedColIdx] = React.useState(0);
+  const [draftOp, setDraftOp] = React.useState<FilterOperator>("contains");
+  const [draftValue, setDraftValue] = React.useState("");
+  const [draftValueEnd, setDraftValueEnd] = React.useState("");
 
-  React.useEffect(() => {
-    if (isSearchExpanded) {
-      resolvedSearchRef.current?.focus();
-    }
-  }, [isSearchExpanded, resolvedSearchRef]);
+  // Unified Display & Columns popover state
+  const [displayOpen, setDisplayOpen] = React.useState(false);
+  const [sortPickerOpen, setSortPickerOpen] = React.useState(false);
+  const [dragColId, setDragColId] = React.useState<string | null>(null);
+
+  // Save view popover
+  const [savePopoverOpen, setSavePopoverOpen] = React.useState(false);
+  const [saveViewName, setSaveViewName] = React.useState("");
 
   const filterableColumns = React.useMemo(
     () => columns.filter((c) => c.operators.length > 0),
     [columns],
   );
-  const [draftColId, setDraftColId] = React.useState(
-    () => filterableColumns[0]?.id ?? "",
+  const selectedFilterCol = React.useMemo(
+    () =>
+      selectedFilterColId
+        ? filterableColumns.find((c) => c.id === selectedFilterColId) ?? null
+        : null,
+    [filterableColumns, selectedFilterColId],
   );
-  const resolvedDraftCol =
-    filterableColumns.find((c) => c.id === draftColId) ?? filterableColumns[0];
-  const draftOperators = resolvedDraftCol?.operators ?? ["contains"];
-  const [draftOp, setDraftOp] = React.useState<FilterOperator>(
-    () => draftOperators[0] ?? "contains",
-  );
-  const [draftValue, setDraftValue] = React.useState("");
-  const [draftValueEnd, setDraftValueEnd] = React.useState("");
 
+  // Close filter dropdown on outside click
   React.useEffect(() => {
-    if (resolvedDraftCol && !resolvedDraftCol.operators.includes(draftOp)) {
-      setDraftOp(resolvedDraftCol.operators[0] ?? "contains");
-    }
-  }, [resolvedDraftCol, draftOp]);
+    if (!filterMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        searchBarRef.current &&
+        !searchBarRef.current.contains(e.target as Node)
+      ) {
+        setFilterMenuOpen(false);
+        setSelectedFilterColId(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFilterMenuOpen(false);
+        setSelectedFilterColId(null);
+      }
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [filterMenuOpen]);
 
   const showSearch = toolbarConfig?.showSearch ?? features.globalSearch;
   const showFilters = toolbarConfig?.showFilters ?? features.filterBuilder;
@@ -222,22 +224,23 @@ export function UnifiedDataGridToolbar({
     toolbarConfig?.showGridlinesToggle ?? features.gridlinesToggle;
   const showZebraToggle =
     toolbarConfig?.showZebraToggle ?? features.zebraToggle;
-  const showFullscreen = toolbarConfig?.showFullscreen ?? features.fullscreen;
   const showGrouping = features.grouping && groupableColumns.length > 0;
   const customActions = toolbarConfig?.customActions ?? [];
 
   const hasSavedViews = features.savedViews && (savedViews?.length ?? 0) > 0;
+  const hasDisplayControls =
+    showColumns ||
+    showSort ||
+    showGrouping ||
+    showDensity ||
+    showGridlinesToggle ||
+    showZebraToggle ||
+    showExport;
+
   const hasToolbarRow =
     showSearch ||
     showFilters ||
-    showColumns ||
-    showDensity ||
-    showSort ||
-    showExport ||
-    showGridlinesToggle ||
-    showZebraToggle ||
-    showFullscreen ||
-    showGrouping ||
+    hasDisplayControls ||
     canRefresh ||
     customActions.length > 0 ||
     Boolean(extra);
@@ -246,943 +249,926 @@ export function UnifiedDataGridToolbar({
     return null;
   }
 
+  const primarySort = sorting[0] ?? null;
+  const primarySortCol = primarySort
+    ? columns.find((c) => c.id === primarySort.id)
+    : null;
   const hiddenColumnsCount = columns.filter(
     (c) => c.canHide && !c.visible,
   ).length;
-  const activeGroupLabel = groupBy[0]
-    ? (groupableColumns.find((g) => g.id === groupBy[0])?.label ?? groupBy[0])
-    : null;
-  const activeSortCount = sortingCount ?? sorting.length;
+  const hasActiveControls =
+    hiddenColumnsCount > 0 ||
+    sorting.length > 0 ||
+    groupBy.length > 0 ||
+    density === "compact";
 
-  const filteredColumns = columns.filter((c) =>
-    colSearch.trim()
-      ? c.label.toLowerCase().includes(colSearch.trim().toLowerCase())
-      : true,
-  );
-
-  const lastUpdatedText = lastUpdatedAt
-    ? `Last updated ${new Date(lastUpdatedAt).toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      })} — click to refresh`
-    : "Click to refresh";
-
-  const addFilterClause = () => {
-    if (!resolvedDraftCol) return;
-    const requiresVal = filterRequiresValue(draftOp);
-    const requiresRange = filterRequiresRange(draftOp);
-    if (requiresVal && !requiresRange && !draftValue.trim()) return;
-    if (requiresRange && (!draftValue.trim() || !draftValueEnd.trim())) return;
-
-    const value: FilterClause["value"] = !requiresVal
-      ? null
-      : requiresRange
-        ? [draftValue.trim(), draftValueEnd.trim()]
-        : draftValue.trim();
-
-    onFilterClausesChange([
-      ...filterClauses,
-      { id: resolvedDraftCol.id, operator: draftOp, value },
-    ]);
+  const beginFilterColumn = (col: ManagedGridColumnItem) => {
+    setSelectedFilterColId(col.id);
+    setDraftOp(col.operators[0] ?? "contains");
     setDraftValue("");
     setDraftValueEnd("");
+    setFilterMenuOpen(true);
   };
 
-  const toggleSortColumn = (colId: string) => {
+  const commitFilterClause = (explicitValue?: string) => {
+    if (!selectedFilterCol) return;
+    const needsVal = filterRequiresValue(draftOp);
+    const needsRange = filterRequiresRange(draftOp);
+    const val = (explicitValue ?? draftValue).trim();
+    if (needsVal && !val) return;
+    if (needsRange && (!val || !draftValueEnd.trim())) return;
+
+    const nextClause: FilterClause = {
+      id: selectedFilterCol.id,
+      operator: draftOp,
+      value: !needsVal ? null : needsRange ? [val, draftValueEnd.trim()] : val,
+    };
+    onFilterClausesChange([...filterClauses, nextClause]);
+    setSelectedFilterColId(null);
+    setDraftValue("");
+    setDraftValueEnd("");
+    setFilterMenuOpen(false);
+    resolvedSearchRef.current?.focus();
+  };
+
+  const handleSortFieldSelect = (colId: string) => {
     if (!onSetSorting) return;
-    const existing = sorting.find((s) => s.id === colId);
-    if (!existing) {
-      onSetSorting([...sorting, { id: colId, desc: false }]);
-    } else if (!existing.desc) {
-      onSetSorting(
-        sorting.map((s) => (s.id === colId ? { ...s, desc: true } : s)),
-      );
-    } else {
-      onSetSorting(sorting.filter((s) => s.id !== colId));
+    const nextDesc = primarySort?.id === colId ? primarySort.desc : false;
+    onSetSorting([{ id: colId, desc: nextDesc }]);
+  };
+
+  const handleSortDirSelect = (desc: boolean) => {
+    if (!onSetSorting) return;
+    const targetId = primarySort?.id ?? columns[0]?.id;
+    if (!targetId) return;
+    onSetSorting([{ id: targetId, desc }]);
+  };
+
+  const handleColumnDrop = (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    const fromIdx = columns.findIndex((c) => c.id === sourceId);
+    const toIdx = columns.findIndex((c) => c.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const dir: -1 | 1 = toIdx > fromIdx ? 1 : -1;
+    const steps = Math.abs(toIdx - fromIdx);
+    for (let s = 0; s < steps; s += 1) {
+      onMoveColumn(sourceId, dir);
     }
   };
 
   return (
-    <div className="flex flex-col bg-card">
-      {hasSavedViews && (
-        <div
-          role="tablist"
-          aria-label="Saved views"
-          className="flex flex-wrap items-center gap-1 border-b border-grid-border bg-grid-header-bg px-2.5 py-1.5"
-        >
-          {savedViews?.map((view) => {
-            const active = view.id === activeViewId;
-            return (
-              <Button
-                key={view.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                size="sm"
-                shape="control"
-                variant={active ? "secondary" : "tertiary"}
-                onClick={() => onSelectView?.(view.id)}
-                className={cn(
-                  "h-7 gap-1.5 px-2.5 text-xs",
-                  active && "bg-card text-foreground shadow-100",
-                )}
+    <div className="flex flex-col border-b border-grid-border bg-card">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+        {/* Saved Views selector (when enabled) */}
+        {hasSavedViews && savedViews && onSelectView && (
+          <Select
+            value={activeViewId ?? savedViews[0]?.id ?? ""}
+            onValueChange={(val) => {
+              if (val) onSelectView(val);
+            }}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label="Saved view"
+              className="h-8 w-auto min-w-20 rounded-full border-grid-border bg-card px-3 text-xs font-medium"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {savedViews.map((v) => (
+                <SelectItem key={v.id} value={v.id}>
+                  {v.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {/* Optional caller extra (e.g., AccountGroupCombobox) */}
+        {extra && <div className="flex items-center gap-1.5">{extra}</div>}
+
+        {/* Unified Shopify Search & Filter Bar */}
+        {(showSearch || showFilters) && (
+          <div ref={searchBarRef} className="relative min-w-48 flex-1">
+            <div
+              className={cn(
+                "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-full border border-grid-border bg-card px-3 py-1 transition-colors",
+                filterMenuOpen
+                  ? "border-ring ring-2 ring-ring/20"
+                  : "hover:border-grid-border-strong",
+              )}
+              onClick={() => {
+                resolvedSearchRef.current?.focus();
+              }}
+            >
+              <SearchIcon
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+
+              {/* Inline active filter chips (Shopify style: "Field is [Value]") */}
+              {filterClauses.map((clause, index) => {
+                const colLabel =
+                  columns.find((c) => c.id === clause.id)?.label ?? clause.id;
+                const valueText = Array.isArray(clause.value)
+                  ? `${clause.value[0]} – ${clause.value[1]}`
+                  : clause.value === null
+                    ? ""
+                    : String(clause.value);
+                return (
+                  <span
+                    key={`${clause.id}-${clause.operator}-${index}`}
+                    className="inline-flex items-center overflow-hidden rounded-md bg-surface-secondary text-xs leading-none"
+                  >
+                    <span className="px-1.5 py-1 text-foreground">
+                      {colLabel} {getOperatorLabel(clause.operator).toLowerCase()}
+                    </span>
+                    {valueText && (
+                      <span className="bg-info/15 px-1.5 py-1 font-medium text-info-foreground">
+                        {valueText}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Remove filter on ${colLabel}`}
+                      className="inline-flex size-5 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onFilterClausesChange(
+                          filterClauses.filter((_, i) => i !== index),
+                        );
+                      }}
+                    >
+                      <XIcon className="size-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                );
+              })}
+
+              {/* Active draft chip preview while picking operator/value */}
+              {selectedFilterCol && (
+                <span className="inline-flex items-center rounded-md bg-surface-secondary px-1.5 py-1 text-xs leading-none text-foreground">
+                  {selectedFilterCol.label}{" "}
+                  {getOperatorLabel(draftOp).toLowerCase()}
+                </span>
+              )}
+
+              {/* Inline Search input */}
+              {showSearch && (
+                <input
+                  ref={resolvedSearchRef}
+                  type="text"
+                  value={globalFilter}
+                  onFocus={() => {
+                    onSearchOpenChange?.(true);
+                    if (showFilters && filterableColumns.length > 0) {
+                      setFilterMenuOpen(true);
+                    }
+                  }}
+                  onChange={(e) => {
+                    onGlobalFilterChange(e.target.value);
+                    if (e.target.value.length > 0 && !selectedFilterCol) {
+                      setFilterMenuOpen(false);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Backspace" &&
+                      globalFilter === "" &&
+                      !selectedFilterCol &&
+                      filterClauses.length > 0
+                    ) {
+                      onFilterClausesChange(filterClauses.slice(0, -1));
+                    } else if (
+                      filterMenuOpen &&
+                      !selectedFilterCol &&
+                      filterableColumns.length > 0
+                    ) {
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        setHighlightedColIdx(
+                          (i) => (i + 1) % filterableColumns.length,
+                        );
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        setHighlightedColIdx(
+                          (i) =>
+                            (i - 1 + filterableColumns.length) %
+                            filterableColumns.length,
+                        );
+                      } else if (e.key === "Enter") {
+                        const target = filterableColumns[highlightedColIdx];
+                        if (target) {
+                          e.preventDefault();
+                          beginFilterColumn(target);
+                        }
+                      }
+                    }
+                  }}
+                  placeholder={
+                    filterClauses.length > 0
+                      ? "Add filter or search…"
+                      : "Search and filter"
+                  }
+                  aria-label="Search and filter"
+                  className="min-w-24 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                />
+              )}
+
+              {/* Quick + Add filter trigger */}
+              {showFilters && filterableColumns.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="Add filter"
+                  aria-expanded={filterMenuOpen}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedFilterColId(null);
+                    setFilterMenuOpen((prev) => !prev);
+                  }}
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                >
+                  <PlusIcon className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+
+              {/* Clear all filters / search */}
+              {(filterClauses.length > 0 || globalFilter.length > 0) && (
+                <button
+                  type="button"
+                  aria-label="Clear search and filters"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClearAllFilters();
+                    setSelectedFilterColId(null);
+                    setFilterMenuOpen(false);
+                  }}
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                >
+                  <XIcon className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {/* Shopify 2-Step Filter Dropdown */}
+            {showFilters && filterMenuOpen && filterableColumns.length > 0 && (
+              <div
+                role="dialog"
+                aria-label="Filter columns"
+                className="absolute start-0 top-full z-40 mt-1.5 w-72 rounded-popover bg-popover p-1.5 text-popover-foreground shadow-popover"
               >
-                <span>{view.name}</span>
-                {view.count !== undefined && (
-                  <Badge variant={active ? "info-light" : "outline"} size="xs">
-                    {view.count}
-                  </Badge>
+                {!selectedFilterCol ? (
+                  <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                    {filterableColumns.map((col, idx) => {
+                      const active = idx === highlightedColIdx;
+                      return (
+                        <button
+                          key={col.id}
+                          type="button"
+                          onMouseEnter={() => setHighlightedColIdx(idx)}
+                          onClick={() => beginFilterColumn(col)}
+                          className={cn(
+                            "flex w-full items-center justify-between rounded-control px-2.5 py-1.5 text-left text-sm transition-colors",
+                            active
+                              ? "bg-surface-hover text-foreground"
+                              : "text-foreground/85 hover:bg-surface-hover",
+                          )}
+                        >
+                          <span className="truncate">{col.label}</span>
+                          {active && (
+                            <span className="inline-flex items-center gap-1 rounded border border-grid-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
+                              <CornerDownLeftIcon
+                                className="size-3"
+                                aria-hidden="true"
+                              />
+                              <span>Enter</span>
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2 p-1">
+                    {/* Value / enum input area */}
+                    {filterRequiresValue(draftOp) && (
+                      <div className="flex flex-col gap-1.5">
+                        {selectedFilterCol.enumValues &&
+                        selectedFilterCol.enumValues.length > 0 ? (
+                          <div className="flex max-h-40 flex-col gap-0.5 overflow-y-auto">
+                            {selectedFilterCol.enumValues.map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => commitFilterClause(opt)}
+                                className="flex w-full items-center justify-between rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                              >
+                                <span className="flex items-center gap-2 truncate">
+                                  <Checkbox
+                                    checked={false}
+                                    tabIndex={-1}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">{opt}</span>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              autoFocus
+                              size="sm"
+                              type={
+                                selectedFilterCol.dataType === "date"
+                                  ? "date"
+                                  : "text"
+                              }
+                              value={draftValue}
+                              onChange={(e) => setDraftValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  commitFilterClause();
+                                }
+                              }}
+                              placeholder={`Enter ${selectedFilterCol.label.toLowerCase()}…`}
+                              className="flex-1"
+                            />
+                            {filterRequiresRange(draftOp) && (
+                              <Input
+                                size="sm"
+                                type={
+                                  selectedFilterCol.dataType === "date"
+                                    ? "date"
+                                    : "text"
+                                }
+                                value={draftValueEnd}
+                                onChange={(e) =>
+                                  setDraftValueEnd(e.target.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    commitFilterClause();
+                                  }
+                                }}
+                                placeholder="To…"
+                                className="w-24"
+                              />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Operator list (Shopify Is / Is not style) */}
+                    <div className="flex flex-col gap-0.5 border-t border-grid-border pt-1.5">
+                      {selectedFilterCol.operators.map((op) => {
+                        const isSelected = op === draftOp;
+                        return (
+                          <button
+                            key={op}
+                            type="button"
+                            onClick={() => {
+                              setDraftOp(op);
+                              if (!filterRequiresValue(op)) {
+                                const nextClause: FilterClause = {
+                                  id: selectedFilterCol.id,
+                                  operator: op,
+                                  value: null,
+                                };
+                                onFilterClausesChange([
+                                  ...filterClauses,
+                                  nextClause,
+                                ]);
+                                setSelectedFilterColId(null);
+                                setFilterMenuOpen(false);
+                              }
+                            }}
+                            className="flex w-full items-center gap-2 rounded-control px-2 py-1 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                          >
+                            <span className="inline-flex size-4 items-center justify-center">
+                              {isSelected && (
+                                <CheckIcon
+                                  className="size-3.5 text-foreground"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+                            <span>{getOperatorLabel(op)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Apply / Back footer */}
+                    {filterRequiresValue(draftOp) &&
+                      !(
+                        selectedFilterCol.enumValues &&
+                        selectedFilterCol.enumValues.length > 0
+                      ) && (
+                        <div className="flex items-center justify-between gap-2 border-t border-grid-border pt-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="tertiary"
+                            onClick={() => setSelectedFilterColId(null)}
+                          >
+                            Back
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="primary"
+                            disabled={!draftValue.trim()}
+                            onClick={() => commitFilterClause()}
+                          >
+                            Apply
+                          </Button>
+                        </div>
+                      )}
+                  </div>
                 )}
-              </Button>
-            );
-          })}
-          {onSaveView && (
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Right-side compact control cluster (Shopify style) */}
+        <div className="ms-auto flex items-center gap-1">
+          {customActions.map((act) => (
+            <React.Fragment key={act.id}>{act.element}</React.Fragment>
+          ))}
+
+          {/* Single Compact Columns / Sort / Display Popover Button */}
+          {hasDisplayControls && (
+            <Popover
+              open={displayOpen}
+              onOpenChange={(next) => {
+                setDisplayOpen(next);
+                if (!next) setSortPickerOpen(false);
+              }}
+            >
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="tertiary"
+                    aria-label="Display, sort, and columns"
+                    className={cn(
+                      "relative size-8 rounded-full transition-colors",
+                      displayOpen || hasActiveControls
+                        ? "bg-surface-secondary text-foreground"
+                        : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                    )}
+                  >
+                    <ColumnsIcon className="size-4" aria-hidden="true" />
+                    {hasActiveControls && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary"
+                      />
+                    )}
+                  </Button>
+                }
+              />
+              <PopoverPopup
+                align="end"
+                sideOffset={6}
+                className="w-72 p-0 text-sm"
+              >
+                {/* Sort by & Group by & Display toggles */}
+                <div className="flex flex-col gap-1.5 p-2.5">
+                  {showSort && onSetSorting && (
+                    <div className="relative flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-sm text-foreground">
+                        <ArrowUpDownIcon
+                          className="size-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <span>Sort by</span>
+                      </span>
+                      <Popover
+                        open={sortPickerOpen}
+                        onOpenChange={setSortPickerOpen}
+                      >
+                        <PopoverTrigger
+                          render={
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="tertiary"
+                              className="h-7 gap-1 rounded-control bg-surface-secondary px-2 text-xs font-medium text-foreground hover:bg-surface-hover"
+                            >
+                              <span className="max-w-28 truncate">
+                                {primarySortCol?.label ?? "Default"}
+                              </span>
+                              <ChevronsUpDownIcon
+                                className="size-3 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                            </Button>
+                          }
+                        />
+                        <PopoverPopup
+                          align="end"
+                          sideOffset={4}
+                          className="w-52 p-1.5 text-sm"
+                        >
+                          <div className="flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+                            {columns.map((col) => {
+                              const active = primarySort?.id === col.id;
+                              return (
+                                <button
+                                  key={col.id}
+                                  type="button"
+                                  onClick={() => handleSortFieldSelect(col.id)}
+                                  className="flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                                >
+                                  <span className="inline-flex size-4 items-center justify-center">
+                                    {active && (
+                                      <CheckIcon
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "truncate",
+                                      active && "font-semibold",
+                                    )}
+                                  >
+                                    {col.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="my-1 h-px bg-grid-border" />
+                          <button
+                            type="button"
+                            onClick={() => handleSortDirSelect(false)}
+                            className="flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                          >
+                            <span className="inline-flex size-4 items-center justify-center">
+                              {primarySort && !primarySort.desc && (
+                                <CheckIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+                            <span
+                              className={cn(
+                                primarySort &&
+                                  !primarySort.desc &&
+                                  "font-semibold",
+                              )}
+                            >
+                              Ascending
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSortDirSelect(true)}
+                            className="flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                          >
+                            <span className="inline-flex size-4 items-center justify-center">
+                              {primarySort?.desc && (
+                                <CheckIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+                            <span
+                              className={cn(
+                                primarySort?.desc && "font-semibold",
+                              )}
+                            >
+                              Descending
+                            </span>
+                          </button>
+                          {primarySort && onClearSorting && (
+                            <>
+                              <div className="my-1 h-px bg-grid-border" />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClearSorting();
+                                  setSortPickerOpen(false);
+                                }}
+                                className="flex w-full items-center rounded-control px-2 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                              >
+                                Clear sort
+                              </button>
+                            </>
+                          )}
+                        </PopoverPopup>
+                      </Popover>
+                    </div>
+                  )}
+
+                  {showGrouping && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-sm text-foreground">
+                        <ListTreeIcon
+                          className="size-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <span>Group by</span>
+                      </span>
+                      <Select
+                        value={groupBy[0] ?? "__none__"}
+                        onValueChange={(val) =>
+                          onGroupByChange(
+                            !val || val === "__none__" ? [] : [val],
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          aria-label="Group by column"
+                          className="h-7 w-32 rounded-control border-0 bg-surface-secondary px-2 text-xs font-medium"
+                        >
+                          <SelectValue placeholder="None" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">None</SelectItem>
+                          {groupableColumns.map((g) => (
+                            <SelectItem key={g.id} value={g.id}>
+                              {g.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {showDensity && (
+                    <label className="flex cursor-pointer items-center justify-between gap-2 py-0.5">
+                      <span className="text-sm text-foreground">
+                        Compact rows
+                      </span>
+                      <Switch
+                        checked={density === "compact"}
+                        onCheckedChange={(checked) =>
+                          onDensityChange(checked ? "compact" : "comfortable")
+                        }
+                        aria-label="Compact rows"
+                      />
+                    </label>
+                  )}
+
+                  {showGridlinesToggle && (
+                    <label className="flex cursor-pointer items-center justify-between gap-2 py-0.5">
+                      <span className="text-sm text-foreground">Gridlines</span>
+                      <Switch
+                        checked={showGridlines}
+                        onCheckedChange={(checked) =>
+                          onGridlinesChange(Boolean(checked))
+                        }
+                        aria-label="Show gridlines"
+                      />
+                    </label>
+                  )}
+
+                  {showZebraToggle && (
+                    <label className="flex cursor-pointer items-center justify-between gap-2 py-0.5">
+                      <span className="text-sm text-foreground">
+                        Zebra rows
+                      </span>
+                      <Switch
+                        checked={showZebra}
+                        onCheckedChange={(checked) =>
+                          onZebraChange(Boolean(checked))
+                        }
+                        aria-label="Zebra striping"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* Columns reorder + eye visibility list (Shopify style) */}
+                {showColumns && (
+                  <div className="border-t border-grid-border p-2.5">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Columns
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onResetView}
+                        className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <div className="flex max-h-60 flex-col gap-0.5 overflow-y-auto">
+                      {columns.map((col) => (
+                        <div
+                          key={col.id}
+                          draggable
+                          onDragStart={() => setDragColId(col.id)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (dragColId) handleColumnDrop(dragColId, col.id);
+                            setDragColId(null);
+                          }}
+                          onDragEnd={() => setDragColId(null)}
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-surface-hover",
+                            dragColId === col.id && "opacity-50",
+                          )}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <GripVerticalIcon
+                              className="size-3.5 shrink-0 cursor-grab text-muted-foreground/70"
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={cn(
+                                "truncate text-sm",
+                                col.visible
+                                  ? "text-foreground"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {col.label}
+                            </span>
+                          </div>
+                          {col.canHide && (
+                            <button
+                              type="button"
+                              aria-label={
+                                col.visible
+                                  ? `Hide ${col.label} column`
+                                  : `Show ${col.label} column`
+                              }
+                              onClick={() =>
+                                onToggleColumnVisibility(col.id, !col.visible)
+                              }
+                              className={cn(
+                                "inline-flex size-6 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-surface-secondary",
+                                col.visible
+                                  ? "text-foreground"
+                                  : "text-muted-foreground/60",
+                              )}
+                            >
+                              {col.visible ? (
+                                <EyeIcon
+                                  className="size-4"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <EyeOffIcon
+                                  className="size-4"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Export actions footer */}
+                {showExport && (
+                  <div className="flex items-center gap-1 border-t border-grid-border p-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      className="flex-1 gap-1.5 text-xs"
+                      onClick={() => {
+                        onExportCsv();
+                        setDisplayOpen(false);
+                      }}
+                    >
+                      <CsvIcon className="size-3.5" aria-hidden="true" />
+                      <span>CSV</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      className="flex-1 gap-1.5 text-xs"
+                      onClick={() => {
+                        onExportXlsx();
+                        setDisplayOpen(false);
+                      }}
+                    >
+                      <SpreadsheetIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>Excel</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      className="flex-1 gap-1.5 text-xs"
+                      onClick={() => {
+                        onCopyTsv();
+                        setDisplayOpen(false);
+                      }}
+                    >
+                      <CopyIcon className="size-3.5" aria-hidden="true" />
+                      <span>Copy</span>
+                    </Button>
+                  </div>
+                )}
+              </PopoverPopup>
+            </Popover>
+          )}
+
+          {/* Compact Refresh icon */}
+          {canRefresh && (
+            <Button
+              type="button"
+              size="icon"
+              variant="tertiary"
+              aria-label="Refresh data"
+              onClick={onRefresh}
+              disabled={isRevalidating}
+              className="size-8 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+            >
+              <RefreshCwIcon
+                className={cn("size-4", isRevalidating && "animate-spin")}
+                aria-hidden="true"
+              />
+            </Button>
+          )}
+
+          {/* Compact Save View button when filters are active */}
+          {onSaveView && filterClauses.length > 0 && (
             <Popover open={savePopoverOpen} onOpenChange={setSavePopoverOpen}>
               <PopoverTrigger
                 render={
                   <Button
                     type="button"
                     size="sm"
-                    shape="control"
                     variant="tertiary"
-                    className="h-7 gap-1 px-2 text-xs text-muted-foreground"
-                  >
-                    <PlusIcon className="size-3.5" aria-hidden="true" />
-                    <span>Save view</span>
-                  </Button>
-                }
-              />
-              <PopoverPopup align="start" className="w-64 p-3 flex flex-col gap-2">
-                <span className="text-xs font-medium text-foreground">
-                  Save current view
-                </span>
-                <Input
-                  size="sm"
-                  placeholder="View name (e.g. Overdue GST)"
-                  value={saveViewName}
-                  onChange={(e) => setSaveViewName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && saveViewName.trim()) {
-                      onSaveView(saveViewName.trim());
-                      setSaveViewName("");
-                      setSavePopoverOpen(false);
-                    }
-                  }}
-                />
-                <div className="flex justify-end gap-1.5">
-                  <Button
-                    type="button"
-                    size="sm"
-                    shape="control"
-                    variant="tertiary"
-                    onClick={() => setSavePopoverOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    disabled={!saveViewName.trim()}
-                    onClick={() => {
-                      if (!saveViewName.trim()) return;
-                      onSaveView(saveViewName.trim());
-                      setSaveViewName("");
-                      setSavePopoverOpen(false);
-                    }}
+                    className="h-8 rounded-full px-2.5 text-xs font-medium text-foreground hover:bg-surface-hover"
                   >
                     Save
                   </Button>
+                }
+              />
+              <PopoverPopup align="end" sideOffset={6} className="w-60 p-3">
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    Save current view
+                  </span>
+                  <Input
+                    size="sm"
+                    value={saveViewName}
+                    onChange={(e) => setSaveViewName(e.target.value)}
+                    placeholder="View name…"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && saveViewName.trim()) {
+                        onSaveView(saveViewName.trim());
+                        setSaveViewName("");
+                        setSavePopoverOpen(false);
+                      }
+                    }}
+                  />
+                  <div className="flex justify-end gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => setSavePopoverOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      disabled={!saveViewName.trim()}
+                      onClick={() => {
+                        onSaveView(saveViewName.trim());
+                        setSaveViewName("");
+                        setSavePopoverOpen(false);
+                      }}
+                    >
+                      Save
+                    </Button>
+                  </div>
                 </div>
               </PopoverPopup>
             </Popover>
           )}
         </div>
-      )}
-
-      {/* Single-line compact 38px Airtable toolbar */}
-      {hasToolbarRow && (
-        <div className="flex min-h-9.5 flex-wrap items-center justify-between gap-2 border-b border-grid-border bg-card px-2.5 py-1">
-          {/* Left: View indicator + extra caller controls */}
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-foreground/85">
-              <TableIcon
-                className="size-3.5 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>
-                {savedViews?.find((v) => v.id === activeViewId)?.name ??
-                  "Grid view"}
-              </span>
-            </span>
-            {extra}
-          </div>
-
-          {/* Right: Airtable exact control order */}
-          <div className="flex flex-wrap items-center gap-1">
-            {showColumns && (
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      shape="control"
-                      variant={hiddenColumnsCount > 0 ? "secondary" : "tertiary"}
-                      size="sm"
-                      className={cn(
-                        "h-7 gap-1.5 px-2 text-xs",
-                        hiddenColumnsCount > 0 &&
-                          "bg-badge-info text-badge-info-foreground hover:bg-badge-info/85",
-                      )}
-                    >
-                      {hiddenColumnsCount > 0 ? (
-                        <EyeOffIcon className="size-3.5" aria-hidden="true" />
-                      ) : (
-                        <ColumnsIcon className="size-3.5" aria-hidden="true" />
-                      )}
-                      <span>
-                        {hiddenColumnsCount > 0
-                          ? `${hiddenColumnsCount} hidden ${hiddenColumnsCount === 1 ? "field" : "fields"}`
-                          : "Hide fields"}
-                      </span>
-                    </Button>
-                  }
-                />
-                <PopoverPopup
-                  align="end"
-                  className="w-80 p-3 flex flex-col gap-3"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-grid-border pb-2">
-                    <span className="text-sm font-medium text-foreground">
-                      Fields &amp; pinning
-                    </span>
-                    <Button
-                      type="button"
-                      shape="control"
-                      variant="tertiary"
-                      size="sm"
-                      onClick={onResetView}
-                      className="h-7 gap-1 px-2 text-xs text-muted-foreground"
-                    >
-                      <RefreshCwIcon className="size-3" aria-hidden="true" />
-                      <span>Reset view</span>
-                    </Button>
-                  </div>
-                  <Input
-                    size="sm"
-                    placeholder="Find a field..."
-                    value={colSearch}
-                    onChange={(e) => setColSearch(e.target.value)}
-                  />
-                  <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
-                    {filteredColumns.map((col, idx) => (
-                      <div
-                        key={col.id}
-                        className="flex items-center justify-between gap-1.5 rounded-md px-1.5 py-1 hover:bg-surface-hover transition-colors"
-                      >
-                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs text-foreground">
-                          <Checkbox
-                            checked={col.visible}
-                            disabled={!col.canHide}
-                            onCheckedChange={(checked) =>
-                              onToggleColumnVisibility(col.id, Boolean(checked))
-                            }
-                          />
-                          <ColumnTypeIcon dataType={col.dataType} />
-                          <span className="truncate">{col.label}</span>
-                        </label>
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          {features.columnPinning && col.canPin && (
-                            <>
-                              <Button
-                                type="button"
-                                size="icon"
-                                shape="control"
-                                variant={
-                                  col.pin === "start" ? "secondary" : "tertiary"
-                                }
-                                className="size-6"
-                                aria-label={`Pin ${col.label} left`}
-                                title="Pin left"
-                                onClick={() =>
-                                  onPinColumn(
-                                    col.id,
-                                    col.pin === "start" ? false : "left",
-                                  )
-                                }
-                              >
-                                <ArrowLeftIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon"
-                                shape="control"
-                                variant={
-                                  col.pin === "end" ? "secondary" : "tertiary"
-                                }
-                                className="size-6"
-                                aria-label={`Pin ${col.label} right`}
-                                title="Pin right"
-                                onClick={() =>
-                                  onPinColumn(
-                                    col.id,
-                                    col.pin === "end" ? false : "right",
-                                  )
-                                }
-                              >
-                                <ArrowRightIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                              </Button>
-                              {col.pin && (
-                                <Button
-                                  type="button"
-                                  size="icon"
-                                  shape="control"
-                                  variant="tertiary"
-                                  className="size-6"
-                                  aria-label={`Unpin ${col.label}`}
-                                  title="Unpin"
-                                  onClick={() => onPinColumn(col.id, false)}
-                                >
-                                  <UnpinIcon
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                </Button>
-                              )}
-                            </>
-                          )}
-                          {features.columnReordering && (
-                            <>
-                              <Button
-                                type="button"
-                                size="icon"
-                                shape="control"
-                                variant="tertiary"
-                                className="size-6"
-                                aria-label={`Move ${col.label} up`}
-                                disabled={idx === 0}
-                                onClick={() => onMoveColumn(col.id, -1)}
-                              >
-                                <ArrowUpIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon"
-                                shape="control"
-                                variant="tertiary"
-                                className="size-6"
-                                aria-label={`Move ${col.label} down`}
-                                disabled={idx === filteredColumns.length - 1}
-                                onClick={() => onMoveColumn(col.id, 1)}
-                              >
-                                <ArrowDownIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </PopoverPopup>
-              </Popover>
-            )}
-
-            {showFilters && filterableColumns.length > 0 && (
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="sm"
-                      shape="control"
-                      variant={
-                        filterClauses.length > 0 ? "secondary" : "tertiary"
-                      }
-                      className={cn(
-                        "h-7 shrink-0 gap-1.5 px-2 text-xs",
-                        filterClauses.length > 0 &&
-                          "bg-badge-success text-badge-success-foreground hover:bg-badge-success/85",
-                      )}
-                    >
-                      <FilterIcon className="size-3.5" aria-hidden="true" />
-                      <span>
-                        {filterClauses.length > 0
-                          ? `${filterClauses.length} ${filterClauses.length === 1 ? "filter" : "filters"}`
-                          : "Filter"}
-                      </span>
-                    </Button>
-                  }
-                />
-                <PopoverPopup
-                  align="end"
-                  className="w-80 p-3 flex flex-col gap-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-foreground">
-                      Add filter condition
-                    </span>
-                    {filterClauses.length > 0 && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        shape="control"
-                        variant="tertiary"
-                        className="h-6 px-2 text-xs"
-                        onClick={onClearAllFilters}
-                      >
-                        Clear all
-                      </Button>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <Select
-                      value={resolvedDraftCol?.id ?? ""}
-                      onValueChange={(v) => {
-                        if (v) setDraftColId(v);
-                      }}
-                    >
-                      <SelectTrigger size="sm" aria-label="Filter column">
-                        <SelectValue placeholder="Column" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {filterableColumns.map((col) => (
-                          <SelectItem key={col.id} value={col.id}>
-                            {col.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <Select
-                      value={draftOp}
-                      onValueChange={(v) => {
-                        if (v) setDraftOp(v as FilterOperator);
-                      }}
-                    >
-                      <SelectTrigger size="sm" aria-label="Filter operator">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {draftOperators.map((op) => (
-                          <SelectItem key={op} value={op}>
-                            {getOperatorLabel(op)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    {filterRequiresValue(draftOp) &&
-                      (filterRequiresRange(draftOp) ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          <Input
-                            size="sm"
-                            placeholder="From"
-                            value={draftValue}
-                            onChange={(e) => setDraftValue(e.target.value)}
-                          />
-                          <Input
-                            size="sm"
-                            placeholder="To"
-                            value={draftValueEnd}
-                            onChange={(e) => setDraftValueEnd(e.target.value)}
-                          />
-                        </div>
-                      ) : resolvedDraftCol?.enumValues &&
-                        resolvedDraftCol.enumValues.length > 0 ? (
-                        <Select
-                          value={draftValue}
-                          onValueChange={(val) => setDraftValue(val ?? "")}
-                        >
-                          <SelectTrigger size="sm">
-                            <SelectValue placeholder="Choose value..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {resolvedDraftCol.enumValues.map((opt) => (
-                              <SelectItem key={opt} value={opt}>
-                                {opt}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Input
-                          size="sm"
-                          placeholder="Value..."
-                          value={draftValue}
-                          onChange={(e) => setDraftValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              addFilterClause();
-                            }
-                          }}
-                        />
-                      ))}
-
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="primary"
-                      onClick={addFilterClause}
-                    >
-                      <PlusIcon className="size-3.5" aria-hidden="true" />
-                      <span>Add condition</span>
-                    </Button>
-                  </div>
-                </PopoverPopup>
-              </Popover>
-            )}
-
-            {showGrouping && (
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="sm"
-                      shape="control"
-                      variant={activeGroupLabel ? "secondary" : "tertiary"}
-                      className={cn(
-                        "h-7 shrink-0 gap-1.5 px-2 text-xs",
-                        activeGroupLabel &&
-                          "bg-badge-ai text-badge-ai-foreground hover:bg-badge-ai/85",
-                      )}
-                    >
-                      <ListTreeIcon className="size-3.5" aria-hidden="true" />
-                      <span>
-                        {activeGroupLabel
-                          ? `Grouped by ${activeGroupLabel}`
-                          : "Group"}
-                      </span>
-                    </Button>
-                  }
-                />
-                <PopoverPopup
-                  align="end"
-                  className="w-56 p-1.5 flex flex-col gap-0.5"
-                >
-                  <Button
-                    type="button"
-                    size="sm"
-                    shape="control"
-                    variant={!activeGroupLabel ? "secondary" : "tertiary"}
-                    className="h-7 w-full justify-start px-2 text-xs"
-                    onClick={() => onGroupByChange([])}
-                  >
-                    No grouping
-                  </Button>
-                  {groupableColumns.map((col) => {
-                    const isSelected = groupBy[0] === col.id;
-                    return (
-                      <Button
-                        key={col.id}
-                        type="button"
-                        size="sm"
-                        shape="control"
-                        variant={isSelected ? "secondary" : "tertiary"}
-                        className="h-7 w-full justify-start gap-2 px-2 text-xs"
-                        onClick={() => onGroupByChange([col.id])}
-                      >
-                        <span className="truncate">{col.label}</span>
-                      </Button>
-                    );
-                  })}
-                </PopoverPopup>
-              </Popover>
-            )}
-
-            {showSort && (
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="sm"
-                      shape="control"
-                      variant={activeSortCount > 0 ? "secondary" : "tertiary"}
-                      className={cn(
-                        "h-7 shrink-0 gap-1.5 px-2 text-xs",
-                        activeSortCount > 0 &&
-                          "bg-badge-warning text-badge-warning-foreground hover:bg-badge-warning/85",
-                      )}
-                    >
-                      <SortIcon className="size-3.5" aria-hidden="true" />
-                      <span>
-                        {activeSortCount > 0
-                          ? `Sorted by ${activeSortCount} ${activeSortCount === 1 ? "field" : "fields"}`
-                          : "Sort"}
-                      </span>
-                      {activeSortCount > 0 && onClearSorting && (
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          aria-label="Clear sorting"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onClearSorting();
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              onClearSorting();
-                            }
-                          }}
-                          className="inline-flex size-4 items-center justify-center rounded-sm hover:bg-foreground/10"
-                        >
-                          <XIcon className="size-3" aria-hidden="true" />
-                        </span>
-                      )}
-                    </Button>
-                  }
-                />
-                <PopoverPopup
-                  align="end"
-                  className="w-60 p-1.5 flex flex-col gap-0.5"
-                >
-                  <div className="flex items-center justify-between px-2 py-1">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Sort by field
-                    </span>
-                    {activeSortCount > 0 && onClearSorting && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        shape="control"
-                        variant="tertiary"
-                        className="h-6 px-1.5 text-xs"
-                        onClick={onClearSorting}
-                      >
-                        Clear
-                      </Button>
-                    )}
-                  </div>
-                  {columns.map((col) => {
-                    const existing = sorting.find((s) => s.id === col.id);
-                    return (
-                      <Button
-                        key={col.id}
-                        type="button"
-                        size="sm"
-                        shape="control"
-                        variant={existing ? "secondary" : "tertiary"}
-                        className="h-7 w-full justify-between px-2 text-xs"
-                        onClick={() => toggleSortColumn(col.id)}
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-1.5">
-                          <ColumnTypeIcon dataType={col.dataType} />
-                          <span className="truncate">{col.label}</span>
-                        </span>
-                        {existing && (
-                          <span className="text-xs text-muted-foreground">
-                            {existing.desc ? "Z→A" : "A→Z"}
-                          </span>
-                        )}
-                      </Button>
-                    );
-                  })}
-                </PopoverPopup>
-              </Popover>
-            )}
-
-            {customActions.map((action, index) => (
-              <Button
-                key={index}
-                type="button"
-                shape="control"
-                variant="tertiary"
-                size="sm"
-                onClick={action.onClick}
-                className="h-7 gap-1.5 px-2 text-xs"
-              >
-                {action.icon}
-                <span>{action.label}</span>
-              </Button>
-            ))}
-
-            {showDensity && (
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      shape="control"
-                      variant="tertiary"
-                      size="icon"
-                      className="size-7"
-                      aria-label="Row density"
-                      title={`Row density: ${density}`}
-                    >
-                      <SlidersIcon className="size-3.5" aria-hidden="true" />
-                    </Button>
-                  }
-                />
-                <PopoverPopup
-                  align="end"
-                  className="w-40 p-1.5 flex flex-col gap-0.5"
-                >
-                  {(["compact", "comfortable", "spacious"] as const).map(
-                    (preset) => (
-                      <Button
-                        key={preset}
-                        type="button"
-                        size="sm"
-                        shape="control"
-                        variant={density === preset ? "secondary" : "tertiary"}
-                        className="h-7 w-full justify-start px-2 text-xs capitalize"
-                        onClick={() => onDensityChange(preset)}
-                      >
-                        {preset}
-                      </Button>
-                    ),
-                  )}
-                  {(showGridlinesToggle || showZebraToggle) && (
-                    <div className="my-1 h-px bg-grid-border" />
-                  )}
-                  {showGridlinesToggle && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      shape="control"
-                      variant={showGridlines ? "secondary" : "tertiary"}
-                      className="h-7 w-full justify-start px-2 text-xs"
-                      onClick={() => onGridlinesChange(!showGridlines)}
-                    >
-                      Gridlines
-                    </Button>
-                  )}
-                  {showZebraToggle && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      shape="control"
-                      variant={showZebra ? "secondary" : "tertiary"}
-                      className="h-7 w-full justify-start px-2 text-xs"
-                      onClick={() => onZebraChange(!showZebra)}
-                    >
-                      Zebra stripes
-                    </Button>
-                  )}
-                </PopoverPopup>
-              </Popover>
-            )}
-
-            {showExport && (
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      shape="control"
-                      variant="tertiary"
-                      size="icon"
-                      className="size-7"
-                      aria-label="Export data"
-                      title="Export"
-                    >
-                      <DownloadIcon className="size-3.5" aria-hidden="true" />
-                    </Button>
-                  }
-                />
-                <PopoverPopup
-                  align="end"
-                  className="w-48 p-1.5 flex flex-col gap-0.5"
-                >
-                  <Button
-                    type="button"
-                    shape="control"
-                    variant="tertiary"
-                    size="sm"
-                    className="h-7 w-full justify-start gap-2 px-2 text-xs"
-                    onClick={onExportCsv}
-                  >
-                    <CsvIcon className="size-3.5" aria-hidden="true" />
-                    <span>Export CSV</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    shape="control"
-                    variant="tertiary"
-                    size="sm"
-                    className="h-7 w-full justify-start gap-2 px-2 text-xs"
-                    onClick={onExportXlsx}
-                  >
-                    <SpreadsheetIcon className="size-3.5" aria-hidden="true" />
-                    <span>Export Excel (.xlsx)</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    shape="control"
-                    variant="tertiary"
-                    size="sm"
-                    className="h-7 w-full justify-start gap-2 px-2 text-xs"
-                    onClick={onCopyTsv}
-                  >
-                    <CopyIcon className="size-3.5" aria-hidden="true" />
-                    <span>Copy as TSV</span>
-                  </Button>
-                </PopoverPopup>
-              </Popover>
-            )}
-
-            {canRefresh && (
-              <Button
-                type="button"
-                shape="control"
-                variant="tertiary"
-                size="icon"
-                className="size-7"
-                aria-label="Refresh grid data"
-                title={lastUpdatedText}
-                onClick={onRefresh}
-              >
-                <RefreshCwIcon
-                  className={cn(
-                    "size-3.5",
-                    isRevalidating && "animate-spin text-primary",
-                  )}
-                  aria-hidden="true"
-                />
-              </Button>
-            )}
-
-            {showFullscreen && (
-              <Button
-                type="button"
-                shape="control"
-                variant={isFullscreen ? "secondary" : "tertiary"}
-                size="icon"
-                className="size-7"
-                aria-pressed={isFullscreen}
-                aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                onClick={onToggleFullscreen}
-              >
-                <ArrowExpandIcon className="size-3.5" aria-hidden="true" />
-              </Button>
-            )}
-
-            {/* Collapsible Airtable Search on the far right */}
-            {showSearch &&
-              (isSearchExpanded ? (
-                <div className="relative flex items-center">
-                  <SearchIcon
-                    className="pointer-events-none absolute start-2 size-3.5 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    ref={resolvedSearchRef}
-                    type="search"
-                    size="sm"
-                    value={globalFilter}
-                    onChange={(e) => onGlobalFilterChange(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        if (globalFilter) {
-                          onGlobalFilterChange("");
-                        } else {
-                          setSearchOpen(false);
-                        }
-                      }
-                    }}
-                    onBlur={() => {
-                      if (!globalFilter) setSearchOpen(false);
-                    }}
-                    placeholder="Find in view..."
-                    aria-label="Search table"
-                    className="h-7 w-52 ps-7 pe-6 text-xs"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Close search"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      onGlobalFilterChange("");
-                      setSearchOpen(false);
-                    }}
-                    className="absolute end-1.5 inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
-                  >
-                    <XIcon className="size-3" aria-hidden="true" />
-                  </button>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  shape="control"
-                  variant="tertiary"
-                  size="icon"
-                  className="size-7"
-                  aria-label="Find in view"
-                  title="Find in view (Ctrl+F)"
-                  onClick={() => setSearchOpen(true)}
-                >
-                  <SearchIcon className="size-3.5" aria-hidden="true" />
-                </Button>
-              ))}
-          </div>
-        </div>
-      )}
-
-      {filterClauses.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-grid-border bg-grid-header-bg/50 px-2.5 py-1.5">
-          {filterClauses.map((clause, index) => {
-            const colLabel =
-              columns.find((c) => c.id === clause.id)?.label ?? clause.id;
-            const valueText = Array.isArray(clause.value)
-              ? `${clause.value[0]} – ${clause.value[1]}`
-              : clause.value === null
-                ? ""
-                : String(clause.value);
-            return (
-              <Badge
-                key={`${clause.id}-${clause.operator}-${index}`}
-                variant="success-light"
-                className="gap-1.5"
-              >
-                <span>
-                  {colLabel} {getOperatorLabel(clause.operator).toLowerCase()}
-                  {valueText ? ` "${valueText}"` : ""}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove filter on ${colLabel}`}
-                  className="inline-flex items-center justify-center rounded-full hover:text-foreground"
-                  onClick={() =>
-                    onFilterClausesChange(
-                      filterClauses.filter((_, i) => i !== index),
-                    )
-                  }
-                >
-                  <XIcon className="size-3" aria-hidden="true" />
-                </button>
-              </Badge>
-            );
-          })}
-          <Button
-            type="button"
-            shape="control"
-            variant="tertiary"
-            size="sm"
-            className="h-6 px-2 text-xs"
-            onClick={onClearAllFilters}
-          >
-            Clear all
-          </Button>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

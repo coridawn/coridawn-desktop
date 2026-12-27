@@ -23,6 +23,8 @@ import {
   collectLiveDomPageContext,
   collectLiveDomTableRecords,
 } from "./live-dom-context";
+import { announcePolite } from "@coridawn/ui/components/ui/live-announcer";
+import { readA11yPreferencesClient } from "@/lib/a11y-preferences";
 import { AiMemoryDialog } from "./ai-memory-dialog";
 import { ClarificationDock } from "./clarification-dock";
 import { StagedChangesCard } from "./staged-changes-card";
@@ -794,6 +796,24 @@ export function ScoutWorkspace({
         performance.now() - sendClockRef.current,
       );
     }
+  }, [isBusy, messages]);
+
+  // Announce completed Scout replies to screen readers when enabled in Accessibility settings
+  const prevBusyRef = React.useRef(false);
+  React.useEffect(() => {
+    const wasBusy = prevBusyRef.current;
+    prevBusyRef.current = isBusy;
+    if (!wasBusy || isBusy) return;
+    if (!readA11yPreferencesClient().scoutAutoAnnounce) return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== "assistant") return;
+    const textPart = last.parts?.find(
+      (p): p is { type: "text"; text: string } => p.type === "text",
+    );
+    const snippet = textPart?.text
+      ? textPart.text.replace(/\s+/g, " ").trim().slice(0, 140)
+      : "Response ready.";
+    announcePolite(`Scout replied: ${snippet}`);
   }, [isBusy, messages]);
 
   // Global keyboard shortcuts: Ctrl+Shift+D debug overlay, Esc stop generation
@@ -2909,6 +2929,8 @@ export function ScoutWorkspace({
                   ref={scrollViewportRef}
                   data-testid="copilot-chat-viewport"
                   role="log"
+                  aria-label="Conversation with Coridawn Scout"
+                  aria-live="polite"
                   onScroll={() => {
                     const el = scrollViewportRef.current;
                     if (!el) return;

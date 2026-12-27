@@ -216,7 +216,11 @@ function InlineNumericBase({
           ref={inputRef}
           id={id}
           data-testid={dataTestId}
-          aria-label={ariaLabel || placeholder}
+          aria-label={
+        ariaLabel
+          ? `${ariaLabel}: ${displayFormatted}`
+          : displayFormatted
+      }
           aria-invalid={hasError}
           type="text"
           inputMode="decimal"
@@ -263,7 +267,11 @@ function InlineNumericBase({
       type="button"
       variant="tertiary"
       data-testid={dataTestId}
-      aria-label={ariaLabel || placeholder}
+      aria-label={
+        ariaLabel
+          ? `${ariaLabel}: ${displayFormatted}`
+          : displayFormatted
+      }
       onClick={() => setIsEditing(true)}
       className={cn(
         "h-auto min-h-0 whitespace-nowrap rounded-control border-0 bg-transparent px-2 py-0.5 font-normal text-paper-foreground shadow-none tabular-nums transition-colors duration-150 motion-reduce:transition-none",

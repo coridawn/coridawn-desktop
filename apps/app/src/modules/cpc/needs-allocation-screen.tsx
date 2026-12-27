@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { IsoDate } from "@coridawn/contracts";
+import { formatVoucherType, type IsoDate } from "@coridawn/contracts";
 import type {
   CostCategoryRow,
   CostCentreRow,
@@ -509,8 +509,8 @@ export function NeedsAllocationScreen({
                           >
                             {item.voucherNumber}
                           </Link>
-                          <span className="text-xs text-muted-foreground capitalize">
-                            {item.voucherType.replace(/_/g, " ")}
+                          <span className="text-xs text-muted-foreground">
+                            {formatVoucherType(item.voucherType, "founder")}
                             {item.partyName ? ` · ${item.partyName}` : ""}
                           </span>
                         </div>

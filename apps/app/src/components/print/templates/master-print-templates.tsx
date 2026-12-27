@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { formatVoucherType } from "@coridawn/contracts";
 import { getPrintPaperSpec, type PrintPaperId } from "@coridawn/ui/print";
 import { cn } from "@coridawn/ui/lib/utils";
 
@@ -235,7 +236,9 @@ export function PartyStatementPrintTemplate({
             >
               <td className="py-1.5 px-1.5">{e.date}</td>
               <td className="py-1.5 px-1.5 font-medium">{e.voucherNumber}</td>
-              <td className="py-1.5 px-1.5">{e.voucherType}</td>
+              <td className="py-1.5 px-1.5">
+                {formatVoucherType(e.voucherType, "ca_pro")}
+              </td>
               <td className="py-1.5 px-1.5 text-right">{e.debit}</td>
               <td className="py-1.5 px-1.5 text-right">{e.credit}</td>
               <td className="py-1.5 px-1.5 text-right font-semibold">{e.balance}</td>

@@ -67,7 +67,11 @@ export function InlineTextarea({
           ref={textareaRef}
           id={id}
           data-testid={dataTestId}
-          aria-label={ariaLabel || placeholder}
+          aria-label={
+          value.trim()
+            ? `${ariaLabel || placeholder}: ${value.trim()}`
+            : ariaLabel || placeholder
+        }
           rows={effectiveRows}
           value={draft}
           onChange={(e) => {
@@ -103,7 +107,11 @@ export function InlineTextarea({
         type="button"
         variant="tertiary"
         data-testid={dataTestId}
-        aria-label={ariaLabel || placeholder}
+        aria-label={
+          value.trim()
+            ? `${ariaLabel || placeholder}: ${value.trim()}`
+            : ariaLabel || placeholder
+        }
         disabled={readOnly}
         onClick={() => {
           if (!readOnly) setIsEditing(true);

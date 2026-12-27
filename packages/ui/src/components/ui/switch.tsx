@@ -15,8 +15,8 @@ export function Switch({
         // Layout
         "inline-flex shrink-0 items-center",
 
-        // Dimensions
-        "h-4 w-8.5 p-0.5",
+        // Dimensions (`before:-inset-y-1` expands hit target height to 24px for WCAG 2.2 AA)
+        "relative h-4 w-8.5 p-0.5 before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
 
         // Appearance
         "rounded-full border-0 outline-none shadow-control-inset",

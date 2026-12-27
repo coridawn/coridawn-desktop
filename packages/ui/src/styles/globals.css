@@ -1696,7 +1696,7 @@
 
 /* -------------------------------------------------------------------------- */
 /* 3. Runtime Design Tokens (`:root` / `.dark`)                               */
-/*    Contract: Light Shell L0 (cream-gray) + Light Frame L1 (white)           */
+/*    Contract: Light Shell L0 (cool steel-aluminium) + Light Frame L1 (white) */
 /* -------------------------------------------------------------------------- */
 :root,
 :host {
@@ -1706,41 +1706,39 @@
   --brand: var(--color-sky-500);
   --brand-foreground: var(--color-sky-950);
 
-  /* Layer 0 (Admin Light Shell Canvas & Navigation Sidebar — cream-gray, dark ink text) */
-  --nav-width: 13.75rem; /* 220px */
-  --nav-rail-width: 3.5rem; /* 56px */
+  /* Layer 0 (Admin Light Shell Canvas & Navigation Sidebar — cool steel-aluminium, cobalt-aligned ink) */
+  --nav-width: 13.75rem; /* 220px — Shopify primary sidebar */
+  --nav-rail-width: 3.5rem; /* 56px — Shopify Settings icon-only rail */
   --nav-secondary-width: 15rem; /* 240px */
   --nav-w: var(--nav-width);
   --nav-rail-w: var(--nav-rail-width);
   --nav-section-w: calc(
     var(--nav-w) - var(--nav-rail-w)
   ); /* rail + section === expanded primary */
-  --nav-row-h: 1.875rem; /* 30px */
+  --nav-row-h: 2.125rem; /* 34px */
   --nav-sub-row-h: 1.875rem; /* 30px */
-  --nav-sub-indent: 2.375rem; /* 38px */
-  --nav-radius: 0.75rem; /* 12px */
+  --nav-sub-indent: 2rem; /* 32px */
+  --nav-radius: 0.625rem; /* 10px — softly rounded, not full capsule */
   --nav-gap: 0.125rem; /* 2px */
-  --shell-search-h: 2.125rem; /* 34px */
+  --shell-search-h: 2rem; /* 32px */
   --shell-card-radius: 1rem; /* 16px */
   --shell-gutter: 0.25rem; /* 4px */
 
-  --shell-bg: var(--color-stone-100);
-  --shell-text: var(--color-sand-700);
-  --shell-hover-text: var(--color-sand-800);
-  --shell-text-muted: oklch(
-    49.5% 0.015 70
-  ); /* WCAG AA >= 5.5:1 on --shell-bg */
-  --shell-active-bg: var(--color-black-alpha-200);
+  --shell-bg: color-mix(in oklch, var(--color-steel-100) 50%, var(--color-ash-50) 50%);
+  --shell-text: var(--color-steel-700);
+  --shell-hover-text: var(--color-steel-800);
+  --shell-text-muted: var(--color-steel-600);
+  --shell-active-bg: color-mix(in oklch, var(--color-steel-200) 42%, var(--color-ash-100) 58%);
   --shell-active-highlight: var(--color-white-alpha-800);
-  --shell-hover-bg: var(--color-black-alpha-100);
-  --shell-search-bg: var(--color-white-alpha-800);
-  --shell-search-hover-bg: var(--color-white-alpha-900);
-  --shell-nav-hover-bg: var(--color-black-alpha-100);
-  --shell-sub-active-bg: var(--color-black-alpha-200);
-  --shell-pill-bg: var(--color-black-alpha-200);
-  --shell-pill-hover-bg: var(--color-black-alpha-400);
-  --shell-border: var(--color-black-alpha-200);
-  --shell-border-subtle: var(--color-black-alpha-200);
+  --shell-hover-bg: color-mix(in oklch, var(--color-steel-100) 45%, var(--color-ash-100) 55%);
+  --shell-search-bg: color-mix(in oklch, var(--color-white) 82%, var(--color-steel-50) 18%);
+  --shell-search-hover-bg: var(--color-white);
+  --shell-nav-hover-bg: color-mix(in oklch, var(--color-steel-100) 45%, var(--color-ash-100) 55%);
+  --shell-sub-active-bg: color-mix(in oklch, var(--color-steel-200) 42%, var(--color-ash-100) 58%);
+  --shell-pill-bg: var(--color-steel-100);
+  --shell-pill-hover-bg: var(--color-steel-200);
+  --shell-border: color-mix(in oklch, var(--color-steel-300) 65%, var(--color-ash-200) 35%);
+  --shell-border-subtle: var(--color-steel-100);
   --shell-ring: var(--color-black-alpha-700);
   --shell-glow-olive: var(--color-sky-alpha-200);
   --shell-glow-lime: var(--color-sky-alpha-400);
@@ -1759,8 +1757,12 @@
   --frame-bg: var(--color-white);
   --frame-text: var(--color-stone-800);
   --page-bg: var(--color-white);
-  --chrome-fg: var(--color-sand-700);
-  --chrome-fg-muted: var(--color-stone-700);
+  --chrome-fg: var(--color-steel-700);
+  --chrome-fg-muted: color-mix(
+    in oklch,
+    var(--color-steel-600) 60%,
+    var(--color-steel-700)
+  );
   --chrome-hover: var(--color-black-alpha-300);
   --chrome-active: var(--color-black-alpha-400);
   --chrome-ring: var(--color-black-alpha-700);
@@ -1825,7 +1827,7 @@
   --popover-foreground: var(--color-stone-800);
   --backdrop: oklch(0 0 0 / 71%);
   --muted: var(--color-stone-100);
-  --muted-foreground: var(--color-stone-600);
+  --muted-foreground: color-mix(in oklch, var(--color-stone-600) 70%, var(--color-stone-700));
   --tint: var(--color-stone-50);
   --accent: var(--color-stone-100);
   --accent-foreground: var(--color-stone-800);
@@ -1853,7 +1855,7 @@
   --p-color-input-bg-surface-error: var(--color-red-50);
   --p-color-input-bg-surface-ai: color-mix(in oklch, var(--color-iris-100) 28%, var(--color-white));
   --input: var(--color-stone-500);
-  --ring: var(--color-azure-alpha-700);
+  --ring: color-mix(in oklch, var(--color-azure-600) 75%, transparent);
 
   /* Dependent Border Width, Radius, Space, Z-Index & Motion Tokens */
   --p-border-width-0: 0rem;
@@ -2109,7 +2111,7 @@
     --s-token-color-text-info-secondary-when-prefers-contrast,
     var(--color-azure-700)
   );
-  --p-color-text-success-secondary: var(--color-jade-700);
+  --p-color-text-success-secondary: var(--color-jade-800);
   --p-color-text-warning-secondary: var(--color-orange-800);
   --p-color-text-caution-secondary: var(--color-gold-800);
   --p-color-text-critical: var(--color-red-900);
@@ -2135,7 +2137,7 @@
   --p-color-text-inverse: var(--color-white);
 
   --p-color-bg-fill-info-secondary: var(--color-azure-200);
-  --p-color-bg-fill-success-secondary: var(--color-lime-200);
+  --p-color-bg-fill-success-secondary: color-mix(in oklch, var(--color-jade-200) 65%, var(--color-white));
   --p-color-bg-fill-warning-secondary: var(--color-orange-200);
   --p-color-bg-fill-caution-secondary: var(--color-gold-200);
   --p-color-bg-fill-critical-secondary: var(--color-red-200);
@@ -3201,7 +3203,7 @@
         ),
         radial-gradient(
           85% 68% at 52% 100%,
-          color-mix(in oklch, var(--color-iris-300) 22%, transparent) 0%,
+          color-mix(in oklch, var(--color-lime-300) 24%, transparent) 0%,
           transparent 68%
         );
     }
@@ -3291,7 +3293,7 @@
     background-color: var(--shell-active-bg);
     box-shadow:
       inset 0 1px 0 var(--shell-active-highlight),
-      var(--p-shadow-nav-selected);
+      inset 0 0 0 1px color-mix(in oklch, var(--color-steel-300) 45%, transparent);
     pointer-events: none;
     z-index: 0;
     transform: translate3d(var(--active-x, 0px), var(--active-y, 0px), 0);
@@ -3341,6 +3343,57 @@
       calc(var(--sub-index, 0) * 22ms), 0ms, 0ms;
   }
 
+  /* Continuous hierarchical branch connecting parent icon down to the active sub-tab */
+  .shell-tree-branch {
+    position: absolute;
+    top: 0;
+    left: 1.0625rem; /* 17px — 2px stroke centerline hits 18px (px-2.5 + 8px half of 16px parent icon) */
+    width: 0.75rem;
+    height: calc(
+      3px + var(--active-branch-idx, 0) *
+        (var(--nav-sub-row-h) + var(--nav-gap)) + var(--nav-sub-row-h) / 2
+    );
+    border-inline-start: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-bottom: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-end-start-radius: 0.5rem;
+    opacity: 0.65;
+    pointer-events: none;
+    z-index: 20;
+    transition:
+      height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms var(--ease-standard);
+  }
+
+  .shell-tree-branch::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -2px;
+    width: 2px;
+    height: 2px;
+    border-radius: 9999px;
+    background-color: color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+  }
+
+  .shell-tree-branch::after {
+    content: "";
+    position: absolute;
+    right: -0.5px;
+    bottom: -4.5px; /* exact centerline match for 7px box on 2px border-bottom */
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-right: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-top-right-radius: 1.5px;
+    transform: rotate(45deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shell-tree-branch {
+      transition: opacity 120ms linear;
+    }
+  }
+
   .shell-sub-arrow {
     transition:
       transform 180ms var(--ease-spring-snappy),
@@ -3364,7 +3417,7 @@
   [data-nav-row]:focus-visible .shell-nav-icon,
   .group\/row:hover .shell-nav-icon,
   .group\/parent:hover .shell-nav-icon {
-    transform: scale(1.06);
+    transform: none;
   }
 
   [data-nav-row]:active .shell-nav-icon,
@@ -3569,8 +3622,8 @@
     height: 82%;
     background-image: radial-gradient(
       ellipse 68% 60% at 50% 54%,
-      color-mix(in oklch, var(--color-sky-300) 68%, transparent) 0%,
-      color-mix(in oklch, var(--color-cerulean-300) 44%, transparent) 44%,
+      color-mix(in oklch, var(--color-sky-300) 64%, transparent) 0%,
+      color-mix(in oklch, var(--color-cerulean-300) 38%, transparent) 44%,
       transparent 76%
     );
     animation: shell-trial-drift-a 11s ease-in-out infinite;
@@ -3583,37 +3636,38 @@
     height: 80%;
     background-image: radial-gradient(
       ellipse 64% 58% at 50% 54%,
-      color-mix(in oklch, var(--color-cobalt-300) 62%, transparent) 0%,
-      color-mix(in oklch, var(--color-azure-300) 40%, transparent) 46%,
+      color-mix(in oklch, var(--color-cobalt-300) 58%, transparent) 0%,
+      color-mix(in oklch, var(--color-azure-300) 34%, transparent) 46%,
       transparent 76%
     );
     animation: shell-trial-drift-b 14s ease-in-out -3s infinite;
   }
 
   .shell-trial-blob-c {
-    bottom: -6%;
-    left: 16%;
-    width: 68%;
-    height: 76%;
-    opacity: 0.72;
+    bottom: -8%;
+    left: 14%;
+    width: 66%;
+    height: 72%;
+    opacity: 0.68;
     background-image: radial-gradient(
       ellipse 62% 54% at 50% 56%,
-      color-mix(in oklch, var(--color-iris-300) 56%, transparent) 0%,
-      color-mix(in oklch, var(--color-orchid-200) 32%, transparent) 48%,
+      color-mix(in oklch, var(--color-lagoon-200) 42%, transparent) 0%,
+      color-mix(in oklch, var(--color-lime-200) 26%, transparent) 50%,
       transparent 78%
     );
     animation: shell-trial-drift-c 17s ease-in-out -6s infinite;
   }
 
   .shell-trial-blob-d {
-    bottom: -24%;
-    left: 6%;
-    width: 88%;
-    height: 58%;
+    bottom: -14%;
+    left: 8%;
+    width: 84%;
+    height: 64%;
+    opacity: 0.72;
     background-image: radial-gradient(
       ellipse 66% 52% at 50% 58%,
-      color-mix(in oklch, var(--color-lagoon-200) 48%, transparent) 0%,
-      color-mix(in oklch, var(--color-lime-200) 26%, transparent) 50%,
+      color-mix(in oklch, var(--color-lime-300) 38%, transparent) 0%,
+      color-mix(in oklch, var(--color-lime-200) 24%, transparent) 48%,
       transparent 80%
     );
     animation: shell-trial-drift-d 19s ease-in-out -9s infinite;
@@ -4646,7 +4700,7 @@
     border: 1px solid var(--grid-border-strong);
     border-radius: var(--radius-card);
     background-color: var(--card);
-    box-shadow: var(--p-shadow-100);
+    box-shadow: none;
   }
 
   .cd-grid-shell[data-embedded="true"] {
@@ -5110,7 +5164,7 @@
       ),
       radial-gradient(
         85% 68% at 52% 100%,
-        color-mix(in oklch, var(--color-iris-300) 20%, transparent) 0%,
+        color-mix(in oklch, var(--color-lime-300) 22%, transparent) 0%,
         transparent 68%
       );
   }
@@ -5222,6 +5276,108 @@
 /* -------------------------------------------------------------------------- */
 /* 7. Accessibility & Print Media Queries                                     */
 /* -------------------------------------------------------------------------- */
+@media (prefers-contrast: more) {
+  :root,
+  :host {
+    --border: var(--color-stone-500);
+    --border-subdued: var(--color-stone-300);
+    --grid-border: var(--color-stone-400);
+    --grid-border-strong: var(--color-stone-600);
+    --p-color-input-border: var(--color-stone-700);
+    --input: var(--color-stone-700);
+    --shell-border: var(--color-steel-500);
+    --shell-text-muted: var(--color-steel-800);
+    --muted-foreground: var(--color-stone-800);
+    --ring: var(--focus);
+    --chrome-ring: var(--focus);
+    --shell-ring: var(--focus);
+  }
+}
+
+html[data-contrast="high"] {
+  --border: var(--color-stone-500);
+  --border-subdued: var(--color-stone-300);
+  --grid-border: var(--color-stone-400);
+  --grid-border-strong: var(--color-stone-600);
+  --p-color-input-border: var(--color-stone-700);
+  --input: var(--color-stone-700);
+  --shell-border: var(--color-steel-500);
+  --shell-text-muted: var(--color-steel-800);
+  --muted-foreground: var(--color-stone-800);
+  --ring: var(--focus);
+  --chrome-ring: var(--focus);
+  --shell-ring: var(--focus);
+}
+
+html[data-contrast="high"] [data-slot="badge"],
+html[data-contrast="high"] [data-slot="button"] {
+  outline: 1px solid color-mix(in oklch, var(--foreground) 24%, transparent);
+  outline-offset: -1px;
+}
+
+/* Text scale accessibility preferences */
+:root {
+  --a11y-font-scale: 100%;
+}
+
+html[data-font-scale="95"] {
+  --a11y-font-scale: 95%;
+  font-size: 95%;
+}
+
+html[data-font-scale="100"] {
+  --a11y-font-scale: 100%;
+  font-size: 100%;
+}
+
+html[data-font-scale="110"] {
+  --a11y-font-scale: 110%;
+  font-size: 110%;
+}
+
+html[data-font-scale="120"] {
+  --a11y-font-scale: 120%;
+  font-size: 120%;
+}
+
+/* Enhanced dual-tone focus rings */
+html[data-focus-ring="enhanced"] :focus-visible {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 2px !important;
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--focus) !important;
+}
+
+/* Explicit link underlines for color-vision accessibility */
+html[data-underline-links="true"] a[href]:not([data-slot="button"]):not([role="button"]):not([data-slot="skip-link"]) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Colorblind-safe badge emphasis */
+html[data-color-vision="accessible"] [data-slot="badge"] {
+  border-width: 1px;
+  border-style: solid;
+  font-weight: 600;
+}
+
+html[data-reduced-motion="reduce"] {
+  --motion-instant: 0ms;
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+}
+
+html[data-reduced-motion="reduce"] *,
+html[data-reduced-motion="reduce"] *::before,
+html[data-reduced-motion="reduce"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root,
   :host {
@@ -5402,6 +5558,7 @@
 .page-content-enter {
   view-transition-name: page-content;
   animation: page-content-enter-kf 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-content-enter-kf 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

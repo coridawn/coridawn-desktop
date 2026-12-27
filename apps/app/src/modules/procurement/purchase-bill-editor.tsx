@@ -770,9 +770,9 @@ export function PurchaseBillEditor({
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
             Bills
           </Button>
-          <span className="text-sm font-semibold tabular-nums text-foreground">
+          <h1 className="text-sm font-semibold tabular-nums text-foreground">
             {initialData?.billNumber || initialBillNumber || "New purchase bill"}
-          </span>
+          </h1>
           <Badge variant="secondary">
             {mode === "amend" ? "Amending" : "Draft"}
           </Badge>
@@ -866,9 +866,14 @@ export function PurchaseBillEditor({
               </div>
 
               <div className="sm:col-span-4">
-                <FormField label="Supplier invoice no." hint="Used for GSTR-2B matching">
+                <FormField
+                  id="pb-supplier-inv-no"
+                  label="Supplier invoice no."
+                  hint="Used for GSTR-2B matching"
+                >
                   <Input
                     id="pb-supplier-inv-no"
+                    aria-label="Supplier invoice number"
                     placeholder="e.g. INV/2026-27/041"
                     value={supplierInvoiceNumber}
                     onChange={(e) => setSupplierInvoiceNumber(e.target.value)}
@@ -877,9 +882,10 @@ export function PurchaseBillEditor({
               </div>
 
               <div className="sm:col-span-3">
-                <FormField label="Supplier invoice date">
+                <FormField id="pb-supplier-inv-date" label="Supplier invoice date">
                   <DateField
                     id="pb-supplier-inv-date"
+                    ariaLabel="Supplier invoice date"
                     value={supplierInvoiceDate}
                     onChange={(v) => v && setSupplierInvoiceDate(v as IsoDate)}
                   />
@@ -887,9 +893,10 @@ export function PurchaseBillEditor({
               </div>
 
               <div className="sm:col-span-3">
-                <FormField label="Posting / bill date" required>
+                <FormField id="pb-bill-date" label="Posting / bill date" required>
                   <DateField
                     id="pb-bill-date"
+                    ariaLabel="Posting or bill date"
                     value={billDate}
                     onChange={(v) => {
                       if (!v) return;
@@ -902,9 +909,10 @@ export function PurchaseBillEditor({
               </div>
 
               <div className="sm:col-span-3">
-                <FormField label="Due date">
+                <FormField id="pb-due-date" label="Due date">
                   <DateField
                     id="pb-due-date"
+                    ariaLabel="Due date"
                     value={dueDate}
                     onChange={(v) => v && setDueDate(v as IsoDate)}
                   />
@@ -1217,7 +1225,10 @@ export function PurchaseBillEditor({
                               }
                             }}
                           >
-                            <SelectTrigger className="h-8 text-xs">
+                            <SelectTrigger
+                              aria-label={`Row ${idx + 1} ITC eligibility: ${ITC_OPTIONS.find((o) => o.value === line.itcEligibility)?.label ?? line.itcEligibility}`}
+                              className="h-8 text-xs"
+                            >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

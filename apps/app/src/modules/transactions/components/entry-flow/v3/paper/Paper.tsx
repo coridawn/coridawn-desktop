@@ -196,19 +196,22 @@ export function Paper({
 
       <div
         className={cn(
-          "flex-1 flex flex-col print:p-0",
+          "flex-1 flex flex-col print:p-0 print:gap-2",
           frame.bodyClass,
           densityGap,
         )}
       >
         {header && <div className="shrink-0">{header}</div>}
 
-        <div className="flex-1 flex flex-col gap-5">{children}</div>
+        <div className="flex-1 flex flex-col gap-5 print:flex-none print:gap-2">
+          {children}
+        </div>
 
         {footer && (
           <div
+            data-print-keep=""
             className={cn(
-              "mt-auto shrink-0 pt-5",
+              "mt-auto shrink-0 pt-5 print:mt-2 print:pt-2",
               isThermal
                 ? "border-t border-solid border-paper-border"
                 : canonicalTemplate === "classic-tally-gst"

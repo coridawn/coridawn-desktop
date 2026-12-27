@@ -16,6 +16,7 @@ import {
 } from "@coridawn/tax";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { Input } from "@coridawn/ui/components/ui/input";
@@ -412,6 +413,10 @@ export function LineTable({
   const isOutboundFlow = flowId === "sale" || flowId === "purchase-return";
   const showLineGodown =
     (multiGodownEnabled || godowns.length > 1) && godowns.length > 0;
+  const shell = useOptionalShell();
+  const isFounderSimple = shell ? shell.workspaceMode === "founder" : false;
+  const showAdvancedLineControls =
+    !isFounderSimple || Boolean(cpcContext?.enabled);
   const canonicalTemplate = normalizeTemplateId(templateId);
   const isThermal = isThermalTemplate(canonicalTemplate);
   const isClassic = canonicalTemplate === "classic-tally-gst";
@@ -779,6 +784,7 @@ export function LineTable({
             </span>
           </Button>
         )}
+        {showAdvancedLineControls && (
         <Popover>
           <PopoverTrigger
             render={
@@ -851,6 +857,7 @@ export function LineTable({
             </div>
           </PopoverPopup>
         </Popover>
+        )}
       </div>
 
       <div
@@ -862,19 +869,21 @@ export function LineTable({
         )}
       >
         <Table
+          borderless
+          fixedLayout
           data-testid="line-items-table-element"
           data-print-table="lines"
           className="w-full border-collapse"
         >
           <colgroup>
-            <col className="w-7" />
-            <col className="min-w-44" />
-            {!isMinimal && <col className="w-28" />}
-            <col className="w-24" />
-            <col className="w-24" />
+            <col className="w-8" />
+            <col />
+            {!isMinimal && <col className="w-20" />}
+            <col className="w-16" />
+            <col className="w-20" />
             {showColDiscountPct && <col className="w-16 voucher-no-print" />}
-            <col className="w-18 print:w-16" />
-            <col className="w-26" />
+            <col className="w-18 print:w-20" />
+            <col className="w-24" />
             {showColLedger && <col className="min-w-44 voucher-no-print" />}
             {showColGodown && <col className="min-w-40 voucher-no-print" />}
             {showColPc && <col className="min-w-40 voucher-no-print" />}
@@ -882,7 +891,7 @@ export function LineTable({
             {showColItc && <col className="min-w-36 voucher-no-print" />}
             {showColTds && <col className="min-w-36 voucher-no-print" />}
             {showCpcColumn && <col className="min-w-36 voucher-no-print" />}
-            <col className="w-10 voucher-no-print" />
+            <col className="w-20 voucher-no-print" />
           </colgroup>
           <TableHeader>
             <TableRow
@@ -893,32 +902,32 @@ export function LineTable({
                   : "border-b border-paper-border",
               )}
             >
-              <TableHead className="w-7 whitespace-nowrap px-1 text-center text-th text-paper-label">
+              <TableHead className="w-8 whitespace-nowrap px-1 text-center text-th text-paper-label">
                 #
               </TableHead>
-              <TableHead className="min-w-44 whitespace-nowrap text-left text-th text-paper-label">
+              <TableHead className="whitespace-nowrap px-1.5 text-left text-th text-paper-label">
                 {isMinimal ? "Deliverable & Scope" : "Item & Description"}
               </TableHead>
               {!isMinimal && (
-                <TableHead className="w-28 whitespace-nowrap text-left text-th text-paper-label">
+                <TableHead className="w-20 whitespace-nowrap px-1 text-left text-th text-paper-label">
                   HSN / SAC
                 </TableHead>
               )}
-              <TableHead className="w-24 whitespace-nowrap text-right text-th text-paper-label">
+              <TableHead className="w-16 whitespace-nowrap px-1 text-right text-th text-paper-label">
                 {isMinimal ? "Qty / Hrs" : "Qty"}
               </TableHead>
-              <TableHead className="w-24 whitespace-nowrap text-right text-th text-paper-label">
+              <TableHead className="w-20 whitespace-nowrap px-1 text-right text-th text-paper-label">
                 Rate
               </TableHead>
               {showColDiscountPct && (
-                <TableHead className="w-16 whitespace-nowrap text-right text-th text-paper-label voucher-no-print">
+                <TableHead className="w-16 whitespace-nowrap px-1 text-right text-th text-paper-label voucher-no-print">
                   Disc %
                 </TableHead>
               )}
-              <TableHead className="w-16 whitespace-nowrap text-center text-th text-paper-label">
+              <TableHead className="w-18 whitespace-nowrap px-1 text-center text-th text-paper-label">
                 GST %
               </TableHead>
-              <TableHead className="w-26 whitespace-nowrap text-right text-th text-paper-label">
+              <TableHead className="w-24 whitespace-nowrap px-1.5 text-right text-th text-paper-label">
                 Amount
               </TableHead>
               {showColLedger && (
@@ -1237,7 +1246,14 @@ export function LineTable({
                   {/* 2. Item & Description */}
                   <TableCell className="align-top py-2.5 min-w-44">
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-start gap-1 min-w-0">
+                      <div
+                        className={cn(
+                          "flex items-start gap-1 min-w-0",
+                          !line.stockItemId &&
+                            !line.description?.trim() &&
+                            "print:hidden",
+                        )}
+                      >
                         <InlineCombobox
                           id={`line-${idx}-desc`}
                           ariaLabel={`Line ${idx + 1} item or description`}
@@ -1607,8 +1623,8 @@ export function LineTable({
                           </div>
                         )}
 
-                      {/* Compact Inline Dimension Summary Pill + Drawer Trigger */}
-                      {(() => {
+                      {/* Compact Inline Dimension Summary Pill + Drawer Trigger (hidden by default in Founder mode unless CPC enabled) */}
+                      {showAdvancedLineControls && (() => {
                         const pill = formatLineDimensionPill({
                           line,
                           flowId,
@@ -1695,7 +1711,7 @@ export function LineTable({
 
                   {/* 3. HSN / SAC */}
                   {!isMinimal && (
-                    <TableCell className="align-top py-2.5">
+                    <TableCell className="align-top py-2.5 px-1">
                       <div className="voucher-no-print">
                         <HsnSacCombobox
                           aria-label={`Line ${idx + 1} HSN or SAC code`}
@@ -1716,7 +1732,7 @@ export function LineTable({
                           onSelectEntry={(entry) =>
                             handleSelectHsnEntry(idx, line, entry)
                           }
-                          className="w-full min-w-24 text-caption text-paper-muted"
+                          className="w-full min-w-0 px-1 text-caption text-paper-muted"
                         />
                       </div>
                       <span className="hidden print:inline text-caption tabular-nums text-paper-foreground">
@@ -1726,7 +1742,7 @@ export function LineTable({
                   )}
 
                   {/* 4. Quantity + Unit */}
-                  <TableCell className="align-top py-2.5 text-right">
+                  <TableCell className="align-top py-2.5 px-1 text-right">
                     <div className="flex flex-col items-end gap-0.5">
                       <InlineNumberInput
                         id={`line-${idx}-qty`}
@@ -1737,7 +1753,7 @@ export function LineTable({
                         }
                         align="right"
                         fullWidth
-                        valueClassName="text-table w-auto font-medium tabular-nums translate-x-2 print:translate-x-0"
+                        valueClassName="text-table w-auto font-medium tabular-nums"
                         aiFilled={aiFilledLines}
                       />
                       <span className="text-caption text-paper-muted">
@@ -1747,7 +1763,7 @@ export function LineTable({
                   </TableCell>
 
                   {/* 5. Rate */}
-                  <TableCell className="align-top py-2.5 text-right">
+                  <TableCell className="align-top py-2.5 px-1 text-right">
                     <InlineCurrencyInput
                       id={`line-${idx}-rate`}
                       ariaLabel={`Line ${idx + 1} unit rate`}
@@ -1777,7 +1793,7 @@ export function LineTable({
                       }}
                       align="right"
                       fullWidth
-                      valueClassName="text-table font-medium tabular-nums translate-x-2 print:translate-x-0"
+                      valueClassName="text-table font-medium tabular-nums"
                       aiFilled={aiFilledLines}
                     />
                   </TableCell>
@@ -1814,25 +1830,32 @@ export function LineTable({
                   )}
 
                   {/* 6. Tax % */}
-                  <TableCell className="align-top py-2.5 text-center">
-                    <InlineSelect
-                      id={`line-${idx}-tax`}
-                      ariaLabel={`Line ${idx + 1} GST rate`}
-                      value={line.taxRateId || ""}
-                      placeholder="Select"
-                      options={taxOptions}
-                      align="end"
-                      popoverAlign="end"
-                      onChange={(val: string) =>
-                        handleUpdateLine(idx, { taxRateId: val || null })
-                      }
-                      valueClassName="text-table font-medium tabular-nums justify-center print:translate-x-0"
-                      popoverWidthClass="w-64"
-                    />
+                  <TableCell className="align-top py-2.5 px-1 text-center">
+                    <div className={cn(!line.taxRateId && "print:hidden")}>
+                      <InlineSelect
+                        id={`line-${idx}-tax`}
+                        ariaLabel={`Line ${idx + 1} GST rate`}
+                        value={line.taxRateId || ""}
+                        placeholder="Select"
+                        options={taxOptions}
+                        align="end"
+                        popoverAlign="end"
+                        onChange={(val: string) =>
+                          handleUpdateLine(idx, { taxRateId: val || null })
+                        }
+                        valueClassName="text-table font-medium tabular-nums justify-center print:translate-x-0"
+                        popoverWidthClass="w-64"
+                      />
+                    </div>
+                    {!line.taxRateId && (
+                      <span className="hidden print:inline text-table tabular-nums text-paper-muted">
+                        —
+                      </span>
+                    )}
                   </TableCell>
 
                   {/* 7. Computed Line Total */}
-                  <TableCell className="align-top py-3 text-right">
+                  <TableCell className="align-top py-3 px-1.5 text-right">
                     <span
                       data-testid={`line-${idx}-amount`}
                       className="text-table font-semibold tabular-nums text-paper-foreground"
@@ -2026,36 +2049,39 @@ export function LineTable({
                     </TableCell>
                   )}
 
-                  {/* 8. Hover-Revealed Row Actions */}
-                  <TableCell className="align-top py-2.5 text-right voucher-no-print">
+                  {/* 8. Hover-Revealed Row Actions (compact 24x24px WCAG AA targets to fit 706px A4 sheet) */}
+                  <TableCell className="align-top py-2.5 px-1 text-right voucher-no-print">
                     <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
                       <Button
                         type="button"
                         variant="tertiary"
                         size="icon"
+                        className="size-6"
                         onClick={() => setDrawerLineIndex(idx)}
                         aria-label={`Dimensions and edit details for line ${idx + 1}`}
                       >
-                        <SlidersIcon className="size-4" />
+                        <SlidersIcon className="size-3.5" aria-hidden="true" />
                       </Button>
                       <Button
                         type="button"
                         variant="tertiary"
                         size="icon"
+                        className="size-6"
                         onClick={() => handleDuplicateLine(idx)}
                         aria-label={`Duplicate line ${idx + 1}`}
                       >
-                        <CopyIcon />
+                        <CopyIcon className="size-3.5" aria-hidden="true" />
                       </Button>
                       <Button
                         type="button"
                         variant="tertiary"
                         tone="critical"
                         size="icon"
+                        className="size-6"
                         onClick={() => handleRemoveLine(idx)}
                         aria-label={`Delete line ${idx + 1}`}
                       >
-                        <TrashIcon />
+                        <TrashIcon className="size-3.5" aria-hidden="true" />
                       </Button>
                     </div>
                   </TableCell>

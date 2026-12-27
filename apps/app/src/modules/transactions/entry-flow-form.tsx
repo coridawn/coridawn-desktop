@@ -4818,8 +4818,8 @@ export function EntryFlowForm({
         label: flow.hasItems
           ? "Add at least one line item with quantity > 0."
           : "Enter a valid amount > 0.",
-        fieldId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
-        targetId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
+        fieldId: flow.hasItems ? "line-0-desc" : "voucher-amount-input",
+        targetId: flow.hasItems ? "line-0-desc" : "voucher-amount-input",
       });
     }
     if (flow.hasItems && !isServiceVoucher) {
@@ -5441,9 +5441,15 @@ export function EntryFlowForm({
               ...prev,
               templateId: "thermal-pos-80mm",
             }));
+          } else if (nextMode === "a5") {
+            updateStyleWithHistory((prev) => ({
+              ...prev,
+              templateId: "minimal-service-proforma",
+            }));
           } else if (
             nextMode === "a4" &&
-            styleConfig.templateId === "thermal-pos-80mm"
+            (styleConfig.templateId === "thermal-pos-80mm" ||
+              styleConfig.templateId === "minimal-service-proforma")
           ) {
             updateStyleWithHistory((prev) => ({
               ...prev,

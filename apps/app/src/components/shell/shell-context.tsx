@@ -257,12 +257,12 @@ export function ShellProvider({
     [prefs.secondaryCollapsed],
   );
 
-  // Unified single-sidebar architecture (Shopify Sep-2026): zero dual-rail collision.
+  // Unified single-sidebar architecture (Shopify replica): zero dual-rail collision outside Settings.
   const isSecondaryVisible = false;
 
   const primaryRailForced = isFocusLayout;
 
-  // Auto-rail: collapse to 56px rail only for focus flows, Scout/Voucher auto-rail, or explicit preference
+  // Auto-rail: collapse to 56px icon-only rail only for Settings, focus flows, Scout auto-rail, or explicit preference
   const isRail = primaryRailForced || scoutAutoRail || prefs.collapsed;
   void isSectionSecondary;
 

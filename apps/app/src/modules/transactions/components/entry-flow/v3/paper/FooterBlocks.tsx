@@ -196,7 +196,7 @@ export function FooterBlocks({
     <footer
       data-testid="paper-footer-blocks"
       data-template-footer={canonicalTemplate}
-      className={cn("flex flex-col gap-6", className)}
+      className={cn("flex flex-col gap-6 print:gap-2", className)}
     >
       {/* 1. Synchronized Tax & HSN Summary Table */}
       {hsnSummary.length > 0 && effectiveShowHsn && (
@@ -212,7 +212,7 @@ export function FooterBlocks({
         >
           <div
             className={cn(
-              "px-3 py-1.5 text-caption font-semibold uppercase tracking-wide",
+              "px-3 py-1.5 print:py-1 text-caption font-semibold uppercase tracking-wide",
               isClassic
                 ? "border-b border-paper-foreground bg-paper-accent/70 text-paper-foreground"
                 : "border-b border-paper-border bg-paper-accent/50 text-paper-muted",
@@ -220,7 +220,11 @@ export function FooterBlocks({
           >
             HSN / SAC Tax Summary
           </div>
-          <Table data-print-table="hsn" className="w-full border-collapse">
+          <Table
+            borderless
+            data-print-table="hsn"
+            className="w-full border-collapse"
+          >
             <TableHeader>
               <TableRow
                 className={cn(
@@ -287,10 +291,10 @@ export function FooterBlocks({
       {/* 2. Notes & Terms + Bank Details + Signatory */}
       <div
         data-print-keep=""
-        className="grid grid-cols-1 md:grid-cols-[1.25fr_1fr] gap-6 items-start"
+        className="grid grid-cols-1 md:grid-cols-[1.25fr_1fr] print:grid-cols-[1.25fr_1fr] gap-6 print:gap-3 items-start"
       >
         {/* Left: FreshBooks stacked Notes & Terms with AI Suggest Terms */}
-        <div className="space-y-4">
+        <div className="space-y-4 print:space-y-2">
           {showNotes && (
             <div
               data-print-empty={!notes?.trim() ? "true" : undefined}
@@ -344,7 +348,10 @@ export function FooterBlocks({
           )}
 
           {isClassic && (
-            <div className="border border-paper-foreground p-2.5 text-caption leading-snug text-paper-muted">
+            <div
+              data-print-keep=""
+              className="border border-paper-foreground p-2.5 print:p-1.5 text-caption leading-snug text-paper-muted"
+            >
               <strong className="block text-paper-foreground">
                 Declaration:
               </strong>
@@ -439,8 +446,9 @@ export function FooterBlocks({
               )}
 
               <div
+                data-print-keep=""
                 className={cn(
-                  "p-3 text-right",
+                  "p-3 print:p-2 text-right",
                   isClassic
                     ? "border border-paper-foreground"
                     : "rounded-control border border-paper-border",
@@ -474,7 +482,7 @@ export function FooterBlocks({
                     />
                   </div>
                 ) : (
-                  <div className="h-12" />
+                  <div className="h-12 print:h-6" />
                 )}
 
                 <p className="border-t border-paper-border/70 pt-1.5 text-caption font-semibold text-paper-foreground">

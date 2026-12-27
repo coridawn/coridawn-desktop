@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
+import { ArrowRightIcon } from "@coridawn/ui/components/ui/icons";
 import { Table } from "@coridawn/ui/components/ui/table";
 import {
   CheckIcon,
@@ -498,7 +499,10 @@ export function PoReleaseStrategyBuilder({
                 {simulatedSlab.steps.map((st, idx) => (
                   <React.Fragment key={st.stepOrder}>
                     {idx > 0 && (
-                      <span className="text-muted-foreground">→</span>
+                      <ArrowRightIcon
+                        className="size-3 text-muted-foreground"
+                        aria-hidden="true"
+                      />
                     )}
                     <Badge variant="info-light" size="xs">
                       L{st.stepOrder}: {st.label}

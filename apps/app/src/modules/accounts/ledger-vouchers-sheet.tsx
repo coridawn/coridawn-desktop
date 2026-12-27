@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Decimal from "decimal.js";
+import { formatVoucherType } from "@coridawn/contracts";
 import type {
   LedgerRow,
   LedgerVoucherEntryRow,
@@ -157,8 +158,8 @@ export function LedgerVouchersSheet({
               {row.voucherNumber}
             </ReferenceCell>
             <div className="flex items-center gap-1.5">
-              <Badge variant="outline" className="capitalize">
-                {row.voucherType.replace(/_/g, " ")}
+              <Badge variant="outline">
+                {formatVoucherType(row.voucherType, "founder")}
               </Badge>
               {row.narration && (
                 <span className="truncate text-xs text-muted-foreground">

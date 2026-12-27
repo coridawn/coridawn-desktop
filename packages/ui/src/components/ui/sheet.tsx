@@ -130,7 +130,7 @@ export function SheetPopup({
               render={<Button size="icon" variant="tertiary" />}
               {...closeProps}
             >
-              <XIcon className="size-4.5" />
+              <XIcon className="size-4.5" aria-hidden="true" />
             </SheetPrimitive.Close>
           )}
         </SheetPrimitive.Popup>

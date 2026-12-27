@@ -61,7 +61,7 @@ export function resolveTargetId(fieldPath?: string): string | undefined {
       field === "stockItemId" ||
       field === "description"
     ) {
-      return `line-${indexStr}-item`;
+      return `line-${indexStr}-desc`;
     }
     if (field === "quantity") {
       return `line-${indexStr}-qty`;
@@ -344,6 +344,25 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
         targetId: "party-selector-trigger",
         plainMessage:
           "We couldn't set up your account books. Please retry — we've been notified.",
+        severity: "error",
+      },
+    ];
+  }
+
+  // Pattern: Postgres 42703 undefined_column / pending database migration
+  const pgCode =
+    typeof rawError === "object" && rawError !== null && "code" in rawError
+      ? String((rawError as { code?: unknown }).code ?? "")
+      : "";
+  if (
+    pgCode === "42703" ||
+    /column\s+"[^"]+"\s+does\s+not\s+exist/i.test(rawStr)
+  ) {
+    return [
+      {
+        id: "err-schema-migration-pending",
+        plainMessage:
+          "A recent database update is still pending. Please try again shortly or contact your administrator.",
         severity: "error",
       },
     ];

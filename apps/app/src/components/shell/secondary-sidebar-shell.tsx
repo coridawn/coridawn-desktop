@@ -114,7 +114,7 @@ export function SecondarySidebarShell({
         data-fade-top={fadeTop ? "true" : "false"}
         data-fade-bottom={fadeBottom ? "true" : "false"}
         aria-label={ariaLabel}
-        className="shell-nav-scroll shell-nav-scroll-mask flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-1"
+        className="shell-nav-scroll shell-nav-scroll-mask min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-1"
       >
         <div
           ref={listRef}
