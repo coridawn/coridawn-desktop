@@ -53,7 +53,6 @@ import {
 } from "./nav-sliding-indicators";
 import { AlertsPopover } from "./popovers/alerts-popover";
 import { CompanySwitcherPopover } from "./popovers/company-switcher-popover";
-import { CreateMenuPopover } from "./popovers/create-menu-popover";
 import { SidebarRowMenu } from "./popovers/sidebar-row-menu";
 import { useShell } from "./shell-context";
 import { StarToggle } from "./star-toggle";
@@ -129,10 +128,10 @@ function RailFlyoutItem({
               }
             }}
             className={cn(
-              "relative z-10 mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
+              "relative z-10 mx-auto flex h-8 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
               isActive
-                ? "shell-nav-active text-chrome-fg"
-                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
+                ? "bg-shell-active-bg text-shell-hover-text"
+                : "text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-shell-hover-text",
             )}
           />
         }
@@ -237,10 +236,10 @@ function RailTooltipLink({
             aria-current={isActive ? "page" : undefined}
             onClick={() => onNavigate(destHref)}
             className={cn(
-              "relative z-10 mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
+              "relative z-10 mx-auto flex h-8 w-8 items-center justify-center rounded-nav transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
               isActive
-                ? "shell-nav-active text-chrome-fg"
-                : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
+                ? "bg-shell-active-bg text-shell-hover-text"
+                : "text-shell-text-muted hover:bg-shell-nav-hover-bg hover:text-shell-hover-text",
             )}
           />
         }
@@ -562,7 +561,7 @@ function ExpandedLeafRow({
           <Icon
             className={cn(
               "shell-nav-icon size-4 shrink-0",
-              isActive ? "text-chrome-fg" : "text-shell-text-muted",
+              isActive ? "text-shell-hover-text" : "text-shell-text-muted",
             )}
             aria-hidden={true}
           />
@@ -680,22 +679,16 @@ export function PrimarySidebar({
   const primaryGroups = React.useMemo(() => getPrimaryGroups(), []);
   const mainEntries = React.useMemo(() => getSidebarMainEntries(), []);
 
-  // Track manually toggled expandable inline parents (e.g. Inventory)
-  const [expandedParents, setExpandedParents] = React.useState<
-    Record<string, boolean>
-  >({});
-
-  const activeParentIds = React.useMemo(() => {
-    const active = new Set<string>();
-    if (activeSectionId) active.add(activeSectionId);
-    return active;
+  // Strictly one inline accordion primary tab open at a time.
+  const [openParentId, setOpenParentId] = React.useState<string | null>(
+    activeSectionId,
+  );
+  React.useEffect(() => {
+    setOpenParentId(activeSectionId);
   }, [activeSectionId]);
 
   const toggleParent = (id: string) => {
-    setExpandedParents((prev) => {
-      const currentlyOpen = prev[id] ?? activeParentIds.has(id);
-      return { ...prev, [id]: !currentlyOpen };
-    });
+    setOpenParentId((prev) => (prev === id ? null : id));
   };
 
   // Detect macOS for ⌘K vs Ctrl K (hydrated safely to avoid SSR mismatch)
@@ -728,15 +721,7 @@ export function PrimarySidebar({
     setFadeBottom(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
   }, []);
 
-  const expandedKey = React.useMemo(
-    () =>
-      Object.entries(expandedParents)
-        .filter(([, v]) => v)
-        .map(([k]) => k)
-        .sort()
-        .join(","),
-    [expandedParents],
-  );
+  const expandedKey = openParentId ?? "";
 
   // Mobile drawer drilldown mode
   const isMobileDrilldown = forceExpanded && drilldownSectionId !== null;
@@ -745,7 +730,7 @@ export function PrimarySidebar({
     useSlidingNavIndicators(
       navListRef,
       `${pathname}|${activeSectionId ?? ""}|${activeChildId ?? ""}|${isRail}|${expandedKey}|${isMobileDrilldown ? drilldownSectionId : ""}|${isSettingsMode}`,
-      !isMobileDrilldown,
+      !isMobileDrilldown && !isRail,
     );
 
   const handleNavKeyDown = React.useCallback(
@@ -808,7 +793,7 @@ export function PrimarySidebar({
     updateScrollFades,
     isRail,
     hideAdvanced,
-    expandedParents,
+    openParentId,
     drilldownSectionId,
     visibleFavorites.length,
   ]);
@@ -949,7 +934,7 @@ export function PrimarySidebar({
     // 2. Inline Accordion Parent (Sales, Purchases, Inventory, Accounting, Reports)
     if (renderMode.mode === "inline") {
       const parentIsActive = activeSectionId === entry.id;
-      const isParentOpen = expandedParents[entry.id] ?? parentIsActive;
+      const isParentOpen = openParentId === entry.id;
       const hasActiveChild =
         parentIsActive &&
         activeChildId !== null &&
@@ -975,12 +960,7 @@ export function PrimarySidebar({
               data-nav-parent={entry.id}
               onClick={() => {
                 notifyNavigationStart(destHref);
-                if (!isParentOpen) {
-                  setExpandedParents((prev) => ({
-                    ...prev,
-                    [entry.id]: true,
-                  }));
-                }
+                setOpenParentId(entry.id);
                 if (forceExpanded) {
                   setMobileDrawerOpen(false);
                 }
@@ -993,7 +973,7 @@ export function PrimarySidebar({
               <Icon
                 className={cn(
                   "shell-nav-icon size-4 shrink-0",
-                  parentIsActive ? "text-chrome-fg" : "text-shell-text-muted",
+                  parentIsActive ? "text-shell-hover-text" : "text-shell-text-muted",
                 )}
                 aria-hidden={true}
               />
@@ -1032,8 +1012,10 @@ export function PrimarySidebar({
               <ChevronRightIcon
                 aria-hidden={true}
                 className={cn(
-                  "size-3.5 -mr-0.5 transition-transform duration-base ease-[cubic-bezier(0.22,1,0.36,1)]",
-                  isParentOpen && "rotate-90",
+                  "size-3.5 -mr-0.5 transition-all duration-base ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  isParentOpen
+                    ? "rotate-90 opacity-100"
+                    : "opacity-0 group-hover/parent:opacity-80 group-focus-within/parent:opacity-80",
                 )}
               />
             </Button>
@@ -1047,7 +1029,24 @@ export function PrimarySidebar({
             className="shell-accordion"
           >
             <div className="min-h-0 overflow-hidden">
-              <div className="flex flex-col gap-nav-gap py-0.5">
+              <div className="relative flex flex-col gap-nav-gap py-0.5">
+                {(() => {
+                  const activeChildIdx = children.findIndex(
+                    (c) => c.id === activeChildId,
+                  );
+                  if (!isParentOpen || activeChildIdx < 0) return null;
+                  return (
+                    <span
+                      aria-hidden="true"
+                      className="shell-tree-branch"
+                      style={
+                        {
+                          "--active-branch-idx": activeChildIdx,
+                        } as React.CSSProperties
+                      }
+                    />
+                  );
+                })()}
                 {children.map((child, idx) => {
                   const childHref = hrefFor(resolveEntryHref(child));
                   const isChildActive = activeChildId === child.id;
@@ -1062,7 +1061,7 @@ export function PrimarySidebar({
                         } as React.CSSProperties
                       }
                       className={cn(
-                        "shell-sub-item shell-nav-row-inner group/row relative z-10 flex h-nav-sub-row items-center justify-between rounded-nav pl-4 pr-1.5 text-sm whitespace-nowrap overflow-hidden",
+                        "shell-sub-item shell-nav-row-inner group/row relative z-10 flex h-nav-sub-row items-center justify-between rounded-nav pl-10 pr-2 text-sm whitespace-nowrap overflow-hidden",
                         isChildActive && isParentOpen
                           ? "shell-nav-active font-semibold text-chrome-fg"
                           : isChildActive
@@ -1083,10 +1082,6 @@ export function PrimarySidebar({
                         }
                         className="flex min-w-0 flex-1 items-center h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
                       >
-                        <CornerDownRightIcon
-                          aria-hidden={true}
-                          className="shell-sub-arrow size-3.5 mr-1.5 shrink-0 text-shell-text-muted/60"
-                        />
                         <span className="truncate">{child.title}</span>
                       </Link>
                       <div className="hidden w-0 overflow-hidden shrink-0 items-center group-hover/row:flex group-hover/row:w-auto group-hover/row:overflow-visible group-focus-within/row:flex group-focus-within/row:w-auto group-focus-within/row:overflow-visible">
@@ -1246,12 +1241,10 @@ export function PrimarySidebar({
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand"
-                  >
-                    <CoridawnMark className="size-4.5" />
-                  </span>
+                  <CoridawnMark
+                    monochrome
+                    className="size-6 shrink-0 text-steel-600"
+                  />
                   <span className="sr-only">Coridawn Home</span>
                 </Link>
 
@@ -1293,14 +1286,12 @@ export function PrimarySidebar({
                   href={hrefFor("/")}
                   className="flex items-center gap-2 rounded-lg p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand"
-                  >
-                    <CoridawnMark className="size-4.5" />
-                  </span>
-                  <span className="whitespace-nowrap overflow-hidden text-sm font-semibold tracking-tight text-chrome-fg">
-                    coridawn
+                  <CoridawnMark
+                    monochrome
+                    className="size-6 shrink-0 text-steel-600"
+                  />
+                  <span className="whitespace-nowrap overflow-hidden text-sm font-semibold tracking-tight text-shell-hover-text">
+                    Coridawn
                   </span>
                 </Link>
 
@@ -1314,11 +1305,11 @@ export function PrimarySidebar({
                           size="icon"
                           aria-label="Collapse sidebar"
                           onClick={toggleCollapsed}
-                          className="size-7 rounded-lg text-shell-text-muted transition-colors duration-fast hover:bg-shell-hover-bg hover:text-chrome-fg"
+                          className="size-7 rounded-lg text-shell-text-muted transition-colors duration-fast hover:bg-shell-hover-bg hover:text-shell-hover-text"
                         />
                       }
                     >
-                      <PanelLeftIcon aria-hidden="true" />
+                      <PanelLeftIcon className="size-4" aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
                       Collapse sidebar{" "}
@@ -1343,11 +1334,11 @@ export function PrimarySidebar({
                     size="icon"
                     aria-label="Search (Ctrl K)"
                     onClick={() => setCommandOpen(true)}
-                    className="shell-search-pill h-7.5 w-8 rounded-nav text-shell-text hover:text-chrome-fg"
+                    className="h-8 w-8 rounded-nav bg-transparent text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-hover-text"
                   />
                 }
               >
-                <SearchIcon className="shell-nav-icon" aria-hidden="true" />
+                <SearchIcon className="shell-nav-icon size-4.5" aria-hidden="true" />
               </TooltipTrigger>
               <TooltipPopup side="right" sideOffset={16}>
                 Search{" "}
@@ -1366,37 +1357,20 @@ export function PrimarySidebar({
               type="button"
               variant="tertiary"
               onClick={() => setCommandOpen(true)}
-              className="shell-search-pill h-7.5 [&>span]:w-full [&>span]:justify-between w-full justify-between rounded-nav bg-shell-search-bg pl-2.5 pr-1.5 text-sm font-normal text-shell-text-muted hover:text-chrome-fg"
+              className="shell-search-pill h-8 [&>span]:w-full [&>span]:justify-between w-full justify-between rounded-nav border border-shell-border bg-shell-search-bg px-3 text-label font-normal text-shell-text-muted hover:bg-shell-search-hover-bg hover:text-shell-hover-text"
             >
               <span className="flex items-center gap-2 whitespace-nowrap overflow-hidden">
-                <SearchIcon className="shell-nav-icon size-3.5 shrink-0" aria-hidden="true" />
+                <SearchIcon className="shell-nav-icon size-3.5 shrink-0 text-shell-text-muted" aria-hidden="true" />
                 <span>Search</span>
               </span>
               <span
                 aria-hidden="true"
-                className="text-xs font-medium text-shell-text-muted"
+                suppressHydrationWarning
+                className="text-xs font-normal tracking-tight text-shell-text-muted"
               >
-                <Kbd
-                  variant="shell"
-                  className="ml-1.5 mr-1"
-                  suppressHydrationWarning
-                >
-                  {isMac ? "⌘" : "Ctrl"}
-                </Kbd>
-                <Kbd variant="shell">K</Kbd>
+                {isMac ? "⌘K" : "Ctrl K"}
               </span>
             </Button>
-          )}
-
-          {/* 2b. Quick Create ("New") button directly under Search (Part B §B7.1) */}
-          {(!initialTenant || initialTenant.role !== "viewer") && (
-            <CreateMenuPopover
-              isRail={isRail}
-              hideAdvanced={hideAdvanced}
-              onSelect={() => {
-                if (forceExpanded) setMobileDrawerOpen(false);
-              }}
-            />
           )}
         </div>
       )}
@@ -1464,7 +1438,7 @@ export function PrimarySidebar({
               data-indicator-active={indicatorActive ? "true" : "false"}
               className="relative flex flex-col"
             >
-              <SlidingNavIndicators active={activeIndicator} />
+              {!isRail && <SlidingNavIndicators active={activeIndicator} />}
               {primaryGroups.map((group) => {
                 if (group.id === "home") {
                   return (
@@ -1686,7 +1660,7 @@ export function PrimarySidebar({
                   : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
               )}
             >
-              <SettingsIcon className="shell-nav-icon size-4 shrink-0" aria-hidden="true" />
+              <SettingsIcon className="shell-nav-icon size-4.5 shrink-0" aria-hidden="true" />
               <span className="truncate">Settings</span>
             </Link>
           </div>

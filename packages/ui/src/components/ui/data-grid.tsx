@@ -17,10 +17,12 @@ import React, {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   flexRender,
   useTable,
@@ -68,6 +70,12 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
+import { Switch } from "@coridawn/ui/components/ui/switch";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
 import {
   AlertTriangleIcon,
   ArrowUpRightIcon,
@@ -385,6 +393,26 @@ function GridContextMenu({
   onToggleGridlines: (next: boolean) => void;
   onToggleZebra: (next: boolean) => void;
 }) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState<{ left: number; top: number }>({
+    left: menu.x,
+    top: menu.y,
+  });
+
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    const margin = 8;
+    const rect = el.getBoundingClientRect();
+    const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - rect.height - margin);
+    const left = Math.min(Math.max(margin, menu.x), maxLeft);
+    const top = Math.min(Math.max(margin, menu.y), maxTop);
+    setCoords((prev) =>
+      prev.left === left && prev.top === top ? prev : { left, top },
+    );
+  }, [menu.x, menu.y]);
+
   useEffect(() => {
     const closeOnOutside = () => onClose();
     const closeOnEsc = (e: KeyboardEvent) => {
@@ -392,31 +420,40 @@ function GridContextMenu({
     };
     window.addEventListener("mousedown", closeOnOutside);
     window.addEventListener("keydown", closeOnEsc);
+    window.addEventListener("scroll", closeOnOutside, true);
+    window.addEventListener("resize", closeOnOutside);
     return () => {
       window.removeEventListener("mousedown", closeOnOutside);
       window.removeEventListener("keydown", closeOnEsc);
+      window.removeEventListener("scroll", closeOnOutside, true);
+      window.removeEventListener("resize", closeOnOutside);
     };
   }, [onClose]);
 
   const colId = menu.columnId;
 
-  return (
+  const content = (
     <div
+      ref={menuRef}
       role="menu"
       aria-label="Grid actions"
       onMouseDown={(e) => e.stopPropagation()}
-      style={{ left: menu.x, top: menu.y }}
+      style={{ left: coords.left, top: coords.top }}
       className="fixed z-50 flex min-w-52 flex-col gap-0.5 rounded-popover bg-popover p-1.5 text-sm text-popover-foreground shadow-popover outline-none"
     >
       {colId && (
         <>
-          <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+          <div
+            role="presentation"
+            className="px-2 py-1 text-xs font-medium text-muted-foreground"
+          >
             {menu.columnLabel ?? colId}
           </div>
           {features.sorting && (
             <>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 className="w-full justify-start"
@@ -429,6 +466,7 @@ function GridContextMenu({
               </Button>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 className="w-full justify-start"
@@ -441,6 +479,7 @@ function GridContextMenu({
               </Button>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 className="w-full justify-start"
@@ -456,6 +495,7 @@ function GridContextMenu({
           {features.filterBuilder && (
             <Button
               type="button"
+              role="menuitem"
               size="sm"
               variant="tertiary"
               className="w-full justify-start"
@@ -469,9 +509,10 @@ function GridContextMenu({
           )}
           {features.columnPinning && (
             <>
-              <div className="my-0.5 h-px bg-grid-border" />
+              <div role="separator" className="my-0.5 h-px bg-grid-border" />
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 disabled={columnPinned === "start"}
@@ -485,6 +526,7 @@ function GridContextMenu({
               </Button>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 disabled={columnPinned === "end"}
@@ -498,6 +540,7 @@ function GridContextMenu({
               </Button>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 disabled={!columnPinned}
@@ -511,9 +554,10 @@ function GridContextMenu({
               </Button>
             </>
           )}
-          <div className="my-0.5 h-px bg-grid-border" />
+          <div role="separator" className="my-0.5 h-px bg-grid-border" />
           <Button
             type="button"
+            role="menuitem"
             size="sm"
             variant="tertiary"
             className="w-full justify-start"
@@ -527,6 +571,7 @@ function GridContextMenu({
           {features.columnVisibility && (
             <Button
               type="button"
+              role="menuitem"
               size="sm"
               variant="tertiary"
               className="w-full justify-start"
@@ -543,9 +588,10 @@ function GridContextMenu({
 
       {(features.spreadsheetNav || features.inlineEdit) && (
         <>
-          <div className="my-0.5 h-px bg-grid-border" />
+          <div role="separator" className="my-0.5 h-px bg-grid-border" />
           <Button
             type="button"
+            role="menuitem"
             size="sm"
             variant="tertiary"
             className="w-full justify-start"
@@ -560,6 +606,7 @@ function GridContextMenu({
             <>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 className="w-full justify-start"
@@ -572,6 +619,7 @@ function GridContextMenu({
               </Button>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 className="w-full justify-start"
@@ -584,6 +632,7 @@ function GridContextMenu({
               </Button>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 className="w-full justify-start"
@@ -600,6 +649,7 @@ function GridContextMenu({
             <>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 disabled={!canUndo}
@@ -613,6 +663,7 @@ function GridContextMenu({
               </Button>
               <Button
                 type="button"
+                role="menuitem"
                 size="sm"
                 variant="tertiary"
                 disabled={!canRedo}
@@ -631,10 +682,11 @@ function GridContextMenu({
 
       {(features.gridlinesToggle || features.zebraToggle) && (
         <>
-          <div className="my-0.5 h-px bg-grid-border" />
+          <div role="separator" className="my-0.5 h-px bg-grid-border" />
           {features.gridlinesToggle && (
             <Button
               type="button"
+              role="menuitem"
               size="sm"
               variant="tertiary"
               className="w-full justify-start"
@@ -649,6 +701,7 @@ function GridContextMenu({
           {features.zebraToggle && (
             <Button
               type="button"
+              role="menuitem"
               size="sm"
               variant="tertiary"
               className="w-full justify-start"
@@ -664,6 +717,10 @@ function GridContextMenu({
       )}
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : content;
 }
 
 // ============================================================================
@@ -1256,6 +1313,7 @@ const DataGridImpl = forwardRef<
   });
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [draggedColId, setDraggedColId] = useState<string | null>(null);
   const [dropIndicator, setDropIndicator] = useState<{
@@ -1730,7 +1788,13 @@ const DataGridImpl = forwardRef<
   const rowModel = features.pagination
     ? table.getPaginatedRowModel()
     : table.getRowModel();
-  const rows = rowModel.rows;
+  const rows = useMemo(
+    () =>
+      showSelectedOnly
+        ? rowModel.rows.filter((r) => r.getIsSelected())
+        : rowModel.rows,
+    [rowModel.rows, showSelectedOnly],
+  );
   const leafRows = useMemo(
     () => rows.filter((r) => !r.getIsGrouped()),
     [rows],
@@ -2464,6 +2528,12 @@ const DataGridImpl = forwardRef<
   );
   const selectedCount = selectedRowsData.length;
 
+  useEffect(() => {
+    if (selectedCount === 0 && showSelectedOnly) {
+      setShowSelectedOnly(false);
+    }
+  }, [selectedCount, showSelectedOnly]);
+
   const isEmpty =
     rows.length === 0 && !effectiveLoading && !effectiveError && !forbidden;
 
@@ -2741,6 +2811,93 @@ const DataGridImpl = forwardRef<
             extra={toolbarExtra}
           />
         ))}
+
+      {/* Shopify-style Inline Record Selection Bar (when rows are selected) */}
+      {selectedCount > 0 && (
+        <div
+          role="region"
+          aria-label="Selected rows actions"
+          className="flex flex-wrap items-center justify-between gap-2 border-b border-grid-border bg-surface-secondary/70 px-3 py-1.5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Checkbox
+              checked={table.getIsAllPageRowsSelected()}
+              indeterminate={
+                table.getIsSomePageRowsSelected() &&
+                !table.getIsAllPageRowsSelected()
+              }
+              aria-label="Toggle select all on page"
+              onCheckedChange={(checked) =>
+                table.toggleAllPageRowsSelected(Boolean(checked))
+              }
+            />
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="tertiary"
+                    className="h-7 gap-1 px-1.5 text-xs font-semibold tabular-nums text-foreground"
+                  >
+                    <span>{selectedCount} selected</span>
+                    <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <PopoverPopup align="start" sideOffset={4} className="w-44 p-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="tertiary"
+                  className="w-full justify-start text-xs"
+                  onClick={() => table.toggleAllPageRowsSelected(true)}
+                >
+                  Select all on page
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="tertiary"
+                  className="w-full justify-start text-xs"
+                  onClick={() => setRowSelection({})}
+                >
+                  Deselect all
+                </Button>
+              </PopoverPopup>
+            </Popover>
+
+            {bulkActions?.map((action) => (
+              <Button
+                key={action.id}
+                type="button"
+                size="sm"
+                variant="secondary"
+                tone={action.tone === "critical" ? "critical" : "neutral"}
+                onClick={() =>
+                  action.onAction(selectedRowsData, () => setRowSelection({}))
+                }
+                className="h-7 gap-1.5 rounded-full px-2.5 text-xs"
+              >
+                {action.icon}
+                <span>{action.label}</span>
+              </Button>
+            ))}
+            {renderBulkActions?.(selectedRowsData, () => setRowSelection({}))}
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+            <Switch
+              checked={showSelectedOnly}
+              onCheckedChange={(checked) =>
+                setShowSelectedOnly(Boolean(checked))
+              }
+              aria-label="Show all selected"
+            />
+            <span>Show all selected</span>
+          </label>
+        </div>
+      )}
 
       {/* Honest Forbidden / Error States */}
       {forbidden ? (
@@ -3099,8 +3256,17 @@ const DataGridImpl = forwardRef<
                                 <button
                                   type="button"
                                   aria-label={`Column menu for ${meta?.label ?? col.id}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={
+                                    contextMenu?.columnId === col.id
+                                  }
+                                  onMouseDown={(e) => e.stopPropagation()}
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    if (contextMenu?.columnId === col.id) {
+                                      setContextMenu(null);
+                                      return;
+                                    }
                                     const rect =
                                       e.currentTarget
                                         .closest("th")
@@ -3113,7 +3279,12 @@ const DataGridImpl = forwardRef<
                                       columnLabel: meta?.label ?? col.id,
                                     });
                                   }}
-                                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-hover/th:opacity-70 hover:bg-surface-hover hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  className={cn(
+                                    "inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-opacity hover:bg-surface-hover hover:text-foreground hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                    contextMenu?.columnId === col.id
+                                      ? "bg-surface-hover text-foreground opacity-100"
+                                      : "opacity-0 group-hover/th:opacity-70",
+                                  )}
                                 >
                                   <ChevronDownIcon
                                     className="size-3"
@@ -3712,41 +3883,7 @@ const DataGridImpl = forwardRef<
         </>
       )}
 
-      {/* Floating Bulk Action Bar */}
-      {(features.bulkActions || Boolean(bulkActions?.length) || Boolean(renderBulkActions)) &&
-        selectedCount > 0 && (
-          <div className="cd-grid-bulk-bar" role="region" aria-label="Bulk actions">
-            <span className="text-xs font-medium tabular-nums">
-              {selectedCount} selected
-            </span>
-            {bulkActions?.map((action) => (
-              <Button
-                key={action.id}
-                type="button"
-                size="sm"
-                variant="secondary"
-                tone={action.tone === "critical" ? "critical" : "neutral"}
-                onClick={() =>
-                  action.onAction(selectedRowsData, () => setRowSelection({}))
-                }
-                className="rounded-full gap-1.5"
-              >
-                {action.icon}
-                <span>{action.label}</span>
-              </Button>
-            ))}
-            {renderBulkActions?.(selectedRowsData, () => setRowSelection({}))}
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              onClick={() => setRowSelection({})}
-              className="rounded-full text-invert-foreground hover:bg-invert-hover"
-            >
-              Clear
-            </Button>
-          </div>
-        )}
+      {/* Bulk actions are rendered inline above the table when selectedCount > 0 */}
 
       {/* Airtable signature + Add row button when onAddRow is provided without inline ghostAddRow */}
       {onAddRow && !features.ghostAddRow && !effectiveLoading && (

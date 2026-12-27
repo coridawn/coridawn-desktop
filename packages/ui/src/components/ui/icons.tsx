@@ -50,6 +50,7 @@ import {
   ChevronUp,
   Circle,
   CircleDashed,
+  ArrowTurnBackwardIcon as CornerDownLeftData,
   CornerDownRightIcon as CornerDownRightData,
   CircleGaugeIcon as CircleGaugeData,
   ClipboardIcon as ClipboardData,
@@ -562,6 +563,9 @@ export const ColorPickerIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Heart} {...props} />
+);
+export const CornerDownLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CornerDownLeftData} data-icon-name="ArrowTurnBackwardIcon" {...props} />
 );
 export const ItalicIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Italic} {...props} />

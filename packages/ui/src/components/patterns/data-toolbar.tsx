@@ -5,39 +5,33 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuTrigger,
-} from "@coridawn/ui/components/ui/menu";
-import {
-  SearchIcon,
-  DownloadIcon,
-  TableIcon,
-  FileTextIcon,
-  SpreadsheetIcon,
   ArrowUpDownIcon,
+  CheckIcon,
+  ChevronsUpDownIcon,
   ColumnsIcon,
+  CornerDownLeftIcon,
+  CsvIcon,
+  EyeIcon,
+  EyeOffIcon,
+  GripVerticalIcon,
+  PlusIcon,
+  SearchIcon,
+  SpreadsheetIcon,
   XIcon,
-  ArrowUpIcon,
-  ArrowDownIcon,
 } from "@coridawn/ui/components/ui/icons";
-import {
-  Filters,
-  type FilterFieldDef,
-  type ActiveFilter,
+import type {
+  FilterFieldDef,
+  ActiveFilter,
+  FilterOperator,
 } from "@coridawn/ui/components/ui/filters";
-import {
-  parseSearchQuery,
-  tokenToActiveFilter,
-  type SortSpec,
-} from "@coridawn/ui/lib/table-query";
+import type { SortSpec } from "@coridawn/ui/lib/table-query";
 
 export interface ToolbarColumnOption {
   id: string;
@@ -82,18 +76,63 @@ export interface DataToolbarProps {
   className?: string;
 }
 
+const OP_LABELS: Record<string, string> = {
+  is: "is",
+  is_not: "is not",
+  is_any_of: "is",
+  contains: "contains",
+  not_contains: "does not contain",
+  gt: ">",
+  lt: "<",
+  between: "between",
+  before: "before",
+  after: "after",
+  is_empty: "is empty",
+  is_not_empty: "is not empty",
+};
+
+function defaultOperatorsForField(field: FilterFieldDef): FilterOperator[] {
+  if (field.type === "select" || field.type === "multiselect") {
+    return ["is", "is_not"];
+  }
+  if (field.type === "number") {
+    return ["is", "gt", "lt", "between"];
+  }
+  if (field.type === "date") {
+    return ["is", "before", "after", "between"];
+  }
+  if (field.type === "boolean") {
+    return ["is"];
+  }
+  return ["contains", "is", "is_not"];
+}
+
+function formatFilterValue(
+  filter: ActiveFilter,
+  field?: FilterFieldDef,
+): string {
+  const vals = filter.values;
+  if (!vals || vals.length === 0) return "";
+  if (filter.operator === "between" && vals.length >= 2) {
+    return `${vals[0]} – ${vals[1]}`;
+  }
+  return vals
+    .map((v) => field?.options?.find((o) => o.value === v)?.label ?? v)
+    .join(", ");
+}
+
 /**
- * DataToolbar per B1–B5:
- * Search with live modifier tokenizing & `/` shortcut, reference "Add filter +" popover (`f` shortcut),
- * Sort menu, Column chooser, Density switcher, and Export menu.
+ * Unified Shopify-style DataToolbar:
+ * Single-row Search & Filter bar with inline chips + 2-step filter popover,
+ * and one compact right-side Columns/Sort/Display/Export popover button.
  */
 export function DataToolbar({
   search,
   onSearchChange,
   recordCount,
-  searchPlaceholder = "Search across fields or type field:value...",
+  searchPlaceholder = "Search and filter",
   searchAriaLabel,
-  filterFields,
+  filterFields = [],
   activeFilters = [],
   onFiltersChange,
   sortableColumns,
@@ -111,39 +150,32 @@ export function DataToolbar({
   className,
 }: DataToolbarProps): React.ReactElement {
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
-  const filterTriggerRef = React.useRef<HTMLButtonElement | null>(null);
-  const [searchFocused, setSearchFocused] = React.useState(false);
-  const searchSegment = (search ?? "").split(/\s+/).at(-1) ?? "";
-  const searchColonIndex = searchSegment.indexOf(":");
-  const searchFieldId =
-    searchColonIndex > 0
-      ? searchSegment.slice(0, searchColonIndex).replace(/^-/, "").toLowerCase()
-      : "";
-  const searchField = filterFields?.find(
-    (field) => field.id.toLowerCase() === searchFieldId,
-  );
-  const valueQuery =
-    searchColonIndex > 0
-      ? searchSegment.slice(searchColonIndex + 1).replace(/^"|"$/g, "")
-      : "";
-  const searchFieldOptions = (searchField?.options ?? []).filter((option) =>
-    option.label.toLowerCase().includes(valueQuery.toLowerCase()),
-  );
-  const searchFieldSuggestions = (filterFields ?? []).filter((field) => {
-    const query = searchSegment.replace(/^-/, "").toLowerCase();
-    return (
-      !query ||
-      field.id.toLowerCase().includes(query) ||
-      field.label.toLowerCase().includes(query)
-    );
-  });
+  const searchBarRef = React.useRef<HTMLDivElement | null>(null);
 
-  const parsedSearch = React.useMemo(
-    () => parseSearchQuery(search ?? "", filterFields),
-    [search, filterFields],
+  // 2-step Shopify filter popover
+  const [filterMenuOpen, setFilterMenuOpen] = React.useState(false);
+  const [selectedFieldId, setSelectedFieldId] = React.useState<string | null>(
+    null,
+  );
+  const [highlightedIdx, setHighlightedIdx] = React.useState(0);
+  const [draftOp, setDraftOp] = React.useState<FilterOperator>("is");
+  const [draftValue, setDraftValue] = React.useState("");
+  const [draftValueEnd, setDraftValueEnd] = React.useState("");
+
+  // Compact Display / Sort / Columns / Export popover
+  const [displayOpen, setDisplayOpen] = React.useState(false);
+  const [sortPickerOpen, setSortPickerOpen] = React.useState(false);
+  const [dragColId, setDragColId] = React.useState<string | null>(null);
+
+  const selectedField = React.useMemo(
+    () =>
+      selectedFieldId
+        ? filterFields.find((f) => f.id === selectedFieldId) ?? null
+        : null,
+    [filterFields, selectedFieldId],
   );
 
-  // Keyboard shortcuts: `/` focuses search, `f` opens filter popover
+  // Keyboard shortcuts: `/` focuses search, `f` opens filter dropdown
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -164,522 +196,757 @@ export function DataToolbar({
         e.key.toLowerCase() === "f" &&
         !e.ctrlKey &&
         !e.metaKey &&
-        !e.altKey
+        !e.altKey &&
+        filterFields.length > 0 &&
+        onFiltersChange
       ) {
-        if (filterTriggerRef.current) {
-          e.preventDefault();
-          filterTriggerRef.current.click();
-        }
+        e.preventDefault();
+        setSelectedFieldId(null);
+        setFilterMenuOpen(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [filterFields.length, onFiltersChange]);
 
-  const handleRemoveToken = (rawToken: string) => {
-    if (!onSearchChange || !search) return;
-    const next = search.replace(rawToken, "").replace(/\s+/g, " ").trim();
-    onSearchChange(next);
+  // Close filter dropdown on outside click or Escape
+  React.useEffect(() => {
+    if (!filterMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        searchBarRef.current &&
+        !searchBarRef.current.contains(e.target as Node)
+      ) {
+        setFilterMenuOpen(false);
+        setSelectedFieldId(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFilterMenuOpen(false);
+        setSelectedFieldId(null);
+      }
+    };
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [filterMenuOpen]);
+
+  const beginFieldFilter = (field: FilterFieldDef) => {
+    const ops = defaultOperatorsForField(field);
+    setSelectedFieldId(field.id);
+    setDraftOp(ops[0] ?? "is");
+    setDraftValue("");
+    setDraftValueEnd("");
+    setFilterMenuOpen(true);
   };
 
-  const applySearchSuggestion = (token: string) => {
-    if (!onSearchChange) return;
-    const currentSearch = search ?? "";
-    const lastSpace = currentSearch.lastIndexOf(" ");
-    const prefix =
-      lastSpace === -1 ? "" : currentSearch.slice(0, lastSpace + 1);
-    onSearchChange(`${prefix}${token}`);
+  const commitFilter = (explicitValue?: string) => {
+    if (!selectedField || !onFiltersChange) return;
+    const val = (explicitValue ?? draftValue).trim();
+    if (!val) return;
+    const values =
+      draftOp === "between" && draftValueEnd.trim()
+        ? [val, draftValueEnd.trim()]
+        : [val];
+    const nextFilter: ActiveFilter = {
+      id: `${selectedField.id}-${Date.now()}`,
+      fieldId: selectedField.id,
+      operator: draftOp,
+      values,
+    };
+    onFiltersChange([...activeFilters, nextFilter]);
+    setSelectedFieldId(null);
+    setDraftValue("");
+    setDraftValueEnd("");
+    setFilterMenuOpen(false);
     searchInputRef.current?.focus();
   };
 
-  const applySort = (columnId: string, direction: SortSpec["direction"]) => {
-    const activeIndex = sorts.findIndex((sort) => sort.columnId === columnId);
-    if (activeIndex === -1) {
-      if (sorts.length < 3) {
-        onSortsChange?.([...sorts, { columnId, direction }]);
-      }
-      return;
+  const primarySort = sorts[0] ?? null;
+  const primarySortCol = primarySort
+    ? sortableColumns?.find((c) => c.id === primarySort.columnId)
+    : null;
+
+  const hasFilters = filterFields.length > 0 && Boolean(onFiltersChange);
+  const hasSort = Boolean(sortableColumns?.length && onSortsChange);
+  const hasColumns = Boolean(columnOptions?.length && onToggleColumn);
+  const hasExport = Boolean(onExportCsv || onExportExcel);
+  const hasDisplayControls =
+    hasSort || hasColumns || Boolean(onDensityChange) || hasExport;
+
+  const hiddenColsCount =
+    columnOptions?.filter((c) => !c.visible).length ?? 0;
+  const hasActiveControls =
+    hiddenColsCount > 0 || sorts.length > 0 || density === "compact";
+
+  const handleColumnDrop = (sourceId: string, targetId: string) => {
+    if (!columnOptions || !onMoveColumn || sourceId === targetId) return;
+    const fromIdx = columnOptions.findIndex((c) => c.id === sourceId);
+    const toIdx = columnOptions.findIndex((c) => c.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const dir = toIdx > fromIdx ? "down" : "up";
+    const steps = Math.abs(toIdx - fromIdx);
+    for (let s = 0; s < steps; s += 1) {
+      onMoveColumn(sourceId, dir);
     }
-
-    if (sorts[activeIndex]?.direction === direction) {
-      onSortsChange?.(sorts.filter((sort) => sort.columnId !== columnId));
-      return;
-    }
-
-    onSortsChange?.(
-      sorts.map((sort) =>
-        sort.columnId === columnId ? { ...sort, direction } : sort,
-      ),
-    );
-  };
-
-  const moveSort = (index: number, offset: -1 | 1) => {
-    const targetIndex = index + offset;
-    if (targetIndex < 0 || targetIndex >= sorts.length) return;
-    const next = [...sorts];
-    [next[index], next[targetIndex]] = [next[targetIndex]!, next[index]!];
-    onSortsChange?.(next);
-  };
-
-  const handleConvertTokensToFilters = () => {
-    if (!onFiltersChange || !onSearchChange || parsedSearch.tokens.length === 0)
-      return;
-    const converted = parsedSearch.tokens.map(tokenToActiveFilter);
-    const merged = [...activeFilters];
-    for (const c of converted) {
-      const idx = merged.findIndex((m) => m.fieldId === c.fieldId);
-      if (idx !== -1) {
-        merged[idx] = c;
-      } else {
-        merged.push(c);
-      }
-    }
-    onFiltersChange(merged);
-    onSearchChange(parsedSearch.freeText);
   };
 
   return (
     <div
       data-slot="data-toolbar"
-      className={cn("flex flex-col gap-2 py-2", className)}
+      className={cn("flex flex-wrap items-center gap-2", className)}
     >
-      {/* 2-Row Shopify Polaris Header: Row 1 Search + Sort/View Controls; Row 2 Filter Pills + Clear all */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex min-w-60 flex-1 flex-wrap items-center gap-2">
-          {typeof recordCount === "number" && (
-            <span
-              data-slot="data-toolbar-record-count"
-              aria-live="polite"
-              aria-atomic="true"
-              className="shrink-0 text-xs text-muted-foreground"
-            >
-              <span className="font-medium tabular-nums text-foreground">
-                {recordCount.toLocaleString()}
-              </span>{" "}
-              {recordCount === 1 ? "record" : "records"}
-            </span>
-          )}
-          {onSearchChange && (
-            <div className="relative min-w-56 max-w-md flex-1">
-              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground z-10" />
-              <Input
-                ref={searchInputRef}
-                size="sm"
-                value={search ?? ""}
-                onChange={(e) => onSearchChange(e.target.value)}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                placeholder={searchPlaceholder}
-                className="ps-8 text-label [&_input]:ps-0 [&_input]:w-full"
-                type="search"
-                aria-label={searchAriaLabel ?? "Search records"}
-              />
-              {search && search.length > 0 && (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="tertiary"
-                  aria-label="Clear search"
-                  onClick={() => onSearchChange("")}
-                  className="absolute right-1 top-1/2 -translate-y-1/2"
-                >
-                  <XIcon className="size-3.5" />
-                </Button>
-              )}
+      {/* Unified Shopify Search & Filter Bar */}
+      {(onSearchChange || hasFilters) && (
+        <div ref={searchBarRef} className="relative min-w-56 flex-1">
+          <div
+            className={cn(
+              "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-full border border-grid-border bg-card px-3 py-1 transition-colors",
+              filterMenuOpen
+                ? "border-ring ring-2 ring-ring/20"
+                : "hover:border-grid-border-strong",
+            )}
+            onClick={() => searchInputRef.current?.focus()}
+          >
+            <SearchIcon
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
 
-              {/* Field suggestions support quick filters; unqualified input remains global search. */}
-              {searchFocused && (search?.trim().length ?? 0) < 80 && (
-                <div className="absolute left-0 top-full z-30 mt-1 w-full rounded-popover border-0 bg-popover p-2 shadow-popover">
-                  <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-                    {searchField
-                      ? `Filter ${searchField.label} by value`
-                      : filterFields?.length
-                        ? "Search all fields or filter by field"
-                        : "Search all records"}
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {searchField
-                      ? searchFieldOptions.map((option) => {
-                          const value = /\s/.test(option.value)
-                            ? `"${option.value.replaceAll('"', '\\"')}"`
-                            : option.value;
-                          const token = `${searchField.id}:${value}`;
-                          return (
-                            <Button
-                              key={option.value}
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                applySearchSuggestion(token);
-                              }}
-                              className="font-normal"
-                            >
-                              {option.label}
-                            </Button>
-                          );
-                        })
-                      : searchFieldSuggestions.map((field) => (
-                          <Button
-                            key={field.id}
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            onMouseDown={(e) => {
+            {/* Inline active filter chips */}
+            {activeFilters.map((af) => {
+              const field = filterFields.find((f) => f.id === af.fieldId);
+              const label = field?.label ?? af.fieldId;
+              const opLabel = OP_LABELS[af.operator] ?? af.operator;
+              const valueText = formatFilterValue(af, field);
+              return (
+                <span
+                  key={af.id}
+                  className="inline-flex items-center overflow-hidden rounded-md bg-surface-secondary text-xs leading-none"
+                >
+                  <span className="px-1.5 py-1 text-foreground">
+                    {label} {opLabel}
+                  </span>
+                  {valueText && (
+                    <span className="bg-info/15 px-1.5 py-1 font-medium text-info-foreground">
+                      {valueText}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Remove filter on ${label}`}
+                    className="inline-flex size-5 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onFiltersChange?.(
+                        activeFilters.filter((x) => x.id !== af.id),
+                      );
+                    }}
+                  >
+                    <XIcon className="size-3" aria-hidden="true" />
+                  </button>
+                </span>
+              );
+            })}
+
+            {selectedField && (
+              <span className="inline-flex items-center rounded-md bg-surface-secondary px-1.5 py-1 text-xs leading-none text-foreground">
+                {selectedField.label} {OP_LABELS[draftOp] ?? draftOp}
+              </span>
+            )}
+
+            {onSearchChange && (
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search ?? ""}
+                onFocus={() => {
+                  if (hasFilters) setFilterMenuOpen(true);
+                }}
+                onChange={(e) => {
+                  onSearchChange(e.target.value);
+                  if (e.target.value.length > 0 && !selectedField) {
+                    setFilterMenuOpen(false);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Backspace" &&
+                    !(search ?? "") &&
+                    !selectedField &&
+                    activeFilters.length > 0 &&
+                    onFiltersChange
+                  ) {
+                    onFiltersChange(activeFilters.slice(0, -1));
+                  } else if (
+                    filterMenuOpen &&
+                    !selectedField &&
+                    filterFields.length > 0
+                  ) {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setHighlightedIdx((i) => (i + 1) % filterFields.length);
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setHighlightedIdx(
+                        (i) =>
+                          (i - 1 + filterFields.length) % filterFields.length,
+                      );
+                    } else if (e.key === "Enter") {
+                      const target = filterFields[highlightedIdx];
+                      if (target) {
+                        e.preventDefault();
+                        beginFieldFilter(target);
+                      }
+                    }
+                  }
+                }}
+                placeholder={
+                  activeFilters.length > 0
+                    ? "Add filter or search…"
+                    : searchPlaceholder
+                }
+                aria-label={searchAriaLabel ?? "Search and filter records"}
+                className="min-w-28 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              />
+            )}
+
+            {hasFilters && (
+              <button
+                type="button"
+                aria-label="Add filter"
+                aria-expanded={filterMenuOpen}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedFieldId(null);
+                  setFilterMenuOpen((prev) => !prev);
+                }}
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+              >
+                <PlusIcon className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+
+            {((search?.length ?? 0) > 0 || activeFilters.length > 0) && (
+              <button
+                type="button"
+                aria-label="Clear search and filters"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSearchChange?.("");
+                  onFiltersChange?.([]);
+                  setSelectedFieldId(null);
+                  setFilterMenuOpen(false);
+                }}
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+              >
+                <XIcon className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {/* 2-Step Filter Dropdown */}
+          {hasFilters && filterMenuOpen && (
+            <div
+              role="dialog"
+              aria-label="Filter fields"
+              className="absolute start-0 top-full z-40 mt-1.5 w-72 rounded-popover bg-popover p-1.5 text-popover-foreground shadow-popover"
+            >
+              {!selectedField ? (
+                <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                  {filterFields.map((field, idx) => {
+                    const active = idx === highlightedIdx;
+                    return (
+                      <button
+                        key={field.id}
+                        type="button"
+                        onMouseEnter={() => setHighlightedIdx(idx)}
+                        onClick={() => beginFieldFilter(field)}
+                        className={cn(
+                          "flex w-full items-center justify-between rounded-control px-2.5 py-1.5 text-left text-sm transition-colors",
+                          active
+                            ? "bg-surface-hover text-foreground"
+                            : "text-foreground/85 hover:bg-surface-hover",
+                        )}
+                      >
+                        <span className="truncate">{field.label}</span>
+                        {active && (
+                          <span className="inline-flex items-center gap-1 rounded border border-grid-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
+                            <CornerDownLeftIcon
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                            <span>Enter</span>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2 p-1">
+                  {selectedField.options && selectedField.options.length > 0 ? (
+                    <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto">
+                      {selectedField.options.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => commitFilter(opt.value)}
+                          className="flex w-full items-center justify-between rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            <Checkbox
+                              checked={false}
+                              tabIndex={-1}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{opt.label}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        autoFocus
+                        size="sm"
+                        type={selectedField.type === "date" ? "date" : "text"}
+                        value={draftValue}
+                        onChange={(e) => setDraftValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            commitFilter();
+                          }
+                        }}
+                        placeholder={`Enter ${selectedField.label.toLowerCase()}…`}
+                        className="flex-1"
+                      />
+                      {draftOp === "between" && (
+                        <Input
+                          size="sm"
+                          type={selectedField.type === "date" ? "date" : "text"}
+                          value={draftValueEnd}
+                          onChange={(e) => setDraftValueEnd(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
                               e.preventDefault();
-                              applySearchSuggestion(`${field.id}:`);
-                            }}
-                            className="font-normal"
-                            title={`Filter by ${field.label}`}
-                          >
-                            <span>{field.label}</span>
-                            <span className="text-muted-foreground">
-                              {field.id}:
-                            </span>
-                          </Button>
-                        ))}
+                              commitFilter();
+                            }
+                          }}
+                          placeholder="To…"
+                          className="w-24"
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-0.5 border-t border-grid-border pt-1.5">
+                    {defaultOperatorsForField(selectedField).map((op) => (
+                      <button
+                        key={op}
+                        type="button"
+                        onClick={() => setDraftOp(op)}
+                        className="flex w-full items-center gap-2 rounded-control px-2 py-1 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                      >
+                        <span className="inline-flex size-4 items-center justify-center">
+                          {op === draftOp && (
+                            <CheckIcon
+                              className="size-3.5 text-foreground"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </span>
+                        <span className="capitalize">
+                          {OP_LABELS[op] ?? op}
+                        </span>
+                      </button>
+                    ))}
                   </div>
-                  {searchField && searchFieldOptions.length === 0 && (
-                    <p className="px-2 pt-1 text-xs text-muted-foreground">
-                      {searchField.type === "number" ||
-                      searchField.type === "money"
-                        ? "Use >, >=, <, <=, or min..max for numeric filters."
-                        : searchField.type === "date"
-                          ? "Try today, this-month, or a date range."
-                          : "Keep typing a value to filter this field."}
-                    </p>
+
+                  {!(
+                    selectedField.options && selectedField.options.length > 0
+                  ) && (
+                    <div className="flex items-center justify-between gap-2 border-t border-grid-border pt-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        onClick={() => setSelectedFieldId(null)}
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        disabled={!draftValue.trim()}
+                        onClick={() => commitFilter()}
+                      >
+                        Apply
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
             </div>
           )}
         </div>
+      )}
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* Multi-column sort controls with explicit priority */}
-          {sortableColumns && sortableColumns.length > 0 && onSortsChange && (
-            <Popover>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    className="shrink-0"
-                    aria-label="Sort options"
-                  >
-                    <ArrowUpDownIcon className="size-3.5 text-muted-foreground" />
-                    <span>Sort</span>
-                    {sorts.length > 0 && (
-                      <span
-                        data-qty=""
-                        className="ml-0.5 inline-flex items-center justify-center rounded-full bg-surface-selected px-1.5 text-badge font-semibold tabular-nums text-foreground"
-                      >
-                        {sorts.length}
-                      </span>
-                    )}
-                  </Button>
-                }
-              />
-              <PopoverPopup align="end" className="w-80 p-2">
-                <div className="flex items-center justify-between border-b border-border-subdued px-1 pb-1.5">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-semibold text-foreground">
-                      Sort by
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Up to 3 columns; order sets priority
-                    </span>
-                  </div>
-                  {sorts.length > 0 && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="tertiary"
-                      onClick={() => onSortsChange([])}
-                      className="h-auto px-1 py-0.5 text-xs font-medium text-primary"
-                    >
-                      Clear
-                    </Button>
+      {/* Subtle record count + custom right actions + single compact Columns/Sort/Export button */}
+      <div className="ms-auto flex items-center gap-1.5">
+        {typeof recordCount === "number" && (
+          <span
+            data-slot="data-toolbar-record-count"
+            aria-live="polite"
+            aria-atomic="true"
+            className="hidden px-1 text-xs tabular-nums text-muted-foreground sm:inline"
+          >
+            {recordCount.toLocaleString()}{" "}
+            {recordCount === 1 ? "record" : "records"}
+          </span>
+        )}
+
+        {children}
+
+        {hasDisplayControls && (
+          <Popover
+            open={displayOpen}
+            onOpenChange={(next) => {
+              setDisplayOpen(next);
+              if (!next) setSortPickerOpen(false);
+            }}
+          >
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label="Sort, columns, and export"
+                  className={cn(
+                    "relative size-8 rounded-full transition-colors",
+                    displayOpen || hasActiveControls
+                      ? "bg-surface-secondary text-foreground"
+                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                   )}
-                </div>
-                <div className="mt-1.5 flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-                  {sortableColumns.map((column) => {
-                    const activeIndex = sorts.findIndex(
-                      (sort) => sort.columnId === column.id,
-                    );
-                    const activeSort = sorts[activeIndex];
-                    return (
-                      <div
-                        key={column.id}
-                        className="flex items-center gap-1.5 py-0.5"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                          {activeSort && (
-                            <span
-                              className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-selected text-xs font-semibold tabular-nums text-foreground"
-                              aria-label={`Sort priority ${activeIndex + 1}`}
-                            >
-                              {activeIndex + 1}
+                >
+                  <ColumnsIcon className="size-4" aria-hidden="true" />
+                  {hasActiveControls && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary"
+                    />
+                  )}
+                </Button>
+              }
+            />
+            <PopoverPopup
+              align="end"
+              sideOffset={6}
+              className="w-72 p-0 text-sm"
+            >
+              <div className="flex flex-col gap-1.5 p-2.5">
+                {hasSort && sortableColumns && onSortsChange && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-sm text-foreground">
+                      <ArrowUpDownIcon
+                        className="size-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span>Sort by</span>
+                    </span>
+                    <Popover
+                      open={sortPickerOpen}
+                      onOpenChange={setSortPickerOpen}
+                    >
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="tertiary"
+                            className="h-7 gap-1 rounded-control bg-surface-secondary px-2 text-xs font-medium text-foreground hover:bg-surface-hover"
+                          >
+                            <span className="max-w-28 truncate">
+                              {primarySortCol?.label ?? "Default"}
                             </span>
+                            <ChevronsUpDownIcon
+                              className="size-3 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        }
+                      />
+                      <PopoverPopup
+                        align="end"
+                        sideOffset={4}
+                        className="w-52 p-1.5 text-sm"
+                      >
+                        <div className="flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+                          {sortableColumns.map((col) => {
+                            const active = primarySort?.columnId === col.id;
+                            return (
+                              <button
+                                key={col.id}
+                                type="button"
+                                onClick={() =>
+                                  onSortsChange([
+                                    {
+                                      columnId: col.id,
+                                      direction: active
+                                        ? primarySort.direction
+                                        : "desc",
+                                    },
+                                  ])
+                                }
+                                className="flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                              >
+                                <span className="inline-flex size-4 items-center justify-center">
+                                  {active && (
+                                    <CheckIcon
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "truncate",
+                                    active && "font-semibold",
+                                  )}
+                                >
+                                  {col.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="my-1 h-px bg-grid-border" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target =
+                              primarySort?.columnId ?? sortableColumns[0]?.id;
+                            if (target) {
+                              onSortsChange([
+                                { columnId: target, direction: "asc" },
+                              ]);
+                            }
+                          }}
+                          className="flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                        >
+                          <span className="inline-flex size-4 items-center justify-center">
+                            {primarySort?.direction === "asc" && (
+                              <CheckIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </span>
+                          <span
+                            className={cn(
+                              primarySort?.direction === "asc" &&
+                                "font-semibold",
+                            )}
+                          >
+                            Ascending
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target =
+                              primarySort?.columnId ?? sortableColumns[0]?.id;
+                            if (target) {
+                              onSortsChange([
+                                { columnId: target, direction: "desc" },
+                              ]);
+                            }
+                          }}
+                          className="flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                        >
+                          <span className="inline-flex size-4 items-center justify-center">
+                            {primarySort?.direction === "desc" && (
+                              <CheckIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </span>
+                          <span
+                            className={cn(
+                              primarySort?.direction === "desc" &&
+                                "font-semibold",
+                            )}
+                          >
+                            Descending
+                          </span>
+                        </button>
+                        {primarySort && (
+                          <>
+                            <div className="my-1 h-px bg-grid-border" />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSortsChange([]);
+                                setSortPickerOpen(false);
+                              }}
+                              className="flex w-full items-center rounded-control px-2 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                            >
+                              Clear sort
+                            </button>
+                          </>
+                        )}
+                      </PopoverPopup>
+                    </Popover>
+                  </div>
+                )}
+
+                {onDensityChange && (
+                  <label className="flex cursor-pointer items-center justify-between gap-2 py-0.5">
+                    <span className="text-sm text-foreground">
+                      Compact rows
+                    </span>
+                    <Switch
+                      checked={density === "compact"}
+                      onCheckedChange={(checked) =>
+                        onDensityChange(checked ? "compact" : "comfortable")
+                      }
+                      aria-label="Compact rows"
+                    />
+                  </label>
+                )}
+              </div>
+
+              {hasColumns && columnOptions && onToggleColumn && (
+                <div className="border-t border-grid-border p-2.5">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Columns
+                    </span>
+                    {onResetColumns && (
+                      <button
+                        type="button"
+                        onClick={onResetColumns}
+                        className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex max-h-60 flex-col gap-0.5 overflow-y-auto">
+                    {columnOptions.map((col) => (
+                      <div
+                        key={col.id}
+                        draggable={Boolean(onMoveColumn)}
+                        onDragStart={() => setDragColId(col.id)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (dragColId) handleColumnDrop(dragColId, col.id);
+                          setDragColId(null);
+                        }}
+                        onDragEnd={() => setDragColId(null)}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-control px-1.5 py-1 transition-colors hover:bg-surface-hover",
+                          dragColId === col.id && "opacity-50",
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          {onMoveColumn && (
+                            <GripVerticalIcon
+                              className="size-3.5 shrink-0 cursor-grab text-muted-foreground/70"
+                              aria-hidden="true"
+                            />
                           )}
-                          <span className="truncate text-sm text-foreground">
-                            {column.label}
+                          <span
+                            className={cn(
+                              "truncate text-sm",
+                              col.visible
+                                ? "text-foreground"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {col.label}
                           </span>
                         </div>
-                        <Button
+                        <button
                           type="button"
-                          size="sm"
-                          variant={
-                            activeSort?.direction === "asc"
-                              ? "secondary"
-                              : "tertiary"
+                          aria-label={
+                            col.visible
+                              ? `Hide ${col.label} column`
+                              : `Show ${col.label} column`
                           }
-                          aria-label={`Sort ${column.label} ascending`}
-                          aria-pressed={activeSort?.direction === "asc"}
-                          disabled={!activeSort && sorts.length >= 3}
-                          onClick={() => applySort(column.id, "asc")}
+                          onClick={() => onToggleColumn(col.id, !col.visible)}
+                          className={cn(
+                            "inline-flex size-6 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-surface-secondary",
+                            col.visible
+                              ? "text-foreground"
+                              : "text-muted-foreground/60",
+                          )}
                         >
-                          <ArrowUpIcon className="size-3.5" />
-                          <span>Asc</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={
-                            activeSort?.direction === "desc"
-                              ? "secondary"
-                              : "tertiary"
-                          }
-                          aria-label={`Sort ${column.label} descending`}
-                          aria-pressed={activeSort?.direction === "desc"}
-                          disabled={!activeSort && sorts.length >= 3}
-                          onClick={() => applySort(column.id, "desc")}
-                        >
-                          <ArrowDownIcon className="size-3.5" />
-                          <span>Desc</span>
-                        </Button>
-                        {activeSort && (
-                          <div className="flex items-center gap-0.5">
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="tertiary"
-                              aria-label={`Move ${column.label} sort priority up`}
-                              disabled={activeIndex === 0}
-                              onClick={() => moveSort(activeIndex, -1)}
-                            >
-                              <ArrowUpIcon className="size-3" />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="tertiary"
-                              aria-label={`Move ${column.label} sort priority down`}
-                              disabled={activeIndex === sorts.length - 1}
-                              onClick={() => moveSort(activeIndex, 1)}
-                            >
-                              <ArrowDownIcon className="size-3" />
-                            </Button>
-                          </div>
-                        )}
+                          {col.visible ? (
+                            <EyeIcon className="size-4" aria-hidden="true" />
+                          ) : (
+                            <EyeOffIcon
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
                       </div>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-              </PopoverPopup>
-            </Popover>
-          )}
+              )}
 
-          {/* Column chooser control (B5) */}
-          {columnOptions && columnOptions.length > 0 && onToggleColumn && (
-            <Popover>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    className="shrink-0"
-                    aria-label="Customize columns"
-                  >
-                    <ColumnsIcon className="size-3.5" />
-                    <span>Columns</span>
-                  </Button>
-                }
-              />
-              <PopoverPopup align="end" className="w-60 p-2.5">
-                <div className="flex items-center justify-between pb-1.5 border-b border-border">
-                  <span className="text-xs font-semibold text-foreground">
-                    Visible columns
-                  </span>
-                  {onResetColumns && (
+              {hasExport && (
+                <div className="flex items-center gap-1 border-t border-grid-border p-2">
+                  {onExportCsv && (
                     <Button
                       type="button"
                       size="sm"
                       variant="tertiary"
-                      onClick={onResetColumns}
+                      className="flex-1 gap-1.5 text-xs"
+                      onClick={() => {
+                        onExportCsv();
+                        setDisplayOpen(false);
+                      }}
                     >
-                      Reset
+                      <CsvIcon className="size-3.5" aria-hidden="true" />
+                      <span>CSV</span>
+                    </Button>
+                  )}
+                  {onExportExcel && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      className="flex-1 gap-1.5 text-xs"
+                      onClick={() => {
+                        onExportExcel();
+                        setDisplayOpen(false);
+                      }}
+                    >
+                      <SpreadsheetIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>Excel</span>
                     </Button>
                   )}
                 </div>
-                <div className="mt-1.5 max-h-60 overflow-y-auto flex flex-col gap-1">
-                  {columnOptions.map((col, idx) => (
-                    <div
-                      key={col.id}
-                      className="flex min-h-7 items-center justify-between gap-2 rounded-control px-1.5 hover:bg-surface-hover"
-                    >
-                      <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs text-foreground">
-                        <Checkbox
-                          checked={col.visible}
-                          disabled={col.pinned}
-                          onCheckedChange={(val) =>
-                            onToggleColumn(col.id, Boolean(val))
-                          }
-                        />
-                        <span className="truncate">{col.label}</span>
-                      </label>
-                      {onMoveColumn && (
-                        <div className="flex items-center gap-0.5">
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="tertiary"
-                            disabled={idx === 0}
-                            aria-label={`Move ${col.label} left`}
-                            onClick={() => onMoveColumn(col.id, "up")}
-                          >
-                            <ArrowUpIcon className="size-3" />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="tertiary"
-                            disabled={idx === columnOptions.length - 1}
-                            aria-label={`Move ${col.label} right`}
-                            onClick={() => onMoveColumn(col.id, "down")}
-                          >
-                            <ArrowDownIcon className="size-3" />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </PopoverPopup>
-            </Popover>
-          )}
-
-          {onDensityChange && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              aria-label={`Toggle density, currently ${density}`}
-              onClick={() =>
-                onDensityChange(
-                  density === "comfortable" ? "compact" : "comfortable",
-                )
-              }
-              title={`Toggle density (currently ${density})`}
-            >
-              <TableIcon className="size-3.5 text-muted-foreground" />
-              <span className="hidden sm:inline capitalize">{density}</span>
-            </Button>
-          )}
-
-          {(onExportCsv || onExportExcel) && (
-            <Menu>
-              <MenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    aria-label="Export options"
-                  >
-                    <DownloadIcon className="size-3.5" />
-                    <span>Export</span>
-                  </Button>
-                }
-              />
-              <MenuPopup align="end">
-                {onExportCsv && (
-                  <MenuItem onClick={onExportCsv}>
-                    <FileTextIcon className="size-4 mr-2" />
-                    Export as CSV
-                  </MenuItem>
-                )}
-                {onExportExcel && (
-                  <MenuItem onClick={onExportExcel}>
-                    <SpreadsheetIcon className="size-4 mr-2" />
-                    Export as Excel
-                  </MenuItem>
-                )}
-              </MenuPopup>
-            </Menu>
-          )}
-
-          {children}
-        </div>
+              )}
+            </PopoverPopup>
+          </Popover>
+        )}
       </div>
-
-      {/* Row 2: Filter Pills strip + Clear all */}
-      {filterFields && filterFields.length > 0 && onFiltersChange && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Filters
-            fields={filterFields}
-            value={activeFilters}
-            onChange={onFiltersChange}
-            triggerRef={filterTriggerRef}
-          />
-        </div>
-      )}
-
-      {/* Live tokenized search modifiers pill bar (B3) */}
-      {parsedSearch.tokens.length > 0 && (
-        <div
-          data-slot="search-tokens"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span className="text-xs text-muted-foreground">Search tokens:</span>
-          {parsedSearch.tokens.map((tok, idx) => (
-            <span
-              key={`${tok.raw}-${idx}`}
-              className="inline-flex h-control-compact items-center gap-1 rounded-control border-0 bg-surface px-2.5 text-label text-foreground shadow-button"
-            >
-              <span className="font-medium text-muted-foreground">
-                {tok.negated ? `-${tok.key}` : tok.key}:
-              </span>
-              <span className="font-semibold">
-                {tok.valueTo ? `${tok.value}..${tok.valueTo}` : tok.value}
-              </span>
-              <Button
-                type="button"
-                size="icon"
-                variant="tertiary"
-                aria-label={`Remove token ${tok.raw}`}
-                onClick={() => handleRemoveToken(tok.raw)}
-              >
-                <XIcon className="size-3" />
-              </Button>
-            </span>
-          ))}
-          {onFiltersChange && (
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              onClick={handleConvertTokensToFilters}
-              className="rounded-control px-2.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              Pin as filter pills
-            </Button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

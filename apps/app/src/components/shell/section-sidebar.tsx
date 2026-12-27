@@ -95,13 +95,10 @@ function SectionSidebarRow({
           onMouseEnter={handlePrefetch}
           onFocus={handlePrefetch}
           onClick={() => onNavigate(href)}
-          className="flex min-w-0 flex-1 items-center gap-2 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
+          className="flex min-w-0 flex-1 items-center gap-2.5 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
         >
           <Icon
-            className={cn(
-              "shell-nav-icon size-4 shrink-0",
-              isCurrent ? "text-chrome-fg" : "text-shell-text-muted",
-            )}
+            className="shell-nav-icon size-4 shrink-0 text-shell-text"
             aria-hidden={true}
           />
           <span className="truncate">{item.title}</span>

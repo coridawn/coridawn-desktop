@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { ClipboardIcon } from "@coridawn/ui/components/ui/icons";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ClipboardIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
 import { listPurchaseOrdersAction } from "../actions";
 import { PurchaseOrdersGrid } from "@/modules/procurement/purchase-orders-grid";
 
@@ -17,6 +19,16 @@ export default async function PurchaseOrdersPage() {
         description="Approve supplier orders, track partial receipts, and prevent unapproved billing."
         icon={
           <ClipboardIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
+        actions={
+          <Button
+            size="sm"
+            data-primary-cta=""
+            render={<Link href="/purchases/orders/new" />}
+          >
+            <PlusIcon className="size-4" aria-hidden="true" />
+            New purchase order
+          </Button>
         }
       />
       <PurchaseOrdersGrid

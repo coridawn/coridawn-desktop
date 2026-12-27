@@ -72,12 +72,12 @@ export function CreateMenuPopover({
                     size="icon"
                     aria-label="New"
                     data-create-menu-trigger="rail"
-                    className="shell-search-pill h-7.5 w-8 rounded-nav bg-chrome-hover text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
+                    className="shell-search-pill h-8 w-8 rounded-nav bg-chrome-hover text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
                   />
                 }
               >
                 <PlusCircleIcon
-                  className="shell-nav-icon size-4 shrink-0"
+                  className="shell-nav-icon size-4.5 shrink-0 text-primary"
                   aria-hidden="true"
                 />
               </PopoverTrigger>
@@ -94,11 +94,11 @@ export function CreateMenuPopover({
               type="button"
               variant="tertiary"
               data-create-menu-trigger="expanded"
-              className="shell-search-pill h-7.5 w-full justify-start gap-2 rounded-nav px-2.5 [&>span]:w-full [&>span]:justify-start [&>span]:gap-2 text-shell-text hover:text-chrome-fg"
+              className="shell-search-pill h-8 w-full justify-start gap-2.5 rounded-nav px-2.5 [&>span]:w-full [&>span]:justify-start [&>span]:gap-2.5 text-sm font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg"
             />
           }
         >
-          <PlusCircleIcon className="shell-nav-icon size-4 shrink-0" aria-hidden="true" />
+          <PlusCircleIcon className="shell-nav-icon size-4.5 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap truncate">Quick Create</span>
         </PopoverTrigger>
       )}
