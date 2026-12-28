@@ -542,6 +542,7 @@ export function AutomationScreen({
       {activeTab === "waiting" &&
         (openDrafts.length === 0 ? (
           <EmptyScene
+            illustration="automations-caught-up"
             icon={CheckCircle2Icon}
             title="All caught up"
             description="No reminder drafts waiting for your review. When an automation finds overdue bills, drafts appear here for approval."
@@ -563,6 +564,7 @@ export function AutomationScreen({
       {activeTab === "history" &&
         (overview.runs.length === 0 ? (
           <EmptyScene
+            illustration="automations-caught-up"
             icon={ClockIcon}
             title="No runs yet"
             description="Run logs will appear here as soon as scheduled automations trigger."

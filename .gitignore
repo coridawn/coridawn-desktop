@@ -62,3 +62,8 @@ Thumbs.db
 .gemini/pr.diff
 .gemini/pr.stat
 gha-creds-*.json
+
+# Illustration raw masters and third-party style anchors (seeds in assets/illustrations/seeds/ are tracked)
+assets/illustrations/raw/
+assets/illustrations/style-anchors/
+assets/illustrations/audit/

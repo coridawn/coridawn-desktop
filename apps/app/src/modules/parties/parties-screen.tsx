@@ -33,6 +33,7 @@ import { AccountGroupCombobox } from "@/components/patterns/account-group-combob
 import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { IndianStateCombobox } from "@/components/patterns/indian-state-combobox";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   usePersistedTableColumns,
   type ManagedColumnMeta,
@@ -1136,24 +1137,31 @@ export function PartiesScreen({
         }
         emptyContent={
           activeTab !== "all" || Boolean(groupFilterId) ? (
-            <div className="flex flex-col items-center justify-center gap-2">
-              <p className="text-sm font-medium text-foreground">
-                No parties match your active view or group filter.
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setActiveTab("all");
-                  setGroupFilterId("");
-                }}
-              >
-                Clear filters
-              </Button>
-            </div>
+            <EmptyState
+              illustration="system-search-empty"
+              illustrationSize="sm"
+              title="No matching parties"
+              description="No parties match your active view or group filter."
+              primaryAction={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setActiveTab("all");
+                    setGroupFilterId("");
+                  }}
+                >
+                  Clear filters
+                </Button>
+              }
+            />
           ) : (
-            "No parties in this view yet."
+            <EmptyState
+              illustration="parties-empty"
+              title="No parties yet"
+              description="No parties in this view yet."
+            />
           )
         }
       />

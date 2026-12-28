@@ -29,6 +29,7 @@ import type {
 import { useCompanyHref } from "@/lib/company-urls";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Alert,
   AlertAction,
@@ -1078,9 +1079,15 @@ export function WorkHubWorkspace({
       ) : filteredTasks.length === 0 ? (
         <Empty className="rounded-xl border border-border bg-card py-12">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ClipboardIcon aria-hidden="true" className="size-5" />
-            </EmptyMedia>
+            <Illustration
+              name="work-tasks-empty"
+              size="md"
+              fallback={
+                <EmptyMedia variant="icon">
+                  <ClipboardIcon aria-hidden="true" className="size-5" />
+                </EmptyMedia>
+              }
+            />
             <EmptyTitle>{m.workHub.noTasksTitle}</EmptyTitle>
             <EmptyDescription>{m.workHub.noTasksBody}</EmptyDescription>
           </EmptyHeader>

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   CheckIcon,
   InfoIcon,
@@ -119,5 +120,31 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain("min-w-6");
     expect(html).toContain("min-h-6");
+  });
+
+  it("renders Illustration as decorative by default and exposes explicit alt when provided", () => {
+    const decorative = renderToStaticMarkup(
+      <Illustration name="purchases-orders-empty" />,
+    );
+    expect(decorative).toContain("<img");
+    expect(decorative).toContain('alt=""');
+    expect(decorative).toContain('aria-hidden="true"');
+    expect(decorative).toContain('width="184"');
+    expect(decorative).toContain('height="138"');
+    expect(decorative).toContain('loading="lazy"');
+    expect(decorative).toContain('decoding="async"');
+
+    const meaningful = renderToStaticMarkup(
+      <Illustration
+        name="purchases-orders-empty"
+        size="lg"
+        alt="Empty purchase orders illustration"
+      />,
+    );
+    expect(meaningful).toContain("<img");
+    expect(meaningful).toContain('alt="Empty purchase orders illustration"');
+    expect(meaningful).not.toContain('aria-hidden="true"');
+    expect(meaningful).toContain('width="240"');
+    expect(meaningful).toContain('height="180"');
   });
 });

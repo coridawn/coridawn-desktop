@@ -21,6 +21,8 @@ import {
   AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -303,9 +305,12 @@ export function InvoiceQueue({
           </h2>
         </div>
         {invoices.length === 0 ? (
-          <p className="px-4 py-6 text-xs text-muted-foreground">
-            No sales invoices were recorded in this period.
-          </p>
+          <EmptyState
+            illustration="sales-invoices-empty"
+            icon={FileTextIcon}
+            title="No sales invoices in this period"
+            description="No sales invoices were recorded in this period."
+          />
         ) : (
           <DataGrid table={table} recordCount={invoices.length}>
             <DataGridContainer>

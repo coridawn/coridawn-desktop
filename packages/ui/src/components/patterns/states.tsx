@@ -4,6 +4,11 @@ import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
+  Illustration,
+  type IllustrationName,
+  type IllustrationSize,
+} from "@coridawn/ui/components/ui/illustration";
+import {
   AlertTriangleIcon,
   LockIcon,
   RefreshCwIcon,
@@ -12,8 +17,12 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 
 export interface EmptyStateProps {
-  /** The specific section icon (per U6/U9: never a warning triangle) */
-  icon: React.ComponentType<{ className?: string }>;
+  /** The specific section icon (per U6/U9: never a warning triangle). Used directly or as fallback when illustration is missing. */
+  icon?: React.ComponentType<{ className?: string }>;
+  /** Optional spot illustration key from design/illustrations.manifest.json. */
+  illustration?: IllustrationName;
+  /** Size of the spot illustration. Defaults to "md". */
+  illustrationSize?: IllustrationSize;
   title: string;
   description: string;
   primaryAction?: React.ReactNode;
@@ -23,16 +32,24 @@ export interface EmptyStateProps {
 
 /**
  * EmptyState per U9:
- * Soft circle with the section's own icon, one-line title, one-line help, ONE primary action, one secondary link.
+ * Spot illustration (falling back to the section's soft icon circle if ungenerated), one-line title, one-line help, ONE primary action, one secondary link.
  */
 export function EmptyState({
   icon: Icon,
+  illustration,
+  illustrationSize = "md",
   title,
   description,
   primaryAction,
   secondaryAction,
   className,
 }: EmptyStateProps): React.ReactElement {
+  const iconFallback = Icon ? (
+    <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-secondary text-muted-foreground mb-3 shrink-0">
+      <Icon className="size-6" />
+    </div>
+  ) : null;
+
   return (
     <div
       data-slot="empty-state"
@@ -41,9 +58,16 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-secondary text-muted-foreground mb-3 shrink-0">
-        <Icon className="size-6" />
-      </div>
+      {illustration ? (
+        <Illustration
+          name={illustration}
+          size={illustrationSize}
+          className="mb-3"
+          fallback={iconFallback}
+        />
+      ) : (
+        iconFallback
+      )}
       <h3 className="text-section font-semibold text-foreground tracking-tight mb-1">
         {title}
       </h3>
@@ -96,9 +120,16 @@ export function ErrorState({
         className,
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-full bg-fill-critical-soft text-destructive mb-3 shrink-0">
-        <AlertTriangleIcon className="size-6" />
-      </div>
+      <Illustration
+        name="system-error"
+        size="md"
+        className="mb-3"
+        fallback={
+          <div className="flex size-12 items-center justify-center rounded-full bg-fill-critical-soft text-destructive mb-3 shrink-0">
+            <AlertTriangleIcon className="size-6" />
+          </div>
+        }
+      />
       <h3 className="text-section font-semibold text-foreground tracking-tight mb-1">
         {title}
       </h3>
@@ -157,9 +188,16 @@ export function ForbiddenState({
         className,
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-full bg-warning/10 text-warning mb-3 shrink-0">
-        <LockIcon className="size-6" />
-      </div>
+      <Illustration
+        name="system-forbidden"
+        size="md"
+        className="mb-3"
+        fallback={
+          <div className="flex size-12 items-center justify-center rounded-full bg-warning/10 text-warning mb-3 shrink-0">
+            <LockIcon className="size-6" />
+          </div>
+        }
+      />
       <h3 className="text-section font-semibold text-foreground tracking-tight mb-1">
         {title}
       </h3>

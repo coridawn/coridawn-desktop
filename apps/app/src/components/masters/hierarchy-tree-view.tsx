@@ -123,6 +123,10 @@ export function GodownHierarchyTree({
   if (visibleNodes.length === 0) {
     return (
       <EmptyState
+        illustration={
+          normalizedQuery ? "system-search-empty" : "inventory-warehouses-empty"
+        }
+        illustrationSize={normalizedQuery ? "sm" : "md"}
         icon={WarehouseIcon}
         title="No godowns found"
         description="Configure parent containers and warehouse locations to track multi-location stock."
@@ -405,6 +409,10 @@ export function StockGroupHierarchyTree({
   if (visibleNodes.length === 0) {
     return (
       <EmptyState
+        illustration={
+          normalizedQuery ? "system-search-empty" : "inventory-warehouses-empty"
+        }
+        illustrationSize={normalizedQuery ? "sm" : "md"}
         icon={ListTreeIcon}
         title="No stock groups found"
         description="Organize stock items into hierarchical groups with GST and valuation defaults."
@@ -656,6 +664,10 @@ export function StockCategoryHierarchyTree({
   if (visibleNodes.length === 0) {
     return (
       <EmptyState
+        illustration={
+          normalizedQuery ? "system-search-empty" : "inventory-warehouses-empty"
+        }
+        illustrationSize={normalizedQuery ? "sm" : "md"}
         icon={ListTreeIcon}
         title="No categories found"
         description="Classify items across brands, sizes, or quality grades independently of stock groups."

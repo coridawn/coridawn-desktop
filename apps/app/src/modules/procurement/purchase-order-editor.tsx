@@ -2078,6 +2078,8 @@ export function PurchaseOrderEditor({
                 ) : (
                   <div className="p-4">
                     <EmptyState
+                      illustration="purchases-grn-empty"
+                      illustrationSize="sm"
                       icon={FileTextIcon}
                       title="No GRNs received yet"
                       description="Record a Goods Receipt Note once the supplier delivers stock."
@@ -2141,6 +2143,8 @@ export function PurchaseOrderEditor({
                 ) : (
                   <div className="p-4">
                     <EmptyState
+                      illustration="purchases-bills-empty"
+                      illustrationSize="sm"
                       icon={FileTextIcon}
                       title="No purchase bills linked"
                       description="Create a supplier bill against this PO for 3-way match tracking."

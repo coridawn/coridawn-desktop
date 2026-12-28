@@ -1,14 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@coridawn/ui/components/ui/alert";
-import { Button } from "@coridawn/ui/components/ui/button";
-import { RefreshCwIcon } from "@coridawn/ui/components/ui/icons";
+import { ErrorState } from "@coridawn/ui/components/patterns/states";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 
 export function RouteSegmentLoading({ title }: { title?: string }) {
@@ -57,19 +50,14 @@ export function RouteSegmentError({
   reset: () => void;
 }) {
   return (
-    <main className="flex flex-col gap-6 px-6 py-4">
-      <Alert variant="error" role="alert">
-        <AlertTitle>{title} could not be loaded</AlertTitle>
-        <AlertDescription>
-          {error.message || "An unexpected error occurred while loading data."}
-        </AlertDescription>
-        <AlertAction>
-          <Button type="button" size="sm" variant="secondary" onClick={reset}>
-            <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-            Retry
-          </Button>
-        </AlertAction>
-      </Alert>
+    <main className="flex flex-col gap-6 px-6 py-4" role="alert">
+      <ErrorState
+        title={`${title} could not be loaded`}
+        description={
+          error.message || "An unexpected error occurred while loading data."
+        }
+        onRetry={reset}
+      />
     </main>
   );
 }

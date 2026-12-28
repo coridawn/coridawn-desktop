@@ -423,6 +423,7 @@ export function ImportHubScreen({
                 </div>
               ) : (
                 <EmptyScene
+                  illustration="import-bridge-empty"
                   icon={BoxesIcon}
                   title="Pair Desktop Bridge to sync automatically"
                   description="Connect your Windows workstation once with an 8-character pairing code, or upload XML/JSON exports from the tab above."
@@ -534,6 +535,8 @@ export function ImportHubScreen({
         <CardPanel>
           {recentJobs.length === 0 ? (
             <EmptyScene
+              illustration="import-bridge-empty"
+              illustrationSize="sm"
               icon={BoxesIcon}
               title="No import jobs staged yet"
               description="Upload a Tally XML, BUSY backup, or Excel/CSV workbook above to review its chart of accounts and opening balances."

@@ -33,6 +33,7 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Separator } from "@coridawn/ui/components/ui/separator";
 import { Stepper } from "@coridawn/ui/components/ui/stepper";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   Tabs,
@@ -765,14 +766,17 @@ export function DualPathOnboardingWizard({
       {/* MODE 0: CHOOSE ONBOARDING PATH */}
       {mode === "choose" ? (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              Set up your Indian accounting books
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Start fresh in under 60 seconds or bring all masters, ledgers, and
-              vouchers from Tally / BUSY without data loss.
-            </p>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <Illustration name="onboarding-setup" size="lg" />
+            <div className="flex flex-col gap-1">
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                Set up your Indian accounting books
+              </h1>
+              <p className="max-w-xl text-sm text-muted-foreground">
+                Start fresh in under 60 seconds or bring all masters, ledgers,
+                and vouchers from Tally / BUSY without data loss.
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

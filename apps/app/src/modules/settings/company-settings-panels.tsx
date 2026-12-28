@@ -1745,6 +1745,8 @@ export function TeamSettingsPanel({
             getRowId={(member) => member.id}
             emptyTitle="No team members"
             emptyDescription="No team members are configured."
+            emptyIllustration="settings-team-empty"
+            emptyIllustrationSize="sm"
           />
         </div>
       </section>

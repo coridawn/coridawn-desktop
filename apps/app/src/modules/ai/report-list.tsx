@@ -17,6 +17,8 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import { BarChart3Icon } from "@coridawn/ui/components/ui/icons";
 import type { ReportSummary } from "@coridawn/services/ai";
 import {
   createAiReportAction,
@@ -198,10 +200,12 @@ export function ReportList({
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold text-lg">Saved reports</h2>
         {reports.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No saved reports yet. Create one above and it will keep its numbers
-            until you refresh it.
-          </p>
+          <EmptyState
+            illustration="reports-studio-empty"
+            icon={BarChart3Icon}
+            title="No saved reports yet"
+            description="Create one above and it will keep its numbers until you refresh it."
+          />
         ) : (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {reports.map((report) => (

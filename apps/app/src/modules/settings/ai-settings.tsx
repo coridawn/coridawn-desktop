@@ -11,6 +11,7 @@ import type { AdaptationProfileSummaryDto } from "@coridawn/services/ai";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { TrashIcon } from "@coridawn/ui/components/ui/icons";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   setHostedAiConsentAction,
@@ -437,10 +438,13 @@ export function AiSettings({
             or apply learned habits until you turn it back on.
           </p>
         ) : adaptation.patterns.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No learned habits yet. Accept suggestions or save your usual item
-            HSN and party terms to build your company profile.
-          </p>
+          <div className="flex flex-col items-center gap-2 py-4 text-center text-xs text-muted-foreground">
+            <Illustration name="ai-memory-empty" size="sm" />
+            <p className="max-w-md">
+              No learned habits yet. Accept suggestions or save your usual item
+              HSN and party terms to build your company profile.
+            </p>
+          </div>
         ) : (
           <div className="flex flex-col gap-2">
             {adaptation.patterns.slice(0, 8).map((p) => (

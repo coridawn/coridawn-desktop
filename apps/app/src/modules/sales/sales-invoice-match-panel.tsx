@@ -219,6 +219,8 @@ export function SalesInvoiceMatchPanel({
               </div>
             ) : sources.length === 0 ? (
               <EmptyState
+                illustration="sales-orders-empty"
+                illustrationSize="sm"
                 icon={FileTextIcon}
                 title="No open sales orders or delivery notes"
                 description="Create a confirmed Sales Order or Delivery Challan first, or add line items manually."

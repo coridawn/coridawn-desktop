@@ -35,6 +35,7 @@ import {
   AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   type ChartConfig,
   ChartContainer,
@@ -806,9 +807,15 @@ export function ReportStudioWorkspace({
             {savedReports.length === 0 ? (
               <Empty className="py-10">
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <TableIcon aria-hidden="true" />
-                  </EmptyMedia>
+                  <Illustration
+                    name="reports-studio-empty"
+                    size="md"
+                    fallback={
+                      <EmptyMedia variant="icon">
+                        <TableIcon aria-hidden="true" />
+                      </EmptyMedia>
+                    }
+                  />
                   <EmptyTitle>No saved studio reports yet</EmptyTitle>
                   <EmptyDescription>
                     Run a Visual Builder or SQL Studio query and click Save

@@ -32,6 +32,7 @@ import {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Menu,
   MenuItem,
@@ -1551,13 +1552,19 @@ export function CentresWorkspace({
           {rows.length === 0 && !hasFilters ? (
             <Empty className="py-12">
               <EmptyHeader>
-                <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                  {dimension === "cost_centre" ? (
-                    <BuildingIcon className="size-5" aria-hidden="true" />
-                  ) : (
-                    <StoreIcon className="size-5" aria-hidden="true" />
-                  )}
-                </div>
+                <Illustration
+                  name="accounting-cost-centres-empty"
+                  size="md"
+                  fallback={
+                    <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      {dimension === "cost_centre" ? (
+                        <BuildingIcon className="size-5" aria-hidden="true" />
+                      ) : (
+                        <StoreIcon className="size-5" aria-hidden="true" />
+                      )}
+                    </div>
+                  }
+                />
                 <EmptyTitle>
                   Set up your{" "}
                   {dimension === "cost_centre"

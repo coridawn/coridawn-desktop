@@ -6,6 +6,11 @@ import type { UIMessage } from "ai";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ArrowDownIcon, DownloadIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  Illustration,
+  type IllustrationName,
+  type IllustrationSize,
+} from "@coridawn/ui/components/ui/illustration";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom>;
@@ -38,6 +43,8 @@ export type ConversationEmptyStateProps = ComponentProps<"div"> & {
   title?: string;
   description?: string;
   icon?: React.ReactNode;
+  illustration?: IllustrationName;
+  illustrationSize?: IllustrationSize;
 };
 
 export const ConversationEmptyState = ({
@@ -45,6 +52,8 @@ export const ConversationEmptyState = ({
   title = "No messages yet",
   description = "Ask Scout about your books, GST, or app workflows.",
   icon,
+  illustration = "ai-scout-welcome",
+  illustrationSize = "lg",
   children,
   ...props
 }: ConversationEmptyStateProps) => (
@@ -57,7 +66,11 @@ export const ConversationEmptyState = ({
   >
     {children ?? (
       <>
-        {icon && <div className="text-muted-foreground">{icon}</div>}
+        <Illustration
+          name={illustration}
+          size={illustrationSize}
+          fallback={icon ? <div className="text-muted-foreground">{icon}</div> : null}
+        />
         <div className="flex flex-col gap-1">
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {description && (

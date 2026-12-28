@@ -31,6 +31,7 @@ import {
   ZapIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Money } from "@coridawn/ui/components/ui/money";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import {
@@ -300,9 +301,19 @@ export function BillBreakupGrid({
         ) : filteredBills.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FileTextIcon className="size-5" aria-hidden="true" />
-              </EmptyMedia>
+              <Illustration
+                name={
+                  bills.length === 0
+                    ? "sales-bills-settled"
+                    : "system-search-empty"
+                }
+                size="sm"
+                fallback={
+                  <EmptyMedia variant="icon">
+                    <FileTextIcon className="size-5" aria-hidden="true" />
+                  </EmptyMedia>
+                }
+              />
               <EmptyTitle>No open bills</EmptyTitle>
               <EmptyDescription>
                 {bills.length === 0

@@ -648,24 +648,27 @@ export function ItemsScreen({
 
   const hasActiveFilters = activeTab !== "all";
   const emptyMessage = hasActiveFilters ? (
-    <div className="flex flex-col items-center justify-center gap-2">
-      <p className="text-sm font-medium text-foreground">
-        No records match your active view.
-      </p>
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        onClick={() => {
-          setActiveTab("all");
-        }}
-        className="rounded-md px-3"
-      >
-        Clear view filter
-      </Button>
-    </div>
+    <EmptyState
+      illustration="system-search-empty"
+      illustrationSize="sm"
+      title="No matching items"
+      description="No records match your active view."
+      primaryAction={
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setActiveTab("all");
+          }}
+        >
+          Clear view filter
+        </Button>
+      }
+    />
   ) : (
     <EmptyState
+      illustration="inventory-items-empty"
       icon={PackageIcon}
       title="No items found"
       description="Add the goods and services you buy and sell, and their opening stock."

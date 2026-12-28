@@ -415,6 +415,7 @@ export function AnalyticsClient({
                 })}
                 deltaPercent={data.kpis[0]?.changePercent}
                 isEmpty={data.revenueTrend.length === 0}
+                emptyIllustration="reports-empty"
                 exportFilename="revenue-trend.csv"
                 exportHeaders={["Period", "Current Revenue", "Previous Period"]}
                 exportRows={data.revenueTrend.map((r) => [
@@ -439,6 +440,7 @@ export function AnalyticsClient({
                 deltaPercent={data.kpis[2]?.changePercent}
                 invertDeltaColor
                 isEmpty={data.expenseTrend.length === 0}
+                emptyIllustration="reports-empty"
                 exportFilename="expense-trend.csv"
                 exportHeaders={[
                   "Period",
@@ -469,6 +471,7 @@ export function AnalyticsClient({
                 title="Cash & bank flow"
                 description="Inflows vs outflows across cash & bank ledgers"
                 isEmpty={data.cashFlowTrend.length === 0}
+                emptyIllustration="reports-empty"
                 exportFilename="cash-flow.csv"
                 exportHeaders={["Period", "Inflow", "Outflow"]}
                 exportRows={data.cashFlowTrend.map((c) => [
@@ -493,6 +496,7 @@ export function AnalyticsClient({
                   { compact: compactFormat },
                 )}
                 isEmpty={data.profitComposition.every((p) => p.value === 0)}
+                emptyIllustration="reports-empty"
               >
                 <HorizontalRankList
                   items={data.profitComposition}
@@ -510,6 +514,7 @@ export function AnalyticsClient({
                 title="Output GST vs Input ITC"
                 description="Monthly GST liability and eligible input credits"
                 isEmpty={data.gstTrend.length === 0}
+                emptyIllustration="reports-empty"
                 exportFilename="gst-output-vs-itc.csv"
                 exportHeaders={[
                   "Month",
@@ -542,6 +547,7 @@ export function AnalyticsClient({
                 title="Sales by place of supply"
                 description="State-wise billed revenue distribution"
                 isEmpty={data.stateSupplyBreakdown.length === 0}
+                emptyIllustration="reports-empty"
               >
                 <HorizontalRankList
                   items={data.stateSupplyBreakdown}
@@ -559,6 +565,7 @@ export function AnalyticsClient({
                 title="Top customers by revenue"
                 description="Leading debtor ledgers in selected period"
                 isEmpty={data.topCustomers.length === 0}
+                emptyIllustration="reports-empty"
                 exportFilename="top-customers.csv"
                 exportHeaders={["Customer", "Revenue"]}
                 exportRows={data.topCustomers.map((c) => [c.label, c.value])}
@@ -573,6 +580,7 @@ export function AnalyticsClient({
                 title="Top stock items by turnover"
                 description="Highest selling SKUs & billed quantities"
                 isEmpty={data.topStockItems.length === 0}
+                emptyIllustration="reports-empty"
                 exportFilename="top-stock-items.csv"
                 exportHeaders={["Item", "Turnover", "Notes"]}
                 exportRows={data.topStockItems.map((i) => [
@@ -601,6 +609,7 @@ export function AnalyticsClient({
                   { compact: compactFormat },
                 )}
                 isEmpty={data.receivablesAgeing.every((a) => a.value === 0)}
+                emptyIllustration="reports-empty"
               >
                 <DistributionDonutChart
                   items={data.receivablesAgeing}
@@ -612,6 +621,7 @@ export function AnalyticsClient({
                 title="Expense breakdown by ledger"
                 description="Top expense categories for period"
                 isEmpty={data.expenseBreakdown.length === 0}
+                emptyIllustration="reports-empty"
               >
                 <DistributionDonutChart
                   items={data.expenseBreakdown}
@@ -665,6 +675,7 @@ export function AnalyticsClient({
               title="Receivable collection velocity cohort"
               description="% of monthly invoice value collected within M+0 to M+5 months"
               isEmpty={data.collectionCohorts.length === 0}
+              emptyIllustration="reports-empty"
               emptyDescription="Post sales invoices with bill-wise references to view collection velocity cohorts."
             >
               <CohortHeatmapGrid
@@ -678,6 +689,7 @@ export function AnalyticsClient({
               title="Customer repeat billing cohort"
               description="% of customers acquired in month returning for repeat invoices"
               isEmpty={data.customerRetentionCohorts.length === 0}
+              emptyIllustration="reports-empty"
               emptyDescription="Post sales across multiple months to populate repeat retention cohorts."
             >
               <CohortHeatmapGrid

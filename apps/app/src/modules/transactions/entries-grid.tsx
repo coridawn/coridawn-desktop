@@ -800,24 +800,28 @@ export function EntriesGrid({
           }
           emptyContent={
             hasActiveFilters ? (
-              <div className="flex flex-col items-center justify-center gap-2">
-                <p className="text-sm font-medium text-foreground">
-                  No transactions match your active view or group filter.
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setActiveTab("all");
-                    setGroupFilterId("");
-                  }}
-                >
-                  Clear view filters
-                </Button>
-              </div>
+              <EmptyState
+                illustration="system-search-empty"
+                illustrationSize="sm"
+                title="No matching transactions"
+                description="No transactions match your active view or group filter."
+                primaryAction={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setActiveTab("all");
+                      setGroupFilterId("");
+                    }}
+                  >
+                    Clear view filters
+                  </Button>
+                }
+              />
             ) : (
               <EmptyState
+                illustration="sales-invoices-empty"
                 icon={ReceiptIcon}
                 title="Nothing recorded yet"
                 description={navMeta.description}

@@ -85,6 +85,7 @@ export function CustomDocsList({
 
       {items.length === 0 ? (
         <EmptyScene
+          illustration="custom-docs-empty"
           icon={FileTextIcon}
           title="No custom document types yet"
           description="Create bespoke accounting documents like Petty Cash Vouchers, Reimbursements, or Material Issues with a 12-column form builder."

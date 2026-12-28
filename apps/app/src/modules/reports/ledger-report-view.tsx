@@ -21,6 +21,7 @@ import {
   EmptyTitle,
 } from "@coridawn/ui/components/ui/empty";
 import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Money } from "@coridawn/ui/components/ui/money";
 import {
   FilterPill,
@@ -281,6 +282,7 @@ export function LedgerReportView({
   if (!ledger) {
     return (
       <EmptyScene
+        illustration="reports-empty"
         description="Choose an account or record entries in this period to inspect its ledger register."
         icon={BookOpenIcon}
         title="No ledger account selected"
@@ -448,6 +450,7 @@ export function LedgerReportView({
       {filteredRows.length === 0 ? (
         ledger.rows.length === 0 ? (
           <EmptyScene
+            illustration="reports-empty"
             description={`No entries were posted to ${ledger.accountName} between ${formatDate(ledger.from)} and ${formatDate(ledger.to)}.`}
             icon={BookOpenIcon}
             title="No entries in this period"
@@ -457,9 +460,15 @@ export function LedgerReportView({
         ) : (
           <Empty className="rounded-lg border border-solid bg-card">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BookOpenIcon aria-hidden="true" />
-              </EmptyMedia>
+              <Illustration
+                name="system-search-empty"
+                size="sm"
+                fallback={
+                  <EmptyMedia variant="icon">
+                    <BookOpenIcon aria-hidden="true" />
+                  </EmptyMedia>
+                }
+              />
               <EmptyTitle>No matching ledger entries</EmptyTitle>
               <EmptyDescription>
                 No entries match your active filters.

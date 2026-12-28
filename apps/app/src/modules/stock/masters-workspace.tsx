@@ -1369,6 +1369,10 @@ export function MastersWorkspace({
       {activeTab === "units" &&
         (filteredUnits.length === 0 ? (
           <EmptyState
+            illustration={
+              query ? "system-search-empty" : "inventory-warehouses-empty"
+            }
+            illustrationSize={query ? "sm" : "md"}
             icon={WarehouseIcon}
             title="No units found"
             description={metaByTab.empty}
@@ -1424,6 +1428,10 @@ export function MastersWorkspace({
           />
         ) : filteredGroups.length === 0 ? (
           <EmptyState
+            illustration={
+              query ? "system-search-empty" : "inventory-warehouses-empty"
+            }
+            illustrationSize={query ? "sm" : "md"}
             icon={WarehouseIcon}
             title="No stock groups found"
             description={metaByTab.empty}
@@ -1479,6 +1487,10 @@ export function MastersWorkspace({
           />
         ) : filteredCategories.length === 0 ? (
           <EmptyState
+            illustration={
+              query ? "system-search-empty" : "inventory-warehouses-empty"
+            }
+            illustrationSize={query ? "sm" : "md"}
             icon={WarehouseIcon}
             title="No categories found"
             description={metaByTab.empty}
@@ -1535,6 +1547,10 @@ export function MastersWorkspace({
           />
         ) : filteredGodowns.length === 0 ? (
           <EmptyState
+            illustration={
+              query ? "system-search-empty" : "inventory-warehouses-empty"
+            }
+            illustrationSize={query ? "sm" : "md"}
             icon={WarehouseIcon}
             title="No godowns found"
             description={metaByTab.empty}
@@ -1575,6 +1591,7 @@ export function MastersWorkspace({
       {activeTab === "batches" &&
         (filteredBatches.length === 0 ? (
           <EmptyState
+            illustration="inventory-warehouses-empty"
             icon={WarehouseIcon}
             title="No batch stock recorded"
             description={metaByTab.empty}

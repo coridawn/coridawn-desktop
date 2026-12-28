@@ -594,6 +594,7 @@ export function FlatLedgerGrid({
     return (
       <FramePanel className="p-8">
         <EmptyState
+          illustration="accounting-ledgers-empty"
           icon={BookOpenIcon}
           title="No ledgers in this view"
           description="Select another group on the left or add a ledger to start posting."

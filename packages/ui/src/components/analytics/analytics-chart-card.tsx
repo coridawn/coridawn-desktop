@@ -35,6 +35,11 @@ import {
   DownloadIcon,
   ExternalLinkIcon,
 } from "@coridawn/ui/components/ui/icons";
+import {
+  Illustration,
+  type IllustrationName,
+  type IllustrationSize,
+} from "@coridawn/ui/components/ui/illustration";
 import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import { cn } from "@coridawn/ui/lib/utils";
 import { formatIndianMetric, type MetricFormatKind } from "./format-metric";
@@ -51,6 +56,8 @@ export interface AnalyticsChartCardProps {
   isEmpty?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyIllustration?: IllustrationName;
+  emptyIllustrationSize?: IllustrationSize;
   headerExtra?: React.ReactNode;
   children: React.ReactNode;
   expandedContent?: React.ReactNode;
@@ -69,6 +76,8 @@ export function AnalyticsChartCard({
   isEmpty,
   emptyTitle = "No records for this period",
   emptyDescription = "Adjust date filters or post new vouchers to populate this chart.",
+  emptyIllustration,
+  emptyIllustrationSize = "sm",
   headerExtra,
   children,
   expandedContent,
@@ -178,11 +187,25 @@ export function AnalyticsChartCard({
         </div>
 
         {isEmpty ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center">
-            <BarChart3Icon
-              className="size-6 text-muted-foreground mb-2"
-              aria-hidden="true"
-            />
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            {emptyIllustration ? (
+              <Illustration
+                name={emptyIllustration}
+                size={emptyIllustrationSize}
+                className="mb-2"
+                fallback={
+                  <BarChart3Icon
+                    className="size-6 text-muted-foreground mb-2"
+                    aria-hidden="true"
+                  />
+                }
+              />
+            ) : (
+              <BarChart3Icon
+                className="size-6 text-muted-foreground mb-2"
+                aria-hidden="true"
+              />
+            )}
             <p className="text-sm font-medium text-foreground">{emptyTitle}</p>
             <p className="text-xs text-muted-foreground max-w-xs mt-1">
               {emptyDescription}
