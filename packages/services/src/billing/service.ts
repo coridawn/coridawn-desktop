@@ -65,7 +65,7 @@ export function computePromoInvoiceAmounts(grossPromoInr: number): {
   };
 }
 
-export async function checkPromoEligibility(params: {
+export async function checkPromoEligibility(_params: {
   companyId: string;
   userId?: string;
   gstin?: string | null;
@@ -74,75 +74,8 @@ export async function checkPromoEligibility(params: {
   cardBrand?: string;
   paymentFingerprint?: string;
 }): Promise<{ eligible: boolean; reason: string | null }> {
-  const upiHash = normalizeUpiHash(params.upiId);
-  const cardFp = params.paymentFingerprint?.trim()
-    ? sha256Hex(`fp:${params.paymentFingerprint.trim().toLowerCase()}`)
-    : params.cardLast4?.trim()
-      ? sha256Hex(
-          `card:${(params.cardBrand ?? "card").trim().toLowerCase()}:${params.cardLast4.replace(/\D/g, "").slice(-4)}`,
-        )
-      : null;
-  const gstin = params.gstin?.trim().toUpperCase() || null;
-
-  try {
-    const rows = (await sql`
-      SELECT
-        redeemed_by_company_id::text AS redeemed_by_company_id,
-        payment_method_fingerprint,
-        upi_vpa_hash,
-        gstin
-      FROM billing_promo_redemption
-      WHERE
-        (${cardFp ?? ""} <> '' AND payment_method_fingerprint = ${cardFp ?? ""})
-        OR (${upiHash ?? ""} <> '' AND upi_vpa_hash = ${upiHash ?? ""})
-        OR (${gstin ?? ""} <> '' AND UPPER(gstin) = ${gstin ?? ""})
-        OR redeemed_by_company_id = ${params.companyId}::uuid
-      LIMIT 1
-    `) as Array<{
-      redeemed_by_company_id: string | null;
-      payment_method_fingerprint: string | null;
-      upi_vpa_hash: string | null;
-      gstin: string | null;
-    }>;
-
-    const hit = rows[0];
-    if (!hit) {
-      return { eligible: true, reason: null };
-    }
-    if (hit.gstin && gstin && hit.gstin.toUpperCase() === gstin) {
-      return {
-        eligible: false,
-        reason:
-          "First-period promo pricing has already been claimed for this GSTIN.",
-      };
-    }
-    if (hit.upi_vpa_hash && upiHash && hit.upi_vpa_hash === upiHash) {
-      return {
-        eligible: false,
-        reason:
-          "First-period promo pricing has already been claimed for this UPI ID.",
-      };
-    }
-    if (
-      hit.payment_method_fingerprint &&
-      cardFp &&
-      hit.payment_method_fingerprint === cardFp
-    ) {
-      return {
-        eligible: false,
-        reason:
-          "First-period promo pricing has already been claimed for this payment method.",
-      };
-    }
-    return {
-      eligible: false,
-      reason:
-        "First-period promo pricing has already been redeemed for this workspace.",
-    };
-  } catch {
-    // Allow isolated minimal test tables without billing_promo_redemption to pass cleanly.
-    return { eligible: true, reason: null };
-  }
+  // Promo pricing tiers were replaced by transparent annual billing (₹99/mo – ₹999/mo).
+  return { eligible: false, reason: null };
 }
 
 export function createBillingService() {
@@ -177,10 +110,8 @@ export function createBillingService() {
           setupEndsAt: null,
           setupDaysLeft: 0,
           trialEndsAt: null,
-          currentPeriodStart: new Date().toISOString(),
-          currentPeriodEnd: new Date(
-            Date.now() + 365 * 24 * 60 * 60 * 1000,
-          ).toISOString(),
+          currentPeriodStart: null,
+          currentPeriodEnd: null,
           cancelAtPeriodEnd: false,
           cancelledAt: null,
           lockedAt: null,
@@ -190,6 +121,8 @@ export function createBillingService() {
           cashfreeCustomerId: null,
           graceEndsAt: null,
           trialDaysLeft: 0,
+          isDemo: true,
+          hasMandate: false,
         };
       }
 
@@ -200,6 +133,7 @@ export function createBillingService() {
                s.current_period_end, s.cancel_at_period_end,
                s.cancelled_at, s.locked_at, s.promo_applied, s.promo_plan_name,
                s.cashfree_subscription_id, s.cashfree_customer_id,
+               s.payment_method_fingerprint, s.upi_vpa_hash,
                s.grace_ends_at,
                p.name AS plan_name, p.display_name AS plan_display_name
         FROM subscription s
@@ -224,6 +158,8 @@ export function createBillingService() {
         promo_plan_name: string | null;
         cashfree_subscription_id: string | null;
         cashfree_customer_id: string | null;
+        payment_method_fingerprint: string | null;
+        upi_vpa_hash: string | null;
         grace_ends_at: string | null;
         plan_name: string;
         plan_display_name: string;
@@ -260,6 +196,21 @@ export function createBillingService() {
             : null,
         });
 
+        const hasPaidInvoiceRows = (await tx`
+          SELECT 1
+          FROM billing_invoice
+          WHERE company_id = ${companyId}::uuid
+            AND status = 'paid'
+          LIMIT 1
+        `) as Array<{ "?column?": number }>;
+
+        const hasVerifiedMandate =
+          dunning.status === "active" ||
+          dunning.status === "paused" ||
+          Boolean(row.payment_method_fingerprint) ||
+          Boolean(row.upi_vpa_hash) ||
+          hasPaidInvoiceRows.length > 0;
+
         return {
           id: row.id,
           companyId: row.company_id,
@@ -294,6 +245,8 @@ export function createBillingService() {
           cashfreeCustomerId: row.cashfree_customer_id,
           graceEndsAt: dunning.graceEndsAt,
           trialDaysLeft,
+          isDemo: false,
+          hasMandate: hasVerifiedMandate,
         };
       }
 
@@ -325,7 +278,7 @@ export function createBillingService() {
           setup_ends_at, trial_ends_at, current_period_start, current_period_end
         )
         VALUES (
-          ${companyId}::uuid, ${planRow.id}::uuid, 'monthly', 'trialing',
+          ${companyId}::uuid, ${planRow.id}::uuid, 'yearly', 'trialing',
           ${setupEndIso}::timestamptz, ${trialEndIso}::timestamptz, NOW(), ${trialEndIso}::timestamptz
         )
         RETURNING id::text AS id, created_at
@@ -337,7 +290,7 @@ export function createBillingService() {
         planId: planRow.id,
         planName: normalizePlanId(planRow.name),
         planDisplayName: planRow.display_name,
-        interval: "monthly",
+        interval: "yearly",
         status: "trialing",
         setupEndsAt: setupEndIso,
         setupDaysLeft: FREE_SETUP_DAYS,
@@ -353,6 +306,8 @@ export function createBillingService() {
         cashfreeCustomerId: null,
         graceEndsAt: null,
         trialDaysLeft: TRIAL_DAYS,
+        isDemo: false,
+        hasMandate: false,
       };
     });
   }
@@ -375,38 +330,8 @@ export function createBillingService() {
     const upiHash = normalizeUpiHash(input.upiId);
     const cardFp = computeMethodFingerprint(input);
 
-    let promoApplied = false;
-    let promoRejectedReason: string | undefined;
-
-    if (input.usePromo) {
-      const eligibility = await checkPromoEligibility({
-        companyId: input.companyId,
-        userId: input.userId,
-        gstin: companyGstin,
-        upiId: input.upiId,
-        cardLast4: input.cardLast4,
-        cardBrand: input.cardBrand,
-        paymentFingerprint: input.paymentFingerprint,
-      });
-
-      if (eligibility.eligible) {
-        promoApplied = true;
-      } else {
-        promoRejectedReason = eligibility.reason ?? undefined;
-        if (input.strictPromo) {
-          return {
-            ok: false,
-            subscriptionId: "",
-            status: "trialing",
-            promoApplied: false,
-            promoRejectedReason,
-            message:
-              eligibility.reason ??
-              "First-period promo price was already redeemed.",
-          };
-        }
-      }
-    }
+    const promoApplied = false;
+    const promoRejectedReason: string | undefined = undefined;
 
     const planRows = (await sql`
       SELECT id::text AS id, name, display_name
@@ -419,33 +344,30 @@ export function createBillingService() {
       throw new Error(`Plan ${input.planName} not found.`);
     }
 
-    const result = await getProvider().createSubscription(input);
-    const periodDays = promoApplied
-      ? TRIAL_DAYS
-      : input.interval === "yearly"
-        ? 365
-        : 30;
+    const result = await getProvider().createSubscription({
+      ...input,
+      usePromo: false,
+    });
+    const periodDays = input.interval === "yearly" ? 365 : 30;
     const periodEnd = new Date(Date.now() + periodDays * 24 * 60 * 60 * 1000);
     const periodStartDate = new Date().toISOString().slice(0, 10);
     const periodEndDate = periodEnd.toISOString().slice(0, 10);
 
-    const amountPair = promoApplied
-      ? computePromoInvoiceAmounts(catalogPlan.promoPriceInclGst)
-      : (() => {
-          const baseNum =
-            input.interval === "yearly"
-              ? catalogPlan.yearlyPrice
-              : catalogPlan.monthlyPrice;
-          const base = new Decimal(baseNum).toDecimalPlaces(2);
-          const tax = base
-            .times("0.18")
-            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-          return {
-            baseAmount: base.toFixed(2),
-            taxAmount: tax.toFixed(2),
-            totalAmount: base.plus(tax).toFixed(2),
-          };
-        })();
+    const amountPair = (() => {
+      const baseNum =
+        input.interval === "yearly"
+          ? catalogPlan.yearlyPrice
+          : catalogPlan.monthlyPrice;
+      const base = new Decimal(baseNum).toDecimalPlaces(2);
+      const tax = base
+        .times("0.18")
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      return {
+        baseAmount: base.toFixed(2),
+        taxAmount: tax.toFixed(2),
+        totalAmount: base.plus(tax).toFixed(2),
+      };
+    })();
 
     const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -516,36 +438,13 @@ export function createBillingService() {
       }
     });
 
-    if (promoApplied && result.status === "active") {
-      try {
-        await sql`
-          INSERT INTO billing_promo_redemption (
-            redeemed_by_company_id, user_id, plan_name,
-            payment_method_fingerprint, upi_vpa_hash, gstin, promo_amount
-          )
-          VALUES (
-            ${input.companyId}::uuid, ${input.userId}, ${planId},
-            ${cardFp}, ${upiHash}, ${companyGstin?.toUpperCase() || null},
-            ${catalogPlan.promoPriceInclGst.toFixed(2)}
-          )
-          ON CONFLICT DO NOTHING
-        `;
-      } catch {
-        // Minimal unit-test schemas might not create billing_promo_redemption.
-      }
-    }
-
     return {
       ...result,
       promoApplied,
       promoRejectedReason,
       chargedAmount: amountPair.totalAmount,
       invoiceNumber: result.status === "active" ? invoiceNumber : undefined,
-      message: promoRejectedReason
-        ? `${promoRejectedReason} Activated standard ${catalogPlan.displayName} plan instead.`
-        : promoApplied
-          ? `${catalogPlan.displayName} activated with ₹${catalogPlan.promoPriceInclGst} promo (incl. GST).`
-          : result.message,
+      message: result.message,
     };
   }
 

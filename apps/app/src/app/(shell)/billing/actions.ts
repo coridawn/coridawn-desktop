@@ -68,7 +68,7 @@ export async function startCheckoutAction(
       companyId: scope.companyId,
       userId: tenant.userId,
       planName: input.planName,
-      interval: input.interval,
+      interval: "yearly",
       paymentMethod: input.paymentMethod || "upi",
       upiId: input.upiId,
       cardLast4: input.cardLast4,

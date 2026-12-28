@@ -1,4 +1,5 @@
 import {
+  PLAN_BY_ID,
   PLAN_CATALOG,
   type PlanCatalogEntry,
   type PlanFeatureLine,
@@ -11,6 +12,7 @@ export type PlanFeature = PlanFeatureLine;
 export type PlanDefinition = PlanCatalogEntry;
 export type { PlanId };
 
+export { PLAN_BY_ID };
 export const BILLING_PLANS: PlanDefinition[] = PLAN_CATALOG;
 
 export interface BillingSummary {
@@ -20,6 +22,7 @@ export interface BillingSummary {
   isReadOnly: boolean;
   isWriteBlocked: boolean;
   isTrial: boolean;
+  isDemo?: boolean;
   trialDaysLeft: number;
   setupDaysLeft: number;
 }

@@ -530,6 +530,9 @@ export function ItemsScreen({
     [bundle.cpc?.profitCentres],
   );
 
+  const [stockDisplayMode, setStockDisplayMode] = useState<"base" | "pack">(
+    "base",
+  );
   const columns = useMemo(
     () =>
       buildItemColumns({
@@ -538,6 +541,7 @@ export function ItemsScreen({
         toggleActive,
         setConfirm,
         hrefFor,
+        stockDisplayMode,
         warehouseNamesById,
         ledgerNamesById,
         costCentreNamesById,
@@ -548,6 +552,7 @@ export function ItemsScreen({
       openEdit,
       toggleActive,
       hrefFor,
+      stockDisplayMode,
       warehouseNamesById,
       ledgerNamesById,
       costCentreNamesById,
@@ -651,7 +656,7 @@ export function ItemsScreen({
     <EmptyState
       illustration="system-search-empty"
       illustrationSize="sm"
-      title="No matching items"
+      title="No matching results"
       description="No records match your active view."
       primaryAction={
         <Button
@@ -662,7 +667,7 @@ export function ItemsScreen({
             setActiveTab("all");
           }}
         >
-          Clear view filter
+          Clear filters
         </Button>
       }
     />
@@ -772,6 +777,33 @@ export function ItemsScreen({
             onRenameView={(id, newName) => colMgr.renameView(id, newName)}
             onDeleteView={(id) => colMgr.deleteView(id)}
           />
+        }
+        toolbarExtra={
+          <div
+            role="group"
+            aria-label="Display stock in"
+            className="inline-flex items-center gap-1"
+          >
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              Display stock in:
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant={stockDisplayMode === "base" ? "primary" : "secondary"}
+              onClick={() => setStockDisplayMode("base")}
+            >
+              Base unit
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={stockDisplayMode === "pack" ? "primary" : "secondary"}
+              onClick={() => setStockDisplayMode("pack")}
+            >
+              Pack breakdown
+            </Button>
+          </div>
         }
         cache={cacheConfig}
         columns={columns}

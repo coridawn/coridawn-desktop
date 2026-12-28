@@ -177,10 +177,22 @@ export async function proxy(request: NextRequest) {
   // Global non-company app routes once signed in
   if (
     pathname === "/choose" ||
+    pathname === "/welcome" ||
+    pathname.startsWith("/welcome/") ||
+    pathname === "/companies/new" ||
+    pathname.startsWith("/companies/new/") ||
+    pathname === "/billing" ||
+    pathname.startsWith("/billing/") ||
+    pathname === "/settings/account" ||
+    pathname.startsWith("/settings/account/") ||
     pathname.startsWith("/onboarding") ||
     pathname === "/company-not-found"
   ) {
-    return withAuthSecurityHeaders(NextResponse.next());
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-coridawn-pathname", pathname);
+    return withAuthSecurityHeaders(
+      NextResponse.next({ request: { headers: requestHeaders } }),
+    );
   }
 
   // Unprefixed paths (/ or legacy /sales/invoices): resolve active company handle(s)
@@ -206,7 +218,7 @@ export async function proxy(request: NextRequest) {
 
   if (memberships.length === 0) {
     return withAuthSecurityHeaders(
-      NextResponse.redirect(new URL("/onboarding", accountsUrl)),
+      NextResponse.redirect(new URL("/welcome", request.url)),
     );
   }
 

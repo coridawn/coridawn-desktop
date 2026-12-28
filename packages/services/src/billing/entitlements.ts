@@ -23,11 +23,12 @@ export async function getEntitlements(
     const scale = PLAN_BY_ID.scale;
     return {
       planName: "scale",
-      planDisplayName: scale.displayName,
+      planDisplayName: "Sample Workspace",
       status: "active",
       isReadOnly: false,
       isWriteBlocked: false,
       isTrial: false,
+      isDemo: true,
       trialDaysLeft: 0,
       setupDaysLeft: 0,
       promoApplied: false,

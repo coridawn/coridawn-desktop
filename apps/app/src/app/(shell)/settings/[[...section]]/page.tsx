@@ -55,6 +55,11 @@ import { companyHref } from "@coridawn/config/handles";
 import { ImportHubScreen } from "@/modules/import/import-hub-screen";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { listRecentImportJobsAction } from "@/app/(shell)/import/actions";
+import { headers } from "next/headers";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
+import { ACCOUNTS_URL } from "@coridawn/config/urls";
+import { getAccountPersonalProfile } from "@coridawn/services";
+import { AccountProfilePanel } from "@/modules/settings/account-profile-panel";
 import { BillingTiersClient } from "@/components/features/billing-tiers-client";
 
 export default async function SettingsPage({
@@ -75,13 +80,46 @@ export default async function SettingsPage({
     label: resolved.title,
     description: resolved.description,
   };
+
+  if (item.id === "account") {
+    const session = await getActiveSessionFromHeaders(await headers());
+    if (!session?.userId) {
+      return <TenantBlocked block="signed-out" />;
+    }
+    const [personalProfile, maybeTenant] = await Promise.all([
+      getAccountPersonalProfile(session.userId),
+      resolveTenant(),
+    ]);
+    const companyProfileHref = maybeTenant.ok
+      ? companyHref(maybeTenant.tenant.handle, "/settings/company")
+      : undefined;
+    return (
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-8 pb-24 md:pb-12">
+        <div className="flex flex-1 flex-col gap-6">
+          <SceneHeader
+            variant="index"
+            title="Profile"
+            description="Your personal name, phone, role, workspace mode, and account links."
+          />
+          {personalProfile && (
+            <AccountProfilePanel
+              profile={personalProfile}
+              accountsUrl={ACCOUNTS_URL}
+              companyProfileHref={companyProfileHref}
+            />
+          )}
+        </div>
+      </main>
+    );
+  }
+
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     if (
       resolution.block === "no-company" ||
       resolution.block === "not-a-member"
     ) {
-      redirect("/onboarding");
+      redirect("/welcome");
     }
     return <TenantBlocked block={resolution.block} />;
   }

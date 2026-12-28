@@ -3,8 +3,7 @@ import { headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { auth, setActiveCompany } from "@coridawn/auth";
-import { slugifyCompanyHandle } from "@coridawn/config/handles";
-import { createDb, schema, ensureCompanyMasters } from "@coridawn/db";
+import { createDb, schema } from "@coridawn/db";
 import { clearUserOnboardingState } from "@coridawn/services";
 import {
   ACCOUNTS_URL,
@@ -73,89 +72,13 @@ export async function POST(req: Request) {
     });
   }
 
-  // 2. Otherwise create a default company so user is never stuck
-  const companyName = session.user.name
-    ? `${session.user.name}'s Business`
-    : "My Business";
+  // 2. Intentionally do NOT auto-create a placeholder company on skip.
+  // Route 0-company users to the clean in-app /welcome hub where they can
+  // accept invitations, explore a sample company, or create a real business.
+  await clearUserOnboardingState(session.user.id).catch(() => {});
 
-  let companyId = "";
-  let companyHandle = "";
-  try {
-    await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`SELECT set_config('app.user_id', ${session.user.id}, true)`,
-      );
-
-      const baseSlug = slugifyCompanyHandle(companyName);
-      let candidate = baseSlug;
-      let n = 2;
-      while (true) {
-        const hit = await tx
-          .select({ id: schema.company.id })
-          .from(schema.company)
-          .where(eq(schema.company.handle, candidate))
-          .limit(1);
-        if (!hit[0]) break;
-        candidate = `${baseSlug.slice(0, 48).replace(/-+$/, "")}-${n}`;
-        n += 1;
-      }
-
-      const [inserted] = await tx
-        .insert(schema.company)
-        .values({
-          legalName: companyName,
-          tradeName: companyName,
-          handle: candidate,
-          onboardingCompletedAt: new Date(),
-          ownerUserId: session.user.id,
-          businessType: "retail",
-          stateCode: "27",
-          currency: "INR",
-          numberFormat: "indian",
-          booksBeginDate: "2026-04-01",
-        })
-        .returning();
-
-      if (!inserted) throw new Error("Failed to create default company");
-      companyId = inserted.id;
-      companyHandle = inserted.handle;
-
-      await tx.execute(
-        sql`SELECT set_config('app.company_id', ${companyId}, true)`,
-      );
-
-      await tx.insert(schema.membership).values({
-        companyId,
-        userId: session.user.id,
-        role: "owner",
-        isActive: true,
-      });
-
-      await tx.insert(schema.fiscalYear).values({
-        companyId,
-        name: "FY 2026-27",
-        startDate: "2026-04-01",
-        endDate: "2027-03-31",
-        isClosed: false,
-      });
-
-      await ensureCompanyMasters({ tx, companyId, userId: session.user.id });
-    });
-
-    if (sessionToken && companyId) {
-      await setActiveCompany(sessionToken, companyId);
-    }
-    await clearUserOnboardingState(session.user.id).catch(() => {});
-
-    return NextResponse.json({
-      ok: true,
-      handle: companyHandle,
-      redirectUrl: appUrl(companyHandle ? `/c/${companyHandle}` : "/"),
-    });
-  } catch {
-    return NextResponse.json({
-      ok: true,
-      redirectUrl: appUrl("/"),
-    });
-  }
+  return NextResponse.json({
+    ok: true,
+    redirectUrl: appUrl("/welcome"),
+  });
 }

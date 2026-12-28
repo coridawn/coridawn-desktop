@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import {
   Table,
   TableBody,
@@ -21,6 +22,8 @@ export interface GrnPrintProps {
     key: string;
     itemName: string;
     unitSymbol?: string | null;
+    conversionFactor?: string | null;
+    baseUnit?: string | null;
     receivedQty: string;
     acceptedQty: string;
     rejectedQty: string;
@@ -101,7 +104,26 @@ export function GrnPrint({
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-stone-200">
-            {lines.map((line, idx) => (
+            {lines.map((line, idx) => {
+              let factorDec: Decimal;
+              try {
+                factorDec = new Decimal(line.conversionFactor || "1");
+              } catch {
+                factorDec = new Decimal(1);
+              }
+              const sym = line.unitSymbol?.trim() || "";
+              const baseSym = line.baseUnit?.trim() || "Nos";
+              const showBase =
+                factorDec.gt(1) &&
+                Boolean(sym) &&
+                sym.toLowerCase() !== baseSym.toLowerCase();
+              const baseAccepted = showBase
+                ? new Decimal(line.acceptedQty || "0")
+                    .times(factorDec)
+                    .toDecimalPlaces(4)
+                    .toString()
+                : null;
+              return (
               <TableRow key={line.key}>
                 <TableCell className="py-2 pr-2 tabular-nums">
                   {idx + 1}
@@ -116,13 +138,21 @@ export function GrnPrint({
                   {line.receivedQty} {line.unitSymbol || ""}
                 </TableCell>
                 <TableCell className="py-2 pr-4 text-right font-semibold tabular-nums">
-                  {line.acceptedQty} {line.unitSymbol || ""}
+                  <div>
+                    {line.acceptedQty} {line.unitSymbol || ""}
+                  </div>
+                  {showBase && baseAccepted && (
+                    <div className="text-[11px] font-normal text-stone-500">
+                      (= {baseAccepted} {baseSym})
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell className="py-2 text-right tabular-nums">
                   {line.rejectedQty} {line.unitSymbol || ""}
                 </TableCell>
               </TableRow>
-            ))}
+              );
+            })}
           </TableBody>
         </Table>
       </div>

@@ -33,6 +33,7 @@ import {
   postStockJournal,
   resolveCompanyGodownPolicy,
 } from "../stock/postings";
+import { resolveBatchLineConversionSnapshotsInTx } from "../stock/unit-snapshot";
 import {
   rescaleCostCentreAllocations,
   type PickupAllocationDraft,
@@ -776,6 +777,12 @@ export async function getPurchaseOrder(
       item_name: string;
       hsn_sac: string | null;
       unit_symbol: string | null;
+      entered_qty: string | null;
+      entered_unit_id: string | null;
+      entered_unit_symbol: string | null;
+      conversion_factor: string | null;
+      base_qty: string | null;
+      rate_per_entered_unit: string | null;
       ordered_qty: string;
       received_qty: string;
       billed_qty: string;
@@ -796,6 +803,9 @@ export async function getPurchaseOrder(
     }>(sql`
       SELECT l.id::text, l.line_no, l.stock_item_id::text, l.item_name,
              l.hsn_sac, l.unit_symbol,
+             l.entered_qty::text, l.entered_unit_id::text,
+             l.entered_unit_symbol, l.conversion_factor::text,
+             l.base_qty::text, l.rate_per_entered_unit::text,
              l.ordered_qty::text, l.received_qty::text, l.billed_qty::text,
              l.rate::text, l.discount::text,
              l.discount_type, l.discount_value::text, l.free_qty::text,
@@ -903,7 +913,13 @@ export async function getPurchaseOrder(
         stockItemId: l.stock_item_id,
         itemName: l.item_name,
         hsnSac: l.hsn_sac,
-        unitSymbol: l.unit_symbol,
+        unitSymbol: l.unit_symbol ?? l.entered_unit_symbol,
+        enteredQty: l.entered_qty ?? l.ordered_qty,
+        enteredUnitId: l.entered_unit_id,
+        enteredUnitSymbol: l.entered_unit_symbol ?? l.unit_symbol,
+        conversionFactor: l.conversion_factor ?? "1.000000",
+        baseQty: l.base_qty ?? l.ordered_qty,
+        ratePerEnteredUnit: l.rate_per_entered_unit ?? l.rate,
         orderedQty: qtyStr(dec(l.ordered_qty)),
         receivedQty: qtyStr(dec(l.received_qty)),
         billedQty: qtyStr(dec(l.billed_qty)),
@@ -1162,7 +1178,23 @@ export async function createPurchaseOrder(
         })
         .returning({ id: schema.purchaseOrder.id });
 
-      for (const item of computedLines) {
+      const poLineSnapshots = await resolveBatchLineConversionSnapshotsInTx(
+        tx,
+        scope.companyId,
+        computedLines.map((item) => ({
+          stockItemId: item.raw.stockItemId,
+          enteredQty: item.raw.enteredQty ?? item.calc.orderedQty,
+          enteredUnitId: item.raw.enteredUnitId ?? null,
+          enteredUnitSymbol:
+            item.raw.enteredUnitSymbol ?? item.raw.unitSymbol ?? null,
+          ratePerEnteredUnit: item.raw.ratePerEnteredUnit ?? item.calc.rate,
+          explicitFactor: item.raw.conversionFactor ?? null,
+        })),
+      );
+
+      for (let cIdx = 0; cIdx < computedLines.length; cIdx += 1) {
+        const item = computedLines[cIdx]!;
+        const snap = poLineSnapshots[cIdx]!;
         const lineRequiresGodown =
           !item.raw.stockItemId ||
           isStockTrackedItem(itemTypeById.get(item.raw.stockItemId));
@@ -1199,7 +1231,13 @@ export async function createPurchaseOrder(
           stockItemId: item.raw.stockItemId || null,
           itemName: item.raw.itemName.trim(),
           hsnSac: item.raw.hsnSac?.trim() || null,
-          unitSymbol: item.raw.unitSymbol?.trim() || null,
+          unitSymbol: item.raw.unitSymbol?.trim() || snap.enteredUnitSymbol || null,
+          enteredQty: snap.enteredQty,
+          enteredUnitId: snap.enteredUnitId,
+          enteredUnitSymbol: snap.enteredUnitSymbol,
+          conversionFactor: snap.conversionFactorToBase,
+          baseQty: snap.baseQty,
+          ratePerEnteredUnit: snap.ratePerEnteredUnit,
           orderedQty: item.calc.orderedQty,
           rate: item.calc.rate,
           discount: item.calc.discount,
@@ -1477,7 +1515,23 @@ export async function updatePurchaseOrder(
       .delete(schema.purchaseOrderLine)
       .where(eq(schema.purchaseOrderLine.purchaseOrderId, poId));
 
-    for (const item of computedLines) {
+    const updateSnapshots = await resolveBatchLineConversionSnapshotsInTx(
+      tx,
+      scope.companyId,
+      computedLines.map((item) => ({
+        stockItemId: item.raw.stockItemId,
+        enteredQty: item.raw.enteredQty ?? item.calc.orderedQty,
+        enteredUnitId: item.raw.enteredUnitId ?? null,
+        enteredUnitSymbol:
+          item.raw.enteredUnitSymbol ?? item.raw.unitSymbol ?? null,
+        ratePerEnteredUnit: item.raw.ratePerEnteredUnit ?? item.calc.rate,
+        explicitFactor: item.raw.conversionFactor ?? null,
+      })),
+    );
+
+    for (let uIdx = 0; uIdx < computedLines.length; uIdx += 1) {
+      const item = computedLines[uIdx]!;
+      const snap = updateSnapshots[uIdx]!;
       const scaledLineAllocs =
         Array.isArray(item.raw.allocationsJson) &&
         item.raw.allocationsJson.length > 0
@@ -1498,7 +1552,13 @@ export async function updatePurchaseOrder(
         stockItemId: item.raw.stockItemId || null,
         itemName: item.raw.itemName.trim(),
         hsnSac: item.raw.hsnSac?.trim() || null,
-        unitSymbol: item.raw.unitSymbol?.trim() || null,
+        unitSymbol: item.raw.unitSymbol?.trim() || snap.enteredUnitSymbol || null,
+        enteredQty: snap.enteredQty,
+        enteredUnitId: snap.enteredUnitId,
+        enteredUnitSymbol: snap.enteredUnitSymbol,
+        conversionFactor: snap.conversionFactorToBase,
+        baseQty: snap.baseQty,
+        ratePerEnteredUnit: snap.ratePerEnteredUnit,
         orderedQty: item.calc.orderedQty,
         rate: item.calc.rate,
         discount: item.calc.discount,
@@ -1972,6 +2032,12 @@ export async function getGrn(
       stock_item_id: string | null;
       item_name: string;
       unit_symbol: string | null;
+      entered_qty: string | null;
+      entered_unit_id: string | null;
+      entered_unit_symbol: string | null;
+      conversion_factor: string | null;
+      base_qty: string | null;
+      rate_per_entered_unit: string | null;
       godown_id: string | null;
       godown_name: string | null;
       cost_centre_id: string | null;
@@ -1993,6 +2059,9 @@ export async function getGrn(
              gl.purchase_order_id::text, lpo.po_number,
              gl.purchase_order_line_id::text,
              gl.stock_item_id::text, gl.item_name, gl.unit_symbol,
+             gl.entered_qty::text, gl.entered_unit_id::text,
+             gl.entered_unit_symbol, gl.conversion_factor::text,
+             gl.base_qty::text, gl.rate_per_entered_unit::text,
              gl.godown_id::text, gd.name AS godown_name,
              gl.cost_centre_id::text, gl.profit_centre_id::text, gl.allocations_json,
              gl.received_qty::text, gl.accepted_qty::text, gl.rejected_qty::text,
@@ -2094,7 +2163,13 @@ export async function getGrn(
         purchaseOrderLineId: l.purchase_order_line_id,
         stockItemId: l.stock_item_id,
         itemName: l.item_name,
-        unitSymbol: l.unit_symbol,
+        unitSymbol: l.unit_symbol ?? l.entered_unit_symbol,
+        enteredQty: l.entered_qty ?? l.accepted_qty,
+        enteredUnitId: l.entered_unit_id,
+        enteredUnitSymbol: l.entered_unit_symbol ?? l.unit_symbol,
+        conversionFactor: l.conversion_factor ?? "1.000000",
+        baseQty: l.base_qty ?? l.accepted_qty,
+        ratePerEnteredUnit: l.rate_per_entered_unit ?? l.rate,
         godownId: l.godown_id,
         godownName: l.godown_name,
         costCentreId: l.cost_centre_id,
@@ -2523,13 +2598,44 @@ export async function createGrn(
         amount: Decimal;
         poLineId: string | null;
         purchaseOrderId: string | null;
+        enteredUnitId: string | null;
+        enteredUnitSymbol: string | null;
+        conversionFactor: string;
+        baseAccepted: Decimal;
+        baseRate: Decimal;
+        ratePerEnteredUnit: string;
         batchName: string | null;
         serialNumber: string | null;
         manufacturingDate: string | null;
         expiryDate: string | null;
       }> = [];
 
-      for (const item of validatedLines) {
+      const grnSnapshots = await resolveBatchLineConversionSnapshotsInTx(
+        tx,
+        scope.companyId,
+        validatedLines.map((item) => ({
+          stockItemId: item.raw.stockItemId,
+          enteredQty: item.raw.enteredQty ?? qtyStr(item.accepted),
+          enteredUnitId: item.raw.enteredUnitId ?? null,
+          enteredUnitSymbol:
+            item.raw.enteredUnitSymbol ?? item.raw.unitSymbol ?? null,
+          ratePerEnteredUnit:
+            item.raw.ratePerEnteredUnit ?? rateStr(item.rate),
+          explicitFactor: item.raw.conversionFactor ?? null,
+        })),
+      );
+
+      for (let gIdx = 0; gIdx < validatedLines.length; gIdx += 1) {
+        const item = validatedLines[gIdx]!;
+        const snap = grnSnapshots[gIdx]!;
+        const convFactorDec = dec(snap.conversionFactorToBase || "1");
+        const baseAcceptedDec = item.accepted
+          .mul(convFactorDec)
+          .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+        const baseRateDec = item.rate
+          .div(convFactorDec)
+          .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+
         const [gl] = await tx
           .insert(schema.grnLine)
           .values({
@@ -2540,7 +2646,14 @@ export async function createGrn(
             lineNo: item.lineNo,
             stockItemId: item.raw.stockItemId || null,
             itemName: item.raw.itemName.trim(),
-            unitSymbol: item.raw.unitSymbol?.trim() || null,
+            unitSymbol:
+              item.raw.unitSymbol?.trim() || snap.enteredUnitSymbol || null,
+            enteredQty: qtyStr(item.accepted),
+            enteredUnitId: snap.enteredUnitId,
+            enteredUnitSymbol: snap.enteredUnitSymbol,
+            conversionFactor: snap.conversionFactorToBase,
+            baseQty: formatFixed(baseAcceptedDec, 6),
+            ratePerEnteredUnit: rateStr(item.rate),
             godownId: item.targetGodownId,
             costCentreId: item.targetCostCentreId,
             profitCentreId: item.targetProfitCentreId,
@@ -2569,6 +2682,12 @@ export async function createGrn(
           amount: item.lineAmount,
           poLineId: item.raw.purchaseOrderLineId || null,
           purchaseOrderId: item.resolvedLinePoId || null,
+          enteredUnitId: snap.enteredUnitId,
+          enteredUnitSymbol: snap.enteredUnitSymbol,
+          conversionFactor: snap.conversionFactorToBase,
+          baseAccepted: baseAcceptedDec,
+          baseRate: baseRateDec,
+          ratePerEnteredUnit: rateStr(item.rate),
           batchName: item.raw.batchName?.trim() || null,
           serialNumber: item.raw.serialNumber?.trim() || null,
           manufacturingDate: item.raw.manufacturingDate || null,
@@ -2607,7 +2726,9 @@ export async function createGrn(
           await tx.execute(sql`
           INSERT INTO stock_movement (
             company_id, stock_item_id, godown_id, direction, kind,
-            quantity, rate, value, occurred_on, voucher_id,
+            quantity, entered_qty, entered_unit_id, entered_unit_symbol,
+            conversion_factor, base_qty, rate_per_entered_unit,
+            rate, value, occurred_on, voucher_id,
             purchase_order_id, grn_id, batch_name, serial_number, manufacturing_date, expiry_date,
             reference_note, idempotency_key
           )
@@ -2617,8 +2738,14 @@ export async function createGrn(
             ${gl.godownId ? sql`${gl.godownId}::uuid` : sql`NULL`},
             'in',
             'document',
+            ${qtyStr(gl.baseAccepted)}::numeric,
             ${qtyStr(gl.accepted)}::numeric,
-            ${formatRate6(gl.rate)}::numeric,
+            ${gl.enteredUnitId ? sql`${gl.enteredUnitId}::uuid` : sql`NULL`},
+            ${gl.enteredUnitSymbol},
+            ${gl.conversionFactor}::numeric,
+            ${qtyStr(gl.baseAccepted)}::numeric,
+            ${gl.ratePerEnteredUnit}::numeric,
+            ${formatRate6(gl.baseRate)}::numeric,
             ${lineValue}::numeric,
             ${grnDate}::date,
             NULL,
@@ -2752,12 +2879,24 @@ export async function cancelGrn(
             continue;
           }
           const accepted = dec(l.acceptedQty);
+          const convFactor =
+            l.conversionFactor && dec(l.conversionFactor).gt(0)
+              ? dec(l.conversionFactor)
+              : D(1);
+          const baseAccepted = l.baseQty
+            ? dec(l.baseQty)
+            : accepted.times(convFactor).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
           const rate = dec(l.rate);
+          const baseRate = rate
+            .div(convFactor)
+            .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
           const value = moneyStr(accepted.times(rate));
           await tx.execute(sql`
             INSERT INTO stock_movement (
               company_id, stock_item_id, godown_id, direction, kind,
-              quantity, rate, value, occurred_on, voucher_id,
+              quantity, entered_qty, entered_unit_id, entered_unit_symbol,
+              conversion_factor, base_qty, rate_per_entered_unit,
+              rate, value, occurred_on, voucher_id,
               purchase_order_id, grn_id, reference_note, idempotency_key
             )
             VALUES (
@@ -2766,8 +2905,14 @@ export async function cancelGrn(
               ${l.godownId ? sql`${l.godownId}::uuid` : sql`NULL`},
               'out',
               'count',
+              ${qtyStr(baseAccepted)}::numeric,
               ${qtyStr(accepted)}::numeric,
-              ${formatRate6(rate)}::numeric,
+              ${l.enteredUnitId ? sql`${l.enteredUnitId}::uuid` : sql`NULL`},
+              ${l.enteredUnitSymbol ?? l.unitSymbol ?? null},
+              ${formatRate6(convFactor)}::numeric,
+              ${qtyStr(baseAccepted)}::numeric,
+              ${rateStr(rate)}::numeric,
+              ${formatRate6(baseRate)}::numeric,
               ${value}::numeric,
               ${grn.grnDate}::date,
               NULL,
@@ -2857,6 +3002,12 @@ export async function listBillableProcurementSources(
       cc_applicability: string | null;
       hsn_sac: string | null;
       unit_symbol: string | null;
+      entered_qty: string | null;
+      entered_unit_id: string | null;
+      entered_unit_symbol: string | null;
+      conversion_factor: string | null;
+      base_qty: string | null;
+      rate_per_entered_unit: string | null;
       godown_id: string | null;
       godown_name: string | null;
       batch_name: string | null;
@@ -2887,7 +3038,11 @@ export async function listBillableProcurementSources(
                  : sql`CASE WHEN eag.reserved_key = 'purchase_accounts' THEN 'not_applicable' ELSE NULL END`
              } AS cc_applicability,
              COALESCE(pol.hsn_sac, si.hsn_sac) AS hsn_sac,
-             gl.unit_symbol, COALESCE(gl.godown_id, g.godown_id, pol.godown_id, lpo.delivery_godown_id, po.delivery_godown_id)::text AS godown_id, gd.name AS godown_name,
+             gl.unit_symbol,
+             gl.entered_qty::text, gl.entered_unit_id::text,
+             gl.entered_unit_symbol, gl.conversion_factor::text,
+             gl.base_qty::text, gl.rate_per_entered_unit::text,
+             COALESCE(gl.godown_id, g.godown_id, pol.godown_id, lpo.delivery_godown_id, po.delivery_godown_id)::text AS godown_id, gd.name AS godown_name,
              gl.batch_name, gl.manufacturing_date::text, gl.expiry_date::text,
              COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, lpo.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
              COALESCE(gl.profit_centre_id, g.profit_centre_id, pol.profit_centre_id, lpo.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
@@ -2976,7 +3131,13 @@ export async function listBillableProcurementSources(
         stockItemId: r.stock_item_id,
         itemName: r.item_name,
         hsnSac: r.hsn_sac,
-        unitSymbol: r.unit_symbol,
+        unitSymbol: r.unit_symbol ?? r.entered_unit_symbol,
+        enteredQty: r.entered_qty ?? r.received_qty,
+        enteredUnitId: r.entered_unit_id,
+        enteredUnitSymbol: r.entered_unit_symbol ?? r.unit_symbol,
+        conversionFactor: r.conversion_factor ?? "1.000000",
+        baseQty: r.base_qty ?? r.received_qty,
+        ratePerEnteredUnit: r.rate_per_entered_unit ?? r.rate,
         godownId: r.godown_id,
         godownName: r.godown_name,
         batchName: r.batch_name,
@@ -3049,6 +3210,12 @@ async function appendPurchaseOrderSourcesInTx(
     cc_applicability: string | null;
     hsn_sac: string | null;
     unit_symbol: string | null;
+    entered_qty: string | null;
+    entered_unit_id: string | null;
+    entered_unit_symbol: string | null;
+    conversion_factor: string | null;
+    base_qty: string | null;
+    rate_per_entered_unit: string | null;
     godown_id: string | null;
     godown_name: string | null;
     cost_centre_id: string | null;
@@ -3074,7 +3241,11 @@ async function appendPurchaseOrderSourcesInTx(
                : sql`CASE WHEN eag.reserved_key = 'purchase_accounts' THEN 'not_applicable' ELSE NULL END`
            } AS cc_applicability,
            pol.hsn_sac,
-           pol.unit_symbol, COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
+           pol.unit_symbol,
+           pol.entered_qty::text, pol.entered_unit_id::text,
+           pol.entered_unit_symbol, pol.conversion_factor::text,
+           pol.base_qty::text, pol.rate_per_entered_unit::text,
+           COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
            gd.name AS godown_name,
            COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
            COALESCE(pol.profit_centre_id, po.profit_centre_id)::text AS profit_centre_id,
@@ -3161,7 +3332,13 @@ async function appendPurchaseOrderSourcesInTx(
       stockItemId: r.stock_item_id,
       itemName: r.item_name,
       hsnSac: r.hsn_sac,
-      unitSymbol: r.unit_symbol,
+      unitSymbol: r.unit_symbol ?? r.entered_unit_symbol,
+      enteredQty: r.entered_qty ?? r.ordered_qty,
+      enteredUnitId: r.entered_unit_id,
+      enteredUnitSymbol: r.entered_unit_symbol ?? r.unit_symbol,
+      conversionFactor: r.conversion_factor ?? "1.000000",
+      baseQty: r.base_qty ?? r.ordered_qty,
+      ratePerEnteredUnit: r.rate_per_entered_unit ?? r.rate,
       godownId: r.godown_id,
       godownName: r.godown_name,
       batchName: null,

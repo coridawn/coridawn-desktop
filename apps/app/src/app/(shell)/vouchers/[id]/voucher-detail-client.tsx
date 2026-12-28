@@ -950,17 +950,53 @@ export function VoucherDetailClient({
                         </div>
 
                         <div className="ms-auto flex shrink-0 items-center gap-4 tabular-nums">
-                          <span className="whitespace-nowrap text-muted-foreground">
-                            {formatINR(s.rate)} ×{" "}
-                            <span className="font-semibold text-foreground">
-                              <Quantity
-                                value={String(s.quantity)}
-                                unit={s.unitSymbol ?? undefined}
-                                showUnit={false}
-                                alignRight={false}
-                              />
-                            </span>
-                          </span>
+                          {(() => {
+                            const enteredUnitSym =
+                              s.enteredUnitSymbol ?? s.unitSymbol ?? "Nos";
+                            const matchedStock = s.stockItemId
+                              ? stockItems.find((i) => i.id === s.stockItemId)
+                              : undefined;
+                            const baseUnitSym = matchedStock?.baseUnit ?? "Nos";
+                            let factorDec: Decimal;
+                            try {
+                              factorDec = new Decimal(s.conversionFactor || "1");
+                            } catch {
+                              factorDec = new Decimal(1);
+                            }
+                            const showBaseEq =
+                              factorDec.gt(1) &&
+                              enteredUnitSym.toLowerCase() !==
+                                baseUnitSym.toLowerCase();
+                            const dispQty = String(s.enteredQty ?? s.quantity);
+                            const dispRate = s.ratePerEnteredUnit ?? s.rate;
+                            const computedBase = s.baseQty
+                              ? new Decimal(s.baseQty)
+                                  .toDecimalPlaces(4)
+                                  .toString()
+                              : new Decimal(dispQty || "0")
+                                  .times(factorDec)
+                                  .toDecimalPlaces(4)
+                                  .toString();
+                            return (
+                              <span className="whitespace-nowrap text-muted-foreground">
+                                {formatINR(dispRate)}
+                                {enteredUnitSym ? ` / ${enteredUnitSym}` : ""} ×{" "}
+                                <span className="font-semibold text-foreground">
+                                  <Quantity
+                                    value={dispQty}
+                                    unit={enteredUnitSym}
+                                    showUnit
+                                    alignRight={false}
+                                  />
+                                </span>
+                                {showBaseEq ? (
+                                  <span className="ml-1.5 text-xs text-muted-foreground">
+                                    ({computedBase} {baseUnitSym})
+                                  </span>
+                                ) : null}
+                              </span>
+                            );
+                          })()}
                           <span className="w-24 whitespace-nowrap text-right font-semibold text-foreground">
                             {formatINR(s.amount)}
                           </span>

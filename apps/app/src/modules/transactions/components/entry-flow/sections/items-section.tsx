@@ -80,6 +80,8 @@ export interface StockItemOption {
 export interface LineExtraMeta {
   hsnSac: string;
   unit: string;
+  unitId?: string | null;
+  conversionFactor?: string | null;
   discountMode: "amount" | "percent";
   discountPercent: string;
 }

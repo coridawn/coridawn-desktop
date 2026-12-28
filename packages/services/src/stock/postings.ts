@@ -602,6 +602,12 @@ interface MovementSeed {
   direction: "in" | "out";
   kind: "document" | "opening" | "transfer" | "count";
   quantity: Quantity;
+  enteredQty?: string | null;
+  enteredUnitId?: string | null;
+  enteredUnitSymbol?: string | null;
+  conversionFactor?: string | null;
+  baseQty?: string | null;
+  ratePerEnteredUnit?: string | null;
   /** Rate the movement is recorded at; issues are re-priced by the caller. */
   rate: string;
   value: Money;
@@ -692,9 +698,15 @@ async function insertMovement(
   companyId: string,
   seed: MovementSeed,
 ): Promise<boolean> {
+  const convFactor =
+    seed.conversionFactor && D(seed.conversionFactor).gt(0)
+      ? seed.conversionFactor
+      : "1.000000";
   const inserted = await tx.execute<{ id: string }>(sql`
     INSERT INTO stock_movement (company_id, stock_item_id, godown_id, direction,
-                                kind, quantity, rate, value, occurred_on,
+                                kind, quantity, entered_qty, entered_unit_id,
+                                entered_unit_symbol, conversion_factor, base_qty,
+                                rate_per_entered_unit, rate, value, occurred_on,
                                 voucher_id, purchase_order_id, grn_id,
                                 delivery_note_id, batch_name, serial_number,
                                 manufacturing_date, expiry_date,
@@ -705,6 +717,12 @@ async function insertMovement(
     VALUES (${companyId}::uuid, ${seed.stockItemId}::uuid,
             ${seed.godownId ? sql`${seed.godownId}::uuid` : sql`NULL`},
             ${seed.direction}, ${seed.kind}, ${seed.quantity}::numeric,
+            ${seed.enteredQty ? sql`${seed.enteredQty}::numeric` : sql`${seed.quantity}::numeric`},
+            ${seed.enteredUnitId ? sql`${seed.enteredUnitId}::uuid` : sql`NULL`},
+            ${seed.enteredUnitSymbol ?? null},
+            ${convFactor}::numeric,
+            ${seed.baseQty ? sql`${seed.baseQty}::numeric` : sql`${seed.quantity}::numeric`},
+            ${seed.ratePerEnteredUnit ? sql`${seed.ratePerEnteredUnit}::numeric` : sql`${seed.rate}::numeric`},
             ${seed.rate}::numeric, ${seed.value}::numeric, ${seed.occurredOn},
             ${seed.voucherId ? sql`${seed.voucherId}::uuid` : sql`NULL`},
             ${seed.purchaseOrderId ? sql`${seed.purchaseOrderId}::uuid` : sql`NULL`},
@@ -1809,6 +1827,12 @@ export async function recordStockMovementInTx(
       direction: "out",
       kind: "document",
       quantity: movement.quantity,
+      enteredQty: movement.enteredQty ?? movement.quantity,
+      enteredUnitId: movement.enteredUnitId ?? null,
+      enteredUnitSymbol: movement.enteredUnitSymbol ?? null,
+      conversionFactor: movement.conversionFactor ?? "1.000000",
+      baseQty: movement.baseQty ?? movement.quantity,
+      ratePerEnteredUnit: movement.ratePerEnteredUnit ?? formatRate6(rate),
       rate: formatRate6(rate),
       value,
       occurredOn: movement.date,
@@ -1895,6 +1919,12 @@ export async function recordStockMovementInTx(
     direction: "in",
     kind: "document",
     quantity: movement.quantity,
+    enteredQty: movement.enteredQty ?? movement.quantity,
+    enteredUnitId: movement.enteredUnitId ?? null,
+    enteredUnitSymbol: movement.enteredUnitSymbol ?? null,
+    conversionFactor: movement.conversionFactor ?? "1.000000",
+    baseQty: movement.baseQty ?? movement.quantity,
+    ratePerEnteredUnit: movement.ratePerEnteredUnit ?? formatRate6(rate),
     rate: formatRate6(rate),
     value,
     occurredOn: movement.date,

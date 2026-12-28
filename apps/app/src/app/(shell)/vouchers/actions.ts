@@ -34,6 +34,7 @@ import {
   type ReportScope,
   type TaxCalculationType,
 } from "@coridawn/contracts";
+import type { UnitConversionInputRow } from "@coridawn/services/inventory/unit-conversion";
 import {
   DuplicateGuardError,
   enforceDuplicatesInTx,
@@ -93,6 +94,7 @@ export type StockItemOption = {
   defaultPurchaseUnit?: string | null;
   defaultSalesUnitId?: string | null;
   defaultSalesUnit?: string | null;
+  unitConversions?: UnitConversionInputRow[];
   hsnSac: string | null;
   gstRate: string | null;
   standardSellingPrice: string | null;
@@ -789,6 +791,7 @@ export async function getInventoryMastersAction(
       }));
 
       const [
+        convRows,
         godowns,
         units,
         stockGroups,
@@ -797,6 +800,42 @@ export async function getInventoryMastersAction(
         expenseLedgers,
         companyFlags,
       ] = await Promise.all([
+        tx.execute<{
+          itemId: string;
+          altUnitId: string;
+          altUnitSymbol: string | null;
+          altUnitName: string;
+          baseUnitId: string;
+          parentUnitId: string | null;
+          parentUnitSymbol: string | null;
+          parentUnitName: string | null;
+          parentFactor: string | null;
+          purchaseRate: string | null;
+          salesRate: string | null;
+          factor: string;
+          role: string | null;
+          sortOrder: number;
+        }>(sql`
+          SELECT c.item_id::text AS "itemId",
+                 c.alt_unit_id::text AS "altUnitId",
+                 au.symbol AS "altUnitSymbol",
+                 au.name AS "altUnitName",
+                 c.base_unit_id::text AS "baseUnitId",
+                 c.parent_unit_id::text AS "parentUnitId",
+                 pu.symbol AS "parentUnitSymbol",
+                 pu.name AS "parentUnitName",
+                 c.parent_factor::text AS "parentFactor",
+                 c.purchase_rate::text AS "purchaseRate",
+                 c.sales_rate::text AS "salesRate",
+                 c.factor::text AS factor,
+                 COALESCE(c.role, 'both') AS role,
+                 c.sort_order::int AS "sortOrder"
+          FROM item_unit_conversion c
+          JOIN unit au ON au.id = c.alt_unit_id AND au.company_id = c.company_id
+          LEFT JOIN unit pu ON pu.id = c.parent_unit_id AND pu.company_id = c.company_id
+          WHERE c.company_id = ${companyId}::uuid
+          ORDER BY c.sort_order ASC, c.created_at ASC
+        `),
         tx
           .select({
             id: schema.godown.id,
@@ -889,14 +928,40 @@ export async function getInventoryMastersAction(
           .limit(1),
       ]);
 
+      const convByItem = new Map<string, UnitConversionInputRow[]>();
+      for (const c of convRows) {
+        const list = convByItem.get(c.itemId);
+        const row: UnitConversionInputRow = {
+          altUnitId: c.altUnitId,
+          altUnitSymbol: c.altUnitSymbol ?? null,
+          altUnitName: c.altUnitName,
+          baseUnitId: c.baseUnitId,
+          parentUnitId: c.parentUnitId ?? null,
+          parentUnitSymbol: c.parentUnitSymbol ?? null,
+          parentUnitName: c.parentUnitName ?? null,
+          parentFactor: c.parentFactor ?? null,
+          purchaseRate: c.purchaseRate ?? null,
+          salesRate: c.salesRate ?? null,
+          factor: c.factor,
+          role: c.role ?? "both",
+          sortOrder: c.sortOrder ?? 0,
+        };
+        if (list) list.push(row);
+        else convByItem.set(c.itemId, [row]);
+      }
+
       const enrichedItems = items.map((item) => {
-        if (!item.stockGroupId) return item;
+        const unitConversions = convByItem.get(item.id) ?? [];
+        if (!item.stockGroupId) {
+          return { ...item, unitConversions };
+        }
         const grp = resolveInheritedGroupCpcDefaults(
           stockGroups,
           item.stockGroupId,
         );
         return {
           ...item,
+          unitConversions,
           resolvedGroupCostCentreId: grp.defaultCostCentreId,
           resolvedGroupCostCentreName: grp.costCentreSourceGroupName,
           resolvedGroupProfitCentreId: grp.defaultProfitCentreId,

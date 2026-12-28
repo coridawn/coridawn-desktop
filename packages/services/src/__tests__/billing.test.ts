@@ -73,12 +73,12 @@ describe("Billing Service, Promo Anti-Abuse & Entitlements", () => {
     expect(sub.setupDaysLeft).toBeGreaterThanOrEqual(2);
   });
 
-  it("charges ₹20 promo once per UPI VPA/company and blocks promo reuse across second company", async () => {
+  it("bills canonical Starter annual amount consistently (no promo price override)", async () => {
     const resA = await service.startCheckout({
       companyId: companyA,
       userId: testUserId,
       planName: "starter",
-      interval: "monthly",
+      interval: "yearly",
       paymentMethod: "upi",
       upiId: upiPromoVpa,
       usePromo: true,
@@ -87,31 +87,16 @@ describe("Billing Service, Promo Anti-Abuse & Entitlements", () => {
     });
 
     expect(resA.ok).toBe(true);
-    expect(resA.promoApplied).toBe(true);
-    expect(resA.chargedAmount).toBe("20.00");
-
-    // Second company attempting promo with SAME UPI ID must be rejected under strictPromo
-    const resB = await service.startCheckout({
-      companyId: companyB,
-      userId: testUserId,
-      planName: "starter",
-      interval: "monthly",
-      paymentMethod: "upi",
-      upiId: upiPromoVpa,
-      usePromo: true,
-      strictPromo: true,
-      returnUrl: "http://localhost:3300/billing",
-    });
-    expect(resB.ok).toBe(false);
-    expect(resB.promoRejectedReason).toMatch(/UPI/i);
+    expect(resA.promoApplied).toBe(false);
+    expect(resA.chargedAmount).toBe("1401.84");
   });
 
-  it("creates canonical Pro checkout and updates invoice with ₹1,799.00 base + GST", async () => {
+  it("creates canonical Pro annual checkout and updates invoice with ₹5,988.00 base + GST", async () => {
     const res = await service.startCheckout({
       companyId: companyA,
       userId: testUserId,
       planName: "pro",
-      interval: "monthly",
+      interval: "yearly",
       paymentMethod: "upi",
       upiId: `pro_${Date.now()}@okhdfcbank`,
       usePromo: false,
@@ -128,8 +113,8 @@ describe("Billing Service, Promo Anti-Abuse & Entitlements", () => {
 
     const invoices = await service.listInvoices(companyA);
     expect(invoices.length).toBeGreaterThanOrEqual(1);
-    expect(invoices[0]!.amount).toBe("1799.00");
-    expect(invoices[0]!.taxAmount).toBe("323.82");
+    expect(invoices[0]!.amount).toBe("5988.00");
+    expect(invoices[0]!.taxAmount).toBe("1077.84");
   });
 
   it("enforces Starter vs Pro vs Scale entitlements and excludes free CA seats from team seat caps", async () => {

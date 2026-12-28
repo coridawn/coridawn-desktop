@@ -6,6 +6,11 @@ import {
   slugifyCompanyHandle,
 } from "@coridawn/config/handles";
 import {
+  getPlanCatalogEntry,
+  isBillingFlagEnabled,
+  normalizePlanId,
+} from "@coridawn/config/plans";
+import {
   createDb,
   createSql,
   ensureCompanyMasters,
@@ -326,6 +331,71 @@ export async function provisionOnboardedCompany(params: {
         .limit(1);
       if (!job || job.userId !== userId) {
         throw new Error("Import job not found or does not belong to you.");
+      }
+    }
+
+    // Serialize concurrent company creation per user and enforce maxCompanies quota atomically
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext(${`company_quota:${userId}`}))`,
+    );
+    if (isBillingFlagEnabled()) {
+      const existingRows = (await tx.execute(sql`
+        SELECT id::text AS id
+        FROM company
+        WHERE owner_user_id = ${userId}
+          AND COALESCE(is_demo, false) = false
+          AND deleted_at IS NULL
+      `)) as Array<{ id: string }>;
+
+      const ownedCount = existingRows.length;
+      if (ownedCount > 0) {
+        let maxCompanies = 0;
+        let bestPlanLabel = "Starter";
+        for (const row of existingRows) {
+          await tx.execute(
+            sql`SELECT set_config('app.company_id', ${row.id}, true)`,
+          );
+          const subRows = (await tx.execute(sql`
+            SELECT s.status, p.name AS plan_name
+            FROM subscription s
+            JOIN plan p ON p.id = s.plan_id
+            WHERE s.company_id = ${row.id}::uuid
+            ORDER BY s.created_at DESC
+            LIMIT 1
+          `)) as Array<{ status: string; plan_name: string }>;
+          const sub = subRows[0];
+          if (!sub) {
+            if (maxCompanies < 1) {
+              maxCompanies = 1;
+              bestPlanLabel = "Free / Trial";
+            }
+            continue;
+          }
+          const planEntry = getPlanCatalogEntry(normalizePlanId(sub.plan_name));
+          if (
+            sub.status === "active" ||
+            sub.status === "past_due" ||
+            sub.status === "trialing" ||
+            sub.status === "setup"
+          ) {
+            if (planEntry.limits.maxCompanies > maxCompanies) {
+              maxCompanies = planEntry.limits.maxCompanies;
+              bestPlanLabel = planEntry.displayName;
+            }
+          }
+        }
+        // Reset app.company_id before creating new company row
+        await tx.execute(sql`SELECT set_config('app.company_id', '', true)`);
+        if (maxCompanies <= 0) {
+          throw new Error(
+            "Your subscription is locked. Renew a plan in Billing to create a company.",
+          );
+        }
+        if (ownedCount >= maxCompanies) {
+          throw new Error(
+            `Company limit reached. Your ${bestPlanLabel} plan allows ${maxCompanies} company(ies). Upgrade in Billing to add more.`,
+          );
+        }
       }
     }
 

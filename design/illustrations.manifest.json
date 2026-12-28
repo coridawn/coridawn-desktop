@@ -547,5 +547,65 @@
       "apps/app/src/app/(shell)/reports/reports-index.tsx"
     ],
     "status": "generated"
+  },
+  {
+    "id": "billing-cashfree-shield",
+    "module": "billing",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Secured by Cashfree Payments",
+    "metaphor": "A horizontal matte Cobalt-blue (#2D9DDB) payment bank card (tilted slightly, displaying a crisp warm Golden Yellow rounded EMV chip and two clean pale-sky card bars) overlapped tightly behind its upper-right shoulder by a sturdy chunky matte white-and-cool-steel (#E1EAF5 / #C9D9EC) rounded security shield carrying one compact matte Cobalt-blue closed padlock centered on the shield face, balanced inside a compact 4:3 horizontal composition so both the card and shield read unmistakably at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no bare shield without a payment card, no plain keyhole circle without a padlock body, no tall narrow portrait silhouette, no text, no letters, no numerals, no rupee sign, no extra backing card, no magnetic stripe on front of card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "billing-gst-invoice-itc",
+    "module": "billing",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Instant 18% GST tax invoice (full ITC)",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white printed tax invoice receipt with an unmistakable zig-zag serrated bottom tear edge, a solid pale-steel header band, three neat two-column item-and-amount rows, and one bold dark-slate bottom total bar, paired closely at the lower-right corner with a chunky flat solid matte Lime-green (#5AB247) circular verification seal holding one bold high-contrast crisp white checkmark inside (NO hanging ribbon tails), balanced to fill a compact 4:3 silhouette readable at 96x72px, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no award rosette, no scalloped ribbon badge, no hanging ribbon tails, no diploma or certificate look, no blank empty paper, no mint tick on blue background, no text, no letters, no numbers, no extra backing card",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "billing-flexible-plan",
+    "module": "billing",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Upgrade or cancel renewal anytime",
+    "metaphor": "Two clearly different-height matte cool-steel-and-white modular subscription tier cards placed side by side: a noticeably shorter compact left starter card (about 55% height, subtle pale-slate rows) stepping clearly up to a noticeably taller right upgraded card (full height, crowned by a bright matte Golden Yellow #F5D065 / #ECBA18 header band and tidy pale-slate rows), linked smoothly across their gap by one bold chunky matte Golden Yellow (#ECBA18) sweeping curved upward arrow ending in a sharp unmistakable triangular arrowhead pointing up-right onto the taller card, balanced in a crisp 4:3 footprint readable at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no identical equal-height cards, no arch bridge without a clear triangular arrowhead, no slider track, no floating dial knob or bead, no tangled loops, no text, no letters, no numbers, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "billing-tally-migration",
+    "module": "billing",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Free TallyPrime & Excel migration",
+    "metaphor": "Preserve the graceful S-curve motion of a flying sheet entering an angled matte cool-steel (#E1EAF5 / #C9D9EC) open workspace folder, refined into a crystal-clear spreadsheet migration scene: on the left sits a small neat slightly tilted matte cool-steel legacy ledger card stack, and from it one bold curving spreadsheet sheet showing unmistakable structured row-and-column table cells with a crisp matte Sky-blue (#2CA8CB) top header row sweeps gracefully right and directly down into the open pocket of the sturdy cool-steel folder on the right, guided cleanly above the entry point by a minimal chunky matte Sky-blue (#2CA8CB) downward-right import arrow (no briefcase handle clasp on the front flap), balanced in a crisp 4:3 silhouette readable at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no briefcase handle or front arch clasp, no blank lined memo paper with zero columns, no sheet appearing out of thin air without a left source stack, no tangled wires or cables, no text, no letters, no numbers, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
   }
 ]

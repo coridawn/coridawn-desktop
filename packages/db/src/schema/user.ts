@@ -81,6 +81,8 @@ export const user = pgTable("user", {
   autoOpenSingleCompany: boolean("auto_open_single_company")
     .notNull()
     .default(true),
+  accountPersona: text("account_persona"), // 'founder' | 'accountant'
+  defaultMode: text("default_mode"), // 'founder' | 'ca_pro'
   createdAt: safeTimestamp("created_at")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
@@ -213,6 +215,25 @@ export const userOnboardingState = pgTable("user_onboarding_state", {
     .references(() => user.id, { onDelete: "cascade" }),
   currentStep: integer("current_step").notNull().default(1),
   data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  updatedAt: safeTimestamp("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const accountBillingProfile = pgTable("account_billing_profile", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  legalName: text("legal_name"),
+  gstin: text("gstin"),
+  stateCode: text("state_code"),
+  billingEmail: text("billing_email"),
+  address: text("address"),
+  city: text("city"),
+  pincode: text("pincode"),
+  createdAt: safeTimestamp("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
   updatedAt: safeTimestamp("updated_at")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),

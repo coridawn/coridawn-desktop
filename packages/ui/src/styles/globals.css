@@ -1619,6 +1619,92 @@
     transform: scale(0.975);
   }
 
+  /* Shopify-grade uniform elevated plan / surface card using Coridawn OKLCH tokens */
+  .cd-plan-card {
+    background-color: var(--color-card);
+    border-radius: var(--radius-3xl);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--color-border) 70%, transparent),
+      0 1px 2px color-mix(in oklch, var(--color-foreground) 4%, transparent),
+      0 8px 24px -8px color-mix(in oklch, var(--color-foreground) 8%, transparent);
+    transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cd-plan-card:hover {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--color-border) 82%, transparent),
+      0 2px 6px color-mix(in oklch, var(--color-foreground) 6%, transparent),
+      0 16px 32px -10px color-mix(in oklch, var(--color-foreground) 11%, transparent);
+  }
+
+  .cd-plan-card-featured {
+    background-color: var(--color-card);
+    border-radius: var(--radius-3xl);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--color-primary) 28%, var(--color-border)),
+      0 4px 12px -2px color-mix(in oklch, var(--color-primary) 10%, transparent),
+      0 16px 36px -12px color-mix(in oklch, var(--color-foreground) 11%, transparent);
+    transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cd-plan-card-featured:hover {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--color-primary) 42%, var(--color-border)),
+      0 8px 18px -4px color-mix(in oklch, var(--color-primary) 14%, transparent),
+      0 20px 42px -12px color-mix(in oklch, var(--color-foreground) 13%, transparent);
+  }
+
+  /* Pinned 5-column Compare Plans grid (sticky header + rows share exact track geometry) */
+  .cd-compare-grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.8fr) repeat(4, minmax(120px, 1fr));
+    column-gap: 0.75rem;
+    align-items: center;
+    min-width: 720px;
+  }
+
+  /* Non-overlapping 3-track checkout timeline row: 20px dot/rail | flexible label | tabular amount */
+  .cd-timeline-step {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: stretch;
+  }
+
+  /* Shopify-inspired beveled tactile primary pill button in Coridawn Chalkhill Blue */
+  .cd-btn-tactile-pill {
+    background-color: var(--color-primary);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-primary) 92%, var(--color-white)) 0%,
+      color-mix(in oklch, var(--color-primary) 92%, var(--color-black)) 100%
+    );
+    color: var(--color-primary-foreground);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in oklch, var(--color-white) 24%, transparent),
+      inset 0 -1px 0 0 color-mix(in oklch, var(--color-black) 18%, transparent),
+      0 2px 6px -1px color-mix(in oklch, var(--color-primary) 28%, transparent);
+    transition:
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 150ms ease;
+  }
+
+  .cd-btn-tactile-pill:hover {
+    filter: brightness(1.05);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in oklch, var(--color-white) 28%, transparent),
+      inset 0 -1px 0 0 color-mix(in oklch, var(--color-black) 20%, transparent),
+      0 4px 10px -2px color-mix(in oklch, var(--color-primary) 34%, transparent);
+  }
+
+  .cd-btn-tactile-pill:active {
+    transform: scale(0.98);
+    box-shadow:
+      inset 0 2px 3px color-mix(in oklch, var(--color-black) 22%, transparent),
+      0 1px 2px color-mix(in oklch, var(--color-primary) 18%, transparent);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .cd-motion-fade-up,
     .cd-motion-slide-swap,
@@ -1627,7 +1713,8 @@
     }
 
     .cd-motion-lift:hover,
-    .cd-btn-cashfree:active {
+    .cd-btn-cashfree:active,
+    .cd-btn-tactile-pill:active {
       transform: none;
     }
   }
@@ -1640,8 +1727,23 @@
 }
 
 [data-effects-mode="low"] .cd-motion-lift:hover,
-[data-effects-mode="low"] .cd-btn-cashfree:active {
+[data-effects-mode="low"] .cd-btn-cashfree:active,
+[data-effects-mode="low"] .cd-btn-tactile-pill:active {
   transform: none;
+}
+
+[data-effects-mode="low"] .cd-btn-tactile-pill {
+  background-image: none;
+  background-color: var(--color-primary);
+  box-shadow: none;
+}
+
+[data-effects-mode="low"] .cd-plan-card:hover,
+[data-effects-mode="low"] .cd-plan-card-featured:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-border) 70%, transparent),
+    0 1px 2px color-mix(in oklch, var(--color-foreground) 4%, transparent),
+    0 8px 24px -8px color-mix(in oklch, var(--color-foreground) 8%, transparent);
 }
 @keyframes toast-success-odd {
   0%,

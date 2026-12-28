@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import { resolveChainedFactorsToBase } from "../inventory/unit-conversion";
 import {
   D,
   ensureMoneyDecimalConfig,
@@ -1205,6 +1206,12 @@ export function createStockMasters(): StockMasters {
       base_unit_id: string;
       base_unit_name: string;
       base_unit_symbol: string | null;
+      parent_unit_id: string | null;
+      parent_unit_name: string | null;
+      parent_unit_symbol: string | null;
+      parent_factor: string | null;
+      purchase_rate: string | null;
+      sales_rate: string | null;
       factor: string;
       role: ItemUnitRole;
       sort_order: number;
@@ -1212,10 +1219,15 @@ export function createStockMasters(): StockMasters {
       SELECT iuc.id::text, iuc.item_id::text,
              iuc.alt_unit_id::text, au.name AS alt_unit_name, au.symbol AS alt_unit_symbol,
              iuc.base_unit_id::text, bu.name AS base_unit_name, bu.symbol AS base_unit_symbol,
+             iuc.parent_unit_id::text, pu.name AS parent_unit_name, pu.symbol AS parent_unit_symbol,
+             iuc.parent_factor::text,
+             iuc.purchase_rate::text,
+             iuc.sales_rate::text,
              iuc.factor::text, COALESCE(iuc.role, 'both') AS role, iuc.sort_order
       FROM item_unit_conversion iuc
       JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
       JOIN unit bu ON bu.id = iuc.base_unit_id AND bu.company_id = iuc.company_id
+      LEFT JOIN unit pu ON pu.id = iuc.parent_unit_id AND pu.company_id = iuc.company_id
       WHERE iuc.company_id = ${companyId}::uuid
         ${itemFilter}
       ORDER BY iuc.sort_order ASC, au.name ASC
@@ -1229,6 +1241,12 @@ export function createStockMasters(): StockMasters {
       baseUnitId: r.base_unit_id,
       baseUnitName: r.base_unit_name,
       baseUnitSymbol: r.base_unit_symbol,
+      parentUnitId: r.parent_unit_id ?? null,
+      parentUnitName: r.parent_unit_name ?? null,
+      parentUnitSymbol: r.parent_unit_symbol ?? null,
+      parentFactor: r.parent_factor ?? null,
+      purchaseRate: r.purchase_rate ?? null,
+      salesRate: r.sales_rate ?? null,
       factor: r.factor,
       role: r.role ?? "both",
       sortOrder: parseInt(String(r.sort_order ?? 0), 10) || 0,
@@ -1249,9 +1267,16 @@ export function createStockMasters(): StockMasters {
     `);
     const normalized = validateItemUnitConversions(baseUnitId, conversions);
     if (normalized.length === 0) return [];
+    const resolvedRows = resolveChainedFactorsToBase(baseUnitId, normalized);
 
     const unitIds = Array.from(
-      new Set(normalized.flatMap((c) => [c.altUnitId, c.baseUnitId])),
+      new Set(
+        resolvedRows.flatMap((c) =>
+          [c.altUnitId, c.baseUnitId, c.parentUnitId].filter(
+            (x): x is string => Boolean(x),
+          ),
+        ),
+      ),
     );
     const validUnits = await tx.execute<{ id: string }>(sql`
       SELECT id::text FROM unit
@@ -1262,19 +1287,24 @@ export function createStockMasters(): StockMasters {
         )})
     `);
     const validSet = new Set(validUnits.map((u) => u.id));
-    for (const row of normalized) {
-      if (!validSet.has(row.altUnitId) || !validSet.has(row.baseUnitId)) {
+    for (const row of resolvedRows) {
+      if (
+        !validSet.has(row.altUnitId) ||
+        !validSet.has(row.baseUnitId) ||
+        (row.parentUnitId && !validSet.has(row.parentUnitId))
+      ) {
         throw new Error(
-          "Referenced alternate or base unit does not exist in this company.",
+          "Referenced alternate, parent, or base unit does not exist in this company.",
         );
       }
     }
 
-    for (const row of normalized) {
+    for (const row of resolvedRows) {
+      const effectiveFactor = row.resolvedFactorToBase;
       let ratioNum: string | null;
       let ratioDen: string | null;
       try {
-        const reduced = reduceUnitRatio(row.factor, 1);
+        const reduced = reduceUnitRatio(effectiveFactor, 1);
         ratioNum = reduced.numerator.toString();
         ratioDen = reduced.denominator.toString();
       } catch {
@@ -1283,11 +1313,17 @@ export function createStockMasters(): StockMasters {
       }
       await tx.execute(sql`
         INSERT INTO item_unit_conversion (
-          company_id, item_id, alt_unit_id, base_unit_id, factor, numerator, denominator, role, sort_order
+          company_id, item_id, alt_unit_id, base_unit_id,
+          parent_unit_id, parent_factor, purchase_rate, sales_rate,
+          factor, numerator, denominator, role, sort_order
         ) VALUES (
           ${scope.companyId}::uuid, ${stockItemId}::uuid,
           ${row.altUnitId}::uuid, ${row.baseUnitId}::uuid,
-          ${row.factor}::numeric, ${ratioNum}::bigint, ${ratioDen}::bigint,
+          ${row.parentUnitId ? sql`${row.parentUnitId}::uuid` : sql`NULL`},
+          ${row.parentFactor ? sql`${row.parentFactor}::numeric` : sql`NULL`},
+          ${row.purchaseRate ? sql`${row.purchaseRate}::numeric` : sql`NULL`},
+          ${row.salesRate ? sql`${row.salesRate}::numeric` : sql`NULL`},
+          ${effectiveFactor}::numeric, ${ratioNum}::bigint, ${ratioDen}::bigint,
           ${row.role}, ${row.sortOrder}
         )
       `);
@@ -1960,6 +1996,12 @@ export function createStockMasters(): StockMasters {
               baseUnitId: string;
               baseUnitSymbol: string | null;
               baseUnitName: string;
+              parentUnitId: string | null;
+              parentUnitSymbol: string | null;
+              parentUnitName: string | null;
+              parentFactor: string | null;
+              purchaseRate: string | null;
+              salesRate: string | null;
               factor: string;
               role: "both" | "purchase" | "sales" | "packaging";
               sortOrder: number;
@@ -1972,12 +2014,19 @@ export function createStockMasters(): StockMasters {
                      c.base_unit_id::text AS "baseUnitId",
                      bu.symbol AS "baseUnitSymbol",
                      bu.name AS "baseUnitName",
+                     c.parent_unit_id::text AS "parentUnitId",
+                     pu.symbol AS "parentUnitSymbol",
+                     pu.name AS "parentUnitName",
+                     c.parent_factor::text AS "parentFactor",
+                     c.purchase_rate::text AS "purchaseRate",
+                     c.sales_rate::text AS "salesRate",
                      c.factor::text AS factor,
                      c.role,
                      c.sort_order::int AS "sortOrder"
               FROM item_unit_conversion c
               JOIN unit u ON u.id = c.alt_unit_id AND u.company_id = c.company_id
               LEFT JOIN unit bu ON bu.id = c.base_unit_id AND bu.company_id = c.company_id
+              LEFT JOIN unit pu ON pu.id = c.parent_unit_id AND pu.company_id = c.company_id
               WHERE c.company_id = ${scope.companyId}::uuid
               ORDER BY c.sort_order ASC, c.created_at ASC
             `),
@@ -1997,6 +2046,12 @@ export function createStockMasters(): StockMasters {
           baseUnitId: conv.baseUnitId,
           baseUnitSymbol: conv.baseUnitSymbol ?? null,
           baseUnitName: conv.baseUnitName ?? "",
+          parentUnitId: conv.parentUnitId ?? null,
+          parentUnitSymbol: conv.parentUnitSymbol ?? null,
+          parentUnitName: conv.parentUnitName ?? null,
+          parentFactor: conv.parentFactor ?? null,
+          purchaseRate: conv.purchaseRate ?? null,
+          salesRate: conv.salesRate ?? null,
           factor: conv.factor,
           role: conv.role,
           sortOrder: conv.sortOrder,

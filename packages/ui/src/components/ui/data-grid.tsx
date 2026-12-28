@@ -61,6 +61,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
   Select,
@@ -2536,6 +2537,10 @@ const DataGridImpl = forwardRef<
 
   const isEmpty =
     rows.length === 0 && !effectiveLoading && !effectiveError && !forbidden;
+  const hasActiveGridFilter =
+    filterClauses.length > 0 ||
+    globalFilter.trim().length > 0 ||
+    columnFilters.length > 0;
 
   // Render helper for cell display + reference jump arrow
   const renderCellContent = (
@@ -3008,6 +3013,65 @@ const DataGridImpl = forwardRef<
           )}
 
           {/* Desktop / Tablet DataGrid Table */}
+          {isEmpty ? (
+            <div
+              data-slot="data-grid-empty"
+              className="flex w-full flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+            >
+              {hasActiveGridFilter ? (
+                <div className="flex flex-col items-center justify-center gap-3">
+                  <Illustration name="system-search-empty" size="sm" />
+                  <div className="flex flex-col gap-1">
+                    <p className="text-sm font-semibold text-foreground">
+                      No matching results
+                    </p>
+                    <p className="max-w-sm text-xs text-muted-foreground">
+                      {globalFilter.trim()
+                        ? `No records matching "${globalFilter.trim()}"${filterClauses.length > 0 ? ` with ${filterClauses.length} active filter${filterClauses.length === 1 ? "" : "s"}` : ""}.`
+                        : `No records match your ${filterClauses.length || columnFilters.length} active filter${(filterClauses.length || columnFilters.length) === 1 ? "" : "s"}.`}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setFilterClauses([]);
+                      setColumnFilters([]);
+                      setGlobalFilter("");
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              ) : emptyContent ? (
+                <div className="flex w-full max-w-md flex-col items-center justify-center text-center">
+                  {emptyContent}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-2.5">
+                  <p className="text-sm font-semibold text-foreground">
+                    {emptyTitle}
+                  </p>
+                  {emptyDescription && (
+                    <p className="max-w-sm text-xs text-muted-foreground">
+                      {emptyDescription}
+                    </p>
+                  )}
+                  {emptyActionLabel && onEmptyAction && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      onClick={onEmptyAction}
+                    >
+                      {emptyActionLabel}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
           <div
             ref={scrollRef}
             data-slot="data-grid-scroll"
@@ -3880,6 +3944,7 @@ const DataGridImpl = forwardRef<
               )}
             </table>
           </div>
+          )}
         </>
       )}
 

@@ -39,6 +39,11 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   DataGrid,
   type DataGridColumnDef,
 } from "@coridawn/ui/components/data-grid";
@@ -301,7 +306,7 @@ function ReportDataGrid({
         cell: ({ row }) => {
           const cell = row.original.cells[colIdx];
           if (!cell) return null;
-          return (
+          const inner = (
             <span className={cellClass(grid.columns, colIdx, cell)}>
               {cell.href ? (
                 <Link
@@ -314,8 +319,28 @@ function ReportDataGrid({
               ) : (
                 cell.text
               )}
+              {cell.meta ? (
+                <span className="block text-xs font-normal text-muted-foreground tabular-nums">
+                  {cell.meta}
+                </span>
+              ) : null}
             </span>
           );
+          if (cell.tooltip) {
+            return (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span className="inline-block cursor-help underline decoration-dotted decoration-muted-foreground/60 underline-offset-4" />
+                  }
+                >
+                  {inner}
+                </TooltipTrigger>
+                <TooltipPopup>{cell.tooltip}</TooltipPopup>
+              </Tooltip>
+            );
+          }
+          return inner;
         },
         enableSorting: false,
         meta: {
@@ -654,6 +679,7 @@ export function ReportView({
         profitCentreId: string | null;
         costCategoryId: string | null;
         excluded: boolean;
+        unitMode: "base" | "pack";
       }
     >,
   ) => {
@@ -675,6 +701,7 @@ export function ReportView({
       profitCentreId: model.profitCentreId ?? null,
       costCategoryId: page.selectedCostCategoryId ?? null,
       excluded: Boolean(model.includeExcludedGodowns),
+      unitMode: model.stockUnitMode ?? ("base" as const),
       ...next,
     };
     const params = new URLSearchParams({
@@ -707,6 +734,9 @@ export function ReportView({
     }
     if (model.hasGodownExclusionToggle && merged.excluded) {
       params.set("excluded", "1");
+    }
+    if (model.hasStockUnitToggle && merged.unitMode === "pack") {
+      params.set("unitMode", "pack");
     }
     router.replace(`${pathname}?${params.toString()}`);
   };
@@ -755,6 +785,32 @@ export function ReportView({
         <FilterBar
           end={
             <>
+              {model.hasStockUnitToggle && (
+                <div
+                  role="group"
+                  aria-label="Display stock in"
+                  className="inline-flex items-center gap-0.5 rounded-md bg-surface-secondary p-0.5"
+                >
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={model.stockUnitMode !== "pack" ? "secondary" : "tertiary"}
+                    aria-pressed={model.stockUnitMode !== "pack"}
+                    onClick={() => push({ unitMode: "base" })}
+                  >
+                    Base unit
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={model.stockUnitMode === "pack" ? "secondary" : "tertiary"}
+                    aria-pressed={model.stockUnitMode === "pack"}
+                    onClick={() => push({ unitMode: "pack" })}
+                  >
+                    Pack breakdown
+                  </Button>
+                </div>
+              )}
               {model.hasAccountingView && (
                 <div className="flex items-center gap-2">
                   <Switch

@@ -15,6 +15,9 @@ export interface VoucherPrintLine {
   hsnSac?: string | null;
   qty: string;
   unit?: string | null;
+  conversionFactor?: string | null;
+  baseQty?: string | null;
+  baseUnit?: string | null;
   rate: string;
   discount?: string | null;
   taxable: string;
@@ -158,7 +161,14 @@ export function VoucherPrintTemplate({
               </div>
               <div className="flex justify-between gap-2 pl-2 text-paper-muted">
                 <span className="min-w-0 break-words">
-                  {line.qty} {line.unit ?? ""} × {line.rate}
+                  {line.qty} {line.unit ?? ""}
+                  {line.baseQty &&
+                    line.baseUnit &&
+                    (line.unit ?? "").toLowerCase() !==
+                      line.baseUnit.toLowerCase() && (
+                      <span> ({line.baseQty} {line.baseUnit})</span>
+                    )}{" "}
+                  × {line.rate}
                   {line.discount && line.discount !== "0.00"
                     ? ` (-${line.discount})`
                     : ""}
@@ -382,9 +392,27 @@ export function VoucherPrintTemplate({
               <td className="py-1.5 px-1 break-words font-medium">{line.name}</td>
               <td className="py-1.5 px-1 text-paper-muted">{line.hsnSac || "—"}</td>
               <td className="py-1.5 px-1 text-right">
-                {line.qty} {line.unit ?? ""}
+                <div>
+                  {line.qty} {line.unit ?? ""}
+                </div>
+                {line.baseQty &&
+                  line.baseUnit &&
+                  (line.unit ?? "").toLowerCase() !==
+                    line.baseUnit.toLowerCase() && (
+                    <div className="text-[9px] text-paper-muted">
+                      (= {line.baseQty} {line.baseUnit})
+                    </div>
+                  )}
               </td>
-              <td className="py-1.5 px-1 text-right">{line.rate}</td>
+              <td className="py-1.5 px-1 text-right">
+                {line.rate}
+                {line.unit ? (
+                  <span className="text-[9px] text-paper-muted">
+                    {" "}
+                    /{line.unit}
+                  </span>
+                ) : null}
+              </td>
               <td className="py-1.5 px-1 text-right">{line.gstRate ?? "0"}%</td>
               <td className="py-1.5 px-1 text-right font-semibold">{line.total}</td>
             </tr>

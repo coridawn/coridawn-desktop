@@ -89,6 +89,15 @@ import {
   saveTablePreferenceAction,
 } from "@/lib/table-preference-actions";
 import {
+  formatMultiUnitStock,
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+} from "@coridawn/services/inventory/unit-conversion";
+import {
+  ItemUnitSelect,
+  LineMultiUnitHint,
+} from "@/components/stock/item-unit-select";
+import {
   getStockItemOptionState,
   getStockItemSelection,
 } from "./stock-item-options";
@@ -226,17 +235,6 @@ function computeLineAmount(qty: string, rate: string, disc: string): string {
     return (net.lt(0) ? new Decimal(0) : net).toFixed(2);
   } catch {
     return "0.00";
-  }
-}
-
-function formatInStockCount(stock: string | number | null | undefined): string {
-  try {
-    const d = new Decimal(stock ?? 0);
-    return d.isInteger()
-      ? formatNumber(d.toString())
-      : formatNumber(d.toDecimalPlaces(2).toString());
-  } catch {
-    return "0";
   }
 }
 
@@ -434,19 +432,70 @@ export function LineTable({
   );
   const itemOptions: InlineSelectOption[] = React.useMemo(
     () =>
-      stockItems.map((item) => ({
-        ...getStockItemOptionState(item, flowId),
-        value: item.id,
-        label: item.name,
-        description: item.itemType === "stock" ? "Stock item" : "Service item",
-        hint: [
-          item.hsnSac ? `HSN ${item.hsnSac}` : "",
-          item.gstRate ? `GST ${item.gstRate}%` : "",
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        keywords: `${item.itemType} ${item.hsnSac ?? ""} ${item.gstRate ?? ""}`,
-      })),
+      stockItems.map((item) => {
+        const txKind =
+          flowId === "sale" || flowId === "sale-return" ? "sale" : "purchase";
+        const hierarchy = resolveItemUnitHierarchy({
+          unitId: item.unitId,
+          baseUnit: item.baseUnit,
+          defaultPurchaseUnitId: item.defaultPurchaseUnitId,
+          defaultSalesUnitId: item.defaultSalesUnitId,
+          buyingPrice: item.standardCost,
+          sellingPrice: item.standardSellingPrice,
+          unitConversions: item.unitConversions,
+        });
+        const prefUnitId =
+          txKind === "sale"
+            ? hierarchy.defaultSalesUnitId
+            : hierarchy.defaultPurchaseUnitId;
+        const rateInfo = resolveUnitRate({
+          targetUnitId: prefUnitId,
+          targetUnitSymbol:
+            txKind === "sale"
+              ? item.defaultSalesUnit
+              : item.defaultPurchaseUnit,
+          transactionKind: txKind,
+          item: {
+            unitId: item.unitId,
+            baseUnit: item.baseUnit,
+            buyingPrice: item.standardCost,
+            sellingPrice: item.standardSellingPrice,
+            unitConversions: item.unitConversions,
+          },
+        });
+        const stockHint =
+          item.itemType === "stock"
+            ? (() => {
+                const f = formatMultiUnitStock({
+                  baseQty: item.currentStock,
+                  baseUnitSymbol: hierarchy.baseUnitSymbol,
+                  conversions: item.unitConversions,
+                });
+                return f.compoundDisplay !== f.baseDisplay
+                  ? `${f.compoundDisplay} (${f.baseDisplay}) in stock`
+                  : `${f.baseDisplay} in stock`;
+              })()
+            : null;
+        const rateHint =
+          rateInfo.ratePerEnteredUnit && rateInfo.ratePerEnteredUnit !== "0.00"
+            ? `₹${rateInfo.ratePerEnteredUnit} / ${rateInfo.unitSymbol}`
+            : null;
+        return {
+          ...getStockItemOptionState(item, flowId),
+          value: item.id,
+          label: item.name,
+          description: item.itemType === "stock" ? "Stock item" : "Service item",
+          hint: [
+            stockHint,
+            rateHint,
+            item.hsnSac ? `HSN ${item.hsnSac}` : "",
+            item.gstRate ? `GST ${item.gstRate}%` : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          keywords: `${item.itemType} ${item.hsnSac ?? ""} ${item.gstRate ?? ""} ${rateInfo.unitSymbol}`,
+        };
+      }),
     [flowId, stockItems],
   );
 
@@ -660,7 +709,7 @@ export function LineTable({
 
                 <div className="flex flex-col gap-1 tabular-nums text-paper-muted">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1 whitespace-nowrap">
+                    <div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
                       <InlineNumberInput
                         ariaLabel={`Line ${idx + 1} quantity`}
                         value={line.quantity}
@@ -670,9 +719,34 @@ export function LineTable({
                         align="left"
                         valueClassName="tabular-nums text-caption"
                       />
-                      <span className="whitespace-nowrap">
-                        {meta.unit || "Nos"} ×
-                      </span>
+                      <ItemUnitSelect
+                        item={
+                          line.stockItemId
+                            ? stockItems.find((s) => s.id === line.stockItemId)
+                            : null
+                        }
+                        transactionKind={
+                          flowId === "sale" || flowId === "sale-return"
+                            ? "sale"
+                            : "purchase"
+                        }
+                        valueUnitId={line.uomId ?? ("unitId" in meta ? meta.unitId : undefined)}
+                        valueUnitSymbol={line.unitSymbol ?? meta.unit}
+                        onUnitChange={(uSel) => {
+                          handleUpdateLine(idx, {
+                            uomId: uSel.unitId,
+                            unitSymbol: uSel.unitSymbol,
+                            conversionFactor: uSel.conversionFactorToBase,
+                            rate: uSel.resolvedRate,
+                          });
+                          handleUpdateMeta(line.key, {
+                            unit: uSel.unitSymbol,
+                            unitId: uSel.unitId,
+                            conversionFactor: uSel.conversionFactorToBase,
+                          });
+                        }}
+                      />
+                      <span className="text-caption text-paper-muted">×</span>
                       <InlineCurrencyInput
                         ariaLabel={`Line ${idx + 1} rate`}
                         value={line.rate}
@@ -1295,21 +1369,41 @@ export function LineTable({
                         )}
                       </div>
                       {selectedItem && (
-                        <div className="flex items-center gap-1.5 text-caption text-paper-muted voucher-no-print">
-                          {selectedItem.itemType === "stock" ? (
-                            <>
-                              <PackageIcon className="size-4 shrink-0 text-success-foreground" />
-                              <span className="voucher-no-print">
-                                {formatInStockCount(selectedItem.currentStock)}{" "}
-                                {selectedItem.baseUnit || "Nos"} in stock
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <FileTextIcon className="size-4 shrink-0 text-info-foreground" />
-                              <span>Service Item</span>
-                            </>
-                          )}
+                        <div className="flex flex-col gap-0.5 text-caption text-paper-muted voucher-no-print">
+                          <div className="flex items-center gap-1.5">
+                            {selectedItem.itemType === "stock" ? (
+                              <>
+                                <PackageIcon className="size-4 shrink-0 text-success-foreground" />
+                                <span className="voucher-no-print tabular-nums">
+                                  {(() => {
+                                    const f = formatMultiUnitStock({
+                                      baseQty: selectedItem.currentStock,
+                                      baseUnitSymbol:
+                                        selectedItem.baseUnit || "Nos",
+                                      conversions: selectedItem.unitConversions,
+                                    });
+                                    return f.compoundDisplay !== f.baseDisplay
+                                      ? `${f.compoundDisplay} (${f.baseDisplay}) in stock`
+                                      : `${f.baseDisplay} in stock`;
+                                  })()}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <FileTextIcon className="size-4 shrink-0 text-info-foreground" />
+                                <span>Service Item</span>
+                              </>
+                            )}
+                          </div>
+                          <LineMultiUnitHint
+                            item={selectedItem}
+                            enteredQty={line.quantity}
+                            enteredUnitId={line.uomId ?? meta.unitId}
+                            enteredUnitSymbol={line.unitSymbol ?? meta.unit}
+                            conversionFactor={
+                              line.conversionFactor ?? meta.conversionFactor
+                            }
+                          />
                         </div>
                       )}
 
@@ -1743,7 +1837,7 @@ export function LineTable({
 
                   {/* 4. Quantity + Unit */}
                   <TableCell className="align-top py-2.5 px-1 text-right">
-                    <div className="flex flex-col items-end gap-0.5">
+                    <div className="flex items-center justify-end gap-1">
                       <InlineNumberInput
                         id={`line-${idx}-qty`}
                         ariaLabel={`Line ${idx + 1} quantity`}
@@ -1752,11 +1846,59 @@ export function LineTable({
                           handleUpdateLine(idx, { quantity: val })
                         }
                         align="right"
-                        fullWidth
-                        valueClassName="text-table w-auto font-medium tabular-nums"
+                        fullWidth={false}
+                        valueClassName="text-table w-16 font-medium tabular-nums"
                         aiFilled={aiFilledLines}
                       />
-                      <span className="text-caption text-paper-muted">
+                      <ItemUnitSelect
+                        item={selectedItem}
+                        transactionKind={
+                          flowId === "sale" || flowId === "sale-return"
+                            ? "sale"
+                            : "purchase"
+                        }
+                        valueUnitId={line.uomId ?? ("unitId" in meta ? meta.unitId : undefined)}
+                        valueUnitSymbol={line.unitSymbol ?? meta.unit}
+                        onUnitChange={(uSel) => {
+                          const nextPct =
+                            line.discountPercent ?? meta.discountPercent;
+                          if (
+                            nextPct &&
+                            D(nextPct || "0").gt(0) &&
+                            (meta.discountMode === "percent" ||
+                              Boolean(line.discountPercent))
+                          ) {
+                            const disc = computeDiscountFromPercent(
+                              line.quantity,
+                              uSel.resolvedRate,
+                              nextPct,
+                            );
+                            handleUpdateLine(idx, {
+                              uomId: uSel.unitId,
+                              unitSymbol: uSel.unitSymbol,
+                              conversionFactor: uSel.conversionFactorToBase,
+                              rate: uSel.resolvedRate,
+                              discount: disc.discount,
+                              discountPercent: disc.discountPercent,
+                            });
+                          } else {
+                            handleUpdateLine(idx, {
+                              uomId: uSel.unitId,
+                              unitSymbol: uSel.unitSymbol,
+                              conversionFactor: uSel.conversionFactorToBase,
+                              rate: uSel.resolvedRate,
+                            });
+                          }
+                          handleUpdateMeta(line.key, {
+                            unit: uSel.unitSymbol,
+                            unitId: uSel.unitId,
+                            conversionFactor: uSel.conversionFactorToBase,
+                          });
+                        }}
+                        ariaLabel={`Line ${idx + 1} unit`}
+                        className="voucher-no-print"
+                      />
+                      <span className="hidden print:inline text-caption text-paper-muted">
                         {meta.unit || (isMinimal ? "Hrs" : "Nos")}
                       </span>
                     </div>

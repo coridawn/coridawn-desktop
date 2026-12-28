@@ -14,7 +14,7 @@ import {
 import { sql } from "drizzle-orm";
 import { company } from "./company";
 import { account, voucher } from "./kernel";
-import { godown, stockItem } from "./inventory";
+import { godown, stockItem, unit } from "./inventory";
 
 export const purchaseOrder = pgTable(
   "purchase_order",
@@ -93,6 +93,19 @@ export const purchaseOrderLine = pgTable(
     itemName: text("item_name").notNull(),
     hsnSac: text("hsn_sac"),
     unitSymbol: text("unit_symbol"),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     orderedQty: numeric("ordered_qty", { precision: 18, scale: 6 }).notNull(),
     receivedQty: numeric("received_qty", { precision: 18, scale: 6 })
       .notNull()
@@ -209,6 +222,19 @@ export const grnLine = pgTable(
     stockItemId: uuid("stock_item_id").references(() => stockItem.id),
     itemName: text("item_name").notNull(),
     unitSymbol: text("unit_symbol"),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     godownId: uuid("godown_id").references(() => godown.id),
     costCentreId: uuid("cost_centre_id"),
     profitCentreId: uuid("profit_centre_id"),

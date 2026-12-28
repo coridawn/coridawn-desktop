@@ -502,6 +502,10 @@ export function parseHierarchyPathSegments(
 export interface ItemUnitConversionCandidate {
   altUnitId: string;
   baseUnitId?: string | null;
+  parentUnitId?: string | null;
+  parentFactor?: string | null;
+  purchaseRate?: string | null;
+  salesRate?: string | null;
   factor: string;
   role?: "both" | "purchase" | "sales" | "packaging" | string | null;
   sortOrder?: number;
@@ -549,6 +553,10 @@ export function validateItemUnitConversions(
 ): Array<{
   altUnitId: string;
   baseUnitId: string;
+  parentUnitId: string | null;
+  parentFactor: string | null;
+  purchaseRate: string | null;
+  salesRate: string | null;
   factor: string;
   role: "both" | "purchase" | "sales" | "packaging";
   sortOrder: number;
@@ -562,9 +570,14 @@ export function validateItemUnitConversions(
 
   const seenAltIds = new Set<string>();
   const edges = new Map<string, string>();
+  const parentEdges = new Map<string, string>();
   const normalized: Array<{
     altUnitId: string;
     baseUnitId: string;
+    parentUnitId: string | null;
+    parentFactor: string | null;
+    purchaseRate: string | null;
+    salesRate: string | null;
     factor: string;
     role: "both" | "purchase" | "sales" | "packaging";
     sortOrder: number;
@@ -573,7 +586,11 @@ export function validateItemUnitConversions(
   for (let idx = 0; idx < candidates.length; idx += 1) {
     const row = candidates[idx]!;
     const altId = row.altUnitId?.trim();
-    const rowBaseId = (row.baseUnitId?.trim() || itemBaseUnitId).trim();
+    const rowBaseId: string = (
+      row.baseUnitId?.trim() ||
+      itemBaseUnitId ||
+      ""
+    ).trim();
     if (!altId) {
       throw new Error("Choose an alternate unit for each conversion row.");
     }
@@ -617,9 +634,64 @@ export function validateItemUnitConversions(
       walk = edges.get(walk);
     }
 
+    const parentUnitId = row.parentUnitId?.trim() || null;
+    if (parentUnitId === altId) {
+      throw new Error(
+        "Parent conversion unit cannot be the same as the alternate unit.",
+      );
+    }
+    let normalizedParentFactor: string | null = null;
+    if (parentUnitId && parentUnitId !== itemBaseUnitId) {
+      const pfRaw = String(row.parentFactor ?? "").trim();
+      if (pfRaw) {
+        const parsedPf = itemUnitFactorSchema.safeParse(pfRaw);
+        if (!parsedPf.success) {
+          throw new Error(
+            parsedPf.error.issues[0]?.message ??
+              "Chained conversion step factor must be > 0 with up to 6 decimals.",
+          );
+        }
+        normalizedParentFactor = new Decimal(parsedPf.data).toFixed(6);
+      }
+      parentEdges.set(altId, parentUnitId);
+      const pChain = new Set<string>([altId]);
+      let pWalk: string | undefined = parentUnitId;
+      while (pWalk) {
+        if (pChain.has(pWalk)) {
+          throw new Error(
+            "Circular parent unit conversion chain detected.",
+          );
+        }
+        pChain.add(pWalk);
+        pWalk = parentEdges.get(pWalk);
+      }
+    }
+
+    const cleanRate = (raw: string | null | undefined, label: string): string | null => {
+      const trimmed = (raw ?? "").trim();
+      if (!trimmed) return null;
+      let d: Decimal;
+      try {
+        d = new Decimal(trimmed);
+      } catch {
+        throw new Error(`${label} must be a valid decimal amount.`);
+      }
+      if (!d.isFinite() || d.lt(0)) {
+        throw new Error(`${label} cannot be negative.`);
+      }
+      return d.toFixed(2);
+    };
+
     normalized.push({
       altUnitId: altId,
       baseUnitId: rowBaseId,
+      parentUnitId: parentUnitId && parentUnitId !== itemBaseUnitId ? parentUnitId : null,
+      parentFactor:
+        parentUnitId && parentUnitId !== itemBaseUnitId
+          ? normalizedParentFactor
+          : null,
+      purchaseRate: cleanRate(row.purchaseRate, "Unit purchase rate"),
+      salesRate: cleanRate(row.salesRate, "Unit sales rate"),
       factor: factorDec.toFixed(6),
       role: normalizeItemUnitRole(row.role),
       sortOrder: row.sortOrder ?? idx,

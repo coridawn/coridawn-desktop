@@ -1395,23 +1395,16 @@ const RAW_MANIFEST: NavEntry[] = [
 
   // Group: "Your account"
   {
-    id: "settings.profile",
+    id: "settings.account",
     kind: "setting",
     title: "Profile",
-    description: "Company identity, contact info, and legal registration.",
-    href: "/settings/profile",
-    icon: "building",
+    description: "Your personal name, phone, role, default mode, and security.",
+    href: "/settings/account",
+    icon: "user",
     section: "settings",
     group: "Your account",
-    keywords: [
-      "business profile",
-      "company",
-      "gstin",
-      "pan",
-      "address",
-      "general",
-    ],
-    aliases: ["general", "profile"],
+    keywords: ["personal", "account", "user", "name", "phone", "security"],
+    aliases: ["account", "me"],
   },
   {
     id: "settings.appearance",
@@ -1456,6 +1449,25 @@ const RAW_MANIFEST: NavEntry[] = [
   },
 
   // Group: "Business"
+  {
+    id: "settings.profile",
+    kind: "setting",
+    title: "Company profile",
+    description: "Company identity, contact info, and legal registration.",
+    href: "/settings/company",
+    icon: "building",
+    section: "settings",
+    group: "Business",
+    keywords: [
+      "business profile",
+      "company",
+      "gstin",
+      "pan",
+      "address",
+      "general",
+    ],
+    aliases: ["general", "profile", "company"],
+  },
   {
     id: "settings.books",
     kind: "setting",

@@ -99,15 +99,15 @@ export function resolveBreadcrumbs(
   }
   if (norm === "/billing/plans") {
     return {
-      parent: { label: "Billing", href: "/billing" },
-      title: "Plans & pricing",
+      parent: { label: "Plan", href: "/billing" },
+      title: "Select plan",
       icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
     };
   }
   if (norm === "/billing/checkout") {
     return {
-      parent: { label: "Plans", href: "/billing/plans" },
+      parent: { label: "Select plan", href: "/billing/plans" },
       title: "Checkout",
       icon: <WalletIcon aria-hidden="true" />,
       isNested: true,
