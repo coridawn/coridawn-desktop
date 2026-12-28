@@ -89,7 +89,11 @@ export type ProcurementMastersBundle = {
     gstRate: string | null;
     buyingPrice: string | null;
     sellingPrice?: string | null;
+    openingRate?: string | null;
+    mrp?: string | null;
     currentStock?: string | null;
+    expenseAccountId?: string | null;
+    incomeAccountId?: string | null;
     itemType: string | null;
     isBatchWise: boolean;
     isSerialWise: boolean;
@@ -167,7 +171,11 @@ export async function getProcurementMastersAction(): Promise<
         gstRate: i.gstRate ?? "0.00",
         buyingPrice: i.buyingPrice,
         sellingPrice: i.sellingPrice ?? null,
+        openingRate: i.openingRate ?? null,
+        mrp: i.mrp ?? null,
         currentStock: i.currentStock ?? null,
+        expenseAccountId: i.expenseAccountId ?? null,
+        incomeAccountId: i.incomeAccountId ?? null,
         itemType: i.itemType ?? "stock",
         isBatchWise: Boolean(i.isBatchWise),
         isSerialWise: Boolean(i.isSerialWise),

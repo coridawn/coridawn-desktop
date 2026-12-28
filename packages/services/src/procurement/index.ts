@@ -2417,8 +2417,11 @@ export async function createGrn(
             poAnalysisMap.get(poLine.purchaseOrderId)?.internalOrderId ??
             null;
           poLineAllocationsJson = poLine.allocationsJson ?? null;
-          if (effectiveRate.isZero() && dec(poLine.rate).gt(0)) {
-            effectiveRate = dec(poLine.rate);
+          if (effectiveRate.isZero()) {
+            const poRateCandidate = dec(poLine.ratePerEnteredUnit ?? poLine.rate);
+            if (poRateCandidate.gt(0)) {
+              effectiveRate = poRateCandidate;
+            }
           }
         } else if (resolvedLinePoId) {
           poLineGodownId = poDeliveryGodownMap.get(resolvedLinePoId) ?? null;
@@ -3041,7 +3044,15 @@ export async function listBillableProcurementSources(
              gl.unit_symbol,
              gl.entered_qty::text, gl.entered_unit_id::text,
              gl.entered_unit_symbol, gl.conversion_factor::text,
-             gl.base_qty::text, gl.rate_per_entered_unit::text,
+             gl.base_qty::text,
+             COALESCE(
+               NULLIF(gl.rate_per_entered_unit, 0),
+               NULLIF(gl.rate, 0),
+               NULLIF(pol.rate_per_entered_unit, 0),
+               NULLIF(pol.rate, 0),
+               COALESCE(si.standard_cost, 0) * COALESCE(NULLIF(gl.conversion_factor, 0), 1),
+               0
+             )::text AS rate_per_entered_unit,
              COALESCE(gl.godown_id, g.godown_id, pol.godown_id, lpo.delivery_godown_id, po.delivery_godown_id)::text AS godown_id, gd.name AS godown_name,
              gl.batch_name, gl.manufacturing_date::text, gl.expiry_date::text,
              COALESCE(gl.cost_centre_id, g.cost_centre_id, pol.cost_centre_id, lpo.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
@@ -3055,7 +3066,14 @@ export async function listBillableProcurementSources(
              COALESCE(pol.ordered_qty, gl.accepted_qty)::text AS ordered_qty,
              gl.accepted_qty::text AS received_qty,
              gl.billed_qty::text,
-             COALESCE(NULLIF(gl.rate, 0), pol.rate, si.standard_cost, 0)::text AS rate,
+             COALESCE(
+               NULLIF(gl.rate_per_entered_unit, 0),
+               NULLIF(gl.rate, 0),
+               NULLIF(pol.rate_per_entered_unit, 0),
+               NULLIF(pol.rate, 0),
+               COALESCE(si.standard_cost, 0) * COALESCE(NULLIF(gl.conversion_factor, 0), 1),
+               0
+             )::text AS rate,
              COALESCE(pol.gst_rate, si.gst_rate, 0)::text AS gst_rate,
              COALESCE(pol.discount, 0)::text AS discount
       FROM goods_receipt_note g
@@ -3244,7 +3262,13 @@ async function appendPurchaseOrderSourcesInTx(
            pol.unit_symbol,
            pol.entered_qty::text, pol.entered_unit_id::text,
            pol.entered_unit_symbol, pol.conversion_factor::text,
-           pol.base_qty::text, pol.rate_per_entered_unit::text,
+           pol.base_qty::text,
+           COALESCE(
+             NULLIF(pol.rate_per_entered_unit, 0),
+             NULLIF(pol.rate, 0),
+             COALESCE(si.standard_cost, 0) * COALESCE(NULLIF(pol.conversion_factor, 0), 1),
+             0
+           )::text AS rate_per_entered_unit,
            COALESCE(pol.godown_id, po.delivery_godown_id)::text AS godown_id,
            gd.name AS godown_name,
            COALESCE(pol.cost_centre_id, po.cost_centre_id)::text AS cost_centre_id,
