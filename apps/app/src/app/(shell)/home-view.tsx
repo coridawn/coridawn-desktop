@@ -33,6 +33,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   type ChartConfig,
   ChartContainer,
@@ -371,9 +372,15 @@ function CashFlowAnalyticsCard({
         {chartData.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <LandmarkIcon />
-              </EmptyMedia>
+              <Illustration
+                name="banking-reconciliation-empty"
+                size="sm"
+                fallback={
+                  <EmptyMedia variant="icon">
+                    <LandmarkIcon />
+                  </EmptyMedia>
+                }
+              />
               <EmptyTitle>No cash movement yet</EmptyTitle>
               <EmptyDescription>
                 Post receipts, payments, or opening cash balances to plot

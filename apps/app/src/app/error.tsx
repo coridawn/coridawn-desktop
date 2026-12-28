@@ -8,6 +8,7 @@ import {
   CopyIcon,
   TriangleAlertIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 
 export default function AppRootError({
   error,
@@ -38,9 +39,15 @@ export default function AppRootError({
 
   return (
     <main className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-6 text-center">
-      <TriangleAlertIcon
-        aria-hidden="true"
-        className="size-10 text-destructive"
+      <Illustration
+        name="system-error"
+        size="md"
+        fallback={
+          <TriangleAlertIcon
+            aria-hidden="true"
+            className="size-10 text-destructive"
+          />
+        }
       />
       <h1 className="text-xl font-semibold">Something went wrong</h1>
       <p className="max-w-md text-sm text-muted-foreground">

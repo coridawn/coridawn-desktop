@@ -30,6 +30,7 @@ import {
   AlertDialogTitle,
 } from "@coridawn/ui/components/ui/alert-dialog";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
@@ -1132,9 +1133,15 @@ export function BridgeSettingsClient({
               ) : snapshot.batches.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <CheckCircleIcon aria-hidden="true" />
-                    </EmptyMedia>
+                    <Illustration
+                      name="import-bridge-empty"
+                      size="md"
+                      fallback={
+                        <EmptyMedia variant="icon">
+                          <CheckCircleIcon aria-hidden="true" />
+                        </EmptyMedia>
+                      }
+                    />
                     <EmptyTitle>No staged sync batches yet</EmptyTitle>
                     <EmptyDescription>
                       Pair a desktop agent or trigger a manual sync to inspect
@@ -1262,9 +1269,15 @@ export function BridgeSettingsClient({
               {snapshot.devices.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <LinkIcon aria-hidden="true" />
-                    </EmptyMedia>
+                    <Illustration
+                      name="import-bridge-empty"
+                      size="md"
+                      fallback={
+                        <EmptyMedia variant="icon">
+                          <LinkIcon aria-hidden="true" />
+                        </EmptyMedia>
+                      }
+                    />
                     <EmptyTitle>No desktop devices paired</EmptyTitle>
                     <EmptyDescription>
                       Generate an 8-character pairing code and paste it into the

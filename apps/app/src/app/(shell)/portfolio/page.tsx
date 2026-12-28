@@ -51,6 +51,8 @@ export default async function PortfolioPage() {
       <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
+          illustration="onboarding-setup"
+          illustrationSize="lg"
           description="Create a company or accept an invitation, and its figures will appear here."
           icon={BuildingIcon}
           title="No companies yet"

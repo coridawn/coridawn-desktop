@@ -6,6 +6,7 @@ import type { CompanyAiNote, DerivedBusinessFact } from "@coridawn/services/ai";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   EditIcon,
   PlusIcon,
@@ -127,10 +128,13 @@ export function AssistantNotesSettings({
         )}
 
         {notes.length === 0 ? (
-          <p className="rounded-lg border border-border bg-surface-subdued px-4 py-3 text-xs text-muted-foreground">
-            No confirmed business notes yet. Confirm a “Remember this?”
-            suggestion in the Assistant or add one above.
-          </p>
+          <div className="flex flex-col items-center gap-2 rounded-lg bg-surface-subdued px-4 py-5 text-center text-xs text-muted-foreground">
+            <Illustration name="ai-memory-empty" size="sm" />
+            <p className="max-w-md">
+              No confirmed business notes yet. Confirm a “Remember this?”
+              suggestion in the Assistant or add one above.
+            </p>
+          </div>
         ) : (
           <ul className="space-y-2">
             {notes.map((note) => (

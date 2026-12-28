@@ -166,6 +166,8 @@ function PartyEntriesGrid({ entries }: { entries: PartyEntry[] }) {
         getRowId={(entry) => entry.voucherId}
         emptyTitle="No entries yet"
         emptyDescription="Nothing has moved through this account yet."
+        emptyIllustration="parties-empty"
+        emptyIllustrationSize="sm"
       />
     </SurfaceTable>
   );

@@ -6,6 +6,7 @@ import type { WorkTaskDto } from "@coridawn/contracts";
 import { useCompanyHref } from "@/lib/company-urls";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -62,7 +63,8 @@ export function HomeMyDayCard({
       </div>
 
       {tasks.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-lg bg-surface-secondary/50 px-3 py-4 text-center text-xs text-muted-foreground">
+          <Illustration name="work-tasks-empty" size="sm" />
           <span>No open tasks queued for today.</span>
           <Button
             size="sm"

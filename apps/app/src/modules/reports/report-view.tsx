@@ -989,6 +989,7 @@ export function ReportView({
 
       {model.pending ? (
         <EmptyScene
+          illustration="reports-empty"
           description={model.pending}
           icon={BarChart3Icon}
           title={`${model.name} is not built yet`}
@@ -1017,6 +1018,7 @@ export function ReportView({
         </div>
       ) : model.empty ? (
         <EmptyScene
+          illustration="reports-empty"
           description={`Nothing was posted between ${range}. Change the period, or record an entry.`}
           icon={BarChart3Icon}
           title="No figures for this period"

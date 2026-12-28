@@ -8,27 +8,48 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@coridawn/ui/components/ui/empty";
+import {
+  Illustration,
+  type IllustrationName,
+  type IllustrationSize,
+} from "@coridawn/ui/components/ui/illustration";
 import { PlusIcon } from "@coridawn/ui/components/ui/icons";
 
 export function EmptyScene({
   icon: Icon,
+  illustration,
+  illustrationSize = "md",
   title,
   description,
   action,
   actionHref,
 }: {
   icon: React.ComponentType<React.SVGAttributes<SVGElement>>;
+  illustration?: IllustrationName;
+  illustrationSize?: IllustrationSize;
   title: string;
   description: string;
   action?: string;
   actionHref?: string;
 }) {
+  const iconFallback = (
+    <EmptyMedia variant="icon">
+      <Icon aria-hidden="true" />
+    </EmptyMedia>
+  );
+
   return (
     <Empty className="rounded-lg border border-solid bg-card">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Icon aria-hidden="true" />
-        </EmptyMedia>
+        {illustration ? (
+          <Illustration
+            name={illustration}
+            size={illustrationSize}
+            fallback={iconFallback}
+          />
+        ) : (
+          iconFallback
+        )}
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>

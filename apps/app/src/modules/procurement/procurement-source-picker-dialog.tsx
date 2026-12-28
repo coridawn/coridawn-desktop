@@ -901,6 +901,12 @@ export function ProcurementSourcePickerDialog({
             </Alert>
           ) : !isFetching && filteredAndSortedSources.length === 0 ? (
             <EmptyState
+              illustration={
+                scopedSources.length === 0
+                  ? "purchases-bills-empty"
+                  : "system-search-empty"
+              }
+              illustrationSize="sm"
               icon={FileTextIcon}
               title={
                 scopedSources.length === 0

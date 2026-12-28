@@ -388,6 +388,7 @@ export function GrnsGrid({
 
       {filtered.length === 0 ? (
         <EmptyState
+          illustration="purchases-grn-empty"
           icon={PackageIcon}
           title="No goods receipt notes yet"
           description="Record physical delivery against an approved purchase order or standalone supplier challan to update stock cleanly."

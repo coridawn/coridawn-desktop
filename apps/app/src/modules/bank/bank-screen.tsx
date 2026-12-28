@@ -795,6 +795,7 @@ export function BankScreen({
         {overview.rows.length === 0 ? (
           <div className="p-6">
             <EmptyScene
+              illustration="banking-reconciliation-empty"
               icon={LandmarkIcon}
               title="No statement lines"
               description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."

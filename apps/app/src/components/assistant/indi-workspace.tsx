@@ -24,6 +24,7 @@ import {
   collectLiveDomTableRecords,
 } from "./live-dom-context";
 import { announcePolite } from "@coridawn/ui/components/ui/live-announcer";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { readA11yPreferencesClient } from "@/lib/a11y-preferences";
 import { AiMemoryDialog } from "./ai-memory-dialog";
 import { ClarificationDock } from "./clarification-dock";
@@ -2695,13 +2696,19 @@ export function ScoutWorkspace({
             >
               <div className="my-auto flex flex-col gap-6">
                 <div className="flex flex-col items-center gap-2 text-center">
-                  <span className="flex size-control-sm items-center justify-center rounded-frame bg-ai/10 text-ai">
-                    <SparklesIcon
-                      className="size-4.5"
-                      weight="fill"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <Illustration
+                    name="ai-scout-welcome"
+                    size="sm"
+                    fallback={
+                      <span className="flex size-control-sm items-center justify-center rounded-frame bg-ai/10 text-ai">
+                        <SparklesIcon
+                          className="size-4.5"
+                          weight="fill"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    }
+                  />
                   <h2 className="text-xl font-medium tracking-tight text-foreground">
                     What would you like to work on?
                   </h2>
@@ -2843,13 +2850,19 @@ export function ScoutWorkspace({
             >
               <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6">
                 <div className="flex flex-col items-center gap-3 text-center">
-                  <span className="flex size-12 items-center justify-center rounded-frame bg-ai/10 text-ai">
-                    <SparklesIcon
-                      className="size-6"
-                      weight="fill"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <Illustration
+                    name="ai-scout-welcome"
+                    size="lg"
+                    fallback={
+                      <span className="flex size-12 items-center justify-center rounded-frame bg-ai/10 text-ai">
+                        <SparklesIcon
+                          className="size-6"
+                          weight="fill"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    }
+                  />
                   <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                     What would you like to analyze or draft?
                   </h1>

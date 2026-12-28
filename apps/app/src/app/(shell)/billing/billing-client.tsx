@@ -474,6 +474,8 @@ export function BillingClient({
           getRowId={(invoice) => invoice.id}
           emptyTitle="No billing invoices"
           emptyDescription="No billing invoices generated yet. Invoices appear here after your first billing cycle."
+          emptyIllustration="settings-team-empty"
+          emptyIllustrationSize="sm"
         />
       </div>
 

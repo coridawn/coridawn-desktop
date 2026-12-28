@@ -24,6 +24,7 @@ import {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Dialog,
@@ -627,6 +628,7 @@ export function BudgetsWorkspace({
           <FramePanel>
             <Empty className="py-12">
               <EmptyHeader>
+                <Illustration name="accounting-budgets-empty" size="md" />
                 <EmptyTitle>No budgets created yet</EmptyTitle>
                 <EmptyDescription>
                   Create an Apr–Mar operating budget for your Cost Centres or

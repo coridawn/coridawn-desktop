@@ -229,6 +229,8 @@ export function FiscalYearSettings({
           getRowId={(year) => year.id}
           emptyTitle="No financial years"
           emptyDescription="No financial years are configured for this company."
+          emptyIllustration="settings-team-empty"
+          emptyIllustrationSize="sm"
         />
       </section>
 

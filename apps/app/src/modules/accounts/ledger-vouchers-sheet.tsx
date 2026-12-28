@@ -30,6 +30,7 @@ import {
   EmptyTitle,
 } from "@coridawn/ui/components/ui/empty";
 import { FramePanel } from "@coridawn/ui/components/ui/frame";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   BookOpenIcon,
   EditIcon,
@@ -336,9 +337,15 @@ export function LedgerVouchersSheet({
           ) : entries.length === 0 && !error ? (
             <Empty>
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <BookOpenIcon />
-                </EmptyMedia>
+                <Illustration
+                  name="accounting-ledgers-empty"
+                  size="sm"
+                  fallback={
+                    <EmptyMedia variant="icon">
+                      <BookOpenIcon />
+                    </EmptyMedia>
+                  }
+                />
                 <EmptyTitle>No posted vouchers yet</EmptyTitle>
                 <EmptyDescription>
                   Opening balance is carried forward; posted transactions for

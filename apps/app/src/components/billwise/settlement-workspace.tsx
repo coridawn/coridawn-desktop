@@ -32,6 +32,7 @@ import {
   ZapIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
 import {
@@ -266,9 +267,15 @@ export function SettlementWorkspace({
             ) : bills.length === 0 ? (
               <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <FileTextIcon className="size-5" aria-hidden="true" />
-                  </EmptyMedia>
+                  <Illustration
+                    name="sales-bills-settled"
+                    size="sm"
+                    fallback={
+                      <EmptyMedia variant="icon">
+                        <FileTextIcon className="size-5" aria-hidden="true" />
+                      </EmptyMedia>
+                    }
+                  />
                   <EmptyTitle>No open bills</EmptyTitle>
                   <EmptyDescription>
                     All bills for this {partyLabel.toLowerCase()} are settled.

@@ -414,6 +414,8 @@ export function DashboardView({
               getRowId={(r) => r.voucherId}
               emptyTitle="Nothing is overdue"
               emptyDescription="All customer bills are within due terms."
+              emptyIllustration="sales-bills-settled"
+              emptyIllustrationSize="sm"
               columns={
                 [
                   {

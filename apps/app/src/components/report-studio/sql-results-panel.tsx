@@ -31,6 +31,7 @@ import {
   AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Card,
   CardContent,
@@ -383,9 +384,15 @@ export function SqlResultsPanel({
         {!loading && !errorMsg && (!result || result.rows.length === 0) && (
           <Empty data-testid="sql-results-empty">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <TableIcon className="size-5" aria-hidden="true" />
-              </EmptyMedia>
+              <Illustration
+                name="reports-studio-empty"
+                size="md"
+                fallback={
+                  <EmptyMedia variant="icon">
+                    <TableIcon className="size-5" aria-hidden="true" />
+                  </EmptyMedia>
+                }
+              />
               <EmptyTitle>
                 {result
                   ? "No matching rows for this company"

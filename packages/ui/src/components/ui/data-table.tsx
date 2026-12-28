@@ -27,6 +27,11 @@ import {
   ChevronUpIcon,
   SearchIcon,
 } from "@coridawn/ui/components/ui/icons";
+import {
+  Illustration,
+  type IllustrationName,
+  type IllustrationSize,
+} from "@coridawn/ui/components/ui/illustration";
 import { useEntityRouteResolver } from "@coridawn/ui/components/data-grid/components/EntityRouteContext";
 import type {
   ColumnDataType,
@@ -88,6 +93,8 @@ export interface DataTableProps<TData> {
   emptyContent?: React.ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyIllustration?: IllustrationName;
+  emptyIllustrationSize?: IllustrationSize;
   emptyActionLabel?: string;
   onEmptyAction?: () => void;
   /** Optional initial sort state. */
@@ -171,6 +178,8 @@ export function DataTable<TData>({
   emptyContent,
   emptyTitle = "No records found",
   emptyDescription = "Records will appear here once added.",
+  emptyIllustration,
+  emptyIllustrationSize = "sm",
   emptyActionLabel,
   onEmptyAction,
   initialSort = null,
@@ -475,6 +484,12 @@ export function DataTable<TData>({
                   >
                     {emptyContent ?? (
                       <div className="flex flex-col items-center justify-center gap-2">
+                        {emptyIllustration && (
+                          <Illustration
+                            name={emptyIllustration}
+                            size={emptyIllustrationSize}
+                          />
+                        )}
                         <div className="flex flex-col gap-0.5">
                           <p className="text-sm font-medium text-foreground">
                             {emptyTitle}

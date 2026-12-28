@@ -99,6 +99,8 @@ export function GodownStockGrid({
         getRowId={(row) => row.godownId ?? "primary"}
         emptyTitle="Nothing in stock"
         emptyDescription="Nothing in stock for this item."
+        emptyIllustration="inventory-items-empty"
+        emptyIllustrationSize="sm"
       />
     </SurfaceTable>
   );
@@ -284,6 +286,8 @@ export function ItemMovementGrid({
         getRowId={(row) => row.id}
         emptyTitle="No movements yet"
         emptyDescription="Stock appears here once an entry, a count or a transfer touches this item."
+        emptyIllustration="inventory-items-empty"
+        emptyIllustrationSize="sm"
       />
     </SurfaceTable>
   );
@@ -431,6 +435,8 @@ export function ItemBatchGrid({
         }
         emptyTitle="No batch balances"
         emptyDescription="No batch balances recorded for this item."
+        emptyIllustration="inventory-items-empty"
+        emptyIllustrationSize="sm"
       />
     </SurfaceTable>
   );

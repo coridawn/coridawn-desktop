@@ -382,6 +382,7 @@ export function ComplianceScreen({
             recordCount={initialMsme.rows.length}
             emptyMessage={
               <EmptyState
+                illustration="compliance-msme-clear"
                 icon={CheckCircle2Icon}
                 title="No overdue or unpaid MSME vendor bills"
                 description="Add Udyam registration numbers to Micro/Small suppliers on the Parties screen to monitor 45-day Sec. 43B(h) limits here."

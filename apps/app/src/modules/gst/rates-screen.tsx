@@ -30,6 +30,7 @@ import {
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Switch } from "@coridawn/ui/components/ui/switch";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -340,9 +341,11 @@ export function RatesScreen({
           )}
         </div>
         {rates.length === 0 ? (
-          <p className="px-4 py-6 text-xs text-muted-foreground">
-            No rates yet. Add the ones that apply to you.
-          </p>
+          <EmptyState
+            illustration="compliance-gst-empty"
+            title="No tax rates yet"
+            description="No rates yet. Add the ones that apply to you."
+          />
         ) : (
           <DataTable
             embedded

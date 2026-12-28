@@ -9,6 +9,7 @@ import type { NegativeStockPolicy } from "@coridawn/services/stock";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
 import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import {
@@ -871,7 +872,13 @@ export function StockScreen({
             <DataGrid
               table={lowStockTable}
               recordCount={view.lowStock.length}
-              emptyMessage="No items below reorder level. All inventory levels are adequate."
+              emptyMessage={
+                <EmptyState
+                  illustration="inventory-stock-adequate"
+                  title="All stock levels are adequate"
+                  description="No items below reorder level."
+                />
+              }
               tableLayout={{
                 ...RECORD_TABLE_LAYOUT,
                 dense: true,
@@ -891,24 +898,31 @@ export function StockScreen({
               recordCount={filteredLevels.length}
               emptyMessage={
                 Boolean(search.trim()) || activeFilters.length > 0 ? (
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <p className="text-sm font-medium text-foreground">
-                      No stock levels match your active filters or search.
-                    </p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setSearch("");
-                        setActiveFilters([]);
-                      }}
-                    >
-                      Clear filters
-                    </Button>
-                  </div>
+                  <EmptyState
+                    illustration="system-search-empty"
+                    illustrationSize="sm"
+                    title="No matching stock levels"
+                    description="No stock levels match your active filters or search."
+                    primaryAction={
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setSearch("");
+                          setActiveFilters([]);
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
                 ) : (
-                  "Nothing in stock. Record a purchase or set opening stock on an item to see levels here."
+                  <EmptyState
+                    illustration="inventory-items-empty"
+                    title="Nothing in stock"
+                    description="Record a purchase or set opening stock on an item to see levels here."
+                  />
                 )
               }
               tableLayout={{

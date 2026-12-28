@@ -404,6 +404,7 @@ export function PurchaseOrdersGrid({
         {filtered.length === 0 ? (
           <div className="p-6">
             <EmptyState
+              illustration="purchases-orders-empty"
               icon={FileTextIcon}
               title="No purchase orders yet"
               description="Issue a purchase order to approve quantities, rates, and expected delivery before goods arrive."

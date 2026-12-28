@@ -20,6 +20,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Dialog,
   DialogDescription,
@@ -477,6 +478,10 @@ export function AllocationsWorkspace({
               {cycles.length === 0 ? (
                 <Empty className="py-10">
                   <EmptyHeader>
+                    <Illustration
+                      name="accounting-allocations-empty"
+                      size="md"
+                    />
                     <EmptyTitle>No allocation cycles configured</EmptyTitle>
                     <EmptyDescription>
                       Create an allocation cycle to distribute sender cost

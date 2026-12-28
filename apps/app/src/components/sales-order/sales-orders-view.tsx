@@ -13,6 +13,7 @@ import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
 import { Alert, AlertAction, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
@@ -412,9 +413,15 @@ export function SalesOrdersView({
           {filtered.length === 0 ? (
             <Empty>
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ShoppingCartIcon className="size-5" aria-hidden="true" />
-                </EmptyMedia>
+                <Illustration
+                  name="sales-orders-empty"
+                  size="md"
+                  fallback={
+                    <EmptyMedia variant="icon">
+                      <ShoppingCartIcon className="size-5" aria-hidden="true" />
+                    </EmptyMedia>
+                  }
+                />
                 <EmptyTitle>
                   No {mode === "quotations" ? "quotations" : "sales orders"} yet
                 </EmptyTitle>

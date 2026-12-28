@@ -199,6 +199,7 @@ export function TdsTcsScreen({
         {register.rows.length === 0 ? (
           <div className="p-6">
             <EmptyScene
+              illustration="compliance-tds-empty"
               icon={FileTextIcon}
               title="No TDS or TCS entries yet"
               description="Select a TDS or TCS section inside Totals on any Sale or Purchase entry to record statutory deductions."

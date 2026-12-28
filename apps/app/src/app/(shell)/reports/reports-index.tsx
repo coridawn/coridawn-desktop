@@ -18,6 +18,7 @@ import {
   TableIcon,
   TrendingUpIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useCompanyHref } from "@/lib/company-urls";
@@ -360,9 +361,15 @@ export function ReportsIndex() {
       {matches.length === 0 ? (
         <Empty className="rounded-2xl bg-card shadow-container py-12">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <SearchIcon />
-            </EmptyMedia>
+            <Illustration
+              name={query.trim() ? "system-search-empty" : "reports-empty"}
+              size={query.trim() ? "sm" : "md"}
+              fallback={
+                <EmptyMedia variant="icon">
+                  <SearchIcon />
+                </EmptyMedia>
+              }
+            />
             <EmptyTitle>No report matches &ldquo;{query}&rdquo;</EmptyTitle>
             <EmptyDescription>
               Try a broader term like Profit, GST, Receivables, or Trial
