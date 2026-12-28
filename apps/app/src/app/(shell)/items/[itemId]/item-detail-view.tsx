@@ -39,6 +39,7 @@ import {
   RailSection,
 } from "@coridawn/ui/components/patterns/surface";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
   cleanItemDescription,
   formatMovementTimelineSentence,
@@ -62,6 +63,7 @@ export function ItemDetailView({
   movements,
   batches,
 }: ItemDetailViewProps) {
+  const hrefFor = useCompanyHref();
   const [commentText, setCommentText] = useState("");
   const [localComments, setLocalComments] = useState<
     Array<{ text: string; time: string }>
@@ -378,7 +380,9 @@ export function ItemDetailView({
                 className="w-full"
                 render={
                   <Link
-                    href={`/vouchers/new?type=purchases&item=${item.id}&qty=${new Decimal(reorderSuggestion.suggestedOrderQty).toDecimalPlaces(decimals ?? 4).toString()}`}
+                    href={hrefFor(
+                      `/purchases/orders/new?itemId=${encodeURIComponent(item.id)}&qty=${new Decimal(reorderSuggestion.suggestedOrderQty).toDecimalPlaces(decimals ?? 4).toString()}`,
+                    )}
                   />
                 }
               >

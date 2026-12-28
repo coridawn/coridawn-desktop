@@ -43,6 +43,7 @@ import {
   toSortingState,
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useCompanyHref } from "@/lib/company-urls";
 
 const PO_STATUS_VARIANT: Record<
   PoStatus,
@@ -78,6 +79,7 @@ export function PurchaseOrdersGrid({
   rows: PurchaseOrderSummary[];
   error?: string | null;
 }) {
+  const hrefFor = useCompanyHref();
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
@@ -195,7 +197,7 @@ export function PurchaseOrdersGrid({
         minSize: 96,
         cell: ({ row }) => (
           <Link
-            href={`/purchases/orders/${row.original.id}`}
+            href={hrefFor(`/purchases/orders/${row.original.id}`)}
             className="font-medium text-primary hover:underline"
           >
             {row.original.poNumber}
@@ -290,7 +292,11 @@ export function PurchaseOrdersGrid({
                 <Button
                   size="sm"
                   variant="secondary"
-                  render={<Link href={`/purchases/grn/new?poId=${r.id}`} />}
+                  render={
+                    <Link
+                      href={hrefFor(`/purchases/grn/new?poId=${r.id}`)}
+                    />
+                  }
                 >
                   Receive
                 </Button>
@@ -298,7 +304,7 @@ export function PurchaseOrdersGrid({
               <Button
                 size="sm"
                 variant="tertiary"
-                render={<Link href={`/purchases/orders/${r.id}`} />}
+                render={<Link href={hrefFor(`/purchases/orders/${r.id}`)} />}
               >
                 Open
               </Button>
@@ -307,7 +313,7 @@ export function PurchaseOrdersGrid({
         },
       },
     ],
-    [],
+    [hrefFor],
   );
 
   const table = useTable({
@@ -402,7 +408,10 @@ export function PurchaseOrdersGrid({
               title="No purchase orders yet"
               description="Issue a purchase order to approve quantities, rates, and expected delivery before goods arrive."
               primaryAction={
-                <Button size="sm" render={<Link href="/purchases/orders/new" />}>
+                <Button
+                  size="sm"
+                  render={<Link href={hrefFor("/purchases/orders/new")} />}
+                >
                   <PlusIcon className="size-4" aria-hidden="true" />
                   Create purchase order
                 </Button>

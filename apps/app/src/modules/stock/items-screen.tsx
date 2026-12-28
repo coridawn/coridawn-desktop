@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { companyHref } from "@coridawn/config/handles";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@coridawn/contracts";
 import type { StockItemDefaultsSuggestion } from "@coridawn/services/cpc";
@@ -183,6 +184,11 @@ export function ItemsScreen({
 }) {
   const router = useRouter();
   const companyHandle = useCompanyHandle() ?? "default";
+  const hrefFor = useCallback(
+    (path: string) =>
+      companyHref(companyHandle === "default" ? null : companyHandle, path),
+    [companyHandle],
+  );
   const [isPending, startTransition] = useTransition();
   useAssistantPageContext({
     pathname: "/items",
@@ -265,9 +271,9 @@ export function ItemsScreen({
 
   const openEdit = useCallback(
     (item: StockItemRow) => {
-      router.push(`/items/${item.id}?edit=true`);
+      router.push(hrefFor(`/items/${item.id}?edit=true`));
     },
-    [router],
+    [router, hrefFor],
   );
 
   function save() {
@@ -531,6 +537,7 @@ export function ItemsScreen({
         openEdit,
         toggleActive,
         setConfirm,
+        hrefFor,
         warehouseNamesById,
         ledgerNamesById,
         costCentreNamesById,
@@ -540,6 +547,7 @@ export function ItemsScreen({
       canWrite,
       openEdit,
       toggleActive,
+      hrefFor,
       warehouseNamesById,
       ledgerNamesById,
       costCentreNamesById,
@@ -715,21 +723,21 @@ export function ItemsScreen({
               <Button
                 variant="secondary"
                 size="sm"
-                render={<Link href="/items/new?type=service" />}
+                render={<Link href={hrefFor("/items/new?type=service")} />}
               >
                 New Service
               </Button>
               <Button
                 variant="secondary"
                 size="sm"
-                render={<Link href="/items/new?type=non-stock" />}
+                render={<Link href={hrefFor("/items/new?type=non-stock")} />}
               >
                 New Non-Stock
               </Button>
               <Button
                 variant="primary"
                 size="md"
-                render={<Link href="/items/new?type=stock" />}
+                render={<Link href={hrefFor("/items/new?type=stock")} />}
               >
                 <PlusIcon className="size-4" aria-hidden="true" />
                 New Stock Item
@@ -770,7 +778,7 @@ export function ItemsScreen({
         exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
         density="comfortable"
         ariaLabel="Items table"
-        onRowClick={(item) => router.push(`/items/${item.id}`)}
+        onRowClick={(item) => router.push(hrefFor(`/items/${item.id}`))}
         onCellEdit={canWrite ? handleCellEdit : undefined}
         emptyContent={emptyMessage}
         features={{
@@ -868,7 +876,7 @@ export function ItemsScreen({
         onOpenChange={setItemOpen}
         title={editing ? "Edit item" : "New item"}
         description="Rates and quantities are kept exact, never rounded."
-        fullPageHref={editing ? `/items/${editing.id}?edit=true` : "/items/new"}
+        fullPageHref={hrefFor(editing ? `/items/${editing.id}?edit=true` : "/items/new")}
         footer={
           <>
             <Button

@@ -46,12 +46,16 @@ let cachedPgTrgmAvailable: boolean | null = null;
 
 async function isPgTrgmAvailable(tx: Tx): Promise<boolean> {
   if (cachedPgTrgmAvailable !== null) return cachedPgTrgmAvailable;
+  await tx.execute(sql.raw("SAVEPOINT dup_trgm_check"));
   try {
     const rows = await tx.execute<{ ok: number }>(
       sql`SELECT 1 AS ok FROM pg_extension WHERE extname = 'pg_trgm' LIMIT 1`,
     );
+    await tx.execute(sql.raw("RELEASE SAVEPOINT dup_trgm_check"));
     cachedPgTrgmAvailable = rows.length > 0;
   } catch {
+    await tx.execute(sql.raw("ROLLBACK TO SAVEPOINT dup_trgm_check"));
+    await tx.execute(sql.raw("RELEASE SAVEPOINT dup_trgm_check"));
     cachedPgTrgmAvailable = false;
   }
   return cachedPgTrgmAvailable;
@@ -84,6 +88,8 @@ async function fetchCandidatesFromDb(
     : sql``;
 
   if (trgmReady) {
+    let trgmRows: RawDuplicateCandidateRow[] | null = null;
+    await tx.execute(sql.raw("SAVEPOINT dup_trgm_query"));
     try {
       await tx.execute(
         sql`SELECT set_config('pg_trgm.similarity_threshold', '0.22', true)`,
@@ -105,24 +111,24 @@ async function fetchCandidatesFromDb(
             : null,
         ].filter((c): c is ReturnType<typeof sql> => c !== null);
 
-        if (clauses.length === 0) return { rows: [], engine: "pg_trgm" };
-        const whereOr = sql.join(clauses, sql` OR `);
-        const rows = await tx.execute<RawDuplicateCandidateRow>(sql`
-          SELECT id::text, name, sku, alias, barcode,
-                 NULL::text AS symbol, NULL::text AS code,
-                 NULL::text AS gstin, NULL::text AS pan,
-                 NULL::text AS parent_id, COALESCE(is_active, true) AS is_active
-          FROM stock_item
-          WHERE company_id = ${companyId}::uuid
-            AND COALESCE(is_active, true) = true
-            ${excludeCond}
-            AND (${whereOr})
-          LIMIT 250
-        `);
-        return { rows, engine: "pg_trgm" };
-      }
-
-      if (entity === "stock_group" || entity === "stock_category") {
+        if (clauses.length === 0) {
+          trgmRows = [];
+        } else {
+          const whereOr = sql.join(clauses, sql` OR `);
+          trgmRows = await tx.execute<RawDuplicateCandidateRow>(sql`
+            SELECT id::text, name, sku, alias, barcode,
+                   NULL::text AS symbol, NULL::text AS code,
+                   NULL::text AS gstin, NULL::text AS pan,
+                   NULL::text AS parent_id, COALESCE(is_active, true) AS is_active
+            FROM stock_item
+            WHERE company_id = ${companyId}::uuid
+              AND COALESCE(is_active, true) = true
+              ${excludeCond}
+              AND (${whereOr})
+            LIMIT 250
+          `);
+        }
+      } else if (entity === "stock_group" || entity === "stock_category") {
         const clauses = [
           normName
             ? sql`(public.norm_dup_key(name) % ${normName} OR public.norm_dup_key(name) = ${normName})`
@@ -131,28 +137,28 @@ async function fetchCandidatesFromDb(
             ? sql`public.norm_dup_key(COALESCE(alias, '')) = ${normAlias}`
             : null,
         ].filter((c): c is ReturnType<typeof sql> => c !== null);
-        if (clauses.length === 0) return { rows: [], engine: "pg_trgm" };
-        const whereOr = sql.join(clauses, sql` OR `);
-        const tbl =
-          entity === "stock_group"
-            ? sql.raw("stock_group")
-            : sql.raw("stock_category");
-        const rows = await tx.execute<RawDuplicateCandidateRow>(sql`
-          SELECT id::text, name, NULL::text AS sku, alias, NULL::text AS barcode,
-                 NULL::text AS symbol, NULL::text AS code,
-                 NULL::text AS gstin, NULL::text AS pan,
-                 parent_id::text AS parent_id, COALESCE(is_active, true) AS is_active
-          FROM ${tbl}
-          WHERE company_id = ${companyId}::uuid
-            AND COALESCE(is_active, true) = true
-            ${excludeCond}
-            AND (${whereOr})
-          LIMIT 200
-        `);
-        return { rows, engine: "pg_trgm" };
-      }
-
-      if (entity === "unit") {
+        if (clauses.length === 0) {
+          trgmRows = [];
+        } else {
+          const whereOr = sql.join(clauses, sql` OR `);
+          const tbl =
+            entity === "stock_group"
+              ? sql.raw("stock_group")
+              : sql.raw("stock_category");
+          trgmRows = await tx.execute<RawDuplicateCandidateRow>(sql`
+            SELECT id::text, name, NULL::text AS sku, alias, NULL::text AS barcode,
+                   NULL::text AS symbol, NULL::text AS code,
+                   NULL::text AS gstin, NULL::text AS pan,
+                   parent_id::text AS parent_id, COALESCE(is_active, true) AS is_active
+            FROM ${tbl}
+            WHERE company_id = ${companyId}::uuid
+              AND COALESCE(is_active, true) = true
+              ${excludeCond}
+              AND (${whereOr})
+            LIMIT 200
+          `);
+        }
+      } else if (entity === "unit") {
         const clauses = [
           normName
             ? sql`(public.norm_dup_key(name) % ${normName} OR public.norm_dup_key(name) = ${normName})`
@@ -161,24 +167,24 @@ async function fetchCandidatesFromDb(
             ? sql`public.norm_dup_id(COALESCE(symbol, '')) = ${normSymbol}`
             : null,
         ].filter((c): c is ReturnType<typeof sql> => c !== null);
-        if (clauses.length === 0) return { rows: [], engine: "pg_trgm" };
-        const whereOr = sql.join(clauses, sql` OR `);
-        const rows = await tx.execute<RawDuplicateCandidateRow>(sql`
-          SELECT id::text, name, NULL::text AS sku, NULL::text AS alias,
-                 NULL::text AS barcode, symbol, NULL::text AS code,
-                 NULL::text AS gstin, NULL::text AS pan,
-                 NULL::text AS parent_id, COALESCE(is_active, true) AS is_active
-          FROM unit
-          WHERE company_id = ${companyId}::uuid
-            AND COALESCE(is_active, true) = true
-            ${excludeCond}
-            AND (${whereOr})
-          LIMIT 200
-        `);
-        return { rows, engine: "pg_trgm" };
-      }
-
-      if (entity === "godown") {
+        if (clauses.length === 0) {
+          trgmRows = [];
+        } else {
+          const whereOr = sql.join(clauses, sql` OR `);
+          trgmRows = await tx.execute<RawDuplicateCandidateRow>(sql`
+            SELECT id::text, name, NULL::text AS sku, NULL::text AS alias,
+                   NULL::text AS barcode, symbol, NULL::text AS code,
+                   NULL::text AS gstin, NULL::text AS pan,
+                   NULL::text AS parent_id, COALESCE(is_active, true) AS is_active
+            FROM unit
+            WHERE company_id = ${companyId}::uuid
+              AND COALESCE(is_active, true) = true
+              ${excludeCond}
+              AND (${whereOr})
+            LIMIT 200
+          `);
+        }
+      } else if (entity === "godown") {
         const clauses = [
           normName
             ? sql`(public.norm_dup_key(name) % ${normName} OR public.norm_dup_key(name) = ${normName})`
@@ -187,24 +193,24 @@ async function fetchCandidatesFromDb(
             ? sql`public.norm_dup_id(COALESCE(code, '')) = ${normCode}`
             : null,
         ].filter((c): c is ReturnType<typeof sql> => c !== null);
-        if (clauses.length === 0) return { rows: [], engine: "pg_trgm" };
-        const whereOr = sql.join(clauses, sql` OR `);
-        const rows = await tx.execute<RawDuplicateCandidateRow>(sql`
-          SELECT id::text, name, NULL::text AS sku, alias, NULL::text AS barcode,
-                 NULL::text AS symbol, code,
-                 NULL::text AS gstin, NULL::text AS pan,
-                 parent_id::text AS parent_id, COALESCE(is_active, true) AS is_active
-          FROM godown
-          WHERE company_id = ${companyId}::uuid
-            AND COALESCE(is_active, true) = true
-            ${excludeCond}
-            AND (${whereOr})
-          LIMIT 200
-        `);
-        return { rows, engine: "pg_trgm" };
-      }
-
-      if (entity === "party" || entity === "ledger") {
+        if (clauses.length === 0) {
+          trgmRows = [];
+        } else {
+          const whereOr = sql.join(clauses, sql` OR `);
+          trgmRows = await tx.execute<RawDuplicateCandidateRow>(sql`
+            SELECT id::text, name, NULL::text AS sku, alias, NULL::text AS barcode,
+                   NULL::text AS symbol, code,
+                   NULL::text AS gstin, NULL::text AS pan,
+                   parent_id::text AS parent_id, COALESCE(is_active, true) AS is_active
+            FROM godown
+            WHERE company_id = ${companyId}::uuid
+              AND COALESCE(is_active, true) = true
+              ${excludeCond}
+              AND (${whereOr})
+            LIMIT 200
+          `);
+        }
+      } else if (entity === "party" || entity === "ledger") {
         const clauses = [
           normName
             ? sql`(public.norm_dup_key(name) % ${normName} OR public.norm_dup_key(name) = ${normName})`
@@ -225,23 +231,23 @@ async function fetchCandidatesFromDb(
             ? sql`public.norm_dup_key(COALESCE(alias, '')) = ${normAlias}`
             : null,
         ].filter((c): c is ReturnType<typeof sql> => c !== null);
-        if (clauses.length === 0) return { rows: [], engine: "pg_trgm" };
-        const whereOr = sql.join(clauses, sql` OR `);
-        const rows = await tx.execute<RawDuplicateCandidateRow>(sql`
-          SELECT id::text, name, NULL::text AS sku, alias, NULL::text AS barcode,
-                 NULL::text AS symbol, code, gstin, pan,
-                 NULL::text AS parent_id, (NOT COALESCE(is_archived, false)) AS is_active
-          FROM account
-          WHERE company_id = ${companyId}::uuid
-            AND COALESCE(is_archived, false) = false
-            ${excludeCond}
-            AND (${whereOr})
-          LIMIT 250
-        `);
-        return { rows, engine: "pg_trgm" };
-      }
-
-      if (entity === "cost_centre" || entity === "profit_centre") {
+        if (clauses.length === 0) {
+          trgmRows = [];
+        } else {
+          const whereOr = sql.join(clauses, sql` OR `);
+          trgmRows = await tx.execute<RawDuplicateCandidateRow>(sql`
+            SELECT id::text, name, NULL::text AS sku, alias, NULL::text AS barcode,
+                   NULL::text AS symbol, code, gstin, pan,
+                   NULL::text AS parent_id, (NOT COALESCE(is_archived, false)) AS is_active
+            FROM account
+            WHERE company_id = ${companyId}::uuid
+              AND COALESCE(is_archived, false) = false
+              ${excludeCond}
+              AND (${whereOr})
+            LIMIT 250
+          `);
+        }
+      } else if (entity === "cost_centre" || entity === "profit_centre") {
         const clauses = [
           normName
             ? sql`(public.norm_dup_key(name) % ${normName} OR public.norm_dup_key(name) = ${normName})`
@@ -250,28 +256,37 @@ async function fetchCandidatesFromDb(
             ? sql`public.norm_dup_id(COALESCE(code, '')) = ${normCode}`
             : null,
         ].filter((c): c is ReturnType<typeof sql> => c !== null);
-        if (clauses.length === 0) return { rows: [], engine: "pg_trgm" };
-        const whereOr = sql.join(clauses, sql` OR `);
-        const tbl =
-          entity === "cost_centre"
-            ? sql.raw("cost_centre")
-            : sql.raw("profit_centre");
-        const rows = await tx.execute<RawDuplicateCandidateRow>(sql`
-          SELECT id::text, name, NULL::text AS sku, NULL::text AS alias,
-                 NULL::text AS barcode, NULL::text AS symbol, code,
-                 NULL::text AS gstin, NULL::text AS pan,
-                 parent_id::text AS parent_id,
-                 (status = 'active') AS is_active
-          FROM ${tbl}
-          WHERE company_id = ${companyId}::uuid
-            AND status = 'active'
-            ${excludeCond}
-            AND (${whereOr})
-          LIMIT 200
-        `);
-        return { rows, engine: "pg_trgm" };
+        if (clauses.length === 0) {
+          trgmRows = [];
+        } else {
+          const whereOr = sql.join(clauses, sql` OR `);
+          const tbl =
+            entity === "cost_centre"
+              ? sql.raw("cost_centre")
+              : sql.raw("profit_centre");
+          trgmRows = await tx.execute<RawDuplicateCandidateRow>(sql`
+            SELECT id::text, name, NULL::text AS sku, NULL::text AS alias,
+                   NULL::text AS barcode, NULL::text AS symbol, code,
+                   NULL::text AS gstin, NULL::text AS pan,
+                   parent_id::text AS parent_id,
+                   (status = 'active') AS is_active
+            FROM ${tbl}
+            WHERE company_id = ${companyId}::uuid
+              AND status = 'active'
+              ${excludeCond}
+              AND (${whereOr})
+            LIMIT 200
+          `);
+        }
+      }
+
+      await tx.execute(sql.raw("RELEASE SAVEPOINT dup_trgm_query"));
+      if (trgmRows !== null) {
+        return { rows: trgmRows, engine: "pg_trgm" };
       }
     } catch {
+      await tx.execute(sql.raw("ROLLBACK TO SAVEPOINT dup_trgm_query"));
+      await tx.execute(sql.raw("RELEASE SAVEPOINT dup_trgm_query"));
       // Fallback below
     }
   }

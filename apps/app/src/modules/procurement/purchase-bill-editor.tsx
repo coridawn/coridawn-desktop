@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCompanyHref } from "@/lib/company-urls";
 import Decimal from "decimal.js";
 import {
   computeLineDiscount,
@@ -266,6 +267,7 @@ export function PurchaseBillEditor({
   initialData,
 }: PurchaseBillEditorProps) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [isPending, startTransition] = useTransition();
   const submittingRef = useRef(false);
 
@@ -718,7 +720,7 @@ export function PurchaseBillEditor({
             setError(res.error);
             return;
           }
-          router.push(`/purchases/bills/${res.data.voucherId}`);
+          router.push(hrefFor(`/purchases/bills/${res.data.voucherId}`));
           router.refresh();
           return;
         }
@@ -728,7 +730,7 @@ export function PurchaseBillEditor({
             setError(res.error);
             return;
           }
-          router.push(`/purchases/bills/${res.data.voucherId}`);
+          router.push(hrefFor(`/purchases/bills/${res.data.voucherId}`));
           router.refresh();
           return;
         }
@@ -739,7 +741,7 @@ export function PurchaseBillEditor({
           setError(res.error);
           return;
         }
-        router.push(`/purchases/bills/${res.data.voucherId}`);
+        router.push(hrefFor(`/purchases/bills/${res.data.voucherId}`));
         router.refresh();
       } finally {
         submittingRef.current = false;
@@ -765,7 +767,7 @@ export function PurchaseBillEditor({
             size="sm"
             variant="secondary"
             shape="control"
-            render={<Link href="/purchases/bills" />}
+            render={<Link href={hrefFor("/purchases/bills")} />}
           >
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
             Bills

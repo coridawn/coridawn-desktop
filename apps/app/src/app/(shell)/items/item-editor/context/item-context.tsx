@@ -14,6 +14,7 @@ import {
   subscribeScoutCommands,
 } from "@/lib/ai/scout-live-bridge";
 import { useRouter } from "next/navigation";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
   createDefaultItemFormData,
   findDuplicateOpeningAllocations,
@@ -138,6 +139,7 @@ export function ItemContextProvider({
   initialSuggestedUnit?: string;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [liveItem, setLiveItem] = useState<StockItemRow | null>(item);
   const [liveOpeningBalances, setLiveOpeningBalances] =
     useState<GodownOpeningBalanceRow[]>(openingBalances);
@@ -1223,11 +1225,11 @@ export function ItemContextProvider({
 
         if (options?.addAnother) {
           const type = encodeURIComponent(validData.itemType);
-          router.push(`/items/new?type=${type}&fresh=${savedId}`);
+          router.push(hrefFor(`/items/new?type=${type}&fresh=${savedId}`));
         } else if (options?.stayOnPage && isNew) {
-          router.push(`/items/${savedId}?edit=true`);
+          router.push(hrefFor(`/items/${savedId}?edit=true`));
         } else if (!options?.stayOnPage) {
-          router.push(`/items/${savedId}`);
+          router.push(hrefFor(`/items/${savedId}`));
         }
         if (options?.addAnother || options?.stayOnPage || !isNew) {
           router.refresh();
@@ -1258,6 +1260,7 @@ export function ItemContextProvider({
       isNew,
       draftKey,
       router,
+      hrefFor,
       activeMissingMasters,
       duplicateCheck,
     ],

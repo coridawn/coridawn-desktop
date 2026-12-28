@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import type { IsoDate } from "@coridawn/contracts";
 import {
   actOnPoApproval,
@@ -50,6 +51,13 @@ import {
 
 const stockMasters = createStockMasters();
 const txService = createTransactionService();
+
+function revalidateProcurementPaths() {
+  revalidatePath("/", "layout");
+  revalidatePath("/purchases/orders");
+  revalidatePath("/purchases/grn");
+  revalidatePath("/purchases/bills");
+}
 
 export type ProcurementMastersBundle = {
   companyStateCode: string | null;
@@ -201,20 +209,24 @@ export async function savePurchaseOrderAction(
   poId?: string,
 ): Promise<GateResult<PurchaseOrderDetail>> {
   const gate = await writeGate();
-  return attempt(gate, "save purchase order", (scope) =>
+  const res = await attempt(gate, "save purchase order", (scope) =>
     poId
       ? updatePurchaseOrder(scope, poId, input)
       : createPurchaseOrder(scope, input),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function approvePurchaseOrderAction(
   poId: string,
 ): Promise<GateResult<PurchaseOrderDetail>> {
   const gate = await writeGate();
-  return attempt(gate, "approve purchase order", (scope) =>
+  const res = await attempt(gate, "approve purchase order", (scope) =>
     approvePurchaseOrder(scope, poId),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function closeOrCancelPurchaseOrderAction(
@@ -223,9 +235,11 @@ export async function closeOrCancelPurchaseOrderAction(
   reason?: string,
 ): Promise<GateResult<PurchaseOrderDetail>> {
   const gate = await writeGate();
-  return attempt(gate, `${action} purchase order`, (scope) =>
+  const res = await attempt(gate, `${action} purchase order`, (scope) =>
     closeOrCancelPurchaseOrder(scope, poId, action, reason),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function listGrnsAction(options?: {
@@ -252,9 +266,11 @@ export async function createGrnAction(
   input: CreateGrnInput,
 ): Promise<GateResult<GrnDetail>> {
   const gate = await writeGate();
-  return attempt(gate, "record goods receipt note", (scope) =>
+  const res = await attempt(gate, "record goods receipt note", (scope) =>
     createGrn(scope, input),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function cancelGrnAction(
@@ -262,9 +278,11 @@ export async function cancelGrnAction(
   reason: string,
 ): Promise<GateResult<GrnDetail>> {
   const gate = await writeGate();
-  return attempt(gate, "cancel goods receipt note", (scope) =>
+  const res = await attempt(gate, "cancel goods receipt note", (scope) =>
     cancelGrn(scope, grnId, reason),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function listBillableProcurementSourcesAction(
@@ -307,9 +325,11 @@ export async function updateProcurementSettingsAction(
   input: Partial<ProcurementSettings>,
 ): Promise<GateResult<ProcurementSettings>> {
   const gate = await writeGate();
-  return attempt(gate, "save procurement settings", (scope) =>
+  const res = await attempt(gate, "save procurement settings", (scope) =>
     updateProcurementSettings(scope, input),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function getPoReleaseStrategyAction(): Promise<
@@ -328,18 +348,22 @@ export async function savePoReleaseStrategyAction(input: {
   slabs: ReleaseStrategySlab[];
 }): Promise<GateResult<PoReleaseStrategyConfig>> {
   const gate = await writeGate();
-  return attempt(gate, "save PO release strategy", (scope) =>
+  const res = await attempt(gate, "save PO release strategy", (scope) =>
     savePoReleaseStrategy(scope, input),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function submitPoForApprovalAction(
   poId: string,
 ): Promise<GateResult<PoApprovalState>> {
   const gate = await writeGate();
-  return attempt(gate, "submit PO for approval", (scope) =>
+  const res = await attempt(gate, "submit PO for approval", (scope) =>
     submitPoForApproval(scope, poId),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function actOnPoApprovalAction(
@@ -351,9 +375,11 @@ export async function actOnPoApprovalAction(
   },
 ): Promise<GateResult<PoApprovalState>> {
   const gate = await writeGate();
-  return attempt(gate, `${input.action} purchase order`, (scope) =>
+  const res = await attempt(gate, `${input.action} purchase order`, (scope) =>
     actOnPoApproval(scope, poId, input),
   );
+  if (res.ok) revalidateProcurementPaths();
+  return res;
 }
 
 export async function getPoApprovalStateAction(

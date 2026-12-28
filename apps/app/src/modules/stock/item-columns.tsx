@@ -125,6 +125,7 @@ export function buildItemColumns({
   openEdit,
   toggleActive,
   setConfirm,
+  hrefFor = (p) => p,
   warehouseNamesById = {},
   ledgerNamesById = {},
   costCentreNamesById = {},
@@ -134,6 +135,7 @@ export function buildItemColumns({
   openEdit: (item: StockItemRow) => void;
   toggleActive: (item: StockItemRow) => void;
   setConfirm: (item: StockItemRow) => void;
+  hrefFor?: (path: string) => string;
   warehouseNamesById?: Record<string, string>;
   ledgerNamesById?: Record<string, string>;
   costCentreNamesById?: Record<string, string>;
@@ -157,7 +159,7 @@ export function buildItemColumns({
           <div className="flex flex-col min-w-0 py-0.5">
             <Link
               className="font-medium text-foreground hover:underline text-sm truncate"
-              href={`/items/${item.id}`}
+              href={hrefFor(`/items/${item.id}`)}
               title={item.name}
               onClick={(e) => e.stopPropagation()}
             >

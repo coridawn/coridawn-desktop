@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import {
   archiveAccountGroup,
   archiveLedger,
@@ -37,6 +38,12 @@ import {
   type GateResult,
 } from "@/lib/tenant-gate";
 
+function revalidateAccountPaths() {
+  revalidatePath("/", "layout");
+  revalidatePath("/accounts");
+  revalidatePath("/books/accounts");
+}
+
 export async function getAccountMastersAction(): Promise<
   GateResult<AccountGroupRow[]>
 > {
@@ -70,9 +77,11 @@ export async function setLedgerOpeningBalanceAction(input: {
   type: "Dr" | "Cr";
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "update that opening balance", (scope) =>
+  const res = await attempt(gate, "update that opening balance", (scope) =>
     setLedgerOpeningBalance(scope, input),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function balanceOpeningDifferenceToSuspenseAction(): Promise<
@@ -87,9 +96,13 @@ export async function balanceOpeningDifferenceToSuspenseAction(): Promise<
       code: "ROLE_FORBIDDEN",
     };
   }
-  return attempt(gate, "balance opening balances to suspense", (scope) =>
-    balanceOpeningDifferenceToSuspense(scope),
+  const res = await attempt(
+    gate,
+    "balance opening balances to suspense",
+    (scope) => balanceOpeningDifferenceToSuspense(scope),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function createLedgerAction(input: {
@@ -112,9 +125,11 @@ export async function createLedgerAction(input: {
   acknowledgedMatchIds?: string[];
 }): Promise<GateResult<{ id: string }>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "create that account", (scope) =>
+  const res = await attempt(gate, "create that account", (scope) =>
     createLedger(scope, { ...input, enforceSoftAck: true }),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function updateLedgerAction(input: {
@@ -136,9 +151,11 @@ export async function updateLedgerAction(input: {
   acknowledgedMatchIds?: string[];
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "update that account", (scope) =>
+  const res = await attempt(gate, "update that account", (scope) =>
     updateLedger(scope, { ...input, enforceSoftAck: true }),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function createAccountGroupAction(input: {
@@ -150,9 +167,11 @@ export async function createAccountGroupAction(input: {
   affectsGrossProfit?: boolean;
 }): Promise<GateResult<{ id: string; nature: string; path: string }>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "create account group", (scope) =>
+  const res = await attempt(gate, "create account group", (scope) =>
     createAccountGroup(scope, input),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function updateAccountGroupAction(input: {
@@ -167,9 +186,11 @@ export async function updateAccountGroupAction(input: {
   defaultProfitCentreId?: string | null;
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "update account group", (scope) =>
+  const res = await attempt(gate, "update account group", (scope) =>
     updateAccountGroup(scope, input),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function previewMoveAccountGroupAction(input: {
@@ -187,9 +208,11 @@ export async function moveAccountGroupAction(input: {
   newParentId: string;
 }): Promise<GateResult<MoveGroupPreview>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "move account group", (scope) =>
+  const res = await attempt(gate, "move account group", (scope) =>
     moveAccountGroup(scope, input),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function archiveAccountGroupAction(input: {
@@ -197,9 +220,11 @@ export async function archiveAccountGroupAction(input: {
   archive: boolean;
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "archive account group", (scope) =>
+  const res = await attempt(gate, "archive account group", (scope) =>
     archiveAccountGroup(scope, input),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function previewLedgerReclassificationAction(input: {
@@ -216,9 +241,11 @@ export async function deleteLedgerAction(
   accountId: string,
 ): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "delete that account", (scope) =>
+  const res = await attempt(gate, "delete that account", (scope) =>
     deleteLedger(scope, accountId),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function mergeLedgersAction(input: {
@@ -226,9 +253,11 @@ export async function mergeLedgersAction(input: {
   mergeAccountId: string;
 }): Promise<GateResult<{ movedVoucherLines: number }>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "merge those accounts", (scope) =>
+  const res = await attempt(gate, "merge those accounts", (scope) =>
     mergeLedgers(scope, input),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function previewMergeLedgersAction(input: {
@@ -246,11 +275,13 @@ export async function archiveLedgerAction(input: {
   archived: boolean;
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
-  return attempt(
+  const res = await attempt(
     gate,
     input.archived ? "archive that account" : "restore that account",
     (scope) => archiveLedger(scope, input.accountId, input.archived),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function exportChartOfAccountsCsvAction(): Promise<
@@ -285,13 +316,18 @@ export async function closeFiscalYearAction(input: {
     };
   }
   const gate = await writeGate("fiscal_year:close");
-  return attempt(gate, "close fiscal year and carry forward", (scope) =>
-    closeFiscalYearAndCarryForward(scope, {
-      fromDate: input.fromDate as `${number}-${number}-${number}`,
-      toDate: input.toDate as `${number}-${number}-${number}`,
-      lockPeriod: input.lockPeriod,
-    }),
+  const res = await attempt(
+    gate,
+    "close fiscal year and carry forward",
+    (scope) =>
+      closeFiscalYearAndCarryForward(scope, {
+        fromDate: input.fromDate as `${number}-${number}-${number}`,
+        toDate: input.toDate as `${number}-${number}-${number}`,
+        lockPeriod: input.lockPeriod,
+      }),
   );
+  if (res.ok) revalidateAccountPaths();
+  return res;
 }
 
 export async function getCoaTrialBalanceRowsAction(): Promise<

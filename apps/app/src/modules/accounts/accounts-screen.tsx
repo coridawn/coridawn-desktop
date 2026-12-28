@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCompanyHref } from "@/lib/company-urls";
 import Decimal from "decimal.js";
 import type { TrialBalanceRow } from "@coridawn/contracts";
 import type {
@@ -150,6 +151,7 @@ export function AccountsScreen({
   trialBalanceRows?: TrialBalanceRow[];
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [isPending, startTransition] = useTransition();
 
   // Filters & navigation state
@@ -1176,7 +1178,7 @@ export function AccountsScreen({
               type="button"
               variant="secondary"
               className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
-              render={<Link href="/customers?new=1" />}
+              render={<Link href={hrefFor("/sales/customers?new=1")} />}
             >
               <span className="text-sm font-semibold text-foreground">
                 Customer
@@ -1189,7 +1191,7 @@ export function AccountsScreen({
               type="button"
               variant="secondary"
               className="h-auto flex-col items-start gap-1.5 p-3.5 text-left"
-              render={<Link href="/suppliers?new=1" />}
+              render={<Link href={hrefFor("/purchases/suppliers?new=1")} />}
             >
               <span className="text-sm font-semibold text-foreground">
                 Supplier
