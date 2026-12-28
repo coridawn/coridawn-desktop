@@ -12,6 +12,7 @@ import {
   type OpeningBalanceFormRow,
 } from "@coridawn/contracts";
 import { resolveChainedFactorsToBase } from "@coridawn/services/inventory/unit-conversion";
+import { formatUnitLabel } from "@coridawn/services/inventory/unit-ladder";
 import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   Alert,
@@ -86,7 +87,8 @@ export function OpeningStockDistributionCard({
     () => bundle.units.find((u) => u.id === data.unitId),
     [bundle.units, data.unitId],
   );
-  const unitSuffix = baseUnit?.symbol || baseUnit?.name || "";
+  const unitSuffix =
+    baseUnit?.symbol?.trim() || baseUnit?.name?.trim() || "";
 
   const directGodowns = React.useMemo(
     () =>
@@ -155,7 +157,7 @@ export function OpeningStockDistributionCard({
     if (baseUnit) {
       opts.push({
         value: baseUnit.id,
-        label: `${baseUnit.symbol || baseUnit.name} (Base)`,
+        label: `${unitSuffix || formatUnitLabel(baseUnit.name, baseUnit.symbol)} (Base)`,
       });
     }
     for (const c of data.unitConversions ?? []) {
@@ -165,14 +167,15 @@ export function OpeningStockDistributionCard({
         const cleanFactor = new Decimal(effFactor || "1")
           .toDecimalPlaces(4)
           .toString();
+        const uSym = u.symbol?.trim() || u.name.trim();
         opts.push({
           value: u.id,
-          label: `${u.symbol || u.name} (×${cleanFactor} ${baseUnit?.symbol || baseUnit?.name || "Base"})`,
+          label: `${uSym} (×${cleanFactor} ${unitSuffix || "Base"})`,
         });
       }
     }
     return opts;
-  }, [baseUnit, data.unitConversions, bundle.units, unitFactorsByUnitId]);
+  }, [baseUnit, data.unitConversions, bundle.units, unitFactorsByUnitId, unitSuffix]);
 
   const summary = React.useMemo(
     () =>
@@ -299,7 +302,8 @@ export function OpeningStockDistributionCard({
       {
         key: "godown",
         header: m.godownLabel,
-        className: "min-w-44",
+        size: 176,
+        minSize: 150,
         renderCell: (row, idx) => {
           const godownItems = directGodowns.map((g) => ({
             value: g.id,
@@ -344,7 +348,11 @@ export function OpeningStockDistributionCard({
                   });
                 }}
               >
-                <SelectTrigger size="sm" aria-label={m.godownLabel}>
+                <SelectTrigger
+                  size="sm"
+                  variant="inline"
+                  aria-label={m.godownLabel}
+                >
                   <SelectValue placeholder="Select godown..." />
                 </SelectTrigger>
                 <SelectPopup>
@@ -370,10 +378,12 @@ export function OpeningStockDistributionCard({
             {
               key: "batchName",
               header: m.batchNoLabel,
-              className: "min-w-28",
+              size: 140,
+              minSize: 120,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => (
                 <Input
                   size="sm"
+                  variant="inline"
                   value={row.batchName ?? ""}
                   disabled={openingLocked}
                   placeholder="e.g. B-2401"
@@ -393,10 +403,12 @@ export function OpeningStockDistributionCard({
             {
               key: "manufacturingDate",
               header: m.mfgDateLabel,
-              className: "min-w-44",
+              size: 164,
+              minSize: 144,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => (
                 <DateField
                   size="sm"
+                  variant="inline"
                   value={row.manufacturingDate ?? ""}
                   disabled={openingLocked}
                   ariaLabel={m.mfgDateLabel}
@@ -417,7 +429,8 @@ export function OpeningStockDistributionCard({
             {
               key: "expiryDate",
               header: m.expiryDateLabel,
-              className: "min-w-44",
+              size: 164,
+              minSize: 144,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => {
                 const invalidRange = Boolean(
                   row.manufacturingDate &&
@@ -433,6 +446,7 @@ export function OpeningStockDistributionCard({
                   <div className="flex flex-col gap-1">
                     <DateField
                       size="sm"
+                      variant="inline"
                       value={row.expiryDate ?? ""}
                       disabled={openingLocked}
                       invalid={invalidRange}
@@ -465,7 +479,8 @@ export function OpeningStockDistributionCard({
             {
               key: "unitId",
               header: "Unit",
-              className: "min-w-28",
+              size: 144,
+              minSize: 120,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => (
                 <Select
                   items={openingUnitOptions}
@@ -477,7 +492,12 @@ export function OpeningStockDistributionCard({
                     })
                   }
                 >
-                  <SelectTrigger size="sm" aria-label="Allocation unit">
+                  <SelectTrigger
+                    size="sm"
+                    variant="inline"
+                    className="w-full min-w-0"
+                    aria-label="Allocation unit"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectPopup>
@@ -494,9 +514,10 @@ export function OpeningStockDistributionCard({
         : []),
       {
         key: "quantity",
-        header: unitSuffix ? `Qty` : "Qty",
+        header: "Qty",
         align: "right",
-        className: "min-w-24",
+        size: 112,
+        minSize: 96,
         renderCell: (row, idx) => {
           const altFactor =
             row.unitId && unitFactorsByUnitId.get(row.unitId)
@@ -513,6 +534,7 @@ export function OpeningStockDistributionCard({
             <div className="flex flex-col items-end gap-0.5">
               <NumericInput
                 size="sm"
+                variant="inline"
                 value={row.quantity}
                 disabled={openingLocked}
                 placeholder="0.0000"
@@ -536,11 +558,13 @@ export function OpeningStockDistributionCard({
         key: "rate",
         header: "Rate (₹)",
         align: "right",
-        className: "min-w-32",
+        size: 116,
+        minSize: 100,
         renderCell: (row, idx) => (
           <CurrencyInput
             size="sm"
-            className="w-full min-w-28"
+            variant="inline"
+            className="w-full"
             value={row.rate}
             disabled={openingLocked}
             placeholder={data.buyingPrice || "0.00"}
@@ -557,7 +581,8 @@ export function OpeningStockDistributionCard({
         key: "lineValue",
         header: "Value (₹)",
         align: "right",
-        className: "min-w-24",
+        size: 96,
+        minSize: 84,
         renderCell: (_row, idx) => (
           <span className="text-sm font-medium tabular-nums text-foreground">
             ₹{summary.rowValues[idx] ?? "0.00"}

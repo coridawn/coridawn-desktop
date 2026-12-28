@@ -3403,6 +3403,9 @@ const DataGridImpl = forwardRef<
                               tabIndex={0}
                               aria-orientation="vertical"
                               aria-label={`Resize column ${meta?.label ?? col.id}`}
+                              aria-valuemin={def.minSize ?? 60}
+                              aria-valuemax={def.maxSize ?? 800}
+                              aria-valuenow={Math.round(col.getSize())}
                               data-resizing={
                                 col.getIsResizing() ? "true" : undefined
                               }

@@ -376,6 +376,7 @@ export function ItemEditorMain() {
                       <SelectTrigger
                         size="sm"
                         variant="pill"
+                        aria-label="Status"
                         dot={
                           ITEM_STATUSES.find(
                             (status) => status.value === data.status,
