@@ -156,7 +156,7 @@ export const DUPLICATE_POLICY_REGISTRY: Record<
     softKeys: [{ field: "alias", label: "Alias", normalizer: "master_name" }],
     softNameThreshold: 0.75,
     variantMinThreshold: 0.62,
-    buildHref: (_id, h) => prefixPath("/books/cost-centres", h),
+    buildHref: (_id, h) => prefixPath("/accounting/cost-centres", h),
   },
   profit_centre: {
     entity: "profit_centre",
@@ -172,7 +172,7 @@ export const DUPLICATE_POLICY_REGISTRY: Record<
     softKeys: [],
     softNameThreshold: 0.75,
     variantMinThreshold: 0.62,
-    buildHref: (_id, h) => prefixPath("/books/profit-centres", h),
+    buildHref: (_id, h) => prefixPath("/accounting/profit-centres", h),
   },
 };
 

@@ -213,7 +213,7 @@ export const SYSTEM_DOCUMENT_BLUEPRINTS: readonly SystemDocumentCatalogItem[] = 
     iconName: "sales",
     postingSignature: "Dr: Customer Receivable → Cr: Sales / Output GST",
     badges: ["GST", "Inventory", "Multi-Leg GL", "Founder Ready", "CA Pro"],
-    createHref: "/vouchers/new?flow=money-in-sale",
+    createHref: "/sales/invoices/new",
     fields: SALES_INVOICE_FIELDS,
     preset: { preset: "sales_gst", gstRatePercent: "18" },
     sampleValues: {
@@ -340,7 +340,7 @@ export const SYSTEM_DOCUMENT_BLUEPRINTS: readonly SystemDocumentCatalogItem[] = 
     iconName: "receipt",
     postingSignature: "Dr: Sales Return / Output GST → Cr: Customer",
     badges: ["GST", "Inventory", "CA Pro"],
-    createHref: "/vouchers/new?flow=credit-note",
+    createHref: "/sales/credit-notes/new",
     fields: CREDIT_NOTE_FIELDS,
     preset: { preset: "simple_double_entry", debitLabel: "Sales Return", creditLabel: "Customer Receivable" },
     sampleValues: {
@@ -361,7 +361,7 @@ export const SYSTEM_DOCUMENT_BLUEPRINTS: readonly SystemDocumentCatalogItem[] = 
     iconName: "file-text",
     postingSignature: "Dr: Vendor Payable → Cr: Purchase Return / ITC",
     badges: ["GST", "Inventory", "CA Pro"],
-    createHref: "/vouchers/new?flow=debit-note",
+    createHref: "/purchases/debit-notes/new",
     fields: DEBIT_NOTE_FIELDS,
     preset: { preset: "simple_double_entry", debitLabel: "Vendor Payable", creditLabel: "Purchase Return" },
     sampleValues: {
@@ -403,7 +403,7 @@ export const SYSTEM_DOCUMENT_BLUEPRINTS: readonly SystemDocumentCatalogItem[] = 
     iconName: "package",
     postingSignature: "Stock Inward + Zero-Sum GL",
     badges: ["Inventory", "CA Pro"],
-    createHref: "/vouchers/new?flow=grn",
+    createHref: "/purchases/grn/new",
     fields: GRN_FIELDS,
     preset: { preset: "stock_transfer" },
     sampleValues: {
@@ -424,7 +424,7 @@ export const SYSTEM_DOCUMENT_BLUEPRINTS: readonly SystemDocumentCatalogItem[] = 
     iconName: "truck",
     postingSignature: "Stock Outward + Zero-Sum GL",
     badges: ["Inventory", "Founder Ready"],
-    createHref: "/vouchers/new?flow=delivery-note",
+    createHref: "/sales/deliveries",
     fields: DC_FIELDS,
     preset: { preset: "stock_transfer" },
     sampleValues: {
@@ -463,7 +463,7 @@ export const SYSTEM_DOCUMENT_BLUEPRINTS: readonly SystemDocumentCatalogItem[] = 
     iconName: "warehouse",
     postingSignature: "Outward Source Godown → Inward Dest Godown",
     badges: ["Inventory", "CA Pro"],
-    createHref: "/inventory/transfers",
+    createHref: "/stock",
     fields: STOCK_TRANSFER_FIELDS,
     preset: { preset: "stock_transfer" },
     sampleValues: {

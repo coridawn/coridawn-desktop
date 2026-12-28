@@ -40,6 +40,7 @@ import {
   toSortingState,
 } from "@/lib/data-grid-state";
 import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
+import { useCompanyHref } from "@/lib/company-urls";
 
 const GRN_STATUS_VARIANT: Record<
   GrnStatus,
@@ -71,6 +72,7 @@ export function GrnsGrid({
   rows: GrnSummary[];
   error?: string | null;
 }) {
+  const hrefFor = useCompanyHref();
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
@@ -176,7 +178,7 @@ export function GrnsGrid({
         ),
         cell: ({ row }) => (
           <Link
-            href={`/purchases/grn/${row.original.id}`}
+            href={hrefFor(`/purchases/grn/${row.original.id}`)}
             className="font-medium text-primary hover:underline"
           >
             {row.original.grnNumber}
@@ -205,7 +207,7 @@ export function GrnsGrid({
         cell: ({ row }) =>
           row.original.purchaseOrderId && row.original.poNumber ? (
             <Link
-              href={`/purchases/orders/${row.original.purchaseOrderId}`}
+              href={hrefFor(`/purchases/orders/${row.original.purchaseOrderId}`)}
               className="text-xs font-medium text-primary hover:underline"
             >
               {row.original.poNumber}
@@ -277,7 +279,9 @@ export function GrnsGrid({
                   size="sm"
                   variant="secondary"
                   render={
-                    <Link href={`/vouchers/new?flow=purchase&grnId=${r.id}`} />
+                    <Link
+                      href={hrefFor(`/purchases/bills/new?grnId=${r.id}`)}
+                    />
                   }
                 >
                   Create bill
@@ -286,7 +290,7 @@ export function GrnsGrid({
               <Button
                 size="sm"
                 variant="tertiary"
-                render={<Link href={`/purchases/grn/${r.id}`} />}
+                render={<Link href={hrefFor(`/purchases/grn/${r.id}`)} />}
               >
                 Open
               </Button>
@@ -295,7 +299,7 @@ export function GrnsGrid({
         },
       },
     ],
-    [],
+    [hrefFor],
   );
 
   const table = useTable({
@@ -388,7 +392,7 @@ export function GrnsGrid({
           title="No goods receipt notes yet"
           description="Record physical delivery against an approved purchase order or standalone supplier challan to update stock cleanly."
           primaryAction={
-            <Button size="sm" render={<Link href="/purchases/grn/new" />}>
+            <Button size="sm" render={<Link href={hrefFor("/purchases/grn/new")} />}>
               <PlusIcon className="size-4" aria-hidden="true" />
               Record GRN
             </Button>

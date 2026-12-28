@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import {
   getVoucherByIdAction,
   getAccountsForVoucherAction,
@@ -196,7 +198,20 @@ export default async function VoucherDetailPage({
         ? "edit"
         : undefined;
   const result = await getVoucherByIdAction(id);
-  if (!result.ok) notFound();
+  if (!result.ok) {
+    if (result.code === "NOT_FOUND") {
+      notFound();
+    }
+    return (
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
+        <EmptyState
+          icon={FileTextIcon}
+          title="Could not load voucher"
+          description={result.error}
+        />
+      </main>
+    );
+  }
 
   return (
     <Suspense fallback={<VoucherDetailLoading />}>

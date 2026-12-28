@@ -1,6 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { computeLineDiscount } from "@coridawn/contracts";
+import { computeLineDiscount, isStockTrackedItem } from "@coridawn/contracts";
 import {
   D,
   ensureMoneyDecimalConfig,
@@ -781,6 +781,9 @@ export async function getPurchaseOrder(
       billed_qty: string;
       rate: string;
       discount: string;
+      discount_type: string | null;
+      discount_value: string | null;
+      free_qty: string | null;
       gst_rate: string;
       tax_amount: string;
       line_total: string;
@@ -794,7 +797,9 @@ export async function getPurchaseOrder(
       SELECT l.id::text, l.line_no, l.stock_item_id::text, l.item_name,
              l.hsn_sac, l.unit_symbol,
              l.ordered_qty::text, l.received_qty::text, l.billed_qty::text,
-             l.rate::text, l.discount::text, l.gst_rate::text,
+             l.rate::text, l.discount::text,
+             l.discount_type, l.discount_value::text, l.free_qty::text,
+             l.gst_rate::text,
              l.tax_amount::text, l.line_total::text,
              l.godown_id::text, g.name AS godown_name,
              l.cost_centre_id::text, l.profit_centre_id::text, l.allocations_json,
@@ -910,6 +915,15 @@ export async function getPurchaseOrder(
         ),
         rate: rateStr(dec(l.rate)),
         discount: moneyStr(dec(l.discount)),
+        discountType:
+          (l.discount_type as
+            | "percent"
+            | "flat"
+            | "per_unit"
+            | "free_qty"
+            | null) ?? null,
+        discountValue: l.discount_value ?? null,
+        freeQty: l.free_qty ? qtyStr(dec(l.free_qty)) : null,
         gstRate: formatMoney(dec(l.gst_rate)),
         taxAmount: moneyStr(dec(l.tax_amount)),
         lineTotal: moneyStr(dec(l.line_total)),
@@ -1061,17 +1075,50 @@ export async function createPurchaseOrder(
           resolvedDeliveryGodownId,
         );
       }
+      const directPostableGodowns = godownPolicy.godowns.filter(
+        (g) => g.allowDirectStock && g.isActive,
+      );
       if (
         !godownPolicy.isMultiGodown &&
         !resolvedDeliveryGodownId &&
-        godownPolicy.godowns.length === 1
+        directPostableGodowns.length === 1
       ) {
-        resolvedDeliveryGodownId = godownPolicy.godowns[0]!.id;
+        resolvedDeliveryGodownId = directPostableGodowns[0]!.id;
+      }
+      const stockItemIds = Array.from(
+        new Set(
+          computedLines
+            .map((l) => l.raw.stockItemId)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      );
+      const itemTypeById = new Map<string, string | null>();
+      if (stockItemIds.length > 0) {
+        const itemTypeRows = await tx
+          .select({
+            id: schema.stockItem.id,
+            itemType: schema.stockItem.itemType,
+          })
+          .from(schema.stockItem)
+          .where(
+            and(
+              eq(schema.stockItem.companyId, scope.companyId),
+              inArray(schema.stockItem.id, stockItemIds),
+            ),
+          );
+        for (const r of itemTypeRows) {
+          itemTypeById.set(r.id, r.itemType);
+        }
       }
       if (godownPolicy.isMultiGodown) {
-        const missingLineGodown = computedLines.find(
-          (item) => !(item.raw.godownId || resolvedDeliveryGodownId),
-        );
+        const missingLineGodown = computedLines.find((item) => {
+          const requiresGodown =
+            !item.raw.stockItemId ||
+            isStockTrackedItem(itemTypeById.get(item.raw.stockItemId));
+          return (
+            requiresGodown && !(item.raw.godownId || resolvedDeliveryGodownId)
+          );
+        });
         if (missingLineGodown) {
           throw new Error(
             `Select a delivery godown (or a line godown for "${missingLineGodown.raw.itemName}") before submitting this purchase order.`,
@@ -1116,8 +1163,13 @@ export async function createPurchaseOrder(
         .returning({ id: schema.purchaseOrder.id });
 
       for (const item of computedLines) {
+        const lineRequiresGodown =
+          !item.raw.stockItemId ||
+          isStockTrackedItem(itemTypeById.get(item.raw.stockItemId));
         const lineGodownId =
-          item.raw.godownId || resolvedDeliveryGodownId || null;
+          item.raw.godownId ||
+          (lineRequiresGodown ? resolvedDeliveryGodownId : null) ||
+          null;
         if (lineGodownId && !validGodownIds.has(lineGodownId)) {
           throw new Error(
             `Selected godown for "${item.raw.itemName}" does not belong to this company.`,
@@ -1279,10 +1331,13 @@ export async function updatePurchaseOrder(
 
     const godownPolicy = await resolveCompanyGodownPolicy(tx, scope.companyId);
     const validGodownIds = new Set(godownPolicy.godowns.map((g) => g.id));
+    const directPostableGodowns = godownPolicy.godowns.filter(
+      (g) => g.allowDirectStock && g.isActive,
+    );
     const resolvedHeaderGodownId =
       input.deliveryGodownId ||
       (!godownPolicy.isMultiGodown
-        ? (godownPolicy.godowns[0]?.id ?? null)
+        ? (directPostableGodowns[0]?.id ?? null)
         : null);
 
     if (resolvedHeaderGodownId && !validGodownIds.has(resolvedHeaderGodownId)) {
@@ -1297,10 +1352,40 @@ export async function updatePurchaseOrder(
         resolvedHeaderGodownId,
       );
     }
+    const updateStockItemIds = Array.from(
+      new Set(
+        computedLines
+          .map((l) => l.raw.stockItemId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    );
+    const updateItemTypeById = new Map<string, string | null>();
+    if (updateStockItemIds.length > 0) {
+      const itemTypeRows = await tx
+        .select({
+          id: schema.stockItem.id,
+          itemType: schema.stockItem.itemType,
+        })
+        .from(schema.stockItem)
+        .where(
+          and(
+            eq(schema.stockItem.companyId, scope.companyId),
+            inArray(schema.stockItem.id, updateStockItemIds),
+          ),
+        );
+      for (const r of itemTypeRows) {
+        updateItemTypeById.set(r.id, r.itemType);
+      }
+    }
     for (const item of computedLines) {
+      const lineRequiresGodown =
+        !item.raw.stockItemId ||
+        isStockTrackedItem(updateItemTypeById.get(item.raw.stockItemId));
       const targetLineGodown =
-        item.raw.godownId || resolvedHeaderGodownId || null;
-      if (godownPolicy.isMultiGodown && !targetLineGodown) {
+        item.raw.godownId ||
+        (lineRequiresGodown ? resolvedHeaderGodownId : null) ||
+        null;
+      if (godownPolicy.isMultiGodown && lineRequiresGodown && !targetLineGodown) {
         throw new Error(
           `Select a delivery godown for "${item.raw.itemName}" before saving this purchase order.`,
         );
@@ -1369,6 +1454,7 @@ export async function updatePurchaseOrder(
         internalOrderId:
           input.internalOrderId ?? existing.internalOrderId ?? null,
         paymentTerms: input.paymentTerms?.trim() || null,
+        creditDays: parsePaymentTermsToDays(input.paymentTerms),
         notes: input.notes?.trim() || null,
         status: nextStatus,
         approvalRequired: needsApproval,
@@ -1422,7 +1508,13 @@ export async function updatePurchaseOrder(
         gstRate: item.calc.gstRate,
         taxAmount: item.calc.taxAmount,
         lineTotal: item.calc.lineTotal,
-        godownId: item.raw.godownId || resolvedHeaderGodownId || null,
+        godownId:
+          item.raw.godownId ||
+          (!item.raw.stockItemId ||
+          isStockTrackedItem(updateItemTypeById.get(item.raw.stockItemId))
+            ? resolvedHeaderGodownId
+            : null) ||
+          null,
         costCentreId:
           item.raw.costCentreId ??
           scaledLineAllocs?.[0]?.costCentreId ??

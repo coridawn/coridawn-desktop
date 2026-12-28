@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { systemClock } from "@coridawn/contracts";
 import { EntitlementError, resolvePeriod } from "@coridawn/services";
 import {
@@ -27,6 +28,8 @@ export async function postCustomDocumentVoucherAction(
       period: resolvePeriod(systemClock, "this_fy"),
     };
     const posted = await postCustomDocumentVoucher(scope, input);
+    revalidatePath("/", "layout");
+    revalidatePath("/vouchers");
     return { ok: true, id: posted.id, voucherNumber: posted.voucherNumber };
   } catch (err) {
     if (err instanceof EntitlementError) {

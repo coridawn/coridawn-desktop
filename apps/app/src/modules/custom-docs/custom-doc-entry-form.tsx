@@ -31,6 +31,7 @@ import { EntityCombobox } from "@/components/patterns/entity-combobox";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { CheckIcon } from "@coridawn/ui/components/ui/icons";
 import { postCustomDocumentVoucherAction } from "@/app/(shell)/vouchers/custom/[code]/new/actions";
+import { useCompanyHref } from "@/lib/company-urls";
 
 const COL_SPAN_CLASS: Record<CustomColSpan, string> = {
   3: "col-span-12 md:col-span-3",
@@ -50,6 +51,7 @@ export function CustomDocEntryForm({
   defaultDate: string;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
       ? document.documentElement.lang
@@ -107,6 +109,43 @@ export function CustomDocEntryForm({
     const raw = values[rules.amountFieldKey];
     if (typeof raw === "string" || typeof raw === "number") {
       return String(raw).trim();
+    }
+    if (Array.isArray(raw)) {
+      let total = new Decimal(0);
+      for (const row of raw) {
+        if (!row || typeof row !== "object") continue;
+        const rec = row as Record<string, unknown>;
+        const rowAmtRaw = rec.amount ?? rec.total;
+        if (
+          typeof rowAmtRaw === "string" ||
+          typeof rowAmtRaw === "number"
+        ) {
+          const s = String(rowAmtRaw).trim();
+          if (s) {
+            try {
+              total = total.plus(new Decimal(s));
+              continue;
+            } catch {
+              // Fall through to qty * rate
+            }
+          }
+        }
+        const qtyRaw = rec.qty ?? rec.quantity;
+        const rateRaw = rec.rate ?? rec.price;
+        if (
+          (typeof qtyRaw === "string" || typeof qtyRaw === "number") &&
+          (typeof rateRaw === "string" || typeof rateRaw === "number")
+        ) {
+          try {
+            const q = new Decimal(String(qtyRaw).trim() || "0");
+            const r = new Decimal(String(rateRaw).trim() || "0");
+            total = total.plus(q.mul(r));
+          } catch {
+            // Skip invalid row
+          }
+        }
+      }
+      return total.gt(0) ? total.toFixed(2) : "";
     }
     return "";
   }, [rules.amountFieldKey, values]);
@@ -169,7 +208,7 @@ export function CustomDocEntryForm({
         type: "success",
         title: `Posted ${res.voucherNumber}`,
       });
-      router.push(`/vouchers/${res.id}`);
+      router.push(hrefFor(`/vouchers/${res.id}`));
       router.refresh();
     } finally {
       setSubmitting(false);

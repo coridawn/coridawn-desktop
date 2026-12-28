@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import type { IsoDate } from "@coridawn/contracts";
 import { recordAdaptationSignalBackground } from "@coridawn/services/ai";
 import {
@@ -35,6 +36,13 @@ import {
 } from "@/lib/tenant-gate";
 
 const service = createPartyService();
+
+function revalidatePartyPaths() {
+  revalidatePath("/", "layout");
+  revalidatePath("/parties");
+  revalidatePath("/sales/customers");
+  revalidatePath("/purchases/suppliers");
+}
 
 export type GstinCheck = ReturnType<typeof validateGstin>;
 
@@ -101,9 +109,11 @@ export async function importPartiesAction(
   upload: PartyUpload,
 ): Promise<GateResult<{ inserted: number; problems: PartyImportProblem[] }>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "import those parties", (scope) =>
+  const res = await attempt(gate, "import those parties", (scope) =>
     service.importParties(scope, decodePartyUpload(upload)),
   );
+  if (res.ok) revalidatePartyPaths();
+  return res;
 }
 
 export async function getPartiesAction(
@@ -146,6 +156,7 @@ export async function savePartyAction(
   const res = await attempt(gate, "save that party", (scope) =>
     service.updateParty(scope, accountId, { ...input, enforceSoftAck: true }),
   );
+  if (res.ok) revalidatePartyPaths();
   if (res.ok && gate.ok) {
     if (
       res.data.creditPeriodDays !== null &&
@@ -182,6 +193,7 @@ export async function createPartyAction(
   const res = await attempt(gate, "create that party", (scope) =>
     service.createParty(scope, side, { ...input, enforceSoftAck: true }),
   );
+  if (res.ok) revalidatePartyPaths();
   if (res.ok && gate.ok) {
     if (
       res.data.creditPeriodDays !== null &&
@@ -218,9 +230,11 @@ export async function saveReminderDraftAction(input: {
   body: string;
 }): Promise<GateResult<ReminderDraft>> {
   const gate = await writeGate();
-  return attempt(gate, "save that reminder", (scope) =>
+  const res = await attempt(gate, "save that reminder", (scope) =>
     service.createReminderDraft(scope, input),
   );
+  if (res.ok) revalidatePartyPaths();
+  return res;
 }
 
 export async function mergePartiesAction(input: {
@@ -228,9 +242,11 @@ export async function mergePartiesAction(input: {
   mergeAccountId: string;
 }): Promise<GateResult<{ movedBills: number }>> {
   const gate = await writeGate("master:write");
-  return attempt(gate, "merge those parties", (scope) =>
+  const res = await attempt(gate, "merge those parties", (scope) =>
     service.mergeParties(scope, input),
   );
+  if (res.ok) revalidatePartyPaths();
+  return res;
 }
 
 export async function verifyPartyGstinLiveAction(input: {

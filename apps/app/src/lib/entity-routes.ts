@@ -18,9 +18,9 @@ export function createCoridawnEntityResolver(
         case "voucher":
           return hrefFor(`/vouchers/${safeId}`);
         case "warehouse":
-          return hrefFor(`/inventory/warehouses/${safeId}`);
+          return hrefFor(`/inventory/godowns?id=${safeId}`);
         case "ledger":
-          return hrefFor(`/accounting/ledgers/${safeId}`);
+          return hrefFor(`/reports/ledger?accountId=${safeId}`);
         case "cost_centre":
           return hrefFor(`/reports/cc-voucher-register?costCentreId=${safeId}`);
         case "profit_centre":
@@ -42,9 +42,9 @@ export function createCoridawnEntityResolver(
         case "voucher":
           return hrefFor("/vouchers");
         case "warehouse":
-          return hrefFor("/inventory/warehouses");
+          return hrefFor("/inventory/godowns");
         case "ledger":
-          return hrefFor("/accounting/ledgers");
+          return hrefFor("/accounts");
         case "cost_centre":
           return hrefFor("/accounting/cost-centres");
         case "profit_centre":

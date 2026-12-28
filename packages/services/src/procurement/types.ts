@@ -103,6 +103,9 @@ export interface PurchaseOrderLineRow {
   pendingBillQty: Quantity;
   rate: Money;
   discount: Money;
+  discountType?: "percent" | "flat" | "per_unit" | "free_qty" | null;
+  discountValue?: string | null;
+  freeQty?: Quantity | null;
   gstRate: string;
   taxAmount: Money;
   lineTotal: Money;

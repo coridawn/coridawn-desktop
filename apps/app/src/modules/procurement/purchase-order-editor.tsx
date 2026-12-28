@@ -53,6 +53,7 @@ import {
   suggestCpcForContext,
   suggestGodownForContext,
 } from "@/lib/ai/smart-autofill";
+import { useCompanyHref } from "@/lib/company-urls";
 import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
@@ -201,6 +202,7 @@ export function PurchaseOrderEditor({
   initialPo?: PurchaseOrderDetail | null;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [isPending, startTransition] = useTransition();
   const submittingRef = useRef(false);
   const [activeTab, setActiveTab] = useState<string>("order");
@@ -221,7 +223,9 @@ export function PurchaseOrderEditor({
 
   const isMultiGodown =
     masters.multiGodownEnabled ?? masters.godowns.length > 1;
-  const singleGodownId = isMultiGodown ? "" : (masters.godowns[0]?.id ?? "");
+  const singleGodownId = isMultiGodown
+    ? ""
+    : (masters.godowns.find((g) => g.allowDirectStock && g.isActive)?.id ?? "");
 
   const [supplierAccountId, setSupplierAccountId] = useState(
     initialPo?.supplierAccountId ?? "",
@@ -263,6 +267,9 @@ export function PurchaseOrderEditor({
           orderedQty: l.orderedQty,
           rate: l.rate,
           discount: l.discount,
+          discountType: l.discountType ?? "flat",
+          discountValue: l.discountValue ?? l.discount ?? "0",
+          freeQty: l.freeQty ?? "0",
           gstRate: l.gstRate,
           godownId: l.godownId ?? "",
           costCentreId: l.costCentreId ?? null,
@@ -634,7 +641,12 @@ export function PurchaseOrderEditor({
     }
     if (validLines.length === 0) return "Add at least one item line.";
     for (const l of validLines) {
-      if (isMultiGodown && !(l.godownId || deliveryGodownId)) {
+      const lineItem = l.stockItemId
+        ? itemsList.find((it) => it.id === l.stockItemId)
+        : null;
+      const requiresGodown =
+        !lineItem || isStockTrackedItem(lineItem.itemType);
+      if (isMultiGodown && requiresGodown && !(l.godownId || deliveryGodownId)) {
         return `Select a delivery godown for ${l.itemName} to continue.`;
       }
       let qty: Decimal;
@@ -652,6 +664,7 @@ export function PurchaseOrderEditor({
     poDate,
     expectedDeliveryDate,
     validLines,
+    itemsList,
     isMultiGodown,
     deliveryGodownId,
   ]);
@@ -708,7 +721,7 @@ export function PurchaseOrderEditor({
         if (typeof window !== "undefined") {
           window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
         }
-        router.push(`/purchases/orders/${res.data.id}`);
+        router.push(hrefFor(`/purchases/orders/${res.data.id}`));
         router.refresh();
       } finally {
         submittingRef.current = false;
@@ -778,7 +791,7 @@ export function PurchaseOrderEditor({
           <Button
             size="sm"
             variant="tertiary"
-            render={<Link href="/purchases/orders" />}
+            render={<Link href={hrefFor("/purchases/orders")} />}
           >
             <ArrowLeftIcon aria-hidden="true" />
             All POs
@@ -846,7 +859,9 @@ export function PurchaseOrderEditor({
                 size="sm"
                 data-primary-cta=""
                 render={
-                  <Link href={`/purchases/grn/new?poId=${initialPo.id}`} />
+                  <Link
+                    href={hrefFor(`/purchases/grn/new?poId=${initialPo.id}`)}
+                  />
                 }
               >
                 Receive GRN
@@ -861,7 +876,7 @@ export function PurchaseOrderEditor({
                 variant="secondary"
                 render={
                   <Link
-                    href={`/purchases/bills/new?poId=${initialPo.id}`}
+                    href={hrefFor(`/purchases/bills/new?poId=${initialPo.id}`)}
                   />
                 }
               >
@@ -2039,7 +2054,7 @@ export function PurchaseOrderEditor({
                         <TableRow key={g.id}>
                           <TableCell>
                             <Link
-                              href={`/purchases/grn/${g.id}`}
+                              href={hrefFor(`/purchases/grn/${g.id}`)}
                               className="font-medium text-primary hover:underline"
                             >
                               {g.grnNumber}
@@ -2074,7 +2089,7 @@ export function PurchaseOrderEditor({
                             data-primary-cta=""
                             render={
                               <Link
-                                href={`/purchases/grn/new?poId=${initialPo.id}`}
+                                href={hrefFor(`/purchases/grn/new?poId=${initialPo.id}`)}
                               />
                             }
                           >
@@ -2110,7 +2125,7 @@ export function PurchaseOrderEditor({
                         <TableRow key={b.voucherId}>
                           <TableCell>
                             <Link
-                              href={`/vouchers/${b.voucherId}`}
+                              href={hrefFor(`/vouchers/${b.voucherId}`)}
                               className="font-medium text-primary hover:underline"
                             >
                               {b.voucherNumber}
@@ -2140,7 +2155,7 @@ export function PurchaseOrderEditor({
                             variant="secondary"
                             render={
                               <Link
-                                href={`/purchases/bills/new?poId=${initialPo.id}`}
+                                href={hrefFor(`/purchases/bills/new?poId=${initialPo.id}`)}
                               />
                             }
                           >

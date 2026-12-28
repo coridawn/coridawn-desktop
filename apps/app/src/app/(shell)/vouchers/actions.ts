@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import {
   and,
   asc,
@@ -65,6 +66,13 @@ import {
 } from "@coridawn/kernel";
 
 const dbSql = createSql();
+
+function revalidateVoucherPaths() {
+  revalidatePath("/", "layout");
+  revalidatePath("/vouchers");
+  revalidatePath("/purchases/bills");
+  revalidatePath("/sales/invoices");
+}
 
 type DraftResult = Awaited<ReturnType<typeof createDraftVoucher>>;
 type PostResult = Awaited<ReturnType<typeof postVoucher>>;
@@ -580,10 +588,14 @@ export async function getVoucherByIdAction(
 
     return { ok: true, data };
   } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : "";
+    const isNotFound =
+      /voucher not found/i.test(rawMsg) ||
+      /invalid input syntax for type uuid/i.test(rawMsg);
     return {
       ok: false,
       error: messageOf(err, "Failed to load voucher details"),
-      code: "NOT_FOUND",
+      code: isNotFound ? "NOT_FOUND" : "ACTION_FAILED",
     };
   }
 }
@@ -1611,6 +1623,7 @@ export async function createDraftVoucherAction(
       });
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: result };
   } catch (err) {
     return {
@@ -1642,6 +1655,7 @@ export async function updateDraftVoucherAction(
       });
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: result };
   } catch (err) {
     return {
@@ -1673,6 +1687,7 @@ export async function postVoucherAction(
       return postVoucher(tx, companyId, userId, voucherId);
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: posted };
   } catch (err) {
     return {
@@ -1727,6 +1742,7 @@ export async function reverseVoucherAction(
       return reversed;
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: res };
   } catch (err) {
     return {
@@ -1810,6 +1826,7 @@ export async function amendVoucherAction(
       return result;
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: amended };
   } catch (err) {
     return {

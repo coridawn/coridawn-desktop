@@ -2,7 +2,7 @@
 "use no memo";
 
 import Link from "next/link";
-import {
+import React, {
   useCallback,
   useEffect,
   useMemo,
@@ -11,6 +11,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
+import { companyHref } from "@coridawn/config/handles";
 import { extractGstinAddressLines } from "@coridawn/contracts";
 import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
 import Decimal from "decimal.js";
@@ -297,6 +298,11 @@ export function PartiesScreen({
 }) {
   const router = useRouter();
   const companyHandle = useCompanyHandle() ?? "default";
+  const hrefFor = React.useCallback(
+    (path: string) =>
+      companyHref(companyHandle === "default" ? null : companyHandle, path),
+    [companyHandle],
+  );
   const [editing, setEditing] = useState<PartyRow | null>(null);
   const [createOpen, setCreateOpen] = useState(Boolean(initialCreateOpen));
   const [importOpen, setImportOpen] = useState(false);
@@ -499,11 +505,11 @@ export function PartiesScreen({
                 <Link
                   className="font-medium text-foreground hover:underline truncate"
                   title={party.name}
-                  href={
+                  href={hrefFor(
                     party.side === "creditor"
                       ? `/purchases/suppliers/${party.accountId}`
-                      : `/sales/customers/${party.accountId}`
-                  }
+                      : `/sales/customers/${party.accountId}`,
+                  )}
                   onClick={(e) => e.stopPropagation()}
                 >
                   {party.name}
@@ -869,11 +875,11 @@ export function PartiesScreen({
               variant="secondary"
               render={
                 <Link
-                  href={
+                  href={hrefFor(
                     row.original.side === "creditor"
                       ? `/purchases/suppliers/${row.original.accountId}`
-                      : `/sales/customers/${row.original.accountId}`
-                  }
+                      : `/sales/customers/${row.original.accountId}`,
+                  )}
                 />
               }
             >
@@ -885,7 +891,7 @@ export function PartiesScreen({
       });
     }
     return cols;
-  }, [canWrite]);
+  }, [canWrite, hrefFor]);
 
   const toReceiveTotal = visibleRows
     .filter((p) => p.side === "debtor")
@@ -1002,9 +1008,11 @@ export function PartiesScreen({
         ariaLabel="Customers and Suppliers table"
         onRowClick={(party) =>
           router.push(
-            party.side === "creditor"
-              ? `/purchases/suppliers/${party.accountId}`
-              : `/sales/customers/${party.accountId}`,
+            hrefFor(
+              party.side === "creditor"
+                ? `/purchases/suppliers/${party.accountId}`
+                : `/sales/customers/${party.accountId}`,
+            ),
           )
         }
         features={{

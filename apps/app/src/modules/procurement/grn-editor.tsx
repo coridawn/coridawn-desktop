@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCompanyHref } from "@/lib/company-urls";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@coridawn/contracts";
 import type {
@@ -196,6 +197,7 @@ export function GrnEditor({
   initialGrn?: GrnDetail | null;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [isPending, startTransition] = useTransition();
   const submittingRef = useRef(false);
 
@@ -1013,7 +1015,7 @@ export function GrnEditor({
         if (typeof window !== "undefined") {
           window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
         }
-        router.push(`/purchases/grn/${res.data.id}`);
+        router.push(hrefFor(`/purchases/grn/${res.data.id}`));
         router.refresh();
       } finally {
         submittingRef.current = false;
@@ -1054,7 +1056,7 @@ export function GrnEditor({
           <Button
             size="sm"
             variant="tertiary"
-            render={<Link href="/purchases/grn" />}
+            render={<Link href={hrefFor("/purchases/grn")} />}
           >
             <ArrowLeftIcon aria-hidden="true" />
             All GRNs
@@ -1098,7 +1100,7 @@ export function GrnEditor({
                 data-primary-cta=""
                 render={
                   <Link
-                    href={`/purchases/bills/new?grnId=${initialGrn.id}`}
+                    href={hrefFor(`/purchases/bills/new?grnId=${initialGrn.id}`)}
                   />
                 }
               >
@@ -2247,7 +2249,7 @@ export function GrnEditor({
               >
                 <div className="flex items-center gap-2">
                   <Link
-                    href={`/vouchers/${b.voucherId}`}
+                    href={hrefFor(`/vouchers/${b.voucherId}`)}
                     className="font-medium text-primary hover:underline"
                   >
                     {b.voucherNumber}
