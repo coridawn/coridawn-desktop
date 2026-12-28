@@ -59,6 +59,15 @@ export {
 } from "./components/ui/drawer";
 export { Input, inputControlVariants, type InputProps } from "./components/ui/input";
 export {
+  Illustration,
+  ILLUSTRATION_META,
+  ILLUSTRATION_NAMES,
+  ILLUSTRATION_SRC,
+  type IllustrationName,
+  type IllustrationProps,
+  type IllustrationSize,
+} from "./components/ui/illustration";
+export {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
