@@ -183,21 +183,25 @@ export function StudioSidebar({
                       <PopoverPopup align="end" className="w-56 p-1.5">
                         <div className="flex flex-col gap-0.5">
                           {hiddenSections.map((s) => (
-                            <button
+                            <Button
                               key={s.id}
                               type="button"
+                              variant="tertiary"
+                              size="sm"
+                              shape="control"
+                              inlineSize="fill"
                               onClick={() => {
                                 onToggleSectionVisibility(s.id);
                                 onSelectSection(s.id);
                               }}
-                              className="flex items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-surface-hover"
+                              className="h-7 justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-surface-hover"
                             >
                               <span>{s.label}</span>
                               <PlusIcon
                                 className="size-3.5 text-muted-foreground"
                                 aria-hidden="true"
                               />
-                            </button>
+                            </Button>
                           ))}
                         </div>
                       </PopoverPopup>
@@ -220,45 +224,57 @@ export function StudioSidebar({
                             !section.visible && "opacity-55",
                           )}
                         >
-                          <button
+                          <Button
                             type="button"
+                            variant="tertiary"
+                            size="sm"
+                            shape="control"
                             onClick={() => onSelectSection(section.id)}
-                            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                            className="h-6 min-w-0 flex-1 justify-start gap-2 px-0 text-left text-xs font-normal hover:bg-transparent"
                           >
                             <span className="truncate">{section.label}</span>
-                          </button>
+                          </Button>
 
                           {section.canReorder && onMoveSection && (
                             <div className="hidden items-center gap-0.5 group-hover:flex">
-                              <button
+                              <Button
                                 type="button"
+                                variant="tertiary"
+                                size="icon"
+                                shape="control"
                                 aria-label={`Move ${section.label} up`}
                                 disabled={idx === 0}
                                 onClick={() => onMoveSection(section.id, "up")}
-                                className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-30"
+                                className="size-5 rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-30"
                               >
                                 <ArrowUpIcon className="size-3" aria-hidden="true" />
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
+                                variant="tertiary"
+                                size="icon"
+                                shape="control"
                                 aria-label={`Move ${section.label} down`}
                                 disabled={idx === sections.length - 1}
                                 onClick={() =>
                                   onMoveSection(section.id, "down")
                                 }
-                                className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-30"
+                                className="size-5 rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-30"
                               >
                                 <ArrowDownIcon
                                   className="size-3"
                                   aria-hidden="true"
                                 />
-                              </button>
+                              </Button>
                             </div>
                           )}
 
                           {section.canHide && (
-                            <button
+                            <Button
                               type="button"
+                              variant="tertiary"
+                              size="icon"
+                              shape="control"
                               aria-label={
                                 section.visible
                                   ? `Hide ${section.label}`
@@ -267,7 +283,7 @@ export function StudioSidebar({
                               onClick={() =>
                                 onToggleSectionVisibility(section.id)
                               }
-                              className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-card hover:text-foreground"
+                              className="size-6 rounded text-muted-foreground hover:bg-card hover:text-foreground"
                             >
                               {section.visible ? (
                                 <EyeIcon className="size-3.5" aria-hidden="true" />
@@ -277,7 +293,7 @@ export function StudioSidebar({
                                   aria-hidden="true"
                                 />
                               )}
-                            </button>
+                            </Button>
                           )}
                         </li>
                       );

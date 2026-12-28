@@ -1,6 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Button } from "@coridawn/ui/components/ui/button";
 import { TooltipProvider } from "@coridawn/ui/components/ui/tooltip";
 
 let mockPathname = "/sales/invoices";
@@ -34,7 +35,12 @@ vi.mock("@/lib/billing-flag", () => ({
 
 vi.mock("@/components/shell/popovers/alerts-popover", () => ({
   AlertsPopover: () =>
-    React.createElement("button", { type: "button", "aria-label": "Alerts" }),
+    React.createElement(Button, {
+      type: "button",
+      size: "icon",
+      variant: "tertiary",
+      "aria-label": "Alerts",
+    }),
 }));
 
 vi.mock("@/components/shell/popovers/company-switcher-popover", () => ({

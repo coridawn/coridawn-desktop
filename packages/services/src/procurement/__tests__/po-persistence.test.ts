@@ -57,7 +57,7 @@ describe("PO persistence, multi-godown service lines & duplicate guard savepoint
     const party = await txService.createParty(ownerScope(), {
       name: "Mehta Industrial Supplies",
       partyType: "creditor",
-      gstin: "27AABCM1234F1Z2",
+      gstin: "27SYNTH0000A1Z5",
       stateCode: "27",
       creditPeriodDays: 30,
     });

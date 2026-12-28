@@ -697,8 +697,24 @@ export function UnifiedDataGridToolbar({
 
         {/* Right-side compact control cluster (Shopify style) */}
         <div className="ms-auto flex items-center gap-1">
-          {customActions.map((act) => (
-            <React.Fragment key={act.id}>{act.element}</React.Fragment>
+          {customActions.map((action, index) => (
+            <Button
+              key={`${action.label}-${index}`}
+              type="button"
+              shape="control"
+              variant="tertiary"
+              size="sm"
+              onClick={action.onClick}
+              title={
+                action.shortcut
+                  ? `${action.label} (${action.shortcut})`
+                  : action.label
+              }
+              className="h-7 gap-1.5 px-2 text-xs"
+            >
+              {action.icon}
+              <span>{action.label}</span>
+            </Button>
           ))}
 
           {/* Single Compact Columns / Sort / Display Popover Button */}

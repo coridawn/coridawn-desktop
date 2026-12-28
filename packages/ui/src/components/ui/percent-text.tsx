@@ -226,7 +226,7 @@ export function PercentInput({
                   </span>
                   <div className="grid grid-cols-3 gap-1 px-1 pb-1">
                     {presets!.map((p) => {
-                      let active = false;
+                      let active: boolean;
                       try {
                         active = new Decimal(value || "0").eq(p);
                       } catch {

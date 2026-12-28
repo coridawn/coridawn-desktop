@@ -253,13 +253,15 @@ export function PartyBlock({
           <Popover>
             <PopoverTrigger
               render={
-                <button
+                <Button
                   type="button"
+                  variant="tertiary"
+                  size="icon"
                   aria-label="What is Place of Supply?"
-                  className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground voucher-no-print"
+                  className="size-4 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground voucher-no-print"
                 >
                   <HelpCircleIcon className="size-3" aria-hidden="true" />
-                </button>
+                </Button>
               }
             />
             <PopoverPopup align="start" className="w-64 p-2.5 text-xs leading-relaxed text-foreground">

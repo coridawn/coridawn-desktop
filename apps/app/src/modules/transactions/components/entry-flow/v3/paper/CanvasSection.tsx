@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
+import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -96,34 +97,43 @@ export function CanvasSection({
           onClick={(e) => e.stopPropagation()}
         >
           {canMoveUp && onMoveUp && (
-            <button
+            <Button
               type="button"
+              variant="tertiary"
+              size="icon"
+              shape="control"
               aria-label={`Move ${label} up`}
               onClick={() => onMoveUp(id)}
-              className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              className="size-5 rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"
             >
               <ArrowUpIcon className="size-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {canMoveDown && onMoveDown && (
-            <button
+            <Button
               type="button"
+              variant="tertiary"
+              size="icon"
+              shape="control"
               aria-label={`Move ${label} down`}
               onClick={() => onMoveDown(id)}
-              className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              className="size-5 rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"
             >
               <ArrowDownIcon className="size-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {canHide && onHide && (
-            <button
+            <Button
               type="button"
+              variant="tertiary"
+              size="icon"
+              shape="control"
               aria-label={`Hide ${label}`}
               onClick={() => onHide(id)}
-              className="inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-destructive"
+              className="size-5 rounded text-muted-foreground hover:bg-surface-hover hover:text-destructive"
             >
               <EyeOffIcon className="size-3" aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -132,17 +142,19 @@ export function CanvasSection({
 
       {/* Circular `+` insert button on bottom edge */}
       {showSelected && onInsertAfter && (
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="icon"
           aria-label={`Add section after ${label}`}
           onClick={(e) => {
             e.stopPropagation();
             onInsertAfter(id);
           }}
-          className="absolute -bottom-3 left-1/2 z-20 inline-flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-popover transition-transform hover:scale-105 voucher-no-print"
+          className="absolute -bottom-3 left-1/2 z-20 size-6 -translate-x-1/2 rounded-full shadow-popover voucher-no-print"
         >
           <PlusIcon className="size-3.5" aria-hidden="true" />
-        </button>
+        </Button>
       )}
     </div>
   );

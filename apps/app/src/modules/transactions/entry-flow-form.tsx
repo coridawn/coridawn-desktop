@@ -5503,9 +5503,12 @@ export function EntryFlowForm({
                     </span>
                     <div className="grid grid-cols-3 gap-1.5">
                       {(["left", "right", "hidden"] as const).map((pos) => (
-                        <button
+                        <Button
                           key={pos}
                           type="button"
+                          variant="tertiary"
+                          size="sm"
+                          shape="control"
                           onClick={() =>
                             updateStyleWithHistory((prev) => ({
                               ...prev,
@@ -5514,12 +5517,12 @@ export function EntryFlowForm({
                           }
                           className={
                             styleConfig.logoPosition === pos
-                              ? "rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
-                              : "rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
+                              ? "h-7 rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
+                              : "h-7 rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
                           }
                         >
                           {pos}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -5558,9 +5561,13 @@ export function EntryFlowForm({
                         { id: "thermal-pos-80mm", label: "Thermal POS 80mm" },
                       ] as const
                     ).map((tpl) => (
-                      <button
+                      <Button
                         key={tpl.id}
                         type="button"
+                        variant="tertiary"
+                        size="sm"
+                        shape="control"
+                        inlineSize="fill"
                         onClick={() =>
                           updateStyleWithHistory((prev) => ({
                             ...prev,
@@ -5569,12 +5576,12 @@ export function EntryFlowForm({
                         }
                         className={
                           styleConfig.templateId === tpl.id
-                            ? "rounded-md bg-primary/12 px-2.5 py-2 text-left font-medium text-primary"
-                            : "rounded-md bg-surface-secondary px-2.5 py-2 text-left text-foreground hover:bg-surface-hover"
+                            ? "h-8 justify-start rounded-md bg-primary/12 px-2.5 py-2 text-left font-medium text-primary"
+                            : "h-8 justify-start rounded-md bg-surface-secondary px-2.5 py-2 text-left text-foreground hover:bg-surface-hover"
                         }
                       >
                         {tpl.label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -5584,9 +5591,12 @@ export function EntryFlowForm({
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(["compact", "default", "spacious"] as const).map((d) => (
-                      <button
+                      <Button
                         key={d}
                         type="button"
+                        variant="tertiary"
+                        size="sm"
+                        shape="control"
                         onClick={() =>
                           updateStyleWithHistory((prev) => ({
                             ...prev,
@@ -5595,12 +5605,12 @@ export function EntryFlowForm({
                         }
                         className={
                           (styleConfig.density ?? "default") === d
-                            ? "rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
-                            : "rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
+                            ? "h-7 rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
+                            : "h-7 rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
                         }
                       >
                         {d}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { getPrintPaperSpec, type PrintPaperId } from "@coridawn/ui/print";
+import { Table } from "@coridawn/ui/components/ui/table";
 import type {
   PrintSectionToggles,
   VoucherPrintTemplateId,
@@ -345,7 +346,8 @@ export function VoucherPrintTemplate({
       </div>
 
       {/* Line Items Table — Fixed Layout, Repeating Header, Zero Clipping */}
-      <table
+      <Table
+        borderless
         data-print-table="lines"
         className={cn(
           "w-full border-collapse mb-4",
@@ -388,7 +390,7 @@ export function VoucherPrintTemplate({
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
       {/* Totals & Amount in Words */}
       <div className="grid grid-cols-12 gap-4 mb-4 print-keep-together">
@@ -450,7 +452,8 @@ export function VoucherPrintTemplate({
           <div className="text-[9px] font-semibold uppercase tracking-wider text-paper-muted mb-1">
             HSN / SAC Tax Summary
           </div>
-          <table
+          <Table
+            borderless
             data-print-table="hsn"
             className="w-full border border-paper-border text-[10px]"
           >
@@ -476,7 +479,7 @@ export function VoucherPrintTemplate({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </div>
       )}
 

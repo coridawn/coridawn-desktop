@@ -3,6 +3,7 @@
 import * as React from "react";
 import { formatVoucherType } from "@coridawn/contracts";
 import { getPrintPaperSpec, type PrintPaperId } from "@coridawn/ui/print";
+import { Table } from "@coridawn/ui/components/ui/table";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface ItemMasterPrintData {
@@ -62,7 +63,7 @@ export function ItemMasterPrintTemplate({
         </div>
       </div>
 
-      <table data-print-table="lines" className="w-full border-collapse">
+      <Table borderless data-print-table="lines" className="w-full border-collapse">
         <thead>
           <tr className="border-b border-paper-foreground/70 bg-paper-accent text-left font-semibold">
             <th className="py-1.5 px-1.5 w-[28%]">Name</th>
@@ -99,7 +100,7 @@ export function ItemMasterPrintTemplate({
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
       {data.showLabelGrid && (
         <div className="mt-6 print-keep-together">
@@ -217,7 +218,7 @@ export function PartyStatementPrintTemplate({
         </div>
       </div>
 
-      <table data-print-table="lines" className="w-full border-collapse">
+      <Table borderless data-print-table="lines" className="w-full border-collapse">
         <thead>
           <tr className="border-b border-paper-foreground/70 bg-paper-accent text-left font-semibold">
             <th className="py-1.5 px-1.5 w-[15%]">Date</th>
@@ -245,7 +246,7 @@ export function PartyStatementPrintTemplate({
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </div>
   );
 }

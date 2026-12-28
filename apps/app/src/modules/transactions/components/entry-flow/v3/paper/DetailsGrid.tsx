@@ -349,9 +349,11 @@ export function DetailsGrid({
                   { label: "Net 30", days: 30 },
                 ] as const
               ).map((preset) => (
-                <button
+                <Button
                   key={preset.label}
                   type="button"
+                  variant="tertiary"
+                  size="sm"
                   onClick={() => {
                     onCreditDaysChange(preset.days);
                     const base = issueDate
@@ -369,14 +371,14 @@ export function DetailsGrid({
                     onDueDateChange(iso);
                   }}
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-xs transition-colors",
+                    "h-6 rounded-full px-2 py-0.5 text-xs",
                     creditDays === preset.days
                       ? "border border-border-strong/50 bg-card font-semibold text-foreground"
                       : "bg-surface-secondary text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                   )}
                 >
                   {preset.label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

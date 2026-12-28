@@ -76,49 +76,90 @@ export interface DataToolbarProps {
   className?: string;
 }
 
-const OP_LABELS: Record<string, string> = {
-  is: "is",
-  is_not: "is not",
-  is_any_of: "is",
+const OP_LABELS: Record<FilterOperator, string> = {
   contains: "contains",
-  not_contains: "does not contain",
+  starts_with: "starts with",
+  equals: "equals",
+  is_empty: "is empty",
+  eq: "=",
+  neq: "!=",
   gt: ">",
+  gte: ">=",
   lt: "<",
+  lte: "<=",
   between: "between",
+  today: "is today",
+  yesterday: "is yesterday",
+  this_week: "this week",
+  this_month: "this month",
+  this_quarter: "this quarter",
+  this_fy: "this FY",
+  last_fy: "last FY",
+  custom_range: "between dates",
   before: "before",
   after: "after",
-  is_empty: "is empty",
-  is_not_empty: "is not empty",
+  is: "is",
+  is_not: "is not",
+  any_of: "is any of",
 };
 
+const VALUELESS_OPERATORS = new Set<FilterOperator>([
+  "is_empty",
+  "today",
+  "yesterday",
+  "this_week",
+  "this_month",
+  "this_quarter",
+  "this_fy",
+  "last_fy",
+]);
+
+function isRangeOperator(op: FilterOperator): boolean {
+  return op === "between" || op === "custom_range";
+}
+
 function defaultOperatorsForField(field: FilterFieldDef): FilterOperator[] {
-  if (field.type === "select" || field.type === "multiselect") {
-    return ["is", "is_not"];
+  switch (field.type) {
+    case "enum":
+    case "status":
+    case "party":
+    case "item":
+    case "account":
+    case "tags":
+      return ["is", "is_not", "any_of"];
+    case "number":
+    case "money":
+      return ["eq", "gt", "lt", "between"];
+    case "date":
+      return ["is", "before", "after", "custom_range"];
+    case "boolean":
+      return ["is"];
+    case "text":
+    default:
+      return ["contains", "starts_with", "equals", "is_empty"];
   }
-  if (field.type === "number") {
-    return ["is", "gt", "lt", "between"];
-  }
-  if (field.type === "date") {
-    return ["is", "before", "after", "between"];
-  }
-  if (field.type === "boolean") {
-    return ["is"];
-  }
-  return ["contains", "is", "is_not"];
+}
+
+function getFilterChipKey(filter: ActiveFilter, index: number): string {
+  return `${filter.fieldId}:${filter.operator}:${filter.value}:${filter.valueTo ?? ""}:${(filter.values ?? []).join(",")}:${index}`;
 }
 
 function formatFilterValue(
   filter: ActiveFilter,
   field?: FilterFieldDef,
 ): string {
-  const vals = filter.values;
-  if (!vals || vals.length === 0) return "";
-  if (filter.operator === "between" && vals.length >= 2) {
-    return `${vals[0]} – ${vals[1]}`;
+  if (VALUELESS_OPERATORS.has(filter.operator)) return "";
+  if (isRangeOperator(filter.operator) && filter.valueTo) {
+    return `${filter.value} – ${filter.valueTo}`;
   }
-  return vals
-    .map((v) => field?.options?.find((o) => o.value === v)?.label ?? v)
-    .join(", ");
+  const vals = filter.values;
+  if (vals && vals.length > 0) {
+    return vals
+      .map((v) => field?.options?.find((o) => o.value === v)?.label ?? v)
+      .join(", ");
+  }
+  if (!filter.value) return "";
+  return field?.options?.find((o) => o.value === filter.value)?.label ?? filter.value;
 }
 
 /**
@@ -246,17 +287,16 @@ export function DataToolbar({
 
   const commitFilter = (explicitValue?: string) => {
     if (!selectedField || !onFiltersChange) return;
-    const val = (explicitValue ?? draftValue).trim();
-    if (!val) return;
-    const values =
-      draftOp === "between" && draftValueEnd.trim()
-        ? [val, draftValueEnd.trim()]
-        : [val];
+    const isValueless = VALUELESS_OPERATORS.has(draftOp);
+    const val = isValueless ? "" : (explicitValue ?? draftValue).trim();
+    if (!isValueless && !val) return;
+    const endVal = isRangeOperator(draftOp) ? draftValueEnd.trim() : "";
     const nextFilter: ActiveFilter = {
-      id: `${selectedField.id}-${Date.now()}`,
       fieldId: selectedField.id,
       operator: draftOp,
-      values,
+      value: val,
+      ...(endVal ? { valueTo: endVal } : {}),
+      ...(draftOp === "any_of" && val ? { values: [val] } : {}),
     };
     onFiltersChange([...activeFilters, nextFilter]);
     setSelectedFieldId(null);
@@ -318,14 +358,14 @@ export function DataToolbar({
             />
 
             {/* Inline active filter chips */}
-            {activeFilters.map((af) => {
+            {activeFilters.map((af, idx) => {
               const field = filterFields.find((f) => f.id === af.fieldId);
               const label = field?.label ?? af.fieldId;
               const opLabel = OP_LABELS[af.operator] ?? af.operator;
               const valueText = formatFilterValue(af, field);
               return (
                 <span
-                  key={af.id}
+                  key={getFilterChipKey(af, idx)}
                   className="inline-flex items-center overflow-hidden rounded-md bg-surface-secondary text-xs leading-none"
                 >
                   <span className="px-1.5 py-1 text-foreground">
@@ -343,7 +383,7 @@ export function DataToolbar({
                     onClick={(e) => {
                       e.stopPropagation();
                       onFiltersChange?.(
-                        activeFilters.filter((x) => x.id !== af.id),
+                        activeFilters.filter((_, i) => i !== idx),
                       );
                     }}
                   >
@@ -489,61 +529,64 @@ export function DataToolbar({
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 p-1">
-                  {selectedField.options && selectedField.options.length > 0 ? (
-                    <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto">
-                      {selectedField.options.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => commitFilter(opt.value)}
-                          className="flex w-full items-center justify-between rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
-                        >
-                          <span className="flex items-center gap-2 truncate">
-                            <Checkbox
-                              checked={false}
-                              tabIndex={-1}
-                              aria-hidden="true"
-                            />
-                            <span className="truncate">{opt.label}</span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5">
-                      <Input
-                        autoFocus
-                        size="sm"
-                        type={selectedField.type === "date" ? "date" : "text"}
-                        value={draftValue}
-                        onChange={(e) => setDraftValue(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            commitFilter();
-                          }
-                        }}
-                        placeholder={`Enter ${selectedField.label.toLowerCase()}…`}
-                        className="flex-1"
-                      />
-                      {draftOp === "between" && (
+                  {!VALUELESS_OPERATORS.has(draftOp) &&
+                    (selectedField.options && selectedField.options.length > 0 ? (
+                      <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto">
+                        {selectedField.options.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => commitFilter(opt.value)}
+                            className="flex w-full items-center justify-between rounded-control px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover"
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <Checkbox
+                                checked={false}
+                                tabIndex={-1}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{opt.label}</span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
                         <Input
+                          autoFocus
                           size="sm"
                           type={selectedField.type === "date" ? "date" : "text"}
-                          value={draftValueEnd}
-                          onChange={(e) => setDraftValueEnd(e.target.value)}
+                          value={draftValue}
+                          onChange={(e) => setDraftValue(e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
                               e.preventDefault();
                               commitFilter();
                             }
                           }}
-                          placeholder="To…"
-                          className="w-24"
+                          placeholder={`Enter ${selectedField.label.toLowerCase()}…`}
+                          className="flex-1"
                         />
-                      )}
-                    </div>
-                  )}
+                        {isRangeOperator(draftOp) && (
+                          <Input
+                            size="sm"
+                            type={
+                              selectedField.type === "date" ? "date" : "text"
+                            }
+                            value={draftValueEnd}
+                            onChange={(e) => setDraftValueEnd(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                commitFilter();
+                              }
+                            }}
+                            placeholder="To…"
+                            className="w-24"
+                          />
+                        )}
+                      </div>
+                    ))}
 
                   <div className="flex flex-col gap-0.5 border-t border-grid-border pt-1.5">
                     {defaultOperatorsForField(selectedField).map((op) => (
@@ -568,9 +611,10 @@ export function DataToolbar({
                     ))}
                   </div>
 
-                  {!(
-                    selectedField.options && selectedField.options.length > 0
-                  ) && (
+                  {(VALUELESS_OPERATORS.has(draftOp) ||
+                    !(
+                      selectedField.options && selectedField.options.length > 0
+                    )) && (
                     <div className="flex items-center justify-between gap-2 border-t border-grid-border pt-1.5">
                       <Button
                         type="button"
@@ -584,7 +628,10 @@ export function DataToolbar({
                         type="button"
                         size="sm"
                         variant="primary"
-                        disabled={!draftValue.trim()}
+                        disabled={
+                          !VALUELESS_OPERATORS.has(draftOp) &&
+                          !draftValue.trim()
+                        }
                         onClick={() => commitFilter()}
                       >
                         Apply
