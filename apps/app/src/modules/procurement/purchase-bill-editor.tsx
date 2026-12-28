@@ -56,6 +56,7 @@ import {
   autofillItemLine,
   autofillSupplierTerms,
 } from "@/lib/procurement/autofill";
+import { suggestCpcForContext } from "@/lib/ai/smart-autofill";
 import {
   ItemUnitSelect,
   LineMultiUnitHint,
@@ -494,7 +495,38 @@ export function PurchaseBillEditor({
         if (i !== idx) return l;
         if (!item) return { ...l, stockItemId: itemId };
         const filled = autofillItemLine(item, "purchase");
-        const isStock = isStockTrackedItem(item.itemType);
+        const fullItem =
+          masters.stockItems.find((x) => x.id === item.id) ?? item;
+        const isStock = isStockTrackedItem(fullItem.itemType);
+        const lineGodownId = isStock
+          ? fullItem.defaultGodownId || l.godownId || deliveryGodownId
+          : "";
+        const lineGodown =
+          masters.godowns.find((g) => g.id === lineGodownId) ?? null;
+        const lineLedger =
+          accounts.find(
+            (a) =>
+              a.id ===
+              (fullItem.expenseAccountId ||
+                l.accountId ||
+                defaultPurchaseAccountId),
+          ) ?? null;
+        const lineCpc = cpcContext?.enabled
+          ? suggestCpcForContext({
+              flowType: "purchase",
+              postingDate: billDate,
+              costCentres: cpcContext.costCentres,
+              profitCentres: cpcContext.profitCentres,
+              selectedCostCentreId: l.costCentreId ?? null,
+              party: selectedSupplier,
+              godown: lineGodown,
+              stockItem: fullItem,
+              ledger: lineLedger,
+              lineDescription: filled.itemName,
+              companyDefaultProfitCentreId:
+                cpcContext.settings?.defaultProfitCentreId ?? null,
+            })
+          : null;
         const discRes = computeLineDiscount({
           qty: l.quantity,
           rate: filled.rate || l.rate,
@@ -505,6 +537,10 @@ export function PurchaseBillEditor({
         return {
           ...l,
           stockItemId: itemId,
+          accountId:
+            fullItem.itemType === "service" && fullItem.expenseAccountId
+              ? fullItem.expenseAccountId
+              : l.accountId || defaultPurchaseAccountId,
           itemName: filled.itemName,
           hsnSac: filled.hsnSac,
           unitSymbol: filled.unitSymbol || l.unitSymbol,
@@ -513,9 +549,11 @@ export function PurchaseBillEditor({
           rate: filled.rate || l.rate,
           gstRate: filled.gstRate || l.gstRate,
           discount: discRes.discountAmount,
-          godownId: isStock
-            ? item.defaultGodownId || l.godownId || deliveryGodownId
-            : "",
+          godownId: lineGodownId,
+          profitCentreId: lineCpc?.profitCentre?.id ?? l.profitCentreId ?? null,
+          costCentreId: isStock
+            ? null
+            : (lineCpc?.costCentre?.id ?? l.costCentreId ?? null),
         };
       }),
     );
@@ -645,6 +683,7 @@ export function PurchaseBillEditor({
           manufacturingDate: isStock ? l.manufacturingDate : null,
           expiryDate: isStock ? l.expiryDate : null,
           profitCentreId: l.profitCentreId,
+          costCentreId: l.costCentreId,
           internalOrderId: l.internalOrderId,
           sourceOrderLineId: l.sourceOrderLineId,
           sourceGrnLineId: l.sourceGrnLineId,

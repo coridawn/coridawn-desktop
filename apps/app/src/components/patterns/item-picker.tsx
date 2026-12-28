@@ -41,6 +41,8 @@ export interface PickerStockItem {
   stockCategoryName?: string | null;
   defaultCostCentreId?: string | null;
   defaultProfitCentreId?: string | null;
+  expenseAccountId?: string | null;
+  incomeAccountId?: string | null;
   resolvedGroupCostCentreId?: string | null;
   resolvedGroupCostCentreName?: string | null;
   resolvedGroupProfitCentreId?: string | null;

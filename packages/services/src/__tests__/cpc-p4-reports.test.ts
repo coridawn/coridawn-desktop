@@ -377,4 +377,34 @@ describe("CPC Phase 4: Unified 10 Reports, GL Reconciliation & Dashboard Widgets
     expect(widgets.topCostCentres.length).toBeGreaterThan(0);
     expect(widgets.latestCycleRun?.cycleName).toBe("Test P4 Reclass");
   });
+
+  it("includes unallocated-CC lines in pc-cc-cross matrix so totals match GL P&L and blocks unallocated leaks in restricted pc-breakup", async () => {
+    const matrix = await runCpcReport(
+      ownerScope,
+      "pc-cc-cross",
+      { allocationMode: "post_allocation" },
+      client,
+    );
+    expect(matrix.rows.some((r) => r.id === "__unallocated_cc__")).toBe(true);
+    expect(matrix.footer?.rowTotal?.value).toBe("65000.00");
+
+    const restrictedBreakup = await runCpcReport(
+      restrictedScope,
+      "pc-breakup",
+      {},
+      client,
+    );
+    expect(restrictedBreakup.restrictedScope).toBe(true);
+    expect(
+      restrictedBreakup.rows.every((r) => r.cells.profitCentre?.text !== "Unallocated"),
+    ).toBe(true);
+
+    const restrictedMom = await runCpcReport(
+      restrictedScope,
+      "pc-comparison",
+      { comparisonMode: "mom" },
+      client,
+    );
+    expect(restrictedMom.rows.map((r) => r.id)).toEqual([pcNorthId]);
+  });
 });

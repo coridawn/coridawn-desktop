@@ -1,29 +1,15 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Decimal from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
-import { getMessages, isLocale } from "@coridawn/i18n";
 import { FormField } from "@coridawn/ui/components/ui/field";
 import {
   FormWell,
   ProgressiveChip,
 } from "@coridawn/ui/components/ui/progressive-well";
 import { useOptionalShell } from "@/components/shell/shell-context";
-import { InlineTable } from "@coridawn/ui/components/ui/inline-table";
 import { Badge } from "@coridawn/ui/components/reui/badge";
-import {
-  ITEM_UNIT_ROLE_LABELS,
-  ITEM_UNIT_ROLES,
-  type ItemUnitRole,
-  validateDefaultTransactionUnits,
-} from "@coridawn/contracts";
-import {
-  formatMultiUnitStock,
-  resolveChainedFactorsToBase,
-  resolveItemUnitHierarchy,
-  resolveUnitRate,
-} from "@coridawn/services/inventory/unit-conversion";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { validateItemCandidate } from "@coridawn/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
@@ -38,7 +24,6 @@ import {
   type DimensionValue,
 } from "@coridawn/ui/components/ui/dimension-input";
 import {
-  CheckIcon,
   SparklesIcon,
   UndoIcon,
   XIcon,
@@ -59,6 +44,7 @@ import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
 import { ItemControllingCard } from "./item-controlling-card";
 import { OpeningStockDistributionCard } from "./opening-stock-distribution-card";
+import { PackSizesSection } from "./pack-sizes-section";
 import { saveUnitAction } from "../../actions";
 
 const STANDARD_GST_RATES = ["0", "5", "12", "18", "28"];
@@ -73,11 +59,6 @@ function isPositiveDecimal(value: string | null | undefined): boolean {
 }
 
 export function OverviewTab() {
-  const locale =
-    typeof document !== "undefined" && isLocale(document.documentElement.lang)
-      ? document.documentElement.lang
-      : "en";
-  const m = getMessages(locale);
   const {
     state,
     dispatch,
@@ -86,6 +67,7 @@ export function OverviewTab() {
     skippedMissingKeys,
     toggleMissingMaster,
     duplicateCheck,
+    openingLocked,
   } = useItemEditor();
   const { data, errors, provenance } = state;
 
@@ -97,10 +79,6 @@ export function OverviewTab() {
     return [...bundle.units, ...createdUnits.filter((u) => !seen.has(u.id))];
   }, [bundle.units, createdUnits]);
 
-  const altUnitChoices = React.useMemo(
-    () => allUnits.filter((u) => u.isActive && u.id !== (data.unitId ?? "")),
-    [allUnits, data.unitId],
-  );
   const packedDimensions: DimensionValue = data.packedDimensions ?? {
     length: "",
     width: "",
@@ -141,9 +119,6 @@ export function OverviewTab() {
   );
   const [showBarcode, setShowBarcode] = React.useState(() =>
     Boolean(data.barcode?.trim()),
-  );
-  const [showAltUnits, setShowAltUnits] = React.useState(
-    () => data.unitConversions.length > 0 || Boolean(errors.unitConversions),
   );
   const [showOpeningStock, setShowOpeningStock] = React.useState(
     () =>
@@ -219,11 +194,6 @@ export function OverviewTab() {
     if (data.barcode?.trim()) setShowBarcode(true);
   }, [data.barcode]);
   React.useEffect(() => {
-    if (data.unitConversions.length > 0 || errors.unitConversions) {
-      setShowAltUnits(true);
-    }
-  }, [data.unitConversions.length, errors.unitConversions]);
-  React.useEffect(() => {
     if (
       isPositiveDecimal(data.openingQuantity) ||
       (data.openingBalances?.length ?? 0) > 0
@@ -279,7 +249,6 @@ export function OverviewTab() {
   const skuVisible = isCaPro || showSku;
   const aliasVisible = isCaPro || showAlias;
   const barcodeVisible = isCaPro || showBarcode;
-  const altUnitsVisible = isCaPro || showAltUnits;
   const openingStockVisible = !isService && (isCaPro || showOpeningStock);
   const reorderVisible = !isService && (isCaPro || showReorder);
   const dimensionsVisible = !isService && (isCaPro || showDimensions);
@@ -326,138 +295,6 @@ export function OverviewTab() {
             : undefined) || "Failed to save unit",
     );
   };
-
-  const updateConversionRow = (
-    idx: number,
-    patch: Partial<(typeof data.unitConversions)[number]>,
-  ) => {
-    const rawNext = data.unitConversions.map((row, i) =>
-      i === idx ? { ...row, ...patch } : row,
-    );
-    const chained = resolveChainedFactorsToBase(
-      data.unitId,
-      rawNext.map((r, i) => ({ ...r, sortOrder: i })),
-    );
-    const next = chained.map((c) => ({
-      ...c,
-      factor: c.resolvedFactorToBase,
-    }));
-    dispatch({
-      type: "SET_FIELD",
-      field: "unitConversions",
-      value: next,
-    });
-  };
-
-  const addConversionRow = () => {
-    const usedIds = new Set(data.unitConversions.map((c) => c.altUnitId));
-    const candidate = altUnitChoices.find((u) => !usedIds.has(u.id));
-    if (!candidate) return;
-    const next = [
-      ...data.unitConversions,
-      {
-        altUnitId: candidate.id,
-        parentUnitId: data.unitId ?? null,
-        parentFactor: "1",
-        purchaseRate: null,
-        salesRate: null,
-        factor: "1.000000",
-        role: "both" as ItemUnitRole,
-        sortOrder: data.unitConversions.length,
-      },
-    ];
-    dispatch({
-      type: "SET_FIELD",
-      field: "unitConversions",
-      value: next,
-    });
-  };
-
-  const removeConversionRow = (idx: number) => {
-    const removed = data.unitConversions[idx];
-    const next = data.unitConversions
-      .filter((_, i) => i !== idx)
-      .map((row, i) => ({ ...row, sortOrder: i }));
-    dispatch({
-      type: "SET_FIELD",
-      field: "unitConversions",
-      value: next,
-    });
-    if (removed && data.defaultPurchaseUnitId === removed.altUnitId) {
-      dispatch({
-        type: "SET_FIELD",
-        field: "defaultPurchaseUnitId",
-        value: data.unitId ?? null,
-      });
-    }
-    if (removed && data.defaultSalesUnitId === removed.altUnitId) {
-      dispatch({
-        type: "SET_FIELD",
-        field: "defaultSalesUnitId",
-        value: data.unitId ?? null,
-      });
-    }
-  };
-
-  const purchaseUnitOptions = React.useMemo(() => {
-    const options: Array<{ value: string; label: string }> = [];
-    if (baseUnit) {
-      options.push({
-        value: baseUnit.id,
-        label: `${baseUnit.symbol || baseUnit.name} (Base unit)`,
-      });
-    }
-    for (const c of data.unitConversions) {
-      const role = c.role ?? "both";
-      if (role !== "both" && role !== "purchase") continue;
-      const u = allUnits.find((x) => x.id === c.altUnitId);
-      if (u) {
-        options.push({
-          value: u.id,
-          label: `${u.symbol || u.name} — ${ITEM_UNIT_ROLE_LABELS[role]}`,
-        });
-      }
-    }
-    return options;
-  }, [baseUnit, data.unitConversions, allUnits]);
-
-  const salesUnitOptions = React.useMemo(() => {
-    const options: Array<{ value: string; label: string }> = [];
-    if (baseUnit) {
-      options.push({
-        value: baseUnit.id,
-        label: `${baseUnit.symbol || baseUnit.name} (Base unit)`,
-      });
-    }
-    for (const c of data.unitConversions) {
-      const role = c.role ?? "both";
-      if (role !== "both" && role !== "sales") continue;
-      const u = allUnits.find((x) => x.id === c.altUnitId);
-      if (u) {
-        options.push({
-          value: u.id,
-          label: `${u.symbol || u.name} — ${ITEM_UNIT_ROLE_LABELS[role]}`,
-        });
-      }
-    }
-    return options;
-  }, [baseUnit, data.unitConversions, allUnits]);
-
-  const defaultUnitValidation = React.useMemo(
-    () =>
-      validateDefaultTransactionUnits({
-        baseUnitId: data.unitId,
-        conversions: data.unitConversions,
-        defaultPurchaseUnitId: data.defaultPurchaseUnitId,
-        defaultSalesUnitId: data.defaultSalesUnitId,
-      }),
-    [
-      data.unitId,
-      data.unitConversions,
-      data.defaultPurchaseUnitId,
-      data.defaultSalesUnitId,
-    ],
-  );
 
   const gstBreakdownLabel = React.useMemo(() => {
     if (!data.gstRate) return null;
@@ -1129,13 +966,19 @@ export function OverviewTab() {
             id="item-unit"
             label="Base unit"
             required
-            info="All stock counts and inventory values are tracked in this unit."
+            hint={
+              openingLocked
+                ? "Base unit is locked because stock movements already exist for this item."
+                : "Smallest single unit you count stock in (e.g., Pcs, Kg, Ltr)."
+            }
+            info="All stock counts, opening balances, and valuation use this unit."
             error={errors.unitId}
           >
             <MasterPickerCombobox
               id="item-unit"
               label="Unit"
               value={data.unitId}
+              disabled={openingLocked}
               ai={
                 provenance.unitId?.source === "ai_suggested" ||
                 provenance.unitId?.source === "verified_reference"
@@ -1176,6 +1019,11 @@ export function OverviewTab() {
             />
           </FormField>
 
+          <div className="border-t border-border-subdued pt-4">
+            <PackSizesSection allUnits={allUnits} baseUnit={baseUnit} />
+          </div>
+
+          <div className="border-t border-border-subdued" aria-hidden="true" />
           {!isService && (
             <div className="flex items-center justify-between gap-3 pt-1">
               <div className="flex flex-col gap-0.5">
@@ -1303,566 +1151,6 @@ export function OverviewTab() {
                       })
                     }
                   />
-                </div>
-              )}
-            </div>
-          )}
-
-          {altUnitsVisible && (
-            <div className="flex flex-col gap-3 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-col gap-0.5">
-                  <Label className="text-foreground">
-                    Units &amp; pack conversions
-                  </Label>
-                  <span className="text-xs text-muted-foreground">
-                    Define pack equations (e.g. 1 Box = 12 Nos, or 1 Carton = 10 Box) and optional unit rates.
-                  </span>
-                </div>
-                <Badge variant="outline">
-                  Base: {baseUnit?.symbol || baseUnit?.name || "Select base unit"}
-                </Badge>
-              </div>
-              <InlineTable
-                rows={data.unitConversions}
-                getRowKey={(row, idx) => `${row.altUnitId || "row"}-${idx}`}
-                onAddRow={
-                  altUnitChoices.length > data.unitConversions.length
-                    ? addConversionRow
-                    : undefined
-                }
-                addRowLabel={m.formSystem.addRow}
-                onRemoveRow={removeConversionRow}
-                removeRowLabel={m.formSystem.removeRow}
-                emptyTitle="No alternate units configured"
-                emptyDescription="Map secondary purchase, sales, or packaging units (e.g. 1 Box = 12 Nos)."
-                emptyActionLabel="Add alternate unit"
-                disabled={!data.unitId || altUnitChoices.length === 0}
-                columns={[
-                  {
-                    key: "altUnitId",
-                    header: "1 Pack / Alt Unit",
-                    renderCell: (row, idx) => {
-                      const takenByOthers = new Set(
-                        data.unitConversions
-                          .filter((_, i) => i !== idx)
-                          .map((c) => c.altUnitId),
-                      );
-                      const rowChoices = altUnitChoices.filter(
-                        (u) =>
-                          u.id === row.altUnitId || !takenByOthers.has(u.id),
-                      );
-                      return (
-                        <Select
-                          items={rowChoices.map((u) => ({
-                            value: u.id,
-                            label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
-                          }))}
-                          value={row.altUnitId}
-                          onValueChange={(val) => {
-                            if (val)
-                              updateConversionRow(idx, { altUnitId: val });
-                          }}
-                        >
-                          <SelectTrigger
-                            aria-label={`Alternate unit row ${idx + 1}`}
-                            size="sm"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectPopup>
-                            {rowChoices.map((u) => (
-                              <SelectItem key={u.id} value={u.id}>
-                                {u.symbol ? `${u.name} (${u.symbol})` : u.name}
-                              </SelectItem>
-                            ))}
-                          </SelectPopup>
-                        </Select>
-                      );
-                    },
-                  },
-                  {
-                    key: "factor",
-                    header: "= Contains qty",
-                    renderCell: (row, idx) => {
-                      const isChained =
-                        Boolean(row.parentUnitId) &&
-                        row.parentUnitId !== data.unitId;
-                      const refOptions = [
-                        ...(baseUnit
-                          ? [
-                              {
-                                value: baseUnit.id,
-                                label: baseUnit.symbol || baseUnit.name,
-                              },
-                            ]
-                          : []),
-                        ...data.unitConversions
-                          .filter(
-                            (other, oIdx) =>
-                              oIdx !== idx &&
-                              other.altUnitId &&
-                              other.altUnitId !== row.altUnitId,
-                          )
-                          .map((other) => {
-                            const u = allUnits.find(
-                              (x) => x.id === other.altUnitId,
-                            );
-                            return {
-                              value: other.altUnitId,
-                              label: u ? u.symbol || u.name : other.altUnitId,
-                            };
-                          }),
-                      ];
-                      const activeRefId =
-                        row.parentUnitId &&
-                        refOptions.some((o) => o.value === row.parentUnitId)
-                          ? row.parentUnitId
-                          : (data.unitId ?? "");
-                      const stepValue = isChained
-                        ? (row.parentFactor ?? row.factor)
-                        : row.factor;
-                      const baseSym = baseUnit?.symbol || baseUnit?.name || "Base";
-
-                      return (
-                        <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-1.5">
-                            <NumericInput
-                              aria-label={`Conversion quantity row ${idx + 1}`}
-                              placeholder="12"
-                              value={stepValue}
-                              onChange={(val) => {
-                                const cleaned = val || "";
-                                if (isChained) {
-                                  updateConversionRow(idx, {
-                                    parentFactor: cleaned,
-                                  });
-                                } else {
-                                  updateConversionRow(idx, {
-                                    parentUnitId: data.unitId ?? null,
-                                    parentFactor: cleaned,
-                                    factor: cleaned,
-                                  });
-                                }
-                              }}
-                              size="sm"
-                              className="w-24 tabular-nums"
-                            />
-                            {refOptions.length > 0 && (
-                              <Select
-                                items={refOptions}
-                                value={activeRefId}
-                                onValueChange={(nextRefId) => {
-                                  if (!nextRefId) return;
-                                  if (nextRefId === data.unitId) {
-                                    updateConversionRow(idx, {
-                                      parentUnitId: nextRefId,
-                                      parentFactor: stepValue,
-                                      factor: stepValue,
-                                    });
-                                  } else {
-                                    updateConversionRow(idx, {
-                                      parentUnitId: nextRefId,
-                                      parentFactor: stepValue,
-                                    });
-                                  }
-                                }}
-                              >
-                                <SelectTrigger
-                                  aria-label={`Conversion reference unit row ${idx + 1}`}
-                                  size="sm"
-                                  className="min-w-20"
-                                >
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectPopup>
-                                  {refOptions.map((opt) => (
-                                    <SelectItem
-                                      key={opt.value}
-                                      value={opt.value}
-                                    >
-                                      {opt.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectPopup>
-                              </Select>
-                            )}
-                          </div>
-                          {isChained && row.factor && (
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                              = {new Decimal(row.factor || "1").toDecimalPlaces(4).toString()} {baseSym}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    },
-                  },
-                  {
-                    key: "rates",
-                    header: "Unit rates (optional)",
-                    renderCell: (row, idx) => {
-                      const alt = allUnits.find((u) => u.id === row.altUnitId);
-                      const sym = alt?.symbol || alt?.name || "Unit";
-                      const factorNum = (() => {
-                        try {
-                          const d = new Decimal(row.factor || "1");
-                          return d.gt(0) ? d : new Decimal(1);
-                        } catch {
-                          return new Decimal(1);
-                        }
-                      })();
-                      const autoBuy = data.buyingPrice
-                        ? new Decimal(data.buyingPrice || "0")
-                            .mul(factorNum)
-                            .toFixed(2)
-                        : "";
-                      const autoSell = data.sellingPrice
-                        ? new Decimal(data.sellingPrice || "0")
-                            .mul(factorNum)
-                            .toFixed(2)
-                        : "";
-                      return (
-                        <div className="flex items-center gap-1.5">
-                          <Input
-                            aria-label={`Purchase rate per ${sym}`}
-                            size="sm"
-                            inputMode="decimal"
-                            placeholder={autoBuy ? `Buy ${autoBuy}` : "Buy rate"}
-                            value={row.purchaseRate ?? ""}
-                            onChange={(e) =>
-                              updateConversionRow(idx, {
-                                purchaseRate: e.target.value || null,
-                              })
-                            }
-                            className="w-24 tabular-nums"
-                          />
-                          <Input
-                            aria-label={`Sales rate per ${sym}`}
-                            size="sm"
-                            inputMode="decimal"
-                            placeholder={autoSell ? `Sell ${autoSell}` : "Sell rate"}
-                            value={row.salesRate ?? ""}
-                            onChange={(e) =>
-                              updateConversionRow(idx, {
-                                salesRate: e.target.value || null,
-                              })
-                            }
-                            className="w-24 tabular-nums"
-                          />
-                        </div>
-                      );
-                    },
-                  },
-                  {
-                    key: "role",
-                    header: "Used for",
-                    renderCell: (row, idx) => {
-                      const roleVal = (row.role ?? "both") as ItemUnitRole;
-                      return (
-                        <Select
-                          items={ITEM_UNIT_ROLES.map((r) => ({
-                            value: r,
-                            label: ITEM_UNIT_ROLE_LABELS[r],
-                          }))}
-                          value={roleVal}
-                          onValueChange={(val) => {
-                            const nextRole = (val ?? "both") as ItemUnitRole;
-                            updateConversionRow(idx, { role: nextRole });
-                            if (
-                              data.defaultPurchaseUnitId === row.altUnitId &&
-                              nextRole !== "both" &&
-                              nextRole !== "purchase"
-                            ) {
-                              dispatch({
-                                type: "SET_FIELD",
-                                field: "defaultPurchaseUnitId",
-                                value: data.unitId ?? null,
-                              });
-                            }
-                            if (
-                              data.defaultSalesUnitId === row.altUnitId &&
-                              nextRole !== "both" &&
-                              nextRole !== "sales"
-                            ) {
-                              dispatch({
-                                type: "SET_FIELD",
-                                field: "defaultSalesUnitId",
-                                value: data.unitId ?? null,
-                              });
-                            }
-                          }}
-                        >
-                          <SelectTrigger
-                            aria-label={`Unit role row ${idx + 1}`}
-                            size="sm"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectPopup>
-                            {ITEM_UNIT_ROLES.map((r) => (
-                              <SelectItem key={r} value={r}>
-                                {ITEM_UNIT_ROLE_LABELS[r]}
-                              </SelectItem>
-                            ))}
-                          </SelectPopup>
-                        </Select>
-                      );
-                    },
-                  },
-                  {
-                    key: "preview",
-                    header: "Summary",
-                    renderCell: (row) => {
-                      const alt = allUnits.find((u) => u.id === row.altUnitId);
-                      const cleanFactor = (() => {
-                        try {
-                          return new Decimal(row.factor || "1")
-                            .toDecimalPlaces(4)
-                            .toString();
-                        } catch {
-                          return row.factor || "—";
-                        }
-                      })();
-                      return (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-                          <CheckIcon
-                            aria-hidden="true"
-                            className="size-3.5 text-success"
-                          />
-                          <span>
-                            1 {alt?.symbol || alt?.name || "Alt"} ={" "}
-                            <strong className="text-foreground">
-                              {cleanFactor}
-                            </strong>{" "}
-                            {baseUnit?.symbol || baseUnit?.name || "Base"}
-                          </span>
-                        </span>
-                      );
-                    },
-                  },
-                ]}
-              />
-              {errors.unitConversions && (
-                <span className="text-xs font-medium text-destructive">
-                  {errors.unitConversions}
-                </span>
-              )}
-
-              {data.unitId && data.unitConversions.length > 0 && (() => {
-                const convInputs = data.unitConversions.map((c, cIdx) => {
-                  const u = allUnits.find((x) => x.id === c.altUnitId);
-                  const pu = c.parentUnitId
-                    ? allUnits.find((x) => x.id === c.parentUnitId)
-                    : undefined;
-                  return {
-                    altUnitId: c.altUnitId,
-                    altUnitSymbol: u?.symbol ?? u?.name ?? null,
-                    altUnitName: u?.name ?? null,
-                    baseUnitId: data.unitId,
-                    parentUnitId: c.parentUnitId ?? null,
-                    parentUnitSymbol: pu?.symbol ?? pu?.name ?? null,
-                    parentUnitName: pu?.name ?? null,
-                    parentFactor: c.parentFactor ?? null,
-                    purchaseRate: c.purchaseRate ?? null,
-                    salesRate: c.salesRate ?? null,
-                    factor: c.factor,
-                    role: c.role ?? "both",
-                    sortOrder: cIdx,
-                  };
-                });
-                const h = resolveItemUnitHierarchy({
-                  unitId: data.unitId,
-                  unitSymbol: baseUnit?.symbol ?? baseUnit?.name ?? "Nos",
-                  unitName: baseUnit?.name ?? "Nos",
-                  defaultPurchaseUnitId: data.defaultPurchaseUnitId,
-                  defaultSalesUnitId: data.defaultSalesUnitId,
-                  buyingPrice: data.buyingPrice,
-                  sellingPrice: data.sellingPrice,
-                  unitConversions: convInputs,
-                });
-                const buyRate = resolveUnitRate({
-                  targetUnitId: h.defaultPurchaseUnitId,
-                  transactionKind: "purchase",
-                  item: {
-                    unitId: data.unitId,
-                    unitSymbol: h.baseUnitSymbol,
-                    buyingPrice: data.buyingPrice,
-                    sellingPrice: data.sellingPrice,
-                    unitConversions: convInputs,
-                  },
-                });
-                const sellRate = resolveUnitRate({
-                  targetUnitId: h.defaultSalesUnitId,
-                  transactionKind: "sale",
-                  item: {
-                    unitId: data.unitId,
-                    unitSymbol: h.baseUnitSymbol,
-                    buyingPrice: data.buyingPrice,
-                    sellingPrice: data.sellingPrice,
-                    unitConversions: convInputs,
-                  },
-                });
-                const largestFactor = h.units
-                  .filter((u) => !u.isBase)
-                  .reduce(
-                    (max, u) =>
-                      new Decimal(u.factorToBase).gt(max)
-                        ? new Decimal(u.factorToBase)
-                        : max,
-                    new Decimal(1),
-                  );
-                const sampleBase = largestFactor.plus(5).toString();
-                const sampleFmt = formatMultiUnitStock({
-                  baseQty: sampleBase,
-                  baseUnitSymbol: h.baseUnitSymbol,
-                  conversions: convInputs,
-                });
-
-                return (
-                  <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground tabular-nums">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium text-foreground">
-                        How this translates
-                      </span>
-                      <span>
-                        e.g. {sampleFmt.baseDisplay} ={" "}
-                        <strong className="font-medium text-foreground">
-                          {sampleFmt.compoundDisplay}
-                        </strong>
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <span>
-                        Default purchase:{" "}
-                        <strong className="font-medium text-foreground">
-                          {buyRate.unitSymbol}
-                        </strong>
-                        {buyRate.ratePerEnteredUnit !== "0.00" && (
-                          <>
-                            {" "}
-                            (₹{buyRate.ratePerEnteredUnit} / {buyRate.unitSymbol} · ₹
-                            {new Decimal(buyRate.equivalentBaseRate)
-                              .toDecimalPlaces(2)
-                              .toString()}{" "}
-                            / {h.baseUnitSymbol})
-                          </>
-                        )}
-                      </span>
-                      <span>
-                        Default sales:{" "}
-                        <strong className="font-medium text-foreground">
-                          {sellRate.unitSymbol}
-                        </strong>
-                        {sellRate.ratePerEnteredUnit !== "0.00" && (
-                          <>
-                            {" "}
-                            (₹{sellRate.ratePerEnteredUnit} / {sellRate.unitSymbol} · ₹
-                            {new Decimal(sellRate.equivalentBaseRate)
-                              .toDecimalPlaces(2)
-                              .toString()}{" "}
-                            / {h.baseUnitSymbol})
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {data.unitId && (
-                <div className="grid grid-cols-1 gap-3 pt-1 @[20rem]/card:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <Label
-                      htmlFor="item-default-purchase-unit-id"
-                      className="text-foreground"
-                    >
-                      Default purchase unit
-                    </Label>
-                    <Select
-                      items={purchaseUnitOptions}
-                      value={data.defaultPurchaseUnitId ?? data.unitId}
-                      onValueChange={(val) => {
-                        const nextId = val || data.unitId || null;
-                        const unitObj = allUnits.find((u) => u.id === nextId);
-                        dispatch({
-                          type: "SET_FIELD",
-                          field: "defaultPurchaseUnitId",
-                          value: nextId,
-                        });
-                        dispatch({
-                          type: "SET_FIELD",
-                          field: "defaultPurchaseUnit",
-                          value: unitObj ? unitObj.symbol || unitObj.name : null,
-                        });
-                      }}
-                    >
-                      <SelectTrigger
-                        id="item-default-purchase-unit-id"
-                        size="sm"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {purchaseUnitOptions.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                    {(errors.defaultPurchaseUnitId ||
-                      defaultUnitValidation.errors.defaultPurchaseUnitId) && (
-                      <span className="text-xs font-medium text-destructive">
-                        {errors.defaultPurchaseUnitId ||
-                          defaultUnitValidation.errors.defaultPurchaseUnitId}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <Label
-                      htmlFor="item-default-sales-unit-id"
-                      className="text-foreground"
-                    >
-                      Default sales unit
-                    </Label>
-                    <Select
-                      items={salesUnitOptions}
-                      value={data.defaultSalesUnitId ?? data.unitId}
-                      onValueChange={(val) => {
-                        const nextId = val || data.unitId || null;
-                        const unitObj = allUnits.find((u) => u.id === nextId);
-                        dispatch({
-                          type: "SET_FIELD",
-                          field: "defaultSalesUnitId",
-                          value: nextId,
-                        });
-                        dispatch({
-                          type: "SET_FIELD",
-                          field: "defaultSalesUnit",
-                          value: unitObj ? unitObj.symbol || unitObj.name : null,
-                        });
-                      }}
-                    >
-                      <SelectTrigger id="item-default-sales-unit-id" size="sm">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {salesUnitOptions.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                    {(errors.defaultSalesUnitId ||
-                      defaultUnitValidation.errors.defaultSalesUnitId) && (
-                      <span className="text-xs font-medium text-destructive">
-                        {errors.defaultSalesUnitId ||
-                          defaultUnitValidation.errors.defaultSalesUnitId}
-                      </span>
-                    )}
-                  </div>
                 </div>
               )}
             </div>
@@ -2037,7 +1325,6 @@ export function OverviewTab() {
             (!skuVisible ||
               !aliasVisible ||
               !barcodeVisible ||
-              !altUnitsVisible ||
               (!isService &&
                 (!openingStockVisible ||
                   !reorderVisible ||
@@ -2060,12 +1347,6 @@ export function OverviewTab() {
                   <ProgressiveChip
                     label="Barcode"
                     onClick={() => setShowBarcode(true)}
-                  />
-                )}
-                {!altUnitsVisible && (
-                  <ProgressiveChip
-                    label="Alternate units"
-                    onClick={() => setShowAltUnits(true)}
                   />
                 )}
                 {!isService && !openingStockVisible && (
@@ -2113,3 +1394,5 @@ export function OverviewTab() {
     </div>
   );
 }
+
+

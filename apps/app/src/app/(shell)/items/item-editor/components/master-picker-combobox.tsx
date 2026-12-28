@@ -104,14 +104,21 @@ export function MasterPickerCombobox({
       for (const opt of options) {
         if (seen.has(opt.id)) continue;
         seen.add(opt.id);
+        const trimmedName = opt.name.trim();
+        const trimmedSymbol = opt.symbol?.trim() ?? "";
+        const appendSymbol =
+          trimmedSymbol.length > 0 &&
+          trimmedSymbol.toLowerCase() !== trimmedName.toLowerCase();
         list.push({
           value: opt.id,
           label:
             variant === "pill"
-              ? opt.name
-              : `${opt.name}${opt.symbol ? ` (${opt.symbol})` : ""}`,
+              ? trimmedName
+              : `${trimmedName}${appendSymbol ? ` (${trimmedSymbol})` : ""}`,
           badge: opt.meta ?? undefined,
-          keywords: [opt.name, opt.symbol ?? "", opt.meta ?? ""].filter(Boolean),
+          keywords: [trimmedName, trimmedSymbol, opt.meta ?? ""].filter(
+            Boolean,
+          ),
           meta: opt,
         });
       }
