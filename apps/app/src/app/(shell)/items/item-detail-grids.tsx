@@ -1,8 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import Decimal from "decimal.js";
 import type { StockLevel } from "@coridawn/contracts";
 import type { BatchExpiryRow, ItemMovementRow } from "@coridawn/services/stock";
+import {
+  ItemUnitDisplay,
+  type ItemUnitConversionView,
+} from "@/components/stock/item-unit-display";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import { Money } from "@coridawn/ui/components/ui/money";
@@ -28,10 +33,14 @@ export function GodownStockGrid({
   levels,
   decimalPlaces,
   unitSymbol,
+  conversions = [],
+  displayMode = "base",
 }: {
   levels: StockLevel[];
   decimalPlaces?: number;
   unitSymbol?: string;
+  conversions?: ReadonlyArray<ItemUnitConversionView>;
+  displayMode?: "base" | "pack";
 }) {
   const columns = useMemo<DataTableColumn<StockLevel>[]>(
     () => [
@@ -58,14 +67,25 @@ export function GodownStockGrid({
         align: "right",
         sortable: true,
         sortValue: (row) => row.quantity,
-        cell: (row) => (
-          <Quantity
-            decimals={decimalPlaces}
-            showUnit
-            unit={unitSymbol}
-            value={row.quantity}
-          />
-        ),
+        cell: (row) =>
+          conversions.length > 0 || displayMode === "pack" ? (
+            <div className="flex justify-end text-right">
+              <ItemUnitDisplay
+                baseQuantity={row.quantity}
+                baseUnitSymbol={unitSymbol ?? row.unitSymbol}
+                baseDecimalPlaces={decimalPlaces}
+                conversions={conversions}
+                displayMode={displayMode}
+              />
+            </div>
+          ) : (
+            <Quantity
+              decimals={decimalPlaces}
+              showUnit
+              unit={unitSymbol}
+              value={row.quantity}
+            />
+          ),
       },
       {
         id: "valuationRate",
@@ -86,7 +106,7 @@ export function GodownStockGrid({
         cell: (row) => <Money tabular value={row.value} />,
       },
     ],
-    [decimalPlaces, unitSymbol],
+    [decimalPlaces, unitSymbol, conversions, displayMode],
   );
 
   return (
@@ -207,17 +227,29 @@ export function ItemMovementGrid({
         align: "right",
         sortable: true,
         sortValue: (row) => (row.direction === "in" ? row.quantity : "0"),
-        cell: (row) =>
-          row.direction === "in" ? (
-            <Quantity
-              decimals={decimalPlaces}
-              showUnit={false}
-              unit={unitSymbol}
-              value={row.quantity}
-            />
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          ),
+        cell: (row) => {
+          if (row.direction !== "in") {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          const factorDec = new Decimal(row.conversionFactor || "1");
+          const hasAlt = !factorDec.eq(1) && Boolean(row.enteredUnitSymbol);
+          return (
+            <div className="flex flex-col items-end gap-0.5 tabular-nums">
+              <Quantity
+                decimals={decimalPlaces}
+                showUnit
+                unit={unitSymbol}
+                value={row.quantity}
+              />
+              {hasAlt && row.enteredQty && (
+                <span className="text-xs text-muted-foreground">
+                  ({new Decimal(row.enteredQty).toDecimalPlaces(4).toString()}{" "}
+                  {row.enteredUnitSymbol})
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "out",
@@ -226,17 +258,29 @@ export function ItemMovementGrid({
         align: "right",
         sortable: true,
         sortValue: (row) => (row.direction === "out" ? row.quantity : "0"),
-        cell: (row) =>
-          row.direction === "out" ? (
-            <Quantity
-              decimals={decimalPlaces}
-              showUnit={false}
-              unit={unitSymbol}
-              value={row.quantity}
-            />
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          ),
+        cell: (row) => {
+          if (row.direction !== "out") {
+            return <span className="text-muted-foreground">—</span>;
+          }
+          const factorDec = new Decimal(row.conversionFactor || "1");
+          const hasAlt = !factorDec.eq(1) && Boolean(row.enteredUnitSymbol);
+          return (
+            <div className="flex flex-col items-end gap-0.5 tabular-nums">
+              <Quantity
+                decimals={decimalPlaces}
+                showUnit
+                unit={unitSymbol}
+                value={row.quantity}
+              />
+              {hasAlt && row.enteredQty && (
+                <span className="text-xs text-muted-foreground">
+                  ({new Decimal(row.enteredQty).toDecimalPlaces(4).toString()}{" "}
+                  {row.enteredUnitSymbol})
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "rate",

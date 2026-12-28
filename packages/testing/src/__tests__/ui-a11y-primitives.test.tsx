@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { DataTable } from "@coridawn/ui/components/ui/data-table";
 import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   CheckIcon,
@@ -134,6 +135,13 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(decorative).toContain('loading="lazy"');
     expect(decorative).toContain('decoding="async"');
 
+    const compact = renderToStaticMarkup(
+      <Illustration name="billing-cashfree-shield" size="xs" />,
+    );
+    expect(compact).toContain('width="96"');
+    expect(compact).toContain('height="72"');
+    expect(compact).toContain('aria-hidden="true"');
+
     const meaningful = renderToStaticMarkup(
       <Illustration
         name="purchases-orders-empty"
@@ -146,5 +154,34 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(meaningful).not.toContain('aria-hidden="true"');
     expect(meaningful).toContain('width="240"');
     expect(meaningful).toContain('height="180"');
+  });
+
+  it("omits column headers and scroll wrapper when DataTable is empty and handles filtered empty", () => {
+    const emptyHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[{ id: "name", header: "Item name" }]}
+        data={[]}
+        getRowId={(_r, i) => String(i)}
+        emptyTitle="No invoices yet"
+        emptyDescription="Your invoices will appear here."
+      />,
+    );
+    expect(emptyHtml).not.toContain("<thead");
+    expect(emptyHtml).not.toContain("<th");
+    expect(emptyHtml).toContain('data-slot="data-table-empty"');
+    expect(emptyHtml).toContain("No invoices yet");
+
+    const filteredEmptyHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[{ id: "name", header: "Item name" }]}
+        data={[]}
+        getRowId={(_r, i) => String(i)}
+        searchable
+        searchValue="Widget"
+      />,
+    );
+    expect(filteredEmptyHtml).not.toContain("<thead");
+    expect(filteredEmptyHtml).toContain("No matching results");
+    expect(filteredEmptyHtml).toContain("Clear filters");
   });
 });

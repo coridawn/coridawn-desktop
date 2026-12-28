@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { company } from "./company";
-import { godown, stockItem } from "./inventory";
+import { godown, stockItem, unit } from "./inventory";
 import { account, voucher } from "./kernel";
 
 export const salesQuotation = pgTable(
@@ -72,6 +72,19 @@ export const salesQuotationLine = pgTable(
     hsnCode: text("hsn_code"),
     quantity: numeric("quantity", { precision: 18, scale: 6 }).notNull(),
     unitName: text("unit_name"),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     rate: numeric("rate", { precision: 18, scale: 6 }).notNull(),
     discountPct: numeric("discount_pct", { precision: 5, scale: 2 })
       .notNull()
@@ -167,6 +180,19 @@ export const salesOrderLine = pgTable(
       .notNull()
       .default("0.000000"),
     unitName: text("unit_name"),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     rate: numeric("rate", { precision: 18, scale: 6 }).notNull(),
     discountPct: numeric("discount_pct", { precision: 5, scale: 2 })
       .notNull()
@@ -298,6 +324,20 @@ export const deliveryNoteLine = pgTable(
     profitCentreId: uuid("profit_centre_id"),
     allocationsJson: jsonb("allocations_json"),
     internalOrderId: uuid("internal_order_id"),
+    unitSymbol: text("unit_symbol"),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     quantity: numeric("quantity", { precision: 18, scale: 6 }).notNull(),
     invoicedQty: numeric("invoiced_qty", { precision: 18, scale: 6 })
       .notNull()

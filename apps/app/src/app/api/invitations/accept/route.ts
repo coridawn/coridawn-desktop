@@ -2,14 +2,18 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { getActiveSessionFromHeaders, setActiveCompany } from "@coridawn/auth";
-import { acceptCompanyInvitation } from "@coridawn/services";
+import {
+  acceptCompanyInvitation,
+  acceptCompanyInvitationById,
+} from "@coridawn/services";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
 
-const Schema = z.object({
-  token: z.string().min(16),
-});
+const Schema = z.union([
+  z.object({ token: z.string().min(16) }),
+  z.object({ invitationId: z.string().uuid() }),
+]);
 
 export async function POST(request: Request) {
   if (!isTrustedAppOrigin(request)) {
@@ -36,11 +40,18 @@ export async function POST(request: Request) {
   }
 
   try {
-    const joined = await acceptCompanyInvitation({
-      rawToken: body.data.token,
-      userId: session.userId,
-      userEmail: session.email,
-    });
+    const joined =
+      "token" in body.data
+        ? await acceptCompanyInvitation({
+            rawToken: body.data.token,
+            userId: session.userId,
+            userEmail: session.email,
+          })
+        : await acceptCompanyInvitationById({
+            invitationId: body.data.invitationId,
+            userId: session.userId,
+            userEmail: session.email,
+          });
 
     if (session.sessionToken) {
       await setActiveCompany(session.sessionToken, joined.companyId).catch(

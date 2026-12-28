@@ -107,6 +107,10 @@ export default async function SalesOrderDetailPage({
           deliveredQty: l.deliveredQty,
           invoicedQty: l.invoicedQty,
           reservedQty: l.reservedQty,
+          unitSymbol: l.enteredUnitSymbol ?? l.unitName ?? null,
+          conversionFactor: l.conversionFactor ?? null,
+          baseQty: l.baseQty ?? null,
+          baseUnit: l.baseUnit ?? null,
           rate: l.rate,
           lineTotal: l.lineTotal,
         }))}

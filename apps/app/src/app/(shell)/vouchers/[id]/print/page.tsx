@@ -321,10 +321,27 @@ export default async function VoucherPrintPage({
                       {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
-                      {line.quantity} {line.unit}
+                      <div>
+                        {line.quantity} {line.unit}
+                      </div>
+                      {line.conversionFactor &&
+                        line.baseQty &&
+                        line.baseUnit &&
+                        line.unit.toLowerCase() !==
+                          line.baseUnit.toLowerCase() && (
+                          <div className="text-[11px] text-stone-500">
+                            (= {line.baseQty} {line.baseUnit})
+                          </div>
+                        )}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
                       {formatINR(line.rate, { symbol: false })}
+                      {line.unit ? (
+                        <span className="text-[11px] text-stone-500">
+                          {" "}
+                          / {line.unit}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="py-2 text-right font-medium tabular-nums">
                       {formatINR(line.taxableAmount, { symbol: false })}
@@ -558,8 +575,15 @@ export default async function VoucherPrintPage({
                   <div>{line.description}</div>
                   <div className="flex justify-between text-stone-600">
                     <span>
-                      {line.quantity} {line.unit} x{" "}
-                      {formatINR(line.rate, { symbol: false })}
+                      {line.quantity} {line.unit}
+                      {line.conversionFactor &&
+                        line.baseQty &&
+                        line.baseUnit &&
+                        line.unit.toLowerCase() !==
+                          line.baseUnit.toLowerCase() && (
+                          <span> ({line.baseQty} {line.baseUnit})</span>
+                        )}{" "}
+                      x {formatINR(line.rate, { symbol: false })}
                     </span>
                     <span className="font-semibold text-stone-900">
                       {formatINR(line.taxableAmount, { symbol: false })}
@@ -742,7 +766,18 @@ export default async function VoucherPrintPage({
                       {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 text-right font-semibold tabular-nums">
-                      {line.quantity} {line.unit}
+                      <div>
+                        {line.quantity} {line.unit}
+                      </div>
+                      {line.conversionFactor &&
+                        line.baseQty &&
+                        line.baseUnit &&
+                        line.unit.toLowerCase() !==
+                          line.baseUnit.toLowerCase() && (
+                          <div className="text-[11px] font-normal text-stone-500">
+                            (= {line.baseQty} {line.baseUnit})
+                          </div>
+                        )}
                     </TableCell>
                   </TableRow>
                 ))}

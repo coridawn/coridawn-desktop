@@ -38,6 +38,7 @@ import {
   type ThreeWayMatchLineInput,
 } from "@coridawn/services/procurement";
 import { createStockMasters } from "@coridawn/services/stock";
+import type { UnitConversionInputRow } from "@coridawn/services/inventory/unit-conversion";
 import {
   createTransactionService,
   type FlowAccount,
@@ -76,10 +77,19 @@ export type ProcurementMastersBundle = {
   stockItems: Array<{
     id: string;
     name: string;
+    unitId?: string | null;
     unitSymbol: string | null;
+    unitName?: string | null;
+    defaultPurchaseUnitId?: string | null;
+    defaultPurchaseUnit?: string | null;
+    defaultSalesUnitId?: string | null;
+    defaultSalesUnit?: string | null;
+    unitConversions?: UnitConversionInputRow[];
     hsnSac: string | null;
     gstRate: string | null;
     buyingPrice: string | null;
+    sellingPrice?: string | null;
+    currentStock?: string | null;
     itemType: string | null;
     isBatchWise: boolean;
     isSerialWise: boolean;
@@ -145,10 +155,19 @@ export async function getProcurementMastersAction(): Promise<
       stockItems: items.map((i) => ({
         id: i.id,
         name: i.name,
+        unitId: i.unitId ?? null,
         unitSymbol: i.unitSymbol ?? i.baseUnit,
+        unitName: i.unitName ?? null,
+        defaultPurchaseUnitId: i.defaultPurchaseUnitId ?? null,
+        defaultPurchaseUnit: i.defaultPurchaseUnit ?? null,
+        defaultSalesUnitId: i.defaultSalesUnitId ?? null,
+        defaultSalesUnit: i.defaultSalesUnit ?? null,
+        unitConversions: i.unitConversions ?? [],
         hsnSac: i.hsnSac,
         gstRate: i.gstRate ?? "0.00",
         buyingPrice: i.buyingPrice,
+        sellingPrice: i.sellingPrice ?? null,
+        currentStock: i.currentStock ?? null,
         itemType: i.itemType ?? "stock",
         isBatchWise: Boolean(i.isBatchWise),
         isSerialWise: Boolean(i.isSerialWise),

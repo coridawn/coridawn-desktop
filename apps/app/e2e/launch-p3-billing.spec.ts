@@ -47,8 +47,8 @@ async function signUpViaEmailOtp(params: {
   await page.getByRole("button", { name: "Not now" }).click();
 }
 
-test.describe("Phase 3: Plans, Trials, Promo Anti-Abuse, Cashfree Webhooks & Server Entitlements", () => {
-  test("verifies 4 plan tiers, ₹20 promo checkout, promo abuse guard, 1-company Starter cap, free CA invite, and webhook past_due -> locked -> active recovery", async ({
+test.describe("Phase 3: Plans, Trials, Cashfree Webhooks & Server Entitlements", () => {
+  test("verifies 4 annual plan tiers, Starter annual checkout, 1-company Starter cap, free CA invite, and webhook past_due -> locked -> active recovery", async ({
     browser,
   }) => {
     test.setTimeout(240_000);
@@ -57,7 +57,6 @@ test.describe("Phase 3: Plans, Trials, Promo Anti-Abuse, Cashfree Webhooks & Ser
     const suffix = randomUUID().slice(0, 6);
     const ownerEmail = `p3-owner-${suffix}@example.test`;
     const caEmail = `p3-ca-${suffix}@example.test`;
-    const sharedPromoUpi = `p3promo_${suffix}@okhdfcbank`;
     const handleA = `saraswati-mart-${suffix}`;
     const handleB = `saraswati-exports-${suffix}`;
 
@@ -99,25 +98,24 @@ test.describe("Phase 3: Plans, Trials, Promo Anti-Abuse, Cashfree Webhooks & Ser
         /Trial/i,
       );
       await expect(page.getByTestId("sidebar-billing-pill")).toContainText(
-        "Subscribe for ₹20",
+        "Choose plan",
       );
       await page.screenshot({
         path: resolve(screensDir, "p3-trial-footer.png"),
         fullPage: false,
       });
 
-      // 2. Plans Page: 4 Canonical Tiers + Zero Voucher Caps + Comparison Grid
+      // 2. Plans Page: 4 Canonical Annual Tiers + Zero Voucher Caps + Comparison Grid
       await page.goto(`${appUrl}/c/${handleA}/billing/plans`, {
         waitUntil: "networkidle",
       });
       for (const tier of ["starter", "growth", "pro", "scale"]) {
         await expect(page.getByTestId(`plan-card-${tier}`)).toBeVisible();
       }
-      await expect(page.getByText("₹299").first()).toBeVisible();
-      await expect(page.getByText("₹799").first()).toBeVisible();
-      await expect(page.getByText("₹1,799").first()).toBeVisible();
-      await expect(page.getByText("₹3,999").first()).toBeVisible();
-      await expect(page.getByText("₹20 promo").first()).toBeVisible();
+      await expect(page.getByText("₹99").first()).toBeVisible();
+      await expect(page.getByText("₹249").first()).toBeVisible();
+      await expect(page.getByText("₹499").first()).toBeVisible();
+      await expect(page.getByText("₹999").first()).toBeVisible();
       await expect(page.getByText("Unlimited").first()).toBeVisible();
 
       await page.screenshot({
@@ -125,20 +123,20 @@ test.describe("Phase 3: Plans, Trials, Promo Anti-Abuse, Cashfree Webhooks & Ser
         fullPage: true,
       });
 
-      // 3. Checkout Starter ₹20 Promo
+      // 3. Checkout Starter Annual Plan via Cashfree
       await page.getByTestId("choose-plan-starter").click();
-      await page.getByLabel("UPI ID / VPA").fill(sharedPromoUpi);
-      await page.getByTestId("subscribe-submit-btn").click();
-      await expect(page.getByText(/activated with ₹20 promo/i)).toBeVisible({
-        timeout: 15_000,
+      await expect(page.getByTestId("checkout-cashfree-submit")).toContainText(
+        "₹1,401.84",
+      );
+      await page.getByTestId("checkout-cashfree-submit").click();
+      await expect(page.getByTestId("billing-return-success")).toBeVisible({
+        timeout: 20_000,
       });
 
       await page.goto(`${appUrl}/c/${handleA}/billing`, {
         waitUntil: "networkidle",
       });
-      await expect(page.getByText("14-day promo applied")).toBeVisible();
-      await expect(page.getByText("1 max")).toBeVisible();
-      await expect(page.getByText("2 + 1 CA")).toBeVisible();
+      await expect(page.getByText("1 / 1")).toBeVisible();
       await expect(page.getByText(/^INV-/).first()).toBeVisible();
 
       // 4. Active Starter Server Enforcement:
@@ -183,50 +181,6 @@ test.describe("Phase 3: Plans, Trials, Promo Anti-Abuse, Cashfree Webhooks & Ser
           .first(),
       ).toBeVisible({ timeout: 10_000 });
       await page.keyboard.press("Escape");
-
-      // (c) Promo abuse guard: second user/company attempting promo with SAME UPI VPA sees rejection notice
-      const u2Suffix = `${suffix}b`;
-      const u2Handle = `promo-dup-${u2Suffix}`;
-      const u2Context = await browser.newContext({
-        viewport: { width: 1440, height: 900 },
-      });
-      const u2Page = await u2Context.newPage();
-      try {
-        await signUpViaEmailOtp({
-          page: u2Page,
-          email: `p3-u2-${u2Suffix}@example.test`,
-          fullName: "Rajesh Shah",
-        });
-        await u2Page.waitForURL(/\/onboarding/, { timeout: 20_000 });
-        await u2Page.getByRole("button", { name: "Continue" }).click();
-        await u2Page.getByRole("button", { name: "Continue" }).click();
-        await u2Page
-          .getByLabel("Business Legal Name *")
-          .fill(`Promo Dup ${u2Suffix} Pvt Ltd`);
-        await u2Page
-          .getByLabel("Trade Name (optional)")
-          .fill(`Promo Dup ${u2Suffix}`);
-        await expect(u2Page.getByLabel("Workspace URL Handle")).toHaveValue(
-          u2Handle,
-        );
-        await u2Page.getByRole("button", { name: "Continue" }).click();
-        await u2Page.getByRole("button", { name: "Continue" }).click();
-        await u2Page.waitForURL(new RegExp(`/c/${u2Handle}`), {
-          timeout: 35_000,
-        });
-
-        await u2Page.goto(`${appUrl}/c/${u2Handle}/billing/plans`, {
-          waitUntil: "networkidle",
-        });
-        await u2Page.getByTestId("choose-plan-starter").click();
-        await u2Page.getByLabel("UPI ID / VPA").fill(sharedPromoUpi);
-        await u2Page.getByTestId("subscribe-submit-btn").click();
-        await expect(
-          u2Page.getByText(/already been claimed for this UPI ID/i).first(),
-        ).toBeVisible({ timeout: 15_000 });
-      } finally {
-        await u2Context.close();
-      }
 
       // (c) Free external CA seat invitation STILL succeeds on Starter
       await page.goto(`${appUrl}/c/${handleA}/settings/team`, {

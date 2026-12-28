@@ -601,6 +601,10 @@ export function mapStockItemRecordToFormData(
   const unitConversions = (item.unitConversions ?? []).map((conv, idx) => ({
     altUnitId: conv.altUnitId,
     factor: conv.factor,
+    parentUnitId: conv.parentUnitId ?? null,
+    parentFactor: conv.parentFactor ?? null,
+    purchaseRate: conv.purchaseRate ?? null,
+    salesRate: conv.salesRate ?? null,
     role: conv.role ?? "both",
     sortOrder: conv.sortOrder ?? idx,
   }));
@@ -902,6 +906,10 @@ export function mapFormDataToItemSavePayload(
     altRatioDenominator: validData.altRatioDenominator ?? null,
     unitConversions: validData.unitConversions.map((c, idx) => ({
       altUnitId: c.altUnitId,
+      parentUnitId: trimOrNull(c.parentUnitId),
+      parentFactor: trimOrNull(c.parentFactor),
+      purchaseRate: trimOrNull(c.purchaseRate),
+      salesRate: trimOrNull(c.salesRate),
       factor: c.factor,
       role: c.role ?? "both",
       sortOrder: idx,

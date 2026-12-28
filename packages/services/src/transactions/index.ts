@@ -75,6 +75,7 @@ import {
   resolveCompanyGodownPolicy,
   reverseVoucherStockMovementsInTx,
 } from "../stock/postings";
+import { resolveBatchLineConversionSnapshotsInTx } from "../stock/unit-snapshot";
 import { recordGstDocument } from "../gst/documents";
 import { assertCompanyWriteAllowed } from "../billing/entitlements";
 import { loadTaxRates } from "../gst/rates";
@@ -327,6 +328,12 @@ export interface FlowSubmission {
     godownName: string | null;
     quantity: string;
     unitSymbol: string | null;
+    enteredQty?: string | null;
+    enteredUnitId?: string | null;
+    enteredUnitSymbol?: string | null;
+    conversionFactor?: string | null;
+    baseQty?: string | null;
+    ratePerEnteredUnit?: string | null;
     rate: string;
     amount: string;
     direction: "in" | "out";
@@ -1697,6 +1704,13 @@ export function createTransactionService(deps?: {
           quantity: s.quantity,
           billedQuantity: s.quantity,
           unitSymbol: s.unitSymbol,
+          enteredQty: s.enteredQty ?? s.quantity,
+          enteredUnitId: s.enteredUnitId ?? matchedItem?.uomId ?? null,
+          enteredUnitSymbol: s.enteredUnitSymbol ?? s.unitSymbol ?? null,
+          conversionFactor:
+            s.conversionFactor ?? matchedItem?.conversionFactor ?? "1.000000",
+          baseQty: s.baseQty ?? null,
+          ratePerEnteredUnit: s.ratePerEnteredUnit ?? s.rate,
           rate: s.rate,
           amount: s.amount,
           discount: formatMoney(discInfo.discountAmount),
@@ -2943,23 +2957,64 @@ export function createTransactionService(deps?: {
     postingLineMeta?: FlowPostingLineMeta[],
   ): Promise<void> {
     if (submission.isServiceVoucher || submission.stock.length === 0) return;
+    const hasMultiUnitSnapCols = Boolean(
+      (
+        await tx.execute<{ ok: number }>(sql`
+          SELECT 1 AS ok
+          FROM information_schema.columns
+          WHERE table_schema = current_schema()
+            AND table_name = 'voucher_stock_line'
+            AND column_name = 'conversion_factor'
+          LIMIT 1
+        `)
+      )[0],
+    );
     const rows = await tx.execute<{
       id: string;
       stock_item_id: string | null;
       godown_id: string | null;
       batch_name: string | null;
       quantity: string | null;
+      entered_qty: string | null;
+      entered_unit_id: string | null;
+      entered_unit_symbol: string | null;
+      conversion_factor: string | null;
+      base_qty: string | null;
+      rate_per_entered_unit: string | null;
     }>(
-      sql`
-        SELECT id,
-               stock_item_id,
-               godown_id::text AS godown_id,
-               batch_name,
-               quantity::text AS quantity
-        FROM voucher_stock_line
-        WHERE company_id = ${scope.companyId} AND voucher_id = ${voucherId}
-        ORDER BY created_at ASC, id ASC
-      `,
+      hasMultiUnitSnapCols
+        ? sql`
+            SELECT id,
+                   stock_item_id,
+                   godown_id::text AS godown_id,
+                   batch_name,
+                   quantity::text AS quantity,
+                   entered_qty::text AS entered_qty,
+                   entered_unit_id::text AS entered_unit_id,
+                   entered_unit_symbol,
+                   conversion_factor::text AS conversion_factor,
+                   base_qty::text AS base_qty,
+                   rate_per_entered_unit::text AS rate_per_entered_unit
+            FROM voucher_stock_line
+            WHERE company_id = ${scope.companyId} AND voucher_id = ${voucherId}
+            ORDER BY created_at ASC, id ASC
+          `
+        : sql`
+            SELECT id,
+                   stock_item_id,
+                   godown_id::text AS godown_id,
+                   batch_name,
+                   quantity::text AS quantity,
+                   NULL::text AS entered_qty,
+                   NULL::text AS entered_unit_id,
+                   NULL::text AS entered_unit_symbol,
+                   NULL::text AS conversion_factor,
+                   NULL::text AS base_qty,
+                   NULL::text AS rate_per_entered_unit
+            FROM voucher_stock_line
+            WHERE company_id = ${scope.companyId} AND voucher_id = ${voucherId}
+            ORDER BY created_at ASC, id ASC
+          `,
     );
     const usedIndices = new Set<number>();
     const usedItemIndices = new Set<number>();
@@ -3060,11 +3115,33 @@ export function createTransactionService(deps?: {
         continue;
       }
 
-      // Convert alternate-unit transaction quantities/rates into canonical base unit via Decimal.js
+      // Resolve immutable conversion factor: prefer persisted line snapshot > submission > live conversion lookup
       let unitFactor = new Decimal(1);
-      const lineUnitSym = (source.unitSymbol ?? "").trim().toLowerCase();
+      const snapFactorStr =
+        row.conversion_factor?.trim() || source.conversionFactor?.trim();
+      const parsedSnapFactor = snapFactorStr ? new Decimal(snapFactorStr) : null;
+      const lineUnitSym = (
+        row.entered_unit_symbol ??
+        source.enteredUnitSymbol ??
+        source.unitSymbol ??
+        ""
+      )
+        .trim()
+        .toLowerCase();
       const baseUnitSym = (itemRows[0]?.base_unit ?? "").trim().toLowerCase();
-      if (lineUnitSym && baseUnitSym && lineUnitSym !== baseUnitSym) {
+      if (
+        parsedSnapFactor &&
+        parsedSnapFactor.isFinite() &&
+        parsedSnapFactor.gt(0) &&
+        !parsedSnapFactor.eq(1)
+      ) {
+        unitFactor = parsedSnapFactor;
+      } else if (
+        (!parsedSnapFactor || parsedSnapFactor.eq(1)) &&
+        lineUnitSym &&
+        baseUnitSym &&
+        lineUnitSym !== baseUnitSym
+      ) {
         const convRows = await tx.execute<{ factor: string }>(sql`
           SELECT c.factor::text AS factor
           FROM item_unit_conversion c
@@ -3222,6 +3299,22 @@ export function createTransactionService(deps?: {
         voucherLineId: null,
         direction: source.direction,
         quantity: formatQty(effectiveQty) as StockMovement["quantity"],
+        enteredQty: formatQty(physicalEffectiveQty),
+        enteredUnitId:
+          row.entered_unit_id ??
+          source.enteredUnitId ??
+          null,
+        enteredUnitSymbol:
+          row.entered_unit_symbol ??
+          source.enteredUnitSymbol ??
+          source.unitSymbol ??
+          null,
+        conversionFactor: formatRate6(unitFactor),
+        baseQty: formatQty(effectiveQty),
+        ratePerEnteredUnit:
+          row.rate_per_entered_unit ??
+          source.ratePerEnteredUnit ??
+          source.rate,
         rate: movementRate,
         amount: movementAmount as StockMovement["amount"],
         date: submission.date,
@@ -3560,11 +3653,47 @@ export function createTransactionService(deps?: {
         return s;
       }),
     );
-    const resolvedStockSubmission = resolvedStock.some(
+    const resolvedStockSubmissionBase = resolvedStock.some(
       (s, i) => s !== submission.stock[i],
     )
       ? { ...submission, stock: resolvedStock }
       : submission;
+    const stockSnapshots =
+      resolvedStockSubmissionBase.stock.length > 0
+        ? await resolveBatchLineConversionSnapshotsInTx(
+            tx,
+            scope.companyId,
+            resolvedStockSubmissionBase.stock.map((s) => ({
+              stockItemId: s.stockItemId,
+              enteredQty: s.enteredQty ?? s.quantity,
+              enteredUnitId: s.enteredUnitId ?? null,
+              enteredUnitSymbol: s.enteredUnitSymbol ?? s.unitSymbol ?? null,
+              ratePerEnteredUnit: s.ratePerEnteredUnit ?? s.rate,
+              explicitFactor: s.conversionFactor ?? null,
+            })),
+          )
+        : [];
+    const resolvedStockSubmission =
+      stockSnapshots.length > 0
+        ? {
+            ...resolvedStockSubmissionBase,
+            stock: resolvedStockSubmissionBase.stock.map((s, sIdx) => {
+              const snap = stockSnapshots[sIdx]!;
+              return {
+                ...s,
+                enteredQty: snap.enteredQty,
+                enteredUnitId: s.enteredUnitId ?? snap.enteredUnitId,
+                enteredUnitSymbol:
+                  s.enteredUnitSymbol ??
+                  s.unitSymbol ??
+                  snap.enteredUnitSymbol,
+                conversionFactor: snap.conversionFactorToBase,
+                baseQty: snap.baseQty,
+                ratePerEnteredUnit: snap.ratePerEnteredUnit,
+              };
+            }),
+          }
+        : resolvedStockSubmissionBase;
     const supplierInv =
       resolvedStockSubmission.supplierInvoiceNumber?.trim() ||
       resolvedStockSubmission.reference.trim();
@@ -4738,12 +4867,49 @@ export function createTransactionService(deps?: {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const submission = await inheritLinkedDocumentAnalysisInTx(
+          const inheritedSubmission = await inheritLinkedDocumentAnalysisInTx(
             tx,
             scope,
             resolvedPartySubmission,
             { accountsList: list },
           );
+          const draftStockSnapshots =
+            inheritedSubmission.stock.length > 0
+              ? await resolveBatchLineConversionSnapshotsInTx(
+                  tx,
+                  scope.companyId,
+                  inheritedSubmission.stock.map((s) => ({
+                    stockItemId: s.stockItemId,
+                    enteredQty: s.enteredQty ?? s.quantity,
+                    enteredUnitId: s.enteredUnitId ?? null,
+                    enteredUnitSymbol:
+                      s.enteredUnitSymbol ?? s.unitSymbol ?? null,
+                    ratePerEnteredUnit: s.ratePerEnteredUnit ?? s.rate,
+                    explicitFactor: s.conversionFactor ?? null,
+                  })),
+                )
+              : [];
+          const submission =
+            draftStockSnapshots.length > 0
+              ? {
+                  ...inheritedSubmission,
+                  stock: inheritedSubmission.stock.map((s, sIdx) => {
+                    const snap = draftStockSnapshots[sIdx]!;
+                    return {
+                      ...s,
+                      enteredQty: snap.enteredQty,
+                      enteredUnitId: s.enteredUnitId ?? snap.enteredUnitId,
+                      enteredUnitSymbol:
+                        s.enteredUnitSymbol ??
+                        s.unitSymbol ??
+                        snap.enteredUnitSymbol,
+                      conversionFactor: snap.conversionFactorToBase,
+                      baseQty: snap.baseQty,
+                      ratePerEnteredUnit: snap.ratePerEnteredUnit,
+                    };
+                  }),
+                }
+              : inheritedSubmission;
           const tax = await computeTaxFor(tx, scope, submission, list);
           const posting = buildFlowLines(
             buildArgs(scope, submission, list, tax),

@@ -61,6 +61,7 @@ export default async function ReportPage({
     profitCentreId: first(query.profitCentreId),
     costCategoryId: first(query.costCategoryId),
     excluded: first(query.excluded),
+    unitMode: first(query.unitMode),
   });
 
   if (!load.ok) {

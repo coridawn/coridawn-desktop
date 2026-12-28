@@ -50,7 +50,7 @@ export function evaluateDunningState(params: {
         isWriteBlocked: false,
         dunningNotice:
           daysLeft <= 1
-            ? "Free setup period ends today. Choose a plan to unlock your 14-day promo trial."
+            ? "Free setup period ends today. Choose an annual plan anytime before your trial ends."
             : null,
       };
     }

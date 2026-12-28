@@ -70,6 +70,8 @@ export interface IllustrationEntry {
 interface QaResult {
   score: number;
   pass: boolean;
+  semanticPass: boolean;
+  blindPhrase?: string;
   defects: string[];
   retryFix: string;
   model: string;
@@ -129,8 +131,38 @@ const REGISTRY_PATH = path.join(
 const DEFAULT_MODEL = process.env.ILLUSTRATION_MODEL || "gemini-nano-banana-3";
 const QA_MODELS = [
   process.env.ILLUSTRATION_AUDIT_MODEL,
+  "gemini-4-hydrogen",
   "gemini-3.8-flash",
 ].filter((m, idx, arr): m is string => Boolean(m) && arr.indexOf(m) === idx);
+
+interface BlindComprehensionSpec {
+  mustReadAs: string;
+  mustNotReadAs: string;
+  requiredObjects: string;
+}
+
+const BLIND_COMPREHENSION_SPECS: Record<string, BlindComprehensionSpec> = {
+  "billing-cashfree-shield": {
+    mustReadAs: "secure bank card / payment protection / safe card checkout",
+    mustNotReadAs: "generic login/password lock, bare security shield without payment card, or antivirus warning",
+    requiredObjects: "both a visible horizontal payment bank card (with EMV chip and card bars) AND a security shield with padlock",
+  },
+  "billing-gst-invoice-itc": {
+    mustReadAs: "verified tax invoice / printed bill / verified receipt",
+    mustNotReadAs: "award certificate, diploma, competition rosette ribbon, or blank memo page",
+    requiredObjects: "an itemized receipt/invoice with serrated zig-zag bottom edge, item rows + total bar, AND a clean solid green circular seal with white checkmark (no ribbon tails)",
+  },
+  "billing-flexible-plan": {
+    mustReadAs: "upgrading or switching between subscription plan tiers",
+    mustNotReadAs: "volume slider, gauge, windshield wiper, or identical equal-height cards without an upward arrowhead",
+    requiredObjects: "a visibly shorter left card stepping up to a taller right card connected by a curved arrow with an unmistakable triangular arrowhead pointing up-right",
+  },
+  "billing-tally-migration": {
+    mustReadAs: "importing or migrating spreadsheets/ledgers into a folder or workspace",
+    mustNotReadAs: "carrying a briefcase, plain briefcase clasp, or filing a single blank un-gridded memo",
+    requiredObjects: "a small left card stack leading via a curving spreadsheet grid (visible table rows AND columns) and downward-right arrow into an open folder pocket",
+  },
+};
 
 const DEFAULT_DELAY_MS = 10_000;
 const DEFAULT_MAX_ATTEMPTS = 2;
@@ -154,6 +186,7 @@ const POSITIVE_CLEAR_IDS = new Set<string>([
   "accounting-allocations-empty",
   "compliance-msme-clear",
   "settings-duplicates-clear",
+  "billing-gst-invoice-itc",
 ]);
 
 function oklchToHex(lPercent: number, c: number, hDeg: number): string {
@@ -584,6 +617,38 @@ async function flattenToWhiteJpegPart(
   };
 }
 
+async function flattenThumbnail96x72Part(rawBuffer: Buffer): Promise<Part> {
+  const trimmed = await sharp(rawBuffer)
+    .ensureAlpha()
+    .trim({ threshold: 16 })
+    .toBuffer();
+  const resized = await sharp(trimmed)
+    .resize(84, 62, {
+      fit: "inside",
+      withoutEnlargement: false,
+    })
+    .toBuffer();
+  const canvas = await sharp({
+    create: {
+      width: 96,
+      height: 72,
+      channels: 4,
+      background: { r: 255, g: 255, b: 255, alpha: 1 },
+    },
+  })
+    .composite([{ input: resized, gravity: "centre" }])
+    .flatten({ background: { r: 255, g: 255, b: 255 } })
+    .jpeg({ quality: 90 })
+    .toBuffer();
+
+  return {
+    inlineData: {
+      mimeType: "image/jpeg",
+      data: canvas.toString("base64"),
+    },
+  };
+}
+
 async function loadStyleAnchorParts(): Promise<{
   parts: Part[];
   files: string[];
@@ -945,6 +1010,7 @@ async function auditCandidate(
   ];
 
   let lastErr: unknown;
+  let qaOut: QaResult | null = null;
   for (const model of QA_MODELS) {
     try {
       const parsed = await withRetry(
@@ -973,16 +1039,18 @@ async function auditCandidate(
         QA_RETRY_BACKOFF_MS,
       );
 
-      return {
+      qaOut = {
         score:
           typeof parsed.score === "number" && Number.isFinite(parsed.score)
             ? parsed.score
             : 0,
         pass: Boolean(parsed.pass),
+        semanticPass: true,
         defects: Array.isArray(parsed.defects) ? parsed.defects.map(String) : [],
         retryFix: typeof parsed.retryFix === "string" ? parsed.retryFix : "",
         model,
       };
+      break;
     } catch (err) {
       lastErr = err;
       const msg = err instanceof Error ? err.message : String(err);
@@ -990,9 +1058,135 @@ async function auditCandidate(
     }
   }
 
-  throw lastErr instanceof Error
-    ? lastErr
-    : new Error(`All Vision QA models failed for "${entry.id}".`);
+  if (!qaOut) {
+    throw lastErr instanceof Error
+      ? lastErr
+      : new Error(`All Vision QA models failed for "${entry.id}".`);
+  }
+
+  const blindSpec = BLIND_COMPREHENSION_SPECS[entry.id];
+  if (blindSpec) {
+    const thumbPart = await flattenThumbnail96x72Part(rawBuffer);
+    let blindPhrase = "";
+    let blindObjects: string[] = [];
+
+    for (const model of QA_MODELS) {
+      try {
+        const blindRes = await withRetry(
+          `BlindRead "${entry.id}" (${model})`,
+          async () => {
+            const res = await ai.models.generateContent({
+              model,
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: [
+                        `Look ONLY at this tiny 96x72px software icon thumbnail on a white background.`,
+                        `In 1 short phrase, what software feature or concept does this tiny icon depict? Also list the distinct physical/UI objects clearly recognizable at 96x72px.`,
+                        `Return ONLY valid JSON: { "phrase": "...", "objects": ["..."] }`,
+                      ].join("\n"),
+                    },
+                    thumbPart,
+                  ],
+                },
+              ],
+              config: {
+                responseMimeType: "application/json",
+                temperature: 0.1,
+              },
+            });
+            const text = res.text?.trim();
+            if (!text) throw new Error(`Empty blind read from ${model}`);
+            const cleaned = text.replace(/^```json\s*/i, "").replace(/\s*```$/i, "");
+            return JSON.parse(cleaned) as { phrase?: string; objects?: string[] };
+          },
+          QA_RETRY_BACKOFF_MS,
+        );
+        blindPhrase = String(blindRes.phrase ?? "").trim();
+        blindObjects = Array.isArray(blindRes.objects)
+          ? blindRes.objects.map(String)
+          : [];
+        break;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`  BlindRead ${model} failed: ${msg.slice(0, 140)}`);
+      }
+    }
+
+    qaOut.blindPhrase = blindPhrase || "unreadable";
+
+    for (const model of QA_MODELS) {
+      try {
+        const judgeRes = await withRetry(
+          `BlindJudge "${entry.id}" (${model})`,
+          async () => {
+            const res = await ai.models.generateContent({
+              model,
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: [
+                        `A blind reviewer looked at this 96x72px thumbnail with NO caption and described it as:`,
+                        `- Concept phrase: "${blindPhrase}"`,
+                        `- Recognized objects: ${JSON.stringify(blindObjects)}`,
+                        ``,
+                        `Evaluate strictly against these requirements:`,
+                        `- MUST read as: ${blindSpec.mustReadAs}`,
+                        `- MUST NOT read as: ${blindSpec.mustNotReadAs}`,
+                        `- Required visible elements at 96x72px: ${blindSpec.requiredObjects}`,
+                        ``,
+                        `Set semanticPass=true ONLY if both the blind description AND the 96x72px pixels clearly fulfill all three bullets.`,
+                        `Return ONLY valid JSON: { "semanticPass": true, "reason": "", "fix": "" }`,
+                      ].join("\n"),
+                    },
+                    thumbPart,
+                  ],
+                },
+              ],
+              config: {
+                responseMimeType: "application/json",
+                temperature: 0.1,
+              },
+            });
+            const text = res.text?.trim();
+            if (!text) throw new Error(`Empty judge from ${model}`);
+            const cleaned = text.replace(/^```json\s*/i, "").replace(/\s*```$/i, "");
+            return JSON.parse(cleaned) as {
+              semanticPass?: boolean;
+              reason?: string;
+              fix?: string;
+            };
+          },
+          QA_RETRY_BACKOFF_MS,
+        );
+
+        const semanticOk = Boolean(judgeRes.semanticPass);
+        qaOut.semanticPass = semanticOk;
+        if (!semanticOk) {
+          qaOut.pass = false;
+          qaOut.score = Math.min(qaOut.score, 6);
+          const reason =
+            String(judgeRes.reason ?? "").trim() ||
+            `96x72px blind read "${blindPhrase}" missed target concept (${blindSpec.mustReadAs})`;
+          qaOut.defects.push(`96x72px comprehension fail: ${reason}`);
+          const fix = String(judgeRes.fix ?? "").trim();
+          if (fix) {
+            qaOut.retryFix = qaOut.retryFix ? `${qaOut.retryFix}; ${fix}` : fix;
+          }
+        }
+        break;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`  BlindJudge ${model} failed: ${msg.slice(0, 140)}`);
+      }
+    }
+  }
+
+  return qaOut;
 }
 
 async function main(): Promise<void> {
@@ -1111,16 +1305,22 @@ async function main(): Promise<void> {
         qaRefs.parts,
         qaSeedRefs,
       );
+      const blindTag = qa.blindPhrase ? ` | 96x72 blind="${qa.blindPhrase}" (${qa.semanticPass ? "match" : "MISS"})` : "";
       console.log(
-        `  Vision QA (${qa.model}): score=${qa.score}/10 pass=${qa.pass}${qa.defects.length ? ` | defects: ${qa.defects.join("; ")}` : ""}`,
+        `  Vision QA (${qa.model}): score=${qa.score}/10 pass=${qa.pass}${blindTag}${qa.defects.length ? ` | defects: ${qa.defects.join("; ")}` : ""}`,
       );
 
-      if (!bestBuffer || !bestQa || qa.score > bestQa.score) {
+      const betterThanBest =
+        !bestBuffer ||
+        !bestQa ||
+        (qa.semanticPass && !bestQa.semanticPass) ||
+        (qa.semanticPass === bestQa.semanticPass && qa.score > bestQa.score);
+      if (betterThanBest) {
         bestBuffer = rawBuffer;
         bestQa = qa;
       }
 
-      if (qa.score >= args.minScore && qa.pass) {
+      if (qa.score >= args.minScore && qa.pass && qa.semanticPass) {
         break;
       }
 

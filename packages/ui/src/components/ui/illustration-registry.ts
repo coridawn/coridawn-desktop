@@ -42,6 +42,10 @@ export const ILLUSTRATION_NAMES = [
   "system-error",
   "system-forbidden",
   "system-search-empty",
+  "billing-cashfree-shield",
+  "billing-gst-invoice-itc",
+  "billing-flexible-plan",
+  "billing-tally-migration",
 ] as const;
 
 export type IllustrationName = (typeof ILLUSTRATION_NAMES)[number];
@@ -90,6 +94,10 @@ export const ILLUSTRATION_SRC: Record<IllustrationName, string> = {
   "system-error": "/illustrations/system-error.webp",
   "system-forbidden": "/illustrations/system-forbidden.webp",
   "system-search-empty": "/illustrations/system-search-empty.webp",
+  "billing-cashfree-shield": "/illustrations/billing-cashfree-shield.webp",
+  "billing-gst-invoice-itc": "/illustrations/billing-gst-invoice-itc.webp",
+  "billing-flexible-plan": "/illustrations/billing-flexible-plan.webp",
+  "billing-tally-migration": "/illustrations/billing-tally-migration.webp",
 };
 
 export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
@@ -333,6 +341,34 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     module: "system",
     accentRamp: "gold",
     context: "Filtered zero-match search state shared across tables and report index",
+    status: "generated",
+  },
+  "billing-cashfree-shield": {
+    id: "billing-cashfree-shield",
+    module: "billing",
+    accentRamp: "gold",
+    context: "Billing plans trust strip: Secured by Cashfree Payments",
+    status: "generated",
+  },
+  "billing-gst-invoice-itc": {
+    id: "billing-gst-invoice-itc",
+    module: "billing",
+    accentRamp: "jade",
+    context: "Billing plans trust strip: Instant 18% GST tax invoice (full ITC)",
+    status: "generated",
+  },
+  "billing-flexible-plan": {
+    id: "billing-flexible-plan",
+    module: "billing",
+    accentRamp: "gold",
+    context: "Billing plans trust strip: Upgrade or cancel renewal anytime",
+    status: "generated",
+  },
+  "billing-tally-migration": {
+    id: "billing-tally-migration",
+    module: "billing",
+    accentRamp: "gold",
+    context: "Billing plans trust strip: Free TallyPrime & Excel migration",
     status: "generated",
   },
 };

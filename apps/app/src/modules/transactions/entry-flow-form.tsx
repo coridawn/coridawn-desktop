@@ -4194,18 +4194,29 @@ export function EntryFlowForm({
                 ? lineMeta[line.key]?.discountPercent
                 : null) ??
               null;
+            const enteredUnitSym =
+              lineMeta[line.key]?.unit ??
+              line.unitSymbol ??
+              item?.baseUnit ??
+              null;
+            const enteredQtyStr = new Decimal(line.quantity || "0").toFixed(4);
+            const enteredRateStr = new Decimal(line.rate || "0").toFixed(2);
             return {
               stockItemId: line.stockItemId as string,
               stockItemName: item?.name ?? line.description,
               godownId: lineGodown?.id ?? null,
               godownName: lineGodown?.name ?? null,
-              quantity: new Decimal(line.quantity || "0").toFixed(4),
-              unitSymbol:
-                lineMeta[line.key]?.unit ??
-                line.unitSymbol ??
-                item?.baseUnit ??
-                null,
-              rate: new Decimal(line.rate || "0").toFixed(2),
+              quantity: enteredQtyStr,
+              enteredQty: enteredQtyStr,
+              enteredUnitId: line.uomId ?? lineMeta[line.key]?.unitId ?? null,
+              enteredUnitSymbol: enteredUnitSym,
+              conversionFactor:
+                line.conversionFactor ??
+                lineMeta[line.key]?.conversionFactor ??
+                undefined,
+              ratePerEnteredUnit: enteredRateStr,
+              unitSymbol: enteredUnitSym,
+              rate: enteredRateStr,
               amount: lineAmount(line).toFixed(2),
               direction,
               batchName: line.batchName?.trim() || null,

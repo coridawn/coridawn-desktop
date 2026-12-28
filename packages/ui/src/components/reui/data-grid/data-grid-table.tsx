@@ -3059,9 +3059,25 @@ function DataGridTable({
   footerContent?: ReactNode;
   renderHeader?: boolean;
 }) {
-  const { table, props } = useDataGrid();
+  const { i18n, table, props } = useDataGrid();
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table);
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table);
+  const resolvedRows = getDataGridTableResolvedRows(
+    table,
+    props.tableLayout?.rowsPinnable,
+  );
+  const isEmpty = !props.isLoading && resolvedRows.length === 0;
+
+  if (isEmpty && !props.appendRow && !footerContent) {
+    return (
+      <div
+        data-slot="data-grid-table-empty"
+        className="flex w-full flex-col items-center justify-center overflow-hidden px-6 py-16 text-center text-sm text-muted-foreground"
+      >
+        {props.emptyMessage || i18n.labels.empty}
+      </div>
+    );
+  }
 
   return (
     <DataGridTableViewport>

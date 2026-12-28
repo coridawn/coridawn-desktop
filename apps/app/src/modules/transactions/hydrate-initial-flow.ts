@@ -499,13 +499,18 @@ export function hydrateFlowStateFromVoucher(params: {
           D(rawDiscountPercent || "0").gt(0);
         const resolvedHsn = s.hsnSac || matchedItem?.hsnSac || "";
         const resolvedUnit =
+          s.enteredUnitSymbol ||
           s.unitSymbol ||
           matchedItem?.baseUnit ||
           (matchedItem?.itemType === "service" ? "Hrs" : "Nos");
+        const resolvedUnitId = s.enteredUnitId ?? matchedItem?.unitId ?? null;
+        const resolvedConversionFactor = s.conversionFactor ?? undefined;
 
         lineMeta[key] = {
           hsnSac: resolvedHsn,
           unit: resolvedUnit,
+          unitId: resolvedUnitId,
+          conversionFactor: resolvedConversionFactor,
           discountMode: hasDiscountPercent ? "percent" : "amount",
           discountPercent: hasDiscountPercent
             ? D(rawDiscountPercent).toString()
@@ -560,8 +565,8 @@ export function hydrateFlowStateFromVoucher(params: {
           key,
           accountId: ledgerAccountId,
           description: s.stockItemName || matchedItem?.name || "",
-          quantity: new Decimal(s.quantity || "1").toString(),
-          rate: formatMoney(D(s.rate || "0")),
+          quantity: new Decimal(s.enteredQty || s.quantity || "1").toString(),
+          rate: formatMoney(D(s.ratePerEnteredUnit || s.rate || "0")),
           discount: resolvedDiscount,
           discountPercent: rawDiscountPercent ?? null,
           stockItemId: matchedItem?.id ?? s.stockItemId ?? null,
@@ -585,8 +590,9 @@ export function hydrateFlowStateFromVoucher(params: {
           godownOverridden: Boolean(
             lineGodownId && firstGodownId && lineGodownId !== firstGodownId,
           ),
-          uomId: matchedItem?.unitId ?? null,
+          uomId: resolvedUnitId,
           unitSymbol: resolvedUnit || null,
+          conversionFactor: resolvedConversionFactor ?? null,
           profitCentreId: resolvedLinePcId,
           profitCentreSource:
             (matchedVl?.profitCentreSource as FlowLine["profitCentreSource"]) ??

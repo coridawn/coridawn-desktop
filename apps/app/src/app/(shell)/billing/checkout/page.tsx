@@ -3,22 +3,22 @@ import { notFound, redirect } from "next/navigation";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { resolveTenant } from "@/lib/tenant-context";
 import {
-  checkPromoEligibility,
   createBillingService,
+  getAccountBillingProfile,
 } from "@coridawn/services";
 import { normalizePlanId, type PlanId } from "@coridawn/config/plans";
 import { CheckoutClient } from "./checkout-client";
 
 export const metadata: Metadata = {
-  title: "Subscription Checkout — Coridawn",
+  title: "Checkout — Coridawn",
   description:
-    "Set up UPI Autopay or Card e-Mandate for your Coridawn workspace.",
+    "Complete your annual Coridawn subscription securely via Cashfree Payments with an 18% GST tax invoice.",
 };
 
 export default async function BillingCheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; interval?: string }>;
+  searchParams: Promise<{ plan?: string; cycle?: string; interval?: string }>;
 }) {
   if (!isBillingEnabled()) {
     notFound();
@@ -26,33 +26,26 @@ export default async function BillingCheckoutPage({
 
   const resolution = await resolveTenant();
   if (!resolution.ok) {
-    redirect("/choose");
+    redirect("/welcome");
   }
 
   const query = await searchParams;
-  const initialPlanId: PlanId = normalizePlanId(query.plan ?? "starter");
-  const initialInterval = query.interval === "yearly" ? "yearly" : "monthly";
+  const initialPlanId: PlanId = normalizePlanId(query.plan ?? "growth");
 
   const billingService = createBillingService();
-  const [sub, promo] = await Promise.all([
+  const [sub, billingProfile] = await Promise.all([
     billingService.getSubscription(resolution.tenant.companyId),
-    checkPromoEligibility({
-      companyId: resolution.tenant.companyId,
-      userId: resolution.tenant.userId,
-      gstin: resolution.tenant.gstin,
-    }),
+    getAccountBillingProfile(resolution.tenant.userId).catch(() => null),
   ]);
 
   return (
-    <main className="p-6 max-w-5xl mx-auto">
+    <main className="mx-auto max-w-5xl px-6 pt-5 pb-12">
       <CheckoutClient
         initialPlanId={initialPlanId}
-        initialInterval={initialInterval}
-        promoEligible={promo.eligible}
-        promoIneligibleReason={promo.reason}
         companyName={resolution.tenant.companyName}
         companyGstin={resolution.tenant.gstin ?? null}
-        currentStatus={sub.status}
+        billingProfile={billingProfile}
+        isDemo={Boolean(sub.isDemo)}
       />
     </main>
   );

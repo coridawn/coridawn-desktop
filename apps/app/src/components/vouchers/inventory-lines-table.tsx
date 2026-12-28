@@ -2,6 +2,15 @@
 
 import Decimal from "decimal.js";
 import { type VoucherStockLineInput } from "@coridawn/kernel";
+import {
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+  type UnitConversionInputRow,
+} from "@coridawn/services/inventory/unit-conversion";
+import {
+  ItemUnitSelect,
+  LineMultiUnitHint,
+} from "@/components/stock/item-unit-select";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { PlusIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
@@ -28,7 +37,16 @@ interface InventoryLinesTableProps {
   stockItems: Array<{
     id: string;
     name: string;
+    unitId?: string | null;
     baseUnit: string | null;
+    defaultPurchaseUnitId?: string | null;
+    defaultPurchaseUnit?: string | null;
+    defaultSalesUnitId?: string | null;
+    defaultSalesUnit?: string | null;
+    standardCost?: string | null;
+    standardSellingPrice?: string | null;
+    currentStock?: string | null;
+    unitConversions?: UnitConversionInputRow[];
     hsnSac: string | null;
   }>;
   godowns: Array<{ id: string; name: string }>;
@@ -56,16 +74,50 @@ export function InventoryLinesTable({
     if (patch.quantity !== undefined || patch.rate !== undefined) {
       const quantity = new Decimal(line.quantity || 0);
       const rate = new Decimal(line.rate || 0);
-      line = { ...line, amount: quantity.times(rate).toFixed(2) };
+      line = {
+        ...line,
+        enteredQty: line.quantity,
+        ratePerEnteredUnit: line.rate,
+        amount: quantity.times(rate).toFixed(2),
+      };
     }
 
     if (patch.stockItemId !== undefined) {
       const item = stockItems.find((row) => row.id === patch.stockItemId);
       if (item) {
+        const hierarchy = resolveItemUnitHierarchy({
+          unitId: item.unitId,
+          baseUnit: item.baseUnit,
+          standardCost: item.standardCost,
+          standardSellingPrice: item.standardSellingPrice,
+          defaultPurchaseUnitId: item.defaultPurchaseUnitId,
+          unitConversions: item.unitConversions,
+        });
+        const resolved = resolveUnitRate({
+          targetUnitId: hierarchy.defaultPurchaseUnitId ?? hierarchy.baseUnitId,
+          targetUnitSymbol: hierarchy.baseUnitSymbol,
+          transactionKind: "purchase",
+          item: {
+            unitId: item.unitId,
+            baseUnit: item.baseUnit,
+            standardCost: item.standardCost,
+            standardSellingPrice: item.standardSellingPrice,
+            unitConversions: item.unitConversions,
+          },
+          fallbackBaseRate: line.rate || item.standardCost || "0.00",
+        });
+        const nextQty = new Decimal(line.quantity || 0);
+        const nextRate = new Decimal(resolved.ratePerEnteredUnit || line.rate || 0);
         line = {
           ...line,
           stockItemName: item.name,
-          unitSymbol: item.baseUnit,
+          unitSymbol: resolved.unitSymbol || item.baseUnit,
+          enteredUnitId: resolved.unitId,
+          enteredUnitSymbol: resolved.unitSymbol || item.baseUnit,
+          conversionFactor: resolved.conversionFactorToBase,
+          rate: nextRate.toFixed(2),
+          ratePerEnteredUnit: nextRate.toFixed(2),
+          amount: nextQty.times(nextRate).toFixed(2),
           hsnSac: item.hsnSac,
         };
       }
@@ -116,7 +168,11 @@ export function InventoryLinesTable({
               </TableCell>
             </TableRow>
           )}
-          {lines.map((line, index) => (
+          {lines.map((line, index) => {
+            const matchedItem = stockItems.find(
+              (row) => row.id === line.stockItemId,
+            );
+            return (
             <TableRow key={line.id ?? index}>
               <TableCell>
                 <Select
@@ -175,18 +231,59 @@ export function InventoryLinesTable({
                 />
               </TableCell>
               <TableCell className="text-end">
-                <Input
-                  aria-label="Quantity"
-                  className="text-end"
-                  inputMode="decimal"
-                  onChange={(event) =>
-                    update(index, { quantity: event.target.value })
-                  }
-                  value={line.quantity}
-                />
+                <div className="flex flex-col items-end gap-1">
+                  <Input
+                    aria-label="Quantity"
+                    className="text-end"
+                    inputMode="decimal"
+                    onChange={(event) =>
+                      update(index, { quantity: event.target.value })
+                    }
+                    value={line.quantity}
+                  />
+                  {matchedItem && (
+                    <LineMultiUnitHint
+                      item={matchedItem}
+                      enteredQty={line.quantity}
+                      enteredUnitId={line.enteredUnitId}
+                      enteredUnitSymbol={
+                        line.enteredUnitSymbol ?? line.unitSymbol
+                      }
+                      conversionFactor={line.conversionFactor}
+                    />
+                  )}
+                </div>
               </TableCell>
               <TableCell className="text-muted-foreground">
-                {line.unitSymbol ?? "Nos"}
+                <ItemUnitSelect
+                  item={matchedItem}
+                  transactionKind="purchase"
+                  valueUnitId={line.enteredUnitId}
+                  valueUnitSymbol={line.enteredUnitSymbol ?? line.unitSymbol}
+                  ariaLabel={`Row ${index + 1} unit`}
+                  onUnitChange={(sel) => {
+                    const nextQty = new Decimal(line.quantity || 0);
+                    const nextRate = new Decimal(
+                      sel.resolvedRate || line.rate || 0,
+                    );
+                    onChange(
+                      lines.map((row, rIdx) =>
+                        rIdx === index
+                          ? {
+                              ...row,
+                              enteredUnitId: sel.unitId,
+                              enteredUnitSymbol: sel.unitSymbol,
+                              unitSymbol: sel.unitSymbol,
+                              conversionFactor: sel.conversionFactorToBase,
+                              rate: nextRate.toFixed(2),
+                              ratePerEnteredUnit: nextRate.toFixed(2),
+                              amount: nextQty.times(nextRate).toFixed(2),
+                            }
+                          : row,
+                      ),
+                    );
+                  }}
+                />
               </TableCell>
               <TableCell className="text-end">
                 <Input
@@ -213,7 +310,8 @@ export function InventoryLinesTable({
                 </Button>
               </TableCell>
             </TableRow>
-          ))}
+            );
+          })}
         </TableBody>
       </Table>
 

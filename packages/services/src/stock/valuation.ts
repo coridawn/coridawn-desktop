@@ -20,6 +20,8 @@ import {
   type ReportScope,
   type StockLevel,
 } from "@coridawn/contracts";
+import type { UnitConversionInputRow } from "../inventory/unit-conversion";
+import { loadConversionsByItemMapInTx } from "./unit-snapshot";
 
 ensureMoneyDecimalConfig();
 
@@ -61,6 +63,13 @@ export interface MovementRow {
   direction: "in" | "out";
   kind: "document" | "opening" | "transfer" | "count";
   quantity: Quantity;
+  enteredQty?: string | null;
+  enteredUnitId?: string | null;
+  enteredUnitSymbol?: string | null;
+  baseUnitSymbol?: string | null;
+  conversionFactor?: string | null;
+  baseQty?: string | null;
+  ratePerEnteredUnit?: string | null;
   rate: string;
   value: Money;
   occurredOn: IsoDate;
@@ -122,6 +131,7 @@ export interface StockValueRow {
   stockItemId: string;
   stockItemName: string;
   unitSymbol: string | null;
+  conversions?: UnitConversionInputRow[];
   quantity: Quantity;
   /** Weighted-average rate: value over quantity, zero when there is none. */
   valuationRate: Money;
@@ -423,6 +433,12 @@ type RawMovement = {
   direction: "in" | "out";
   kind: "document" | "opening" | "transfer" | "count";
   quantity: string;
+  entered_qty?: string | null;
+  entered_unit_id?: string | null;
+  entered_unit_symbol?: string | null;
+  conversion_factor?: string | null;
+  base_qty?: string | null;
+  rate_per_entered_unit?: string | null;
   rate: string;
   value: string;
   occurred_on: string;
@@ -483,49 +499,57 @@ export function createStockValuation(): StockValuation {
           availableOnly: options?.availableOnly,
         }),
       );
-      const items = await withTenantTx(
+      const itemsAndConvs = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
-        (tx) =>
-          tx.execute<RawLevel>(sql`
-            SELECT i.id AS stock_item_id,
-                   i.name AS stock_item_name,
-                   NULL::uuid AS godown_id,
-                   NULL::text AS godown_name,
-                   u.symbol AS unit_symbol,
-                   i.reorder_level::text AS reorder_level,
-                   i.reorder_min_order_qty::text AS reorder_min_order_qty,
-                   i.reorder_max_order_qty::text AS reorder_max_order_qty,
-                   i.minimum_order_qty::text AS minimum_order_qty,
-                   i.preferred_supplier_id::text AS preferred_supplier_id,
-                   alt.alt_unit_symbol,
-                   alt.alt_factor,
-                   '0.0000'::text AS qty,
-                   '0.00'::text AS val
-            FROM stock_item i
-              LEFT JOIN unit u ON u.id = i.unit_id
-              LEFT JOIN LATERAL (
-                SELECT COALESCE(au.symbol, au.name) AS alt_unit_symbol,
-                       iuc.factor::text AS alt_factor
-                FROM item_unit_conversion iuc
-                JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
-                WHERE iuc.company_id = i.company_id AND iuc.item_id = i.id
-                ORDER BY iuc.sort_order ASC
-                LIMIT 1
-              ) alt ON true
-            WHERE i.company_id = ${scope.companyId}::uuid
-              AND i.is_active
-              AND COALESCE(i.item_type, 'stock') <> 'service'
-            ORDER BY i.name
-          `),
+        async (tx) => {
+          const [itemList, convsMap] = await Promise.all([
+            tx.execute<RawLevel>(sql`
+              SELECT i.id AS stock_item_id,
+                     i.name AS stock_item_name,
+                     NULL::uuid AS godown_id,
+                     NULL::text AS godown_name,
+                     u.symbol AS unit_symbol,
+                     i.reorder_level::text AS reorder_level,
+                     i.reorder_min_order_qty::text AS reorder_min_order_qty,
+                     i.reorder_max_order_qty::text AS reorder_max_order_qty,
+                     i.minimum_order_qty::text AS minimum_order_qty,
+                     i.preferred_supplier_id::text AS preferred_supplier_id,
+                     alt.alt_unit_symbol,
+                     alt.alt_factor,
+                     '0.0000'::text AS qty,
+                     '0.00'::text AS val
+              FROM stock_item i
+                LEFT JOIN unit u ON u.id = i.unit_id
+                LEFT JOIN LATERAL (
+                  SELECT COALESCE(au.symbol, au.name) AS alt_unit_symbol,
+                         iuc.factor::text AS alt_factor
+                  FROM item_unit_conversion iuc
+                  JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
+                  WHERE iuc.company_id = i.company_id AND iuc.item_id = i.id
+                  ORDER BY iuc.sort_order ASC
+                  LIMIT 1
+                ) alt ON true
+              WHERE i.company_id = ${scope.companyId}::uuid
+                AND i.is_active
+                AND COALESCE(i.item_type, 'stock') <> 'service'
+              ORDER BY i.name
+            `),
+            loadConversionsByItemMapInTx(tx, scope.companyId),
+          ]);
+          return { itemList, convsMap };
+        },
       );
       const byItem = new Map(rows.map((row) => [row.stock_item_id, row]));
-      for (const item of items) {
+      for (const item of itemsAndConvs.itemList) {
         if (!byItem.has(item.stock_item_id))
           byItem.set(item.stock_item_id, item);
       }
-      return [...byItem.values()].map(toValueRow);
+      return [...byItem.values()].map((row) => ({
+        ...toValueRow(row),
+        conversions: itemsAndConvs.convsMap.get(row.stock_item_id) ?? [],
+      }));
     },
 
     async getLowStock(scope, options) {
@@ -565,7 +589,11 @@ export function createStockValuation(): StockValuation {
           tx.execute<RawMovement>(sql`
             SELECT m.id, m.stock_item_id, i.name AS stock_item_name,
                    m.godown_id, g.name AS godown_name, u.symbol AS unit_symbol,
-                   m.direction, m.kind, m.quantity::text, m.rate::text,
+                   m.direction, m.kind, m.quantity::text,
+                   m.entered_qty::text, m.entered_unit_id::text,
+                   m.entered_unit_symbol, m.conversion_factor::text,
+                   m.base_qty::text, m.rate_per_entered_unit::text,
+                   m.rate::text,
                    m.value::text, m.occurred_on::text, m.voucher_id,
                    v.voucher_number,
                    m.purchase_order_id::text, po.po_number,
@@ -628,6 +656,12 @@ export function createStockValuation(): StockValuation {
           direction: row.direction,
           kind: row.kind,
           quantity: asQuantity(movementQty),
+          enteredQty: row.entered_qty ?? row.quantity,
+          enteredUnitId: row.entered_unit_id ?? null,
+          enteredUnitSymbol: row.entered_unit_symbol ?? row.unit_symbol,
+          conversionFactor: row.conversion_factor ?? "1.000000",
+          baseQty: row.base_qty ?? row.quantity,
+          ratePerEnteredUnit: row.rate_per_entered_unit ?? row.rate,
           rate: row.rate,
           value: asMoney(movementValue),
           occurredOn: row.occurred_on as IsoDate,
@@ -675,7 +709,11 @@ export function createStockValuation(): StockValuation {
           tx.execute<RawMovement & { unit_symbol: string | null }>(sql`
             SELECT m.id, m.stock_item_id, i.name AS stock_item_name,
                    m.godown_id, g.name AS godown_name, u.symbol AS unit_symbol,
-                   m.direction, m.kind, m.quantity::text, m.rate::text,
+                   m.direction, m.kind, m.quantity::text,
+                   m.entered_qty::text, m.entered_unit_id::text,
+                   m.entered_unit_symbol, m.conversion_factor::text,
+                   m.base_qty::text, m.rate_per_entered_unit::text,
+                   m.rate::text,
                    m.value::text, m.occurred_on::text, m.voucher_id,
                    v.voucher_number,
                    m.purchase_order_id::text, po.po_number,
@@ -708,6 +746,13 @@ export function createStockValuation(): StockValuation {
         direction: row.direction,
         kind: row.kind,
         quantity: asQuantity(new Decimal(row.quantity)),
+        enteredQty: row.entered_qty ?? row.quantity,
+        enteredUnitId: row.entered_unit_id ?? null,
+        enteredUnitSymbol: row.entered_unit_symbol ?? row.unit_symbol,
+        baseUnitSymbol: row.unit_symbol,
+        conversionFactor: row.conversion_factor ?? "1.000000",
+        baseQty: row.base_qty ?? row.quantity,
+        ratePerEnteredUnit: row.rate_per_entered_unit ?? row.rate,
         rate: row.rate,
         value: asMoney(new Decimal(row.value)),
         occurredOn: row.occurred_on as IsoDate,

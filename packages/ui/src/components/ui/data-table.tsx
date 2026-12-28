@@ -268,6 +268,8 @@ export function DataTable<TData>({
 
   const hasColumnFooters = columns.some((c) => c.footer !== undefined);
   const showHeaderStrip = searchable || Boolean(headerSlot);
+  const isFilteredEmpty = activeSearch.trim().length > 0;
+  const isEmpty = !loading && !error && sortedRows.length === 0;
 
   const renderCell = (col: DataTableColumn<TData>, row: TData, index: number) => {
     const content = col.cell
@@ -378,6 +380,64 @@ export function DataTable<TData>({
             >
               Retry
             </Button>
+          )}
+        </div>
+      ) : isEmpty ? (
+        <div
+          data-slot="data-table-empty"
+          className="flex w-full flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+        >
+          {isFilteredEmpty ? (
+            <div className="flex flex-col items-center justify-center gap-3">
+              <Illustration name="system-search-empty" size="sm" />
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-semibold text-foreground">
+                  No matching results
+                </p>
+                <p className="max-w-sm text-xs text-muted-foreground">
+                  No records matching &ldquo;{activeSearch.trim()}&rdquo;.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                shape="control"
+                onClick={() => setSearch("")}
+              >
+                Clear filters
+              </Button>
+            </div>
+          ) : (
+            emptyContent ?? (
+              <div className="flex flex-col items-center justify-center gap-2.5">
+                {emptyIllustration && (
+                  <Illustration
+                    name={emptyIllustration}
+                    size={emptyIllustrationSize}
+                  />
+                )}
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-sm font-medium text-foreground">
+                    {emptyTitle}
+                  </p>
+                  <p className="max-w-sm text-xs text-muted-foreground">
+                    {emptyDescription}
+                  </p>
+                </div>
+                {emptyActionLabel && onEmptyAction && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    shape="control"
+                    onClick={onEmptyAction}
+                  >
+                    {emptyActionLabel}
+                  </Button>
+                )}
+              </div>
+            )
           )}
         </div>
       ) : (

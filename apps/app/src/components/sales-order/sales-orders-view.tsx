@@ -4,6 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import {
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+  type UnitConversionInputRow,
+} from "@coridawn/services/inventory/unit-conversion";
 import type {
   CostCentreRow,
   CpcSettings,
@@ -77,6 +82,10 @@ import {
 } from "@/components/patterns/centre-picker";
 import { useOptionalShell } from "@/components/shell/shell-context";
 import { suggestCpcForContext } from "@/lib/ai/smart-autofill";
+import {
+  ItemUnitSelect,
+  LineMultiUnitHint,
+} from "@/components/stock/item-unit-select";
 import { useCompanyHref } from "@/lib/company-urls";
 
 export interface SalesDocRow {
@@ -90,11 +99,26 @@ export interface SalesDocRow {
   convertedOrderId?: string | null;
 }
 
+export interface SalesOrderItemOption {
+  id: string;
+  name: string;
+  rate: string;
+  unitId?: string | null;
+  unitSymbol?: string | null;
+  baseUnit?: string | null;
+  defaultSalesUnitId?: string | null;
+  defaultSalesUnit?: string | null;
+  buyingPrice?: string | null;
+  sellingPrice?: string | null;
+  currentStock?: string | null;
+  unitConversions?: ReadonlyArray<UnitConversionInputRow>;
+}
+
 export interface SalesOrdersViewProps {
   mode: "orders" | "quotations";
   rows: SalesDocRow[];
   customers: Array<{ id: string; name: string }>;
-  items: Array<{ id: string; name: string; rate: string }>;
+  items: SalesOrderItemOption[];
   godowns: Array<{ id: string; name: string }>;
   canEdit: boolean;
   costCentres?: CostCentreRow[];
@@ -107,22 +131,71 @@ interface SalesDraftLine {
   stockItemId: string;
   godownId: string;
   quantity: string;
+  enteredUnitId: string | null;
+  unitSymbol: string;
+  conversionFactor: string;
   rate: string;
   profitCentreId: string | null;
   costCentreId: string | null;
   costCentreName: string | null;
 }
 
+function resolveDefaultSalesLineState(item?: SalesOrderItemOption | null) {
+  if (!item) {
+    return {
+      enteredUnitId: null as string | null,
+      unitSymbol: "Nos",
+      conversionFactor: "1.000000",
+      rate: "1000.00",
+    };
+  }
+  const hierarchy = resolveItemUnitHierarchy({
+    unitId: item.unitId,
+    baseUnit: item.baseUnit,
+    unitSymbol: item.unitSymbol,
+    defaultSalesUnitId: item.defaultSalesUnitId,
+    buyingPrice: item.buyingPrice,
+    sellingPrice: item.sellingPrice ?? item.rate,
+    unitConversions: item.unitConversions,
+  });
+  const resolved = resolveUnitRate({
+    targetUnitId: hierarchy.defaultSalesUnitId,
+    targetUnitSymbol: item.defaultSalesUnit ?? hierarchy.baseUnitSymbol,
+    transactionKind: "sale",
+    item: {
+      unitId: item.unitId,
+      baseUnit: item.baseUnit,
+      unitSymbol: item.unitSymbol,
+      buyingPrice: item.buyingPrice,
+      sellingPrice: item.sellingPrice ?? item.rate,
+      unitConversions: item.unitConversions,
+    },
+    fallbackBaseRate: item.sellingPrice ?? item.rate,
+  });
+  return {
+    enteredUnitId: resolved.unitId,
+    unitSymbol:
+      resolved.unitSymbol || item.unitSymbol || item.baseUnit || "Nos",
+    conversionFactor: resolved.conversionFactorToBase,
+    rate: resolved.ratePerEnteredUnit || item.rate,
+  };
+}
+
 function makeEmptySalesLine(
-  items: Array<{ id: string; name: string; rate: string }>,
+  items: SalesOrderItemOption[],
   godowns: Array<{ id: string; name: string }>,
 ): SalesDraftLine {
+  const firstItem = items[0] ?? null;
+  const resolved = resolveDefaultSalesLineState(firstItem);
   return {
     key: `sales-line-${crypto.randomUUID()}`,
-    stockItemId: items[0]?.id ?? "",
+    stockItemId: firstItem?.id ?? "",
     godownId: godowns[0]?.id ?? "",
     quantity: "10",
-    rate: items[0]?.rate ?? "1000.00",
+    enteredUnitId: resolved.enteredUnitId,
+    unitSymbol: resolved.unitSymbol,
+    conversionFactor: resolved.conversionFactor,
+    rate: resolved.rate,
     profitCentreId: null,
     costCentreId: null,
     costCentreName: null,
@@ -284,6 +357,11 @@ export function SalesOrdersView({
       const payloadLines = validLines.map((l) => ({
         stockItemId: l.stockItemId,
         quantity: l.quantity,
+        unitName: l.unitSymbol || null,
+        enteredUnitId: l.enteredUnitId,
+        enteredUnitSymbol: l.unitSymbol || null,
+        conversionFactor: l.conversionFactor,
+        ratePerEnteredUnit: l.rate,
         rate: l.rate,
         godownId: l.godownId || null,
         profitCentreId: l.profitCentreId ?? null,
@@ -687,8 +765,8 @@ export function SalesOrdersView({
                         <div
                           className={
                             godowns.length > 0
-                              ? "flex flex-col gap-1 sm:col-span-4"
-                              : "flex flex-col gap-1 sm:col-span-6"
+                              ? "flex flex-col gap-1 sm:col-span-3"
+                              : "flex flex-col gap-1 sm:col-span-5"
                           }
                         >
                           <Label className="text-xs text-muted-foreground">
@@ -699,13 +777,21 @@ export function SalesOrdersView({
                             onValueChange={(v) => {
                               if (!v) return;
                               const found = items.find((i) => i.id === v);
+                              const nextUnit =
+                                resolveDefaultSalesLineState(found);
                               setLines((prev) =>
                                 prev.map((row, rowIdx) =>
                                   rowIdx === idx
                                     ? {
                                         ...row,
                                         stockItemId: v,
-                                        rate: found ? found.rate : row.rate,
+                                        enteredUnitId: nextUnit.enteredUnitId,
+                                        unitSymbol: nextUnit.unitSymbol,
+                                        conversionFactor:
+                                          nextUnit.conversionFactor,
+                                        rate: found
+                                          ? nextUnit.rate
+                                          : row.rate,
                                       }
                                     : row,
                                 ),
@@ -726,7 +812,7 @@ export function SalesOrdersView({
                         </div>
 
                         {godowns.length > 0 && (
-                          <div className="flex flex-col gap-1 sm:col-span-3">
+                          <div className="flex flex-col gap-1 sm:col-span-2">
                             <Label className="text-xs text-muted-foreground">
                               Godown
                             </Label>
@@ -757,27 +843,52 @@ export function SalesOrdersView({
                           </div>
                         )}
 
-                        <div className="flex flex-col gap-1 sm:col-span-2">
+                        <div className="flex flex-col gap-1 sm:col-span-4">
                           <Label className="text-xs text-muted-foreground">
-                            Qty
+                            Qty &amp; unit
                           </Label>
-                          <Input
-                            size="sm"
-                            inputMode="decimal"
-                            className="text-right tabular-nums"
-                            aria-label={`Line ${idx + 1} quantity`}
-                            value={line.quantity}
-                            onChange={(e) => {
-                              const nextQty = e.target.value;
-                              setLines((prev) =>
-                                prev.map((row, rowIdx) =>
-                                  rowIdx === idx
-                                    ? { ...row, quantity: nextQty }
-                                    : row,
-                                ),
-                              );
-                            }}
-                          />
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              size="sm"
+                              inputMode="decimal"
+                              className="min-w-0 flex-1 text-right tabular-nums"
+                              aria-label={`Line ${idx + 1} quantity`}
+                              value={line.quantity}
+                              onChange={(e) => {
+                                const nextQty = e.target.value;
+                                setLines((prev) =>
+                                  prev.map((row, rowIdx) =>
+                                    rowIdx === idx
+                                      ? { ...row, quantity: nextQty }
+                                      : row,
+                                  ),
+                                );
+                              }}
+                            />
+                            <ItemUnitSelect
+                              item={selectedItem}
+                              transactionKind="sale"
+                              valueUnitId={line.enteredUnitId}
+                              valueUnitSymbol={line.unitSymbol}
+                              ariaLabel={`Line ${idx + 1} unit`}
+                              onUnitChange={(sel) =>
+                                setLines((prev) =>
+                                  prev.map((row, rowIdx) =>
+                                    rowIdx === idx
+                                      ? {
+                                          ...row,
+                                          enteredUnitId: sel.unitId,
+                                          unitSymbol: sel.unitSymbol,
+                                          conversionFactor:
+                                            sel.conversionFactorToBase,
+                                          rate: sel.resolvedRate || row.rate,
+                                        }
+                                      : row,
+                                  ),
+                                )
+                              }
+                            />
+                          </div>
                         </div>
 
                         <div className="flex flex-col gap-1 sm:col-span-2">
@@ -827,6 +938,17 @@ export function SalesOrdersView({
                           )}
                         </div>
                       </div>
+
+                      {selectedItem && (
+                        <LineMultiUnitHint
+                          item={selectedItem}
+                          enteredQty={line.quantity}
+                          enteredUnitId={line.enteredUnitId}
+                          enteredUnitSymbol={line.unitSymbol}
+                          conversionFactor={line.conversionFactor}
+                          showStock
+                        />
+                      )}
 
                       {cpcLoading ? (
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

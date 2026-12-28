@@ -109,6 +109,10 @@ import {
   RefreshCwIcon,
   TrashIcon,
 } from "@coridawn/ui/components/ui/icons";
+import {
+  ItemUnitSelect,
+  LineMultiUnitHint,
+} from "@/components/stock/item-unit-select";
 import { PurchaseOrderPrint } from "@/components/print/purchase-order-print";
 
 type LineState = {
@@ -116,7 +120,9 @@ type LineState = {
   stockItemId: string;
   itemName: string;
   hsnSac: string;
+  enteredUnitId?: string | null;
   unitSymbol: string;
+  conversionFactor?: string;
   orderedQty: string;
   rate: string;
   discount: string;
@@ -263,7 +269,9 @@ export function PurchaseOrderEditor({
           stockItemId: l.stockItemId ?? "",
           itemName: l.itemName,
           hsnSac: l.hsnSac ?? "",
-          unitSymbol: l.unitSymbol ?? "Nos",
+          enteredUnitId: l.enteredUnitId ?? null,
+          unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? "Nos",
+          conversionFactor: l.conversionFactor ?? "1.000000",
           orderedQty: l.orderedQty,
           rate: l.rate,
           discount: l.discount,
@@ -603,7 +611,9 @@ export function PurchaseOrderEditor({
           stockItemId: filled.stockItemId,
           itemName: filled.itemName,
           hsnSac: filled.hsnSac,
+          enteredUnitId: filled.unitId,
           unitSymbol: filled.unitSymbol,
+          conversionFactor: filled.conversionFactor,
           rate: filled.rate,
           gstRate: filled.gstRate,
           profitCentreId: nextProfitCentreId,
@@ -697,6 +707,9 @@ export function PurchaseOrderEditor({
               stockItemId: l.stockItemId || null,
               itemName: l.itemName,
               hsnSac: l.hsnSac || null,
+              enteredUnitId: l.enteredUnitId ?? null,
+              enteredUnitSymbol: l.unitSymbol || null,
+              conversionFactor: l.conversionFactor ?? null,
               unitSymbol: l.unitSymbol || null,
               orderedQty: l.orderedQty,
               rate: l.rate,
@@ -1344,6 +1357,21 @@ export function PurchaseOrderEditor({
                                   )}
                               </div>
                             )}
+                            {(() => {
+                              const lineItem = line.stockItemId
+                                ? itemsList.find((x) => x.id === line.stockItemId)
+                                : null;
+                              return lineItem ? (
+                                <LineMultiUnitHint
+                                  item={lineItem}
+                                  enteredQty={line.orderedQty}
+                                  enteredUnitId={line.enteredUnitId}
+                                  enteredUnitSymbol={line.unitSymbol}
+                                  conversionFactor={line.conversionFactor}
+                                  showStock
+                                />
+                              ) : null;
+                            })()}
                           </div>
                         </TableCell>
 
@@ -1373,34 +1401,74 @@ export function PurchaseOrderEditor({
                         </TableCell>
 
                         <TableCell className="overflow-visible px-2 py-2">
-                          <QuantityInput
-                            aria-label={`Row ${idx + 1} quantity`}
-                            size="sm"
-                            value={line.orderedQty}
-                            unit={line.unitSymbol || undefined}
-                            onChange={(nextQty) => {
-                              setIsDirty(true);
-                              setLines((p) =>
-                                p.map((x, i) => {
-                                  if (i !== idx) return x;
-                                  const dRes = computeLineDiscount({
-                                    qty: nextQty,
-                                    rate: x.rate,
-                                    discountType: x.discountType ?? "flat",
-                                    discountValue:
-                                      x.discountValue ?? x.discount,
-                                    freeQty: x.freeQty,
-                                  });
-                                  return {
-                                    ...x,
-                                    orderedQty: nextQty,
-                                    discount: dRes.discountAmount,
-                                  };
-                                }),
-                              );
-                            }}
-                            disabled={isLockedForEdit}
-                          />
+                          <div className="flex items-center gap-1">
+                            <QuantityInput
+                              aria-label={`Row ${idx + 1} quantity`}
+                              size="sm"
+                              value={line.orderedQty}
+                              onChange={(nextQty) => {
+                                setIsDirty(true);
+                                setLines((p) =>
+                                  p.map((x, i) => {
+                                    if (i !== idx) return x;
+                                    const dRes = computeLineDiscount({
+                                      qty: nextQty,
+                                      rate: x.rate,
+                                      discountType: x.discountType ?? "flat",
+                                      discountValue:
+                                        x.discountValue ?? x.discount,
+                                      freeQty: x.freeQty,
+                                    });
+                                    return {
+                                      ...x,
+                                      orderedQty: nextQty,
+                                      discount: dRes.discountAmount,
+                                    };
+                                  }),
+                                );
+                              }}
+                              disabled={isLockedForEdit}
+                            />
+                            <ItemUnitSelect
+                              item={
+                                line.stockItemId
+                                  ? itemsList.find(
+                                      (x) => x.id === line.stockItemId,
+                                    )
+                                  : null
+                              }
+                              transactionKind="purchase"
+                              valueUnitId={line.enteredUnitId}
+                              valueUnitSymbol={line.unitSymbol}
+                              onUnitChange={(uSel) => {
+                                setIsDirty(true);
+                                setLines((p) =>
+                                  p.map((x, i) => {
+                                    if (i !== idx) return x;
+                                    const dRes = computeLineDiscount({
+                                      qty: x.orderedQty,
+                                      rate: uSel.resolvedRate,
+                                      discountType: x.discountType ?? "flat",
+                                      discountValue:
+                                        x.discountValue ?? x.discount,
+                                      freeQty: x.freeQty,
+                                    });
+                                    return {
+                                      ...x,
+                                      enteredUnitId: uSel.unitId,
+                                      unitSymbol: uSel.unitSymbol,
+                                      conversionFactor:
+                                        uSel.conversionFactorToBase,
+                                      rate: uSel.resolvedRate,
+                                      discount: dRes.discountAmount,
+                                    };
+                                  }),
+                                );
+                              }}
+                              ariaLabel={`Row ${idx + 1} unit`}
+                              disabled={isLockedForEdit}
+                            />
+                          </div>
                         </TableCell>
 
                         <TableCell className="overflow-visible px-2 py-2">
@@ -2295,6 +2363,11 @@ export function PurchaseOrderEditor({
             hsnSac: l.hsnSac || null,
             orderedQty: l.orderedQty,
             unitSymbol: l.unitSymbol || null,
+            conversionFactor: l.conversionFactor ?? null,
+            baseUnit:
+              (l.stockItemId
+                ? itemsList.find((i) => i.id === l.stockItemId)?.unitSymbol
+                : null) ?? null,
             rate: l.rate,
             gstRate: l.gstRate,
             amount: new Decimal(l.orderedQty || "0")

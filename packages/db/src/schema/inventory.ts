@@ -532,6 +532,19 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
     .notNull()
     .default("0.000000"),
   unitSymbol: text("unit_symbol"),
+  enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+  enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+    onDelete: "set null",
+  }),
+  enteredUnitSymbol: text("entered_unit_symbol"),
+  conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+    .notNull()
+    .default("1.000000"),
+  baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+  ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+    precision: 18,
+    scale: 6,
+  }),
   rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
   amount: numeric("amount", { precision: 18, scale: 2 })
     .notNull()
@@ -737,6 +750,12 @@ export const itemUnitConversion = pgTable(
     baseUnitId: uuid("base_unit_id")
       .notNull()
       .references(() => unit.id, { onDelete: "restrict" }),
+    parentUnitId: uuid("parent_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    parentFactor: numeric("parent_factor", { precision: 18, scale: 6 }),
+    purchaseRate: numeric("purchase_rate", { precision: 18, scale: 2 }),
+    salesRate: numeric("sales_rate", { precision: 18, scale: 2 }),
     factor: numeric("factor", { precision: 18, scale: 6 }).notNull(),
     numerator: bigint("numerator", { mode: "number" }),
     denominator: bigint("denominator", { mode: "number" }),
@@ -832,6 +851,19 @@ export const stockMovement = pgTable(
     direction: text("direction").notNull(),
     kind: text("kind").notNull(),
     quantity: numeric("quantity", { precision: 18, scale: 4 }).notNull(),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     rate: numeric("rate", { precision: 18, scale: 6 })
       .notNull()
       .default("0.000000"),

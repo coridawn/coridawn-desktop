@@ -48,6 +48,8 @@ export interface SubscriptionRecord {
   cashfreeCustomerId: string | null;
   graceEndsAt: string | null;
   trialDaysLeft: number;
+  isDemo?: boolean;
+  hasMandate?: boolean;
 }
 
 export interface CheckoutSessionInput {
@@ -106,6 +108,7 @@ export interface CompanyEntitlements {
   isReadOnly: boolean;
   isWriteBlocked: boolean;
   isTrial: boolean;
+  isDemo?: boolean;
   trialDaysLeft: number;
   setupDaysLeft: number;
   promoApplied: boolean;

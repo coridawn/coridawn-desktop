@@ -57,6 +57,10 @@ import {
   autofillSupplierTerms,
 } from "@/lib/procurement/autofill";
 import {
+  ItemUnitSelect,
+  LineMultiUnitHint,
+} from "@/components/stock/item-unit-select";
+import {
   PurchaseBillMatchPanel,
   type ImportedProcurementPayload,
 } from "./purchase-bill-match-panel";
@@ -155,6 +159,8 @@ type BillLineDraft = {
   itemName: string;
   hsnSac: string;
   unitSymbol: string;
+  enteredUnitId?: string | null;
+  conversionFactor?: string | null;
   quantity: string;
   rate: string;
   discountType: DiscountType;
@@ -224,6 +230,8 @@ function makeEmptyLine(defaultPurchaseAccountId: string, defaultGodownId: string
     itemName: "",
     hsnSac: "",
     unitSymbol: "Nos",
+    enteredUnitId: null,
+    conversionFactor: "1.000000",
     quantity: "1",
     rate: "0.00",
     discountType: "percent",
@@ -500,6 +508,8 @@ export function PurchaseBillEditor({
           itemName: filled.itemName,
           hsnSac: filled.hsnSac,
           unitSymbol: filled.unitSymbol || l.unitSymbol,
+          enteredUnitId: filled.unitId ?? null,
+          conversionFactor: filled.conversionFactor ?? "1.000000",
           rate: filled.rate || l.rate,
           gstRate: filled.gstRate || l.gstRate,
           discount: discRes.discountAmount,
@@ -536,9 +546,11 @@ export function PurchaseBillEditor({
           accountId: l.expenseAccountId || defaultPurchaseAccountId,
           itemName: l.itemName,
           hsnSac: l.hsnSac ?? "",
-          unitSymbol: l.unitSymbol ?? "Nos",
+          unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? "Nos",
+          enteredUnitId: l.enteredUnitId ?? null,
+          conversionFactor: l.conversionFactor ?? "1.000000",
           quantity: l.quantity,
-          rate: l.rate,
+          rate: l.ratePerEnteredUnit ?? l.rate,
           discountType: "flat",
           discountValue: l.discount || "0",
           discount: l.discount || "0.00",
@@ -624,7 +636,9 @@ export function PurchaseBillEditor({
           taxRateId: findTaxRateId(l.gstRate),
           hsnSac: l.hsnSac || null,
           gstRate: l.gstRate,
+          uomId: l.enteredUnitId ?? null,
           unitSymbol: l.unitSymbol || null,
+          conversionFactor: l.conversionFactor ?? undefined,
           itcEligibility: l.itcEligibility,
           godownId: isStock ? l.godownId || deliveryGodownId || null : null,
           batchName: isStock ? l.batchName : null,
@@ -638,7 +652,54 @@ export function PurchaseBillEditor({
         };
       }),
       journal: [],
-      stock: [],
+      stock: validLines
+        .map((l) => {
+          const stockMeta = itemsList.find((i) => i.id === l.stockItemId);
+          const isStock =
+            Boolean(l.stockItemId) &&
+            (!stockMeta || isStockTrackedItem(stockMeta.itemType));
+          if (!isStock || !l.stockItemId) return null;
+          const discRes = computeLineDiscount({
+            qty: l.quantity,
+            rate: l.rate,
+            discountType: l.discountType,
+            discountValue: l.discountValue || l.discount,
+            freeQty: l.freeQty,
+          });
+          const gdId = l.godownId || deliveryGodownId || null;
+          const gdName = gdId
+            ? (masters.godowns.find((g) => g.id === gdId)?.name ?? null)
+            : null;
+          const qtyClean = safeDec(l.quantity).toFixed(4);
+          const rateClean = safeDec(l.rate).toFixed(2);
+          return {
+            stockItemId: l.stockItemId,
+            stockItemName: l.itemName || stockMeta?.name || "Purchase item",
+            godownId: gdId,
+            godownName: gdName,
+            quantity: qtyClean,
+            unitSymbol: l.unitSymbol || null,
+            enteredQty: qtyClean,
+            enteredUnitId: l.enteredUnitId ?? null,
+            enteredUnitSymbol: l.unitSymbol || null,
+            conversionFactor: l.conversionFactor ?? undefined,
+            ratePerEnteredUnit: rateClean,
+            rate: rateClean,
+            amount: discRes.taxableBase,
+            direction: "in" as const,
+            batchName: l.batchName ?? null,
+            manufacturingDate: l.manufacturingDate ?? null,
+            expiryDate: l.expiryDate ?? null,
+            accountId: l.accountId || defaultPurchaseAccountId,
+            profitCentreId: l.profitCentreId ?? null,
+            costCentreId: l.costCentreId ?? null,
+            internalOrderId: l.internalOrderId ?? null,
+            itcEligibility: l.itcEligibility ?? null,
+            sourceOrderLineId: l.sourceOrderLineId ?? null,
+            sourceGrnLineId: l.sourceGrnLineId ?? null,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null),
       allocations: [],
     };
   }, [
@@ -658,6 +719,8 @@ export function PurchaseBillEditor({
     taxInclusive,
     selectedSupplier?.stateCode,
     masters.companyStateCode,
+    masters.godowns,
+    totals.netPayable,
     totals.roundOff,
     totals.taxableTotal,
     tdsSection,
@@ -991,7 +1054,7 @@ export function PurchaseBillEditor({
                     <TableHead dataType="text" className="min-w-28">
                       HSN / SAC
                     </TableHead>
-                    <TableHead dataType="number" className="min-w-36 text-right">
+                    <TableHead dataType="number" className="min-w-44 text-right">
                       Qty / Unit
                     </TableHead>
                     <TableHead dataType="currency" className="min-w-36 text-right">
@@ -1105,31 +1168,76 @@ export function PurchaseBillEditor({
                           />
                         </TableCell>
                         <TableCell className="px-2 py-2">
-                          <QuantityInput
-                            aria-label={`Row ${idx + 1} quantity`}
-                            size="sm"
-                            value={line.quantity}
-                            unit={line.unitSymbol || undefined}
-                            onChange={(nextQty) =>
-                              setLines((p) =>
-                                p.map((x, i) => {
-                                  if (i !== idx) return x;
-                                  const r = computeLineDiscount({
-                                    qty: nextQty,
-                                    rate: x.rate,
-                                    discountType: x.discountType,
-                                    discountValue: x.discountValue,
-                                    freeQty: x.freeQty,
-                                  });
-                                  return {
-                                    ...x,
-                                    quantity: nextQty,
-                                    discount: r.discountAmount,
-                                  };
-                                }),
-                              )
-                            }
-                          />
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-1.5">
+                              <QuantityInput
+                                aria-label={`Row ${idx + 1} quantity`}
+                                size="sm"
+                                className="min-w-0 flex-1"
+                                value={line.quantity}
+                                onChange={(nextQty) =>
+                                  setLines((p) =>
+                                    p.map((x, i) => {
+                                      if (i !== idx) return x;
+                                      const r = computeLineDiscount({
+                                        qty: nextQty,
+                                        rate: x.rate,
+                                        discountType: x.discountType,
+                                        discountValue: x.discountValue,
+                                        freeQty: x.freeQty,
+                                      });
+                                      return {
+                                        ...x,
+                                        quantity: nextQty,
+                                        discount: r.discountAmount,
+                                      };
+                                    }),
+                                  )
+                                }
+                              />
+                              <ItemUnitSelect
+                                item={itemMeta}
+                                transactionKind="purchase"
+                                valueUnitId={line.enteredUnitId}
+                                valueUnitSymbol={line.unitSymbol}
+                                ariaLabel={`Row ${idx + 1} unit`}
+                                onUnitChange={(sel) =>
+                                  setLines((p) =>
+                                    p.map((x, i) => {
+                                      if (i !== idx) return x;
+                                      const nextRate = sel.resolvedRate || x.rate;
+                                      const r = computeLineDiscount({
+                                        qty: x.quantity,
+                                        rate: nextRate,
+                                        discountType: x.discountType,
+                                        discountValue: x.discountValue,
+                                        freeQty: x.freeQty,
+                                      });
+                                      return {
+                                        ...x,
+                                        enteredUnitId: sel.unitId,
+                                        unitSymbol: sel.unitSymbol,
+                                        conversionFactor:
+                                          sel.conversionFactorToBase,
+                                        rate: nextRate,
+                                        discount: r.discountAmount,
+                                      };
+                                    }),
+                                  )
+                                }
+                              />
+                            </div>
+                            {itemMeta && (
+                              <LineMultiUnitHint
+                                item={itemMeta}
+                                enteredQty={line.quantity}
+                                enteredUnitId={line.enteredUnitId}
+                                enteredUnitSymbol={line.unitSymbol}
+                                conversionFactor={line.conversionFactor}
+                                showStock
+                              />
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell className="px-2 py-2">
                           <CurrencyInput

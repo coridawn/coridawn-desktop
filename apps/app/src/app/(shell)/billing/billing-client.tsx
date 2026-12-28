@@ -1,21 +1,36 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Decimal from "decimal.js";
 import { formatINR } from "@coridawn/i18n";
+import { GST_STATE_MAP, validateGstin } from "@coridawn/tax";
+import type {
+  AccountBillingProfileData,
+  AccountUsageMetrics,
+  BillingInvoiceRecord,
+  BillingViewState,
+  CompanyEntitlements,
+  PlatformGstInvoice,
+  SubscriptionRecord,
+} from "@coridawn/services";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
-  ArrowRightIcon,
-  LockIcon,
-  CheckCircle2Icon,
-  ReceiptIcon,
-  AlertTriangleIcon,
-  CheckIcon,
-  PrinterIcon,
-  RefreshCwIcon,
-} from "@coridawn/ui/components/ui/icons";
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@coridawn/ui/components/ui/card";
 import {
   DataTable,
   type DataTableColumn,
@@ -28,38 +43,148 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Label } from "@coridawn/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@coridawn/ui/components/ui/select";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import {
+  ArrowRightIcon,
+  BuildingIcon,
+  CheckCircle2Icon,
+  CreditCardIcon,
+  EditIcon,
+  LockIcon,
+  PrinterIcon,
+  ReceiptIcon,
+  RefreshCwIcon,
+  UsersIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { useCompanyHref } from "@/lib/company-urls";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import { BILLING_PLANS } from "@/modules/billing/types";
+import { updateBillingProfileAction } from "@/modules/settings/account-actions";
 import {
   cancelSubscriptionAction,
   getPlatformGstInvoiceAction,
   manageSubscriptionAction,
 } from "./actions";
-import type {
-  BillingInvoiceRecord,
-  CompanyEntitlements,
-  PlatformGstInvoice,
-  SubscriptionRecord,
-} from "@coridawn/services";
-import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+
+const INDIAN_STATES = Array.from(GST_STATE_MAP.entries())
+  .map(([code, name]) => ({ code, name }))
+  .sort((a, b) => a.name.localeCompare(b.name));
 
 export interface BillingClientProps {
-  subscription: SubscriptionRecord;
-  entitlements: CompanyEntitlements;
+  subscription: SubscriptionRecord | null;
+  entitlements: CompanyEntitlements | null;
   invoices: BillingInvoiceRecord[];
+  usage: AccountUsageMetrics;
+  billingProfile: AccountBillingProfileData;
+  viewState: BillingViewState;
   reason?: string;
+  defaultEmail?: string;
+}
+
+function formatWholeINR(val: string): string {
+  return formatINR(val).replace(/\.00$/, "");
+}
+
+function QuotaColumn({
+  label,
+  used,
+  max,
+  helper,
+  badge,
+  actionHref,
+  actionLabel,
+  className,
+}: {
+  label: string;
+  used: number;
+  max: number;
+  helper: string;
+  badge?: string;
+  actionHref?: string;
+  actionLabel?: string;
+  className?: string;
+}) {
+  const safeMax = Math.max(1, max);
+  const ratio = Math.min(100, Math.round((used / safeMax) * 100));
+  const barTone =
+    ratio >= 100
+      ? "bg-destructive"
+      : ratio >= 80
+        ? "bg-warning"
+        : "bg-primary";
+
+  return (
+    <div className={className}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            {label}
+          </span>
+          <span className="text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+            {used}{" "}
+            <span className="text-sm font-normal text-muted-foreground">
+              / {max}
+            </span>
+          </span>
+        </div>
+        {badge && <Badge variant="success-light">{badge}</Badge>}
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2">
+        <div
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={safeMax}
+          aria-valuenow={Math.min(used, safeMax)}
+          className="h-2 w-full overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className={`h-full rounded-full transition-colors ${barTone}`}
+            style={{ width: `${Math.max(used > 0 ? 6 : 0, ratio)}%` }}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground">{helper}</span>
+          {actionHref && actionLabel && (
+            <Link
+              href={actionHref}
+              className="shrink-0 font-medium text-primary hover:underline"
+            >
+              {actionLabel}
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function BillingClient({
   subscription,
   entitlements,
   invoices,
+  usage,
+  billingProfile,
+  viewState,
   reason,
+  defaultEmail,
 }: BillingClientProps) {
   const router = useRouter();
   const hrefFor = useCompanyHref();
+
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [cancelSuccess, setCancelSuccess] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [mandateActionLoading, setMandateActionLoading] = useState<
     "PAUSE" | "ACTIVATE" | null
   >(null);
@@ -68,142 +193,132 @@ export function BillingClient({
     useState<BillingInvoiceRecord | null>(null);
   const [gstBreakup, setGstBreakup] = useState<PlatformGstInvoice | null>(null);
 
-  const isTrial =
-    subscription.status === "trialing" || subscription.status === "setup";
-  const isPaused = subscription.status === "paused";
-  const isLocked =
-    subscription.status === "locked" ||
-    subscription.status === "expired" ||
-    subscription.status === "canceled" ||
-    subscription.status === "cancelled";
-  const isPastDue = subscription.status === "past_due";
-  const trialDaysLeft = subscription.trialDaysLeft;
+  // Editable B2B GSTIN Billing Profile (inside Dialog)
+  const [legalName, setLegalName] = useState(billingProfile.legalName ?? "");
+  const [gstin, setGstin] = useState(billingProfile.gstin ?? "");
+  const [stateCode, setStateCode] = useState(billingProfile.stateCode ?? "27");
+  const [billingEmail, setBillingEmail] = useState(
+    billingProfile.billingEmail ?? defaultEmail ?? "",
+  );
+  const [address, setAddress] = useState(billingProfile.address ?? "");
+  const [city, setCity] = useState(billingProfile.city ?? "");
+  const [pincode, setPincode] = useState(billingProfile.pincode ?? "");
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [savingProfile, startSavingProfile] = useTransition();
 
   useAssistantPageContext({
     pathname: "/billing",
-    pageTitle: "Billing & Subscription",
+    pageTitle: "Plan & billing",
     module: "billing",
     visibleSummary: {
-      plan: subscription.planId,
-      status: subscription.status,
-      ...(isTrial ? { trialDaysLeft } : {}),
+      state: viewState.kind,
+      plan: viewState.planId,
       invoiceCount: invoices.length,
     },
   });
+
+  const activeCatalogPlan =
+    BILLING_PLANS.find((p) => p.id === viewState.planId) ?? BILLING_PLANS[0]!;
+  const monthlyRateStr = new Decimal(activeCatalogPlan.monthlyPrice).toFixed(0);
+  const annualRateStr = new Decimal(activeCatalogPlan.yearlyPrice).toFixed(0);
+  const stateName =
+    GST_STATE_MAP.get(billingProfile.stateCode ?? "27") ?? "Maharashtra";
+
+  const primaryHref =
+    viewState.primaryCtaHref.startsWith("/billing") && subscription
+      ? hrefFor(viewState.primaryCtaHref)
+      : viewState.primaryCtaHref;
+
+  const secondaryHref =
+    viewState.secondaryCtaHref &&
+    viewState.secondaryCtaHref.startsWith("/billing") &&
+    subscription
+      ? hrefFor(viewState.secondaryCtaHref)
+      : viewState.secondaryCtaHref;
+
+  const cleanGstin = gstin.trim().toUpperCase();
+  const isGstinValid =
+    cleanGstin.length === 15 && Boolean(validateGstin(cleanGstin).valid);
 
   const invoiceColumns = useMemo<DataTableColumn<BillingInvoiceRecord>[]>(
     () => [
       {
         id: "invoiceNumber",
-        header: "Invoice number",
+        header: "Invoice #",
         dataType: "text",
         sortable: true,
-        sortValue: (invoice) => invoice.invoiceNumber,
-        cell: (invoice) => (
+        cell: (row) => (
           <span className="font-medium tabular-nums text-foreground">
-            {invoice.invoiceNumber}
+            {row.invoiceNumber}
           </span>
         ),
       },
       {
-        id: "period",
-        header: "Billing period",
-        dataType: "date",
-        sortable: true,
-        sortValue: (invoice) =>
-          invoice.periodStart && invoice.periodEnd
-            ? `${invoice.periodStart} to ${invoice.periodEnd}`
-            : "Current period",
-        cell: (invoice) =>
-          invoice.periodStart && invoice.periodEnd
-            ? `${invoice.periodStart} to ${invoice.periodEnd}`
-            : "Current period",
-      },
-      {
-        id: "amount",
-        header: "Amount",
-        dataType: "currency",
-        align: "right",
-        sortable: true,
-        sortValue: (invoice) => invoice.amount,
-        cell: (invoice) => (
-          <span className="font-semibold tabular-nums text-foreground">
-            {formatINR(invoice.amount)}
+        id: "planName",
+        header: "Plan",
+        dataType: "text",
+        cell: (row) => (
+          <span className="capitalize text-muted-foreground">
+            {row.planName ?? "Coridawn Annual"}
           </span>
         ),
+      },
+      {
+        id: "total",
+        header: "Total (incl. GST)",
+        dataType: "text",
+        cell: (row) => {
+          const total = new Decimal(row.amount || "0")
+            .plus(new Decimal(row.taxAmount || "0"))
+            .toFixed(2);
+          return <span className="tabular-nums">{formatINR(total)}</span>;
+        },
       },
       {
         id: "status",
         header: "Status",
-        dataType: "status",
-        sortable: true,
-        sortValue: (invoice) => invoice.status,
-        cell: (invoice) => {
-          const variant =
-            invoice.status === "paid"
-              ? "success-light"
-              : invoice.status === "open"
-                ? "warning-light"
-                : "outline";
-          return <Badge variant={variant}>{invoice.status}</Badge>;
-        },
+        dataType: "text",
+        cell: (row) => (
+          <Badge
+            variant={
+              row.status === "paid"
+                ? "success-light"
+                : row.status === "open"
+                  ? "warning-light"
+                  : "outline"
+            }
+          >
+            {row.status}
+          </Badge>
+        ),
       },
       {
-        id: "receipt",
-        header: "Receipt",
-        align: "right",
-        cell: (invoice) => (
+        id: "actions",
+        header: "",
+        dataType: "text",
+        cell: (row) => (
           <Button
             type="button"
             variant="tertiary"
-            shape="control"
             size="sm"
-            onClick={() => {
-              setSelectedInvoice(invoice);
+            onClick={async () => {
+              setSelectedInvoice(row);
               setGstBreakup(null);
-              void getPlatformGstInvoiceAction(invoice.id).then((res) => {
-                if (res.ok && res.data) setGstBreakup(res.data);
-              });
+              if (subscription && !subscription.isDemo) {
+                const res = await getPlatformGstInvoiceAction(row.id);
+                if (res.ok && res.data) {
+                  setGstBreakup(res.data);
+                }
+              }
             }}
           >
-            <ReceiptIcon className="size-3.5" aria-hidden="true" />
-            <span>Tax Invoice</span>
+            Download PDF
           </Button>
         ),
       },
     ],
-    [],
+    [subscription],
   );
-
-  const renewalDateStr = subscription.currentPeriodEnd
-    ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      })
-    : isTrial && subscription.trialEndsAt
-      ? new Date(subscription.trialEndsAt).toLocaleDateString("en-IN", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        })
-      : "31/03/2027";
-
-  async function handleConfirmCancel() {
-    setCancelling(true);
-    try {
-      const res = await cancelSubscriptionAction(false);
-      if (res.ok) {
-        setCancelSuccess(true);
-        setTimeout(() => {
-          setCancelDialogOpen(false);
-          router.refresh();
-        }, 900);
-      }
-    } finally {
-      setCancelling(false);
-    }
-  }
 
   async function handleMandateAction(action: "PAUSE" | "ACTIVATE") {
     setMandateActionLoading(action);
@@ -211,17 +326,16 @@ export function BillingClient({
     try {
       const res = await manageSubscriptionAction(action);
       if (!res.ok) {
-        setMandateNotice(res.error || "Unable to update AutoPay mandate.");
-        return;
-      }
-      if (res.data.manageUrl && /^https?:\/\//i.test(res.data.manageUrl)) {
-        window.location.assign(res.data.manageUrl);
+        toastManager.add({
+          title: res.error ?? "Could not update Cashfree mandate.",
+          type: "error",
+        });
         return;
       }
       setMandateNotice(
         action === "PAUSE"
-          ? "AutoPay paused. Resume anytime to re-enable voucher writes."
-          : "AutoPay resumed and subscription is active.",
+          ? "Cashfree AutoPay paused. Resume anytime to keep your books unlocked."
+          : "Cashfree AutoPay resumed.",
       );
       router.refresh();
     } finally {
@@ -229,460 +343,712 @@ export function BillingClient({
     }
   }
 
+  async function handleCancelConfirm() {
+    setCancelling(true);
+    try {
+      const res = await cancelSubscriptionAction(false);
+      if (!res.ok) {
+        toastManager.add({
+          title: res.error ?? "Could not cancel renewal.",
+          type: "error",
+        });
+        return;
+      }
+      toastManager.add({
+        title: "Annual renewal cancelled at period end",
+        type: "success",
+      });
+      setCancelDialogOpen(false);
+      router.refresh();
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  function handleSaveBillingProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setProfileError(null);
+    startSavingProfile(async () => {
+      const res = await updateBillingProfileAction({
+        legalName: legalName.trim(),
+        gstin: cleanGstin,
+        stateCode,
+        billingEmail: billingEmail.trim(),
+        address: address.trim(),
+        city: city.trim(),
+        pincode: pincode.trim(),
+      });
+      if (!res.ok) {
+        setProfileError(res.error);
+        toastManager.add({ title: res.error, type: "error" });
+        return;
+      }
+      toastManager.add({
+        title: "Billing & GST profile updated",
+        type: "success",
+      });
+      setEditProfileOpen(false);
+      router.refresh();
+    });
+  }
+
+  const selectedGrandTotal = selectedInvoice
+    ? (gstBreakup?.grandTotal ??
+      new Decimal(selectedInvoice.amount || "0")
+        .plus(new Decimal(selectedInvoice.taxAmount || "0"))
+        .toFixed(2))
+    : "0.00";
+
+  const maxCompanies = entitlements?.maxCompanies ?? usage.maxCompanies;
+  const maxUsers = entitlements?.maxUsers ?? usage.maxUsers;
+  const freeCaSeats = entitlements?.freeCaSeats ?? usage.freeCaSeats;
+  const isTrialState =
+    viewState.kind === "TRIALING_NO_MANDATE" ||
+    viewState.kind === "TRIALING_WITH_MANDATE";
+
   return (
-    <div className="space-y-6">
-      {/* Alert Banner if redirected from a gated feature */}
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       {reason === "company_limit" && (
-        <section
-          aria-live="polite"
-          className="rounded-xl border border-warning/40 bg-warning/8 p-4 text-xs space-y-1"
-        >
-          <h2 className="font-semibold text-sm text-foreground">
-            Company limit reached
-          </h2>
-          <p className="text-muted-foreground">
-            Your current plan includes 1 company. Upgrade to Growth or Business
-            to manage additional companies under one account.
-          </p>
-        </section>
+        <Alert variant="warning">
+          <AlertTitle>Company slot limit reached</AlertTitle>
+          <AlertDescription>
+            Upgrade to a higher annual plan to add more active companies. Sample
+            workspaces never count toward your limit.
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              render={<Link href={hrefFor("/billing/plans")} />}
+              variant="primary"
+              size="sm"
+              shape="pill"
+            >
+              View annual plans
+            </Button>
+          </AlertAction>
+        </Alert>
       )}
 
-      {/* Active Subscription Overview Card */}
-      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-bold tracking-tight text-foreground">
-                {subscription.planDisplayName || "Growth Plan"}
-              </h2>
-              {isTrial ? (
-                <Badge variant="info-light">
-                  {subscription.status === "setup"
-                    ? `Free Setup (${subscription.setupDaysLeft}d left)`
-                    : `Trial (${trialDaysLeft} days remaining)`}
+      {/* 1. Plan Summary Card — Single Primary Plan CTA */}
+      <Card
+        data-testid="billing-plan-summary"
+        className="cd-plan-card rounded-3xl p-6"
+      >
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                  {isTrialState
+                    ? `${activeCatalogPlan.displayName} Trial`
+                    : viewState.kind === "DEMO"
+                      ? "Scale preview"
+                      : `${activeCatalogPlan.displayName} plan`}
+                </h2>
+                <Badge variant={viewState.badgeVariant}>
+                  {viewState.badgeLabel}
                 </Badge>
-              ) : isPaused ? (
-                <Badge variant="warning-light">Paused</Badge>
-              ) : isLocked ? (
-                <Badge variant="destructive-light">Locked — Read-only</Badge>
-              ) : isPastDue ? (
-                <Badge variant="warning-light">Past due (Grace period)</Badge>
-              ) : (
-                <Badge variant="success-light">Active</Badge>
-              )}
-              {subscription.cancelAtPeriodEnd && (
-                <Badge variant="outline">Cancels at period end</Badge>
-              )}
-              {subscription.promoApplied && (
-                <Badge variant="outline">14-day promo applied</Badge>
-              )}
-            </div>
-            <p className="text-xs text-text-secondary">
-              {subscription.interval === "yearly"
-                ? "Billed annually"
-                : "Billed monthly"}{" "}
-              · Next payment scheduled for{" "}
-              <span className="font-medium text-foreground">
-                {renewalDateStr}
-              </span>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              render={<Link href={hrefFor("/billing/plans")} />}
-            >
-              <span>Change plan</span>
-              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-            </Button>
-
-            {isPaused || subscription.cancelAtPeriodEnd ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                loading={mandateActionLoading === "ACTIVATE"}
-                onClick={() => void handleMandateAction("ACTIVATE")}
-              >
-                <RefreshCwIcon className="size-3.5" aria-hidden="true" />
-                <span>Resume AutoPay</span>
-              </Button>
-            ) : subscription.status === "active" ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                loading={mandateActionLoading === "PAUSE"}
-                onClick={() => void handleMandateAction("PAUSE")}
-              >
-                Pause AutoPay
-              </Button>
-            ) : null}
-
-            {!subscription.cancelAtPeriodEnd && !isLocked && (
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                onClick={() => setCancelDialogOpen(true)}
-              >
-                Cancel subscription
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {mandateNotice && (
-          <div
-            role="status"
-            className="rounded-xl bg-surface-subdued px-4 py-2.5 text-xs text-foreground"
-          >
-            {mandateNotice}
-          </div>
-        )}
-
-        {/* Feature Entitlements Badges Grid */}
-        <div className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            Included in your plan
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            {(
-              [
-                {
-                  key: "gst_reports",
-                  label: "Unlimited Vouchers & GST",
-                },
-                {
-                  key: "ai_assistant",
-                  label: "Scout AI & E-Invoicing",
-                },
-                {
-                  key: "cost_centres",
-                  label: "Cost & Profit Centres",
-                },
-                {
-                  key: "sql_report_studio",
-                  label: "Guarded SQL Studio",
-                },
-              ] as const
-            ).map((feat) => {
-              const enabled = Boolean(entitlements.features[feat.key]);
-              return (
-                <div
-                  key={feat.key}
-                  className="p-3 rounded-xl bg-surface-subdued border border-border/60 flex items-center gap-2"
-                >
-                  {enabled ? (
-                    <CheckCircle2Icon className="size-4 text-success-foreground shrink-0" />
-                  ) : (
-                    <LockIcon className="size-4 text-muted-foreground shrink-0" />
-                  )}
-                  <span
-                    className={
-                      enabled
-                        ? "font-medium text-foreground"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    {feat.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Plan Quotas Card */}
-      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-foreground">
-            Included quotas & limits
-          </h3>
-          <p className="text-xs text-text-secondary">
-            Zero artificial voucher caps across all tiers, with complimentary CA
-            seats.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-1">
-            <div className="flex justify-between items-center text-label">
-              <span className="font-medium text-foreground">
-                Vouchers & Journals
-              </span>
-              <span className="font-semibold text-success-foreground">
-                Unlimited
-              </span>
-            </div>
-            <span className="text-caption block">
-              Sales, purchases, receipts, payments & journals
-            </span>
-          </div>
-
-          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-1">
-            <div className="flex justify-between items-center text-label">
-              <span className="font-medium text-foreground">
-                Companies / GSTINs
-              </span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {entitlements.maxCompanies} max
-              </span>
-            </div>
-            <span className="text-caption block">
-              Isolated multi-company GSTIN workspaces
-            </span>
-          </div>
-
-          <div className="p-4 rounded-card border border-border-subdued bg-surface-subdued space-y-1">
-            <div className="flex justify-between items-center text-label">
-              <span className="font-medium text-foreground">
-                Team & External CA Seats
-              </span>
-              <span className="font-semibold tabular-nums text-primary">
-                {entitlements.maxUsers} + {entitlements.freeCaSeats} CA
-              </span>
-            </div>
-            <span className="text-caption block">
-              External Chartered Accountant seats never count against team limit
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Invoices History Table */}
-      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <h3 className="text-heading-sm text-foreground">
-              Billing invoices & tax receipts
-            </h3>
-            <p className="text-caption">
-              Statutory 18% GST tax invoices with input credit (ITC)
-              eligibility.
-            </p>
-          </div>
-        </div>
-
-        <DataTable
-          density="comfortable"
-          data={invoices}
-          columns={invoiceColumns}
-          getRowId={(invoice) => invoice.id}
-          emptyTitle="No billing invoices"
-          emptyDescription="No billing invoices generated yet. Invoices appear here after your first billing cycle."
-          emptyIllustration="settings-team-empty"
-          emptyIllustrationSize="sm"
-        />
-      </div>
-
-      {/* Statutory Security & Mandate Guarantee */}
-      <div className="rounded-card border-0 bg-card p-card-pad shadow-container space-y-3">
-        <h3 className="text-sm font-semibold text-foreground">
-          Payment mandate & security
-        </h3>
-        <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
-          Payments are secured via recurring e-mandates adhering to RBI
-          recurring transaction guidelines. Subscriptions can be paused,
-          changed, or canceled at any time with zero lock-in or penalties.
-        </p>
-        <div className="flex items-center gap-2 pt-1 text-xs text-success-foreground font-medium">
-          <LockIcon className="size-4 shrink-0" aria-hidden="true" />
-          <span>
-            Statutory Compliant · 256-bit TLS Encryption · Zero Card Data Stored
-            on Host
-          </span>
-        </div>
-      </div>
-
-      {/* Cancel Confirmation Dialog */}
-      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <DialogPopup size="sm">
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-              <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-                <AlertTriangleIcon className="size-5" aria-hidden="true" />
               </div>
-              <div className="space-y-0.5">
-                <DialogTitle>Cancel subscription?</DialogTitle>
-                <p className="text-xs text-muted-foreground">
-                  You will retain access until the end of your billing period.
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                {viewState.subcopy}
+              </p>
+              {subscription && !subscription.isDemo && (
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {formatWholeINR(monthlyRateStr)}/mo · Billed annually at{" "}
+                  {formatWholeINR(annualRateStr)}/yr + 18% GST via Cashfree
+                  Payments
                 </p>
-              </div>
+              )}
             </div>
-          </DialogHeader>
 
-          <DialogPanel className="space-y-3">
-            <p className="text-xs text-text-secondary leading-relaxed">
-              Are you sure you want to cancel your{" "}
-              {subscription.planDisplayName || "Pro"} subscription? After your
-              period ends, your account will be downgraded to the free Starter
-              tier.
-            </p>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button
+                render={<Link href={primaryHref} />}
+                variant="primary"
+                shape="pill"
+                size="md"
+                data-testid="billing-primary-plan-cta"
+                className="cd-btn-tactile-pill gap-1.5"
+              >
+                <span>{viewState.primaryCtaLabel}</span>
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+              </Button>
+              {viewState.showMandateActions &&
+              subscription &&
+              !subscription.isDemo ? (
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  shape="pill"
+                  size="md"
+                  onClick={() => setCancelDialogOpen(true)}
+                >
+                  Cancel renewal
+                </Button>
+              ) : viewState.secondaryCtaLabel && secondaryHref ? (
+                <Button
+                  render={<Link href={secondaryHref} />}
+                  variant="secondary"
+                  shape="pill"
+                  size="md"
+                >
+                  {viewState.secondaryCtaLabel}
+                </Button>
+              ) : null}
+            </div>
+          </div>
 
-            {cancelSuccess && (
-              <div className="p-2.5 rounded-lg border border-success/15 bg-success/10 text-success-foreground text-xs font-medium flex items-center gap-1.5">
-                <CheckIcon className="size-4 shrink-0" />
-                <span>
-                  Subscription scheduled for cancellation at period end.
+          {/* Compact Bottom Summary Strip */}
+          <div className="grid grid-cols-1 gap-3 border-t border-border/50 pt-4 sm:grid-cols-3">
+            <div className="flex items-start gap-2.5">
+              <ReceiptIcon
+                className="mt-0.5 size-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold text-foreground">
+                  Unlimited GST vouchers
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Zero monthly caps
                 </span>
               </div>
-            )}
-          </DialogPanel>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <BuildingIcon
+                className="mt-0.5 size-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold tabular-nums text-foreground">
+                  {maxCompanies} company slot{maxCompanies === 1 ? "" : "s"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Sample workspaces excluded
+                </span>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <UsersIcon
+                className="mt-0.5 size-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold tabular-nums text-foreground">
+                  {freeCaSeats} free CA seat{freeCaSeats === 1 ? "" : "s"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Always complimentary
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
 
+      {/* 2. Unified 3-Column Usage & Quotas Card */}
+      <Card
+        data-testid="billing-usage-card"
+        className="cd-plan-card rounded-3xl p-6"
+      >
+        <CardHeader className="p-0 pb-4">
+          <CardTitle>Usage &amp; quotas</CardTitle>
+          <CardDescription>
+            Real workspaces and active seats across your account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border/50">
+            <QuotaColumn
+              label="Active companies"
+              used={usage.ownedCompanies}
+              max={maxCompanies}
+              helper={
+                usage.demoCompanies > 0
+                  ? `${usage.demoCompanies} sample workspace excluded`
+                  : "Sample workspaces don't count"
+              }
+              actionHref="/companies/new"
+              actionLabel="+ New company"
+              className="md:pe-6"
+            />
+            <QuotaColumn
+              label="Team members"
+              used={usage.teamMembers}
+              max={maxUsers}
+              helper="Owners, admins, staff, and viewers"
+              className="md:px-6"
+            />
+            <QuotaColumn
+              label="Complimentary CA seats"
+              used={usage.externalCaSeats}
+              max={freeCaSeats}
+              badge="Always free"
+              helper="External CAs & auditors"
+              className="md:ps-6"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 3. 2-Column Operational Row: Cashfree Payment Method & B2B GST Profile */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card className="cd-plan-card flex flex-col justify-between rounded-3xl p-6">
+          <CardHeader className="p-0 pb-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <CreditCardIcon
+                  className="size-4 text-primary"
+                  aria-hidden="true"
+                />
+                <CardTitle>Cashfree payment method</CardTitle>
+              </div>
+              {viewState.showMandateActions &&
+              subscription?.cashfreeSubscriptionId ? (
+                <Badge variant="success-light">Mandate active</Badge>
+              ) : viewState.kind === "DEMO" ? (
+                <Badge variant="info-light">Sample</Badge>
+              ) : (
+                <Badge variant="outline">No card on file</Badge>
+              )}
+            </div>
+            <CardDescription className="pt-1">
+              {viewState.kind === "DEMO"
+                ? "Sample workspaces never require a Cashfree mandate or payment method."
+                : viewState.showMandateActions
+                  ? "Annual AutoPay mandate verified via Cashfree Payments."
+                  : "No payment method attached yet — zero automatic charges."}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="p-0 pb-4">
+            <div className="flex items-center gap-2 rounded-2xl bg-surface-subdued p-3.5 text-xs text-muted-foreground">
+              <LockIcon
+                className="size-3.5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <span>
+                Cashfree Payments supports UPI AutoPay, Cards &amp; NetBanking
+              </span>
+            </div>
+            {mandateNotice && (
+              <p className="mt-3 text-xs font-medium text-foreground">
+                {mandateNotice}
+              </p>
+            )}
+          </CardContent>
+
+          <CardFooter className="flex flex-wrap items-center gap-2 p-0">
+            {viewState.showMandateActions &&
+            subscription &&
+            !subscription.isDemo ? (
+              <>
+                {subscription.status === "paused" ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    shape="pill"
+                    size="sm"
+                    disabled={mandateActionLoading !== null}
+                    onClick={() => handleMandateAction("ACTIVATE")}
+                    className="gap-1.5"
+                  >
+                    <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                    <span>
+                      {mandateActionLoading === "ACTIVATE"
+                        ? "Resuming..."
+                        : "Resume AutoPay"}
+                    </span>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    shape="pill"
+                    size="sm"
+                    disabled={mandateActionLoading !== null}
+                    onClick={() => handleMandateAction("PAUSE")}
+                  >
+                    {mandateActionLoading === "PAUSE"
+                      ? "Pausing..."
+                      : "Pause AutoPay"}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  shape="pill"
+                  size="sm"
+                  onClick={() => setCancelDialogOpen(true)}
+                >
+                  Cancel renewal
+                </Button>
+              </>
+            ) : (
+              <Button
+                render={<Link href={hrefFor("/billing/plans")} />}
+                variant="secondary"
+                shape="pill"
+                size="sm"
+              >
+                {viewState.kind === "DEMO"
+                  ? "View annual plans"
+                  : "Attach payment via Cashfree"}
+              </Button>
+            )}
+          </CardFooter>
+        </Card>
+
+        {/* B2B GST Billing Profile Card */}
+        <Card className="cd-plan-card flex flex-col justify-between rounded-3xl p-6">
+          <CardHeader className="p-0 pb-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-0.5">
+                <CardTitle>B2B GST billing details</CardTitle>
+                <CardDescription>
+                  Appears on every 18% GST tax invoice for ITC claims.
+                </CardDescription>
+              </div>
+              {billingProfile.gstin ? (
+                <Badge variant="success-light">ITC ready</Badge>
+              ) : (
+                <Badge variant="outline">B2C</Badge>
+              )}
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-0 pb-4">
+            <dl className="grid grid-cols-1 gap-2.5 rounded-2xl bg-surface-subdued p-4 text-xs sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground">Legal name</dt>
+                <dd className="font-medium text-foreground">
+                  {billingProfile.legalName || "Not set yet"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">GSTIN</dt>
+                <dd className="font-medium tabular-nums text-foreground">
+                  {billingProfile.gstin || "Unregistered"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Place of supply</dt>
+                <dd className="font-medium text-foreground">
+                  {billingProfile.stateCode ?? "27"} — {stateName}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Billing email</dt>
+                <dd className="truncate font-medium text-foreground">
+                  {billingProfile.billingEmail || defaultEmail || "Not set"}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+
+          <CardFooter className="p-0">
+            <Button
+              type="button"
+              variant="secondary"
+              shape="pill"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => {
+                setProfileError(null);
+                setEditProfileOpen(true);
+              }}
+            >
+              <EditIcon className="size-3.5" aria-hidden="true" />
+              <span>Edit</span>
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+
+      {/* 4. Billing Invoices & Tax Receipts Table (Shared Empty-State Fixed DataTable) */}
+      <Card
+        data-testid="billing-invoices-card"
+        className="cd-plan-card rounded-3xl p-6"
+      >
+        <CardHeader className="p-0 pb-4">
+          <div className="flex items-center gap-2">
+            <ReceiptIcon className="size-4 text-primary" aria-hidden="true" />
+            <CardTitle>Invoices &amp; tax receipts</CardTitle>
+          </div>
+          <CardDescription>
+            Download GST-compliant annual receipts anytime.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <DataTable
+            embedded
+            columns={invoiceColumns}
+            data={invoices}
+            getRowId={(r) => r.id}
+            ariaLabel="Billing invoices"
+            emptyIllustration="sales-invoices-empty"
+            emptyIllustrationSize="sm"
+            emptyTitle="No invoices yet"
+            emptyDescription="Your 18% GST tax invoices appear here automatically after your first Cashfree annual payment."
+          />
+        </CardContent>
+      </Card>
+
+      {/* Edit B2B GST Billing Profile Dialog */}
+      <Dialog open={editProfileOpen} onOpenChange={setEditProfileOpen}>
+        <DialogPopup>
+          <DialogHeader>
+            <DialogTitle>Edit B2B GST billing details</DialogTitle>
+          </DialogHeader>
+          <DialogPanel>
+            <form
+              id="gst-billing-form"
+              onSubmit={handleSaveBillingProfile}
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="bp-legal">Business / Legal name</Label>
+                <Input
+                  id="bp-legal"
+                  value={legalName}
+                  onChange={(e) => setLegalName(e.target.value)}
+                  placeholder="e.g. Sharma Trading Pvt. Ltd."
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="bp-gstin">GSTIN (optional)</Label>
+                  {isGstinValid && (
+                    <Badge variant="success-light" className="gap-1">
+                      <CheckCircle2Icon
+                        className="size-3"
+                        aria-hidden="true"
+                      />
+                      <span>18% ITC enabled</span>
+                    </Badge>
+                  )}
+                </div>
+                <Input
+                  id="bp-gstin"
+                  value={gstin}
+                  onChange={(e) => {
+                    const v = e.target.value.toUpperCase().slice(0, 15);
+                    setGstin(v);
+                    if (v.length >= 2 && GST_STATE_MAP.has(v.slice(0, 2))) {
+                      setStateCode(v.slice(0, 2));
+                    }
+                  }}
+                  placeholder="27AAAAA0000A1Z5"
+                  className="uppercase tabular-nums"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="bp-state">State / Place of supply</Label>
+                <Select
+                  value={stateCode}
+                  onValueChange={(v) => {
+                    if (typeof v === "string") setStateCode(v);
+                  }}
+                >
+                  <SelectTrigger id="bp-state" className="w-full">
+                    <SelectValue placeholder="Select state" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {INDIAN_STATES.map((s) => (
+                      <SelectItem key={s.code} value={s.code}>
+                        {s.code} — {s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="bp-email">Billing email</Label>
+                <Input
+                  id="bp-email"
+                  type="email"
+                  value={billingEmail}
+                  onChange={(e) => setBillingEmail(e.target.value)}
+                  placeholder="accounts@company.com"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="bp-address">Registered address</Label>
+                <Input
+                  id="bp-address"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Building, street, locality"
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="bp-city">City</Label>
+                  <Input
+                    id="bp-city"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Pune"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="bp-pin">PIN code</Label>
+                  <Input
+                    id="bp-pin"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) =>
+                      setPincode(
+                        e.target.value.replace(/\D/g, "").slice(0, 6),
+                      )
+                    }
+                    placeholder="411014"
+                    className="tabular-nums"
+                  />
+                </div>
+              </div>
+              {profileError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {profileError}
+                </p>
+              )}
+            </form>
+          </DialogPanel>
           <DialogFooter>
             <Button
+              type="button"
               variant="secondary"
+              shape="pill"
               size="sm"
-              onClick={() => setCancelDialogOpen(false)}
-              disabled={cancelling}
+              onClick={() => setEditProfileOpen(false)}
             >
-              Keep subscription
+              Cancel
             </Button>
             <Button
+              type="submit"
+              form="gst-billing-form"
               variant="primary"
-              tone="critical"
+              shape="pill"
               size="sm"
-              onClick={handleConfirmCancel}
-              disabled={cancelling || cancelSuccess}
-              loading={cancelling}
+              disabled={savingProfile}
             >
-              Confirm cancellation
+              {savingProfile ? "Saving..." : "Save details"}
             </Button>
           </DialogFooter>
         </DialogPopup>
       </Dialog>
 
+      {/* Cancel Renewal Dialog */}
+      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <DialogPopup>
+          <DialogHeader>
+            <DialogTitle>Cancel annual renewal?</DialogTitle>
+          </DialogHeader>
+          <DialogPanel>
+            <p className="text-sm text-muted-foreground">
+              Your workspace stays active until the end of your current annual
+              billing period. Afterward, it moves to read-only mode so your
+              books and exports always remain safe.
+            </p>
+          </DialogPanel>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              shape="pill"
+              size="sm"
+              onClick={() => setCancelDialogOpen(false)}
+            >
+              Keep plan
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              tone="critical"
+              shape="pill"
+              size="sm"
+              disabled={cancelling}
+              onClick={handleCancelConfirm}
+            >
+              {cancelling ? "Cancelling..." : "Confirm cancellation"}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      {/* Invoice Receipt Dialog */}
       <Dialog
         open={Boolean(selectedInvoice)}
         onOpenChange={(open) => {
           if (!open) setSelectedInvoice(null);
         }}
       >
-        <DialogPopup size="md" className="max-w-lg">
+        <DialogPopup>
           <DialogHeader>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <DialogTitle>GST Tax Invoice · SAC 998313</DialogTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {selectedInvoice?.invoiceNumber}
-                </p>
-              </div>
-              <Badge variant="success-light">
-                {selectedInvoice?.status ?? "paid"}
-              </Badge>
-            </div>
+            <DialogTitle>
+              Tax Invoice {selectedInvoice?.invoiceNumber}
+            </DialogTitle>
           </DialogHeader>
-
           <DialogPanel>
             {selectedInvoice && (
-              <div className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3">
+              <div className="flex flex-col gap-4 text-sm">
+                <div className="grid grid-cols-1 gap-3 rounded-xl bg-surface-subdued p-3 sm:grid-cols-2">
                   <div>
-                    <p className="text-muted-foreground">Supplier</p>
+                    <p className="text-xs text-muted-foreground">Billed to</p>
                     <p className="font-medium text-foreground">
-                      Coridawn Technologies Pvt. Ltd.
+                      {billingProfile.legalName ||
+                        gstBreakup?.recipient.name ||
+                        "Account Holder"}
                     </p>
-                    <p className="text-muted-foreground">
-                      GSTIN: 27AABCI1234F1Z5 · SAC 998313
+                    <p className="text-xs text-muted-foreground">
+                      {billingProfile.gstin
+                        ? `GSTIN: ${billingProfile.gstin}`
+                        : "Unregistered (B2C)"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">
-                      Recipient &amp; Period
+                    <p className="text-xs text-muted-foreground">SAC Code</p>
+                    <p className="font-medium tabular-nums text-foreground">
+                      998313
                     </p>
-                    <p className="font-medium text-foreground">
-                      {gstBreakup?.recipient.name ?? "Customer Workspace"}
-                    </p>
-                    <p className="text-muted-foreground tabular-nums">
-                      {gstBreakup?.recipient.gstin
-                        ? `GSTIN: ${gstBreakup.recipient.gstin} (B2B)`
-                        : "Unregistered (B2C)"}
-                    </p>
-                    <p className="text-muted-foreground tabular-nums">
-                      {selectedInvoice.periodStart ?? "—"} to{" "}
-                      {selectedInvoice.periodEnd ?? "—"}
+                    <p className="text-xs text-muted-foreground">
+                      Annual SaaS Subscription
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 border-t border-border pt-3">
+                <div className="flex flex-col gap-2">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Taxable Value (
-                      {(
-                        selectedInvoice.planName ?? subscription.planName
-                      ).toUpperCase()}
-                      )
-                    </span>
+                    <span className="text-muted-foreground">Taxable value</span>
                     <span className="font-medium tabular-nums">
                       {formatINR(
                         gstBreakup?.totalTaxable ?? selectedInvoice.amount,
                       )}
                     </span>
                   </div>
-                  {gstBreakup && gstBreakup.lineItem.igstRate > 0 ? (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        IGST ({gstBreakup.lineItem.igstRate}%)
-                      </span>
-                      <span className="font-medium tabular-nums">
-                        {formatINR(gstBreakup.lineItem.igstAmount)}
-                      </span>
-                    </div>
-                  ) : gstBreakup ? (
-                    <>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          CGST ({gstBreakup.lineItem.cgstRate}%)
-                        </span>
-                        <span className="font-medium tabular-nums">
-                          {formatINR(gstBreakup.lineItem.cgstAmount)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          SGST ({gstBreakup.lineItem.sgstRate}%)
-                        </span>
-                        <span className="font-medium tabular-nums">
-                          {formatINR(gstBreakup.lineItem.sgstAmount)}
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        GST (18% — CGST 9% + SGST 9% / IGST 18%)
-                      </span>
-                      <span className="font-medium tabular-nums">
-                        {formatINR(selectedInvoice.taxAmount)}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">GST (18%)</span>
+                    <span className="font-medium tabular-nums">
+                      {formatINR(
+                        gstBreakup?.totalTax ?? selectedInvoice.taxAmount,
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-border pt-2 font-semibold">
                     <span>Total Paid (INR)</span>
                     <span className="tabular-nums">
-                      {formatINR(
-                        gstBreakup?.grandTotal ??
-                          (
-                            Number(selectedInvoice.amount) +
-                            Number(selectedInvoice.taxAmount)
-                          ).toFixed(2),
-                      )}
+                      {formatINR(selectedGrandTotal)}
                     </span>
                   </div>
                 </div>
               </div>
             )}
           </DialogPanel>
-
           <DialogFooter>
             <Button
               type="button"
               variant="secondary"
+              shape="pill"
               size="sm"
               onClick={() => setSelectedInvoice(null)}
             >
@@ -691,6 +1057,7 @@ export function BillingClient({
             <Button
               type="button"
               variant="primary"
+              shape="pill"
               size="sm"
               onClick={() => window.print()}
             >

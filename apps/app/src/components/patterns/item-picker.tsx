@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
+import Decimal from "decimal.js";
 import { normalizeItemType, type ItemType } from "@coridawn/contracts";
+import {
+  formatMultiUnitStock,
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+  type UnitConversionInputRow,
+} from "@coridawn/services/inventory/unit-conversion";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { QuickCreateItemDialog } from "@/modules/transactions/components/entry-flow/v3/dialogs/QuickCreateItemDialog";
 import { EntityCombobox, type ComboboxOption } from "./entity-combobox";
@@ -9,7 +16,15 @@ import { EntityCombobox, type ComboboxOption } from "./entity-combobox";
 export interface PickerStockItem {
   id: string;
   name: string;
+  unitId?: string | null;
   unitSymbol: string | null;
+  unitName?: string | null;
+  defaultPurchaseUnitId?: string | null;
+  defaultPurchaseUnit?: string | null;
+  defaultSalesUnitId?: string | null;
+  defaultSalesUnit?: string | null;
+  unitConversions?: UnitConversionInputRow[];
+  currentStock?: string | null;
   hsnSac: string | null;
   gstRate: string | null;
   buyingPrice: string | null;
@@ -55,8 +70,6 @@ export function formatPickerInr(
     return null;
   }
 }
-
-import Decimal from "decimal.js";
 
 export interface ItemPickerProps {
   id?: string;
@@ -119,8 +132,38 @@ export function ItemPicker({
   const options = React.useMemo<ComboboxOption<PickerStockItem>[]>(
     () =>
       mergedItems.map((it) => {
-        const rate = context === "sale" ? it.sellingPrice : it.buyingPrice;
-        const formattedPrice = formatPickerInr(rate);
+        const txKind = context === "sale" ? "sale" : "purchase";
+        const hierarchy = resolveItemUnitHierarchy({
+          unitId: it.unitId,
+          unitSymbol: it.unitSymbol,
+          unitName: it.unitName,
+          defaultPurchaseUnitId: it.defaultPurchaseUnitId,
+          defaultSalesUnitId: it.defaultSalesUnitId,
+          buyingPrice: it.buyingPrice,
+          sellingPrice: it.sellingPrice,
+          unitConversions: it.unitConversions,
+        });
+        const preferredUnitId =
+          txKind === "sale"
+            ? hierarchy.defaultSalesUnitId
+            : hierarchy.defaultPurchaseUnitId;
+        const resolvedRate = resolveUnitRate({
+          targetUnitId: preferredUnitId,
+          targetUnitSymbol:
+            txKind === "sale"
+              ? it.defaultSalesUnit
+              : it.defaultPurchaseUnit,
+          transactionKind: txKind,
+          item: {
+            unitId: it.unitId,
+            unitSymbol: it.unitSymbol,
+            unitName: it.unitName,
+            buyingPrice: it.buyingPrice,
+            sellingPrice: it.sellingPrice,
+            unitConversions: it.unitConversions,
+          },
+        });
+        const formattedPrice = formatPickerInr(resolvedRate.ratePerEnteredUnit);
         const type = normalizeItemType(it.itemType);
         const parts: string[] = [];
         parts.push(
@@ -133,8 +176,29 @@ export function ItemPicker({
         if (it.hsnSac) {
           parts.push(`${type === "service" ? "SAC" : "HSN"} ${it.hsnSac}`);
         }
-        if (it.unitSymbol) parts.push(it.unitSymbol);
-        if (formattedPrice) parts.push(formattedPrice);
+        if (
+          type === "stock" &&
+          it.currentStock !== undefined &&
+          it.currentStock !== null
+        ) {
+          const stockFmt = formatMultiUnitStock({
+            baseQty: it.currentStock,
+            baseUnitSymbol: hierarchy.baseUnitSymbol,
+            conversions: it.unitConversions,
+          });
+          const label =
+            stockFmt.compoundDisplay !== stockFmt.baseDisplay
+              ? `${stockFmt.compoundDisplay} (${stockFmt.baseDisplay}) in stock`
+              : `${stockFmt.baseDisplay} in stock`;
+          parts.push(label);
+        } else if (resolvedRate.unitSymbol || it.unitSymbol) {
+          parts.push(resolvedRate.unitSymbol || it.unitSymbol || "");
+        }
+        if (formattedPrice) {
+          parts.push(
+            `${formattedPrice}${resolvedRate.unitSymbol ? ` / ${resolvedRate.unitSymbol}` : ""}`,
+          );
+        }
         if (type === "stock" && it.isBatchWise) parts.push("Batch");
         if (type === "stock" && it.isSerialWise) parts.push("Serial");
 
@@ -177,7 +241,14 @@ export function ItemPicker({
     const mapped: PickerStockItem = {
       id: created.id,
       name: created.name,
+      unitId: created.unitId ?? null,
       unitSymbol: created.baseUnit,
+      defaultPurchaseUnitId: created.defaultPurchaseUnitId ?? null,
+      defaultPurchaseUnit: created.defaultPurchaseUnit ?? null,
+      defaultSalesUnitId: created.defaultSalesUnitId ?? null,
+      defaultSalesUnit: created.defaultSalesUnit ?? null,
+      unitConversions: created.unitConversions ?? [],
+      currentStock: created.currentStock ?? null,
       hsnSac: created.hsnSac,
       gstRate: created.gstRate ?? "0.00",
       buyingPrice: created.standardCost,

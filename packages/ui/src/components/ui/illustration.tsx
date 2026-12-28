@@ -22,12 +22,13 @@ export {
   type IllustrationStatus,
 };
 
-export type IllustrationSize = "sm" | "md" | "lg";
+export type IllustrationSize = "xs" | "sm" | "md" | "lg";
 
 const ILLUSTRATION_SIZE_PX: Record<
   IllustrationSize,
   { width: number; height: number }
 > = {
+  xs: { width: 96, height: 72 },
   sm: { width: 120, height: 90 },
   md: { width: 184, height: 138 },
   lg: { width: 240, height: 180 },

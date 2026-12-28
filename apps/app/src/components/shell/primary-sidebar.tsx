@@ -1568,7 +1568,7 @@ export function PrimarySidebar({
               <TooltipTrigger
                 render={
                   <Link
-                    href={hrefFor("/settings/profile")}
+                    href={hrefFor("/settings/company")}
                     aria-label="Settings"
                     aria-current={isSettingsMode ? "page" : undefined}
                     className={cn(
@@ -1603,18 +1603,24 @@ export function PrimarySidebar({
                     <TooltipTrigger
                       render={
                         <Link
-                          href={hrefFor(
-                            initialBillingSummary?.status === "past_due"
-                              ? "/billing"
-                              : "/billing/plans",
-                          )}
+                          href={
+                            initialBillingSummary?.isDemo
+                              ? "/companies/new"
+                              : hrefFor(
+                                  initialBillingSummary?.status === "past_due"
+                                    ? "/billing"
+                                    : "/billing/plans",
+                                )
+                          }
                           data-testid="sidebar-billing-pill"
                           aria-label={
-                            initialBillingSummary?.isWriteBlocked
-                              ? "Locked · Renew plan"
-                              : initialBillingSummary?.status === "past_due"
-                                ? "Payment past due · Fix"
-                                : "Subscribe for ₹20"
+                            initialBillingSummary?.isDemo
+                              ? "Sample Workspace · Create real company"
+                              : initialBillingSummary?.isWriteBlocked
+                                ? "Locked · Renew plan"
+                                : initialBillingSummary?.status === "past_due"
+                                  ? "Payment past due · Fix"
+                                  : "Choose plan"
                           }
                           className={cn(
                             "relative z-10 flex size-8 items-center justify-center rounded-full transition-transform duration-fast ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -1628,11 +1634,13 @@ export function PrimarySidebar({
                       <SparklesIcon className="size-4 shrink-0" aria-hidden={true} />
                     </TooltipTrigger>
                     <TooltipPopup side="right" sideOffset={16}>
-                      {initialBillingSummary?.isWriteBlocked
-                        ? "Locked · Renew plan"
-                        : initialBillingSummary?.status === "past_due"
-                          ? "Payment past due · Fix"
-                          : "Subscribe for ₹20"}
+                      {initialBillingSummary?.isDemo
+                        ? "Sample Workspace · Create real company"
+                        : initialBillingSummary?.isWriteBlocked
+                          ? "Locked · Renew plan"
+                          : initialBillingSummary?.status === "past_due"
+                            ? "Payment past due · Fix"
+                            : "Choose plan"}
                     </TooltipPopup>
                   </Tooltip>
                 </div>
@@ -1647,7 +1655,7 @@ export function PrimarySidebar({
 
           <div className="relative z-10 flex flex-col h-nav-row gap-0.5 -mx-2.5">
             <Link
-              href={hrefFor("/settings/profile")}
+              href={hrefFor("/settings/company")}
               onClick={() => {
                 if (forceExpanded) setMobileDrawerOpen(false);
               }}
@@ -1704,6 +1712,26 @@ export function PrimarySidebar({
                 >
                   Payment past due · Fix
                 </Button>
+              ) : initialBillingSummary?.isDemo ? (
+                <div className="flex flex-col gap-1.5">
+                  <div
+                    data-testid="sidebar-trial-status"
+                    className="flex items-center justify-between gap-2 px-1 text-xs font-medium text-foreground"
+                  >
+                    <span className="truncate">Sample Workspace</span>
+                    <span className="shrink-0 font-semibold text-chrome-fg-muted">
+                      No charge
+                    </span>
+                  </div>
+                  <Link
+                    href="/companies/new"
+                    data-testid="sidebar-billing-pill"
+                    className="shell-trial-cta inline-flex h-control-md w-full items-center justify-center gap-1.5 px-3 text-xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-shell-bg"
+                  >
+                    <SparklesIcon className="relative z-10 size-3.5 shrink-0" aria-hidden={true} />
+                    <span className="relative z-10 truncate">Create real company</span>
+                  </Link>
+                </div>
               ) : initialBillingSummary && !initialBillingSummary.isTrial ? (
                 <Link
                   href={hrefFor("/billing")}
@@ -1734,7 +1762,7 @@ export function PrimarySidebar({
                     className="shell-trial-cta inline-flex h-control-md w-full items-center justify-center gap-1.5 px-3 text-xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-shell-bg"
                   >
                     <SparklesIcon className="relative z-10 size-3.5 shrink-0" aria-hidden={true} />
-                    <span className="relative z-10 truncate">Subscribe for ₹20</span>
+                    <span className="relative z-10 truncate">Choose plan</span>
                   </Link>
                 </>
               )}

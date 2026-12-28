@@ -111,9 +111,11 @@ export default async function PurchaseBillDetailPage({
             accountId: sl.accountId ?? "",
             itemName: sl.stockItemName,
             hsnSac: sl.hsnSac ?? "",
-            unitSymbol: sl.unitSymbol ?? "Nos",
-            quantity: sl.quantity,
-            rate: sl.rate,
+            unitSymbol: sl.enteredUnitSymbol ?? sl.unitSymbol ?? "Nos",
+            enteredUnitId: sl.enteredUnitId ?? null,
+            conversionFactor: sl.conversionFactor ?? "1.000000",
+            quantity: sl.enteredQty ?? sl.quantity,
+            rate: sl.ratePerEnteredUnit ?? sl.rate,
             discountType:
               sl.discountType === "percent" ||
               sl.discountType === "flat" ||

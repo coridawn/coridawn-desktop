@@ -3,17 +3,17 @@ import { notFound } from "next/navigation";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { resolveTenant } from "@/lib/tenant-context";
 import {
-  checkPromoEligibility,
   createBillingService,
   getEntitlements,
+  resolveBillingViewState,
 } from "@coridawn/services";
 import { normalizePlanId } from "@coridawn/config/plans";
 import { PlansClient } from "./plans-client";
 
 export const metadata: Metadata = {
-  title: "Subscription Plans — Coridawn",
+  title: "Select a plan — Coridawn",
   description:
-    "Simple, transparent pricing tiers for accounting, stock, cost centres, and statutory GST compliance.",
+    "Annual Indian GST accounting plans billed securely via Cashfree Payments with 18% GST tax invoices.",
 };
 
 export default async function PlansPage() {
@@ -23,37 +23,40 @@ export default async function PlansPage() {
 
   const resolution = await resolveTenant();
   let currentPlanId: "starter" | "growth" | "pro" | "scale" = "starter";
-  let status = "trialing";
-  let trialDaysLeft = 14;
-  let promoEligible = true;
-  let promoIneligibleReason: string | null = null;
+  let viewState = resolveBillingViewState({ hasCompany: false });
 
   if (resolution.ok) {
     const billingService = createBillingService();
-    const [sub, ent, promo] = await Promise.all([
+    const [sub, ent] = await Promise.all([
       billingService.getSubscription(resolution.tenant.companyId),
       getEntitlements(resolution.tenant.companyId),
-      checkPromoEligibility({
-        companyId: resolution.tenant.companyId,
-        userId: resolution.tenant.userId,
-        gstin: resolution.tenant.gstin,
-      }),
     ]);
     currentPlanId = normalizePlanId(ent.planName);
-    status = sub.status;
-    trialDaysLeft = sub.trialDaysLeft;
-    promoEligible = promo.eligible;
-    promoIneligibleReason = promo.reason;
+    viewState = resolveBillingViewState({
+      isDemo: Boolean(sub.isDemo || ent.isDemo),
+      hasCompany: true,
+      status: sub.status,
+      planName: sub.planName,
+      planDisplayName: sub.planDisplayName,
+      trialDaysLeft: sub.trialDaysLeft,
+      hasMandate: Boolean(sub.hasMandate),
+      cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+      currentPeriodEnd: sub.currentPeriodEnd,
+      interval: "yearly",
+    });
   }
 
   return (
-    <main className="p-6 max-w-7xl mx-auto">
+    <main className="mx-auto max-w-6xl px-6 pt-6 pb-20">
       <PlansClient
         currentPlanId={currentPlanId}
-        subscriptionStatus={status}
-        trialDaysLeft={trialDaysLeft}
-        promoEligible={promoEligible}
-        promoIneligibleReason={promoIneligibleReason}
+        viewState={viewState}
+        trialDaysLeft={
+          viewState.kind === "TRIALING_NO_MANDATE" ||
+          viewState.kind === "TRIALING_WITH_MANDATE"
+            ? Number(viewState.badgeLabel.match(/^\d+/)?.[0] ?? 0)
+            : 0
+        }
       />
     </main>
   );

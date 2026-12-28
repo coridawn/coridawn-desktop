@@ -236,6 +236,10 @@ export const itemUnitConversionInputSchema = z
   .object({
     altUnitId: z.string().uuid("Select a valid alternate unit."),
     baseUnitId: z.string().uuid("Select a valid base unit."),
+    parentUnitId: z.string().uuid().nullable().optional(),
+    parentFactor: itemUnitFactorSchema.nullable().optional(),
+    purchaseRate: z.string().nullable().optional(),
+    salesRate: z.string().nullable().optional(),
     factor: itemUnitFactorSchema,
     role: itemUnitRoleSchema.default("both"),
     sortOrder: z.number().int().min(0).default(0),
@@ -258,6 +262,12 @@ export interface ItemUnitConversionRow {
   baseUnitId: string;
   baseUnitName: string;
   baseUnitSymbol: string | null;
+  parentUnitId?: string | null;
+  parentUnitName?: string | null;
+  parentUnitSymbol?: string | null;
+  parentFactor?: string | null;
+  purchaseRate?: string | null;
+  salesRate?: string | null;
   factor: string;
   role: ItemUnitRole;
   sortOrder: number;

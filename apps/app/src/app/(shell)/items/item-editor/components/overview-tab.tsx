@@ -18,6 +18,12 @@ import {
   type ItemUnitRole,
   validateDefaultTransactionUnits,
 } from "@coridawn/contracts";
+import {
+  formatMultiUnitStock,
+  resolveChainedFactorsToBase,
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+} from "@coridawn/services/inventory/unit-conversion";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { validateItemCandidate } from "@coridawn/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
@@ -325,9 +331,17 @@ export function OverviewTab() {
     idx: number,
     patch: Partial<(typeof data.unitConversions)[number]>,
   ) => {
-    const next = data.unitConversions.map((row, i) =>
+    const rawNext = data.unitConversions.map((row, i) =>
       i === idx ? { ...row, ...patch } : row,
     );
+    const chained = resolveChainedFactorsToBase(
+      data.unitId,
+      rawNext.map((r, i) => ({ ...r, sortOrder: i })),
+    );
+    const next = chained.map((c) => ({
+      ...c,
+      factor: c.resolvedFactorToBase,
+    }));
     dispatch({
       type: "SET_FIELD",
       field: "unitConversions",
@@ -343,6 +357,10 @@ export function OverviewTab() {
       ...data.unitConversions,
       {
         altUnitId: candidate.id,
+        parentUnitId: data.unitId ?? null,
+        parentFactor: "1",
+        purchaseRate: null,
+        salesRate: null,
         factor: "1.000000",
         role: "both" as ItemUnitRole,
         sortOrder: data.unitConversions.length,
@@ -581,7 +599,7 @@ export function OverviewTab() {
           <div className="grid grid-cols-1 gap-3 @[22rem]/card:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-selling-price" className="text-foreground">
-                Selling price (₹)
+                Selling price (₹{baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
               </Label>
               <CurrencyInput
                 id="item-selling-price"
@@ -602,7 +620,7 @@ export function OverviewTab() {
               <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="item-buying-price" className="text-foreground">
-                    Buying price (₹)
+                    Buying price (₹{baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
                   </Label>
                   {!isCaPro && !isPositiveDecimal(data.buyingPrice) && (
                     <Button
@@ -1293,12 +1311,17 @@ export function OverviewTab() {
           {altUnitsVisible && (
             <div className="flex flex-col gap-3 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label className="text-foreground">
-                  Alternate units &amp; conversions
-                </Label>
-                <span className="text-xs text-muted-foreground">
-                  1 Alternate Unit = Factor × Base Unit (up to 6 decimals)
-                </span>
+                <div className="flex flex-col gap-0.5">
+                  <Label className="text-foreground">
+                    Units &amp; pack conversions
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    Define pack equations (e.g. 1 Box = 12 Nos, or 1 Carton = 10 Box) and optional unit rates.
+                  </span>
+                </div>
+                <Badge variant="outline">
+                  Base: {baseUnit?.symbol || baseUnit?.name || "Select base unit"}
+                </Badge>
               </div>
               <InlineTable
                 rows={data.unitConversions}
@@ -1312,13 +1335,13 @@ export function OverviewTab() {
                 onRemoveRow={removeConversionRow}
                 removeRowLabel={m.formSystem.removeRow}
                 emptyTitle="No alternate units configured"
-                emptyDescription="Map secondary purchase, sales, or packaging units (e.g. 1 CTN = 100 NOS)."
+                emptyDescription="Map secondary purchase, sales, or packaging units (e.g. 1 Box = 12 Nos)."
                 emptyActionLabel="Add alternate unit"
                 disabled={!data.unitId || altUnitChoices.length === 0}
                 columns={[
                   {
                     key: "altUnitId",
-                    header: "Alternate unit",
+                    header: "1 Pack / Alt Unit",
                     renderCell: (row, idx) => {
                       const takenByOthers = new Set(
                         data.unitConversions
@@ -1360,22 +1383,175 @@ export function OverviewTab() {
                   },
                   {
                     key: "factor",
-                    header: `Factor (× ${baseUnit?.symbol || baseUnit?.name || "Base"})`,
-                    renderCell: (row, idx) => (
-                      <NumericInput
-                        aria-label={`Conversion factor row ${idx + 1}`}
-                        placeholder="e.g. 100.000000"
-                        value={row.factor}
-                        onChange={(val) =>
-                          updateConversionRow(idx, { factor: val || "" })
+                    header: "= Contains qty",
+                    renderCell: (row, idx) => {
+                      const isChained =
+                        Boolean(row.parentUnitId) &&
+                        row.parentUnitId !== data.unitId;
+                      const refOptions = [
+                        ...(baseUnit
+                          ? [
+                              {
+                                value: baseUnit.id,
+                                label: baseUnit.symbol || baseUnit.name,
+                              },
+                            ]
+                          : []),
+                        ...data.unitConversions
+                          .filter(
+                            (other, oIdx) =>
+                              oIdx !== idx &&
+                              other.altUnitId &&
+                              other.altUnitId !== row.altUnitId,
+                          )
+                          .map((other) => {
+                            const u = allUnits.find(
+                              (x) => x.id === other.altUnitId,
+                            );
+                            return {
+                              value: other.altUnitId,
+                              label: u ? u.symbol || u.name : other.altUnitId,
+                            };
+                          }),
+                      ];
+                      const activeRefId =
+                        row.parentUnitId &&
+                        refOptions.some((o) => o.value === row.parentUnitId)
+                          ? row.parentUnitId
+                          : (data.unitId ?? "");
+                      const stepValue = isChained
+                        ? (row.parentFactor ?? row.factor)
+                        : row.factor;
+                      const baseSym = baseUnit?.symbol || baseUnit?.name || "Base";
+
+                      return (
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <NumericInput
+                              aria-label={`Conversion quantity row ${idx + 1}`}
+                              placeholder="12"
+                              value={stepValue}
+                              onChange={(val) => {
+                                const cleaned = val || "";
+                                if (isChained) {
+                                  updateConversionRow(idx, {
+                                    parentFactor: cleaned,
+                                  });
+                                } else {
+                                  updateConversionRow(idx, {
+                                    parentUnitId: data.unitId ?? null,
+                                    parentFactor: cleaned,
+                                    factor: cleaned,
+                                  });
+                                }
+                              }}
+                              size="sm"
+                              className="w-24 tabular-nums"
+                            />
+                            {refOptions.length > 0 && (
+                              <Select
+                                items={refOptions}
+                                value={activeRefId}
+                                onValueChange={(nextRefId) => {
+                                  if (!nextRefId) return;
+                                  if (nextRefId === data.unitId) {
+                                    updateConversionRow(idx, {
+                                      parentUnitId: nextRefId,
+                                      parentFactor: stepValue,
+                                      factor: stepValue,
+                                    });
+                                  } else {
+                                    updateConversionRow(idx, {
+                                      parentUnitId: nextRefId,
+                                      parentFactor: stepValue,
+                                    });
+                                  }
+                                }}
+                              >
+                                <SelectTrigger
+                                  aria-label={`Conversion reference unit row ${idx + 1}`}
+                                  size="sm"
+                                  className="min-w-20"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectPopup>
+                                  {refOptions.map((opt) => (
+                                    <SelectItem
+                                      key={opt.value}
+                                      value={opt.value}
+                                    >
+                                      {opt.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectPopup>
+                              </Select>
+                            )}
+                          </div>
+                          {isChained && row.factor && (
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              = {new Decimal(row.factor || "1").toDecimalPlaces(4).toString()} {baseSym}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    key: "rates",
+                    header: "Unit rates (optional)",
+                    renderCell: (row, idx) => {
+                      const alt = allUnits.find((u) => u.id === row.altUnitId);
+                      const sym = alt?.symbol || alt?.name || "Unit";
+                      const factorNum = (() => {
+                        try {
+                          const d = new Decimal(row.factor || "1");
+                          return d.gt(0) ? d : new Decimal(1);
+                        } catch {
+                          return new Decimal(1);
                         }
-                        suffix={
-                          baseUnit ? baseUnit.symbol || baseUnit.name : undefined
-                        }
-                        size="sm"
-                        className="tabular-nums"
-                      />
-                    ),
+                      })();
+                      const autoBuy = data.buyingPrice
+                        ? new Decimal(data.buyingPrice || "0")
+                            .mul(factorNum)
+                            .toFixed(2)
+                        : "";
+                      const autoSell = data.sellingPrice
+                        ? new Decimal(data.sellingPrice || "0")
+                            .mul(factorNum)
+                            .toFixed(2)
+                        : "";
+                      return (
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            aria-label={`Purchase rate per ${sym}`}
+                            size="sm"
+                            inputMode="decimal"
+                            placeholder={autoBuy ? `Buy ${autoBuy}` : "Buy rate"}
+                            value={row.purchaseRate ?? ""}
+                            onChange={(e) =>
+                              updateConversionRow(idx, {
+                                purchaseRate: e.target.value || null,
+                              })
+                            }
+                            className="w-24 tabular-nums"
+                          />
+                          <Input
+                            aria-label={`Sales rate per ${sym}`}
+                            size="sm"
+                            inputMode="decimal"
+                            placeholder={autoSell ? `Sell ${autoSell}` : "Sell rate"}
+                            value={row.salesRate ?? ""}
+                            onChange={(e) =>
+                              updateConversionRow(idx, {
+                                salesRate: e.target.value || null,
+                              })
+                            }
+                            className="w-24 tabular-nums"
+                          />
+                        </div>
+                      );
+                    },
                   },
                   {
                     key: "role",
@@ -1435,9 +1611,18 @@ export function OverviewTab() {
                   },
                   {
                     key: "preview",
-                    header: "Preview",
+                    header: "Summary",
                     renderCell: (row) => {
                       const alt = allUnits.find((u) => u.id === row.altUnitId);
+                      const cleanFactor = (() => {
+                        try {
+                          return new Decimal(row.factor || "1")
+                            .toDecimalPlaces(4)
+                            .toString();
+                        } catch {
+                          return row.factor || "—";
+                        }
+                      })();
                       return (
                         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                           <CheckIcon
@@ -1447,7 +1632,7 @@ export function OverviewTab() {
                           <span>
                             1 {alt?.symbol || alt?.name || "Alt"} ={" "}
                             <strong className="text-foreground">
-                              {row.factor || "—"}
+                              {cleanFactor}
                             </strong>{" "}
                             {baseUnit?.symbol || baseUnit?.name || "Base"}
                           </span>
@@ -1462,6 +1647,127 @@ export function OverviewTab() {
                   {errors.unitConversions}
                 </span>
               )}
+
+              {data.unitId && data.unitConversions.length > 0 && (() => {
+                const convInputs = data.unitConversions.map((c, cIdx) => {
+                  const u = allUnits.find((x) => x.id === c.altUnitId);
+                  const pu = c.parentUnitId
+                    ? allUnits.find((x) => x.id === c.parentUnitId)
+                    : undefined;
+                  return {
+                    altUnitId: c.altUnitId,
+                    altUnitSymbol: u?.symbol ?? u?.name ?? null,
+                    altUnitName: u?.name ?? null,
+                    baseUnitId: data.unitId,
+                    parentUnitId: c.parentUnitId ?? null,
+                    parentUnitSymbol: pu?.symbol ?? pu?.name ?? null,
+                    parentUnitName: pu?.name ?? null,
+                    parentFactor: c.parentFactor ?? null,
+                    purchaseRate: c.purchaseRate ?? null,
+                    salesRate: c.salesRate ?? null,
+                    factor: c.factor,
+                    role: c.role ?? "both",
+                    sortOrder: cIdx,
+                  };
+                });
+                const h = resolveItemUnitHierarchy({
+                  unitId: data.unitId,
+                  unitSymbol: baseUnit?.symbol ?? baseUnit?.name ?? "Nos",
+                  unitName: baseUnit?.name ?? "Nos",
+                  defaultPurchaseUnitId: data.defaultPurchaseUnitId,
+                  defaultSalesUnitId: data.defaultSalesUnitId,
+                  buyingPrice: data.buyingPrice,
+                  sellingPrice: data.sellingPrice,
+                  unitConversions: convInputs,
+                });
+                const buyRate = resolveUnitRate({
+                  targetUnitId: h.defaultPurchaseUnitId,
+                  transactionKind: "purchase",
+                  item: {
+                    unitId: data.unitId,
+                    unitSymbol: h.baseUnitSymbol,
+                    buyingPrice: data.buyingPrice,
+                    sellingPrice: data.sellingPrice,
+                    unitConversions: convInputs,
+                  },
+                });
+                const sellRate = resolveUnitRate({
+                  targetUnitId: h.defaultSalesUnitId,
+                  transactionKind: "sale",
+                  item: {
+                    unitId: data.unitId,
+                    unitSymbol: h.baseUnitSymbol,
+                    buyingPrice: data.buyingPrice,
+                    sellingPrice: data.sellingPrice,
+                    unitConversions: convInputs,
+                  },
+                });
+                const largestFactor = h.units
+                  .filter((u) => !u.isBase)
+                  .reduce(
+                    (max, u) =>
+                      new Decimal(u.factorToBase).gt(max)
+                        ? new Decimal(u.factorToBase)
+                        : max,
+                    new Decimal(1),
+                  );
+                const sampleBase = largestFactor.plus(5).toString();
+                const sampleFmt = formatMultiUnitStock({
+                  baseQty: sampleBase,
+                  baseUnitSymbol: h.baseUnitSymbol,
+                  conversions: convInputs,
+                });
+
+                return (
+                  <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-foreground">
+                        How this translates
+                      </span>
+                      <span>
+                        e.g. {sampleFmt.baseDisplay} ={" "}
+                        <strong className="font-medium text-foreground">
+                          {sampleFmt.compoundDisplay}
+                        </strong>
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span>
+                        Default purchase:{" "}
+                        <strong className="font-medium text-foreground">
+                          {buyRate.unitSymbol}
+                        </strong>
+                        {buyRate.ratePerEnteredUnit !== "0.00" && (
+                          <>
+                            {" "}
+                            (₹{buyRate.ratePerEnteredUnit} / {buyRate.unitSymbol} · ₹
+                            {new Decimal(buyRate.equivalentBaseRate)
+                              .toDecimalPlaces(2)
+                              .toString()}{" "}
+                            / {h.baseUnitSymbol})
+                          </>
+                        )}
+                      </span>
+                      <span>
+                        Default sales:{" "}
+                        <strong className="font-medium text-foreground">
+                          {sellRate.unitSymbol}
+                        </strong>
+                        {sellRate.ratePerEnteredUnit !== "0.00" && (
+                          <>
+                            {" "}
+                            (₹{sellRate.ratePerEnteredUnit} / {sellRate.unitSymbol} · ₹
+                            {new Decimal(sellRate.equivalentBaseRate)
+                              .toDecimalPlaces(2)
+                              .toString()}{" "}
+                            / {h.baseUnitSymbol})
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {data.unitId && (
                 <div className="grid grid-cols-1 gap-3 pt-1 @[20rem]/card:grid-cols-2">

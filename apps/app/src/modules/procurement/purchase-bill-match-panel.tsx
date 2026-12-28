@@ -50,6 +50,10 @@ export interface ImportedProcurementPayload {
     ccApplicability?: string | null;
     hsnSac: string | null;
     unitSymbol: string | null;
+    enteredUnitId?: string | null;
+    enteredUnitSymbol?: string | null;
+    conversionFactor?: string | null;
+    ratePerEnteredUnit?: string | null;
     gstRate: string;
     quantity: string;
     rate: string;
@@ -166,10 +170,14 @@ export function PurchaseBillMatchPanel({
           expenseAccountId: l.expenseAccountId ?? null,
           ccApplicability: l.ccApplicability ?? null,
           hsnSac: l.hsnSac ?? null,
-          unitSymbol: l.unitSymbol ?? null,
+          unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? null,
+          enteredUnitId: l.enteredUnitId ?? null,
+          enteredUnitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? null,
+          conversionFactor: l.conversionFactor ?? null,
+          ratePerEnteredUnit: l.ratePerEnteredUnit ?? l.rate,
           gstRate: l.gstRate,
           quantity: l.remainingBillableQty,
-          rate: l.rate,
+          rate: l.ratePerEnteredUnit ?? l.rate,
           discount: l.discount,
           purchaseOrderLineId: l.purchaseOrderLineId,
           grnLineId: l.grnLineId,

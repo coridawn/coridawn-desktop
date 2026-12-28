@@ -49,6 +49,10 @@ import {
   buildGrnLinesFromSources,
 } from "@/lib/procurement/autofill";
 import {
+  ItemUnitSelect,
+  LineMultiUnitHint,
+} from "@/components/stock/item-unit-select";
+import {
   suggestCpcForContext,
   suggestGodownForContext,
 } from "@/lib/ai/smart-autofill";
@@ -101,6 +105,8 @@ type GrnLineState = {
   stockItemId: string;
   itemName: string;
   unitSymbol: string;
+  enteredUnitId: string | null;
+  conversionFactor: string;
   orderedQty: string;
   pendingQty: string;
   receivedQty: string;
@@ -158,6 +164,8 @@ function emptyGrnLine(
     stockItemId: "",
     itemName: "",
     unitSymbol: "Nos",
+    enteredUnitId: null,
+    conversionFactor: "1.000000",
     orderedQty: "",
     pendingQty: "",
     receivedQty: "1",
@@ -306,14 +314,16 @@ export function GrnEditor({
           purchaseOrderLineId: l.purchaseOrderLineId ?? "",
           stockItemId: l.stockItemId ?? "",
           itemName: l.itemName,
-          unitSymbol: l.unitSymbol ?? "Nos",
+          unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? "Nos",
+          enteredUnitId: l.enteredUnitId ?? null,
+          conversionFactor: l.conversionFactor ?? "1.000000",
           orderedQty: "",
           pendingQty: "",
           receivedQty: l.receivedQty,
           acceptedQty: l.acceptedQty,
           rejectedQty: l.rejectedQty,
           rejectionReason: l.rejectionReason ?? "",
-          rate: l.rate,
+          rate: l.ratePerEnteredUnit ?? l.rate,
           batchName: l.batchName ?? "",
           serialNumber: l.serialNumber ?? "",
           manufacturingDate: l.manufacturingDate ?? "",
@@ -821,6 +831,8 @@ export function GrnEditor({
           stockItemId: filled.stockItemId,
           itemName: filled.itemName,
           unitSymbol: filled.unitSymbol,
+          enteredUnitId: filled.unitId,
+          conversionFactor: filled.conversionFactor,
           rate: filled.rate,
           isBatchWise: filled.isBatchWise,
           isSerialWise: filled.isSerialWise,
@@ -990,6 +1002,11 @@ export function GrnEditor({
             stockItemId: l.stockItemId || null,
             itemName: l.itemName,
             unitSymbol: l.unitSymbol || null,
+            enteredQty: l.acceptedQty,
+            enteredUnitId: l.enteredUnitId,
+            enteredUnitSymbol: l.unitSymbol || null,
+            conversionFactor: l.conversionFactor,
+            ratePerEnteredUnit: l.rate,
             godownId: l.godownId || (!isMultiGodown ? godownId || null : null),
             receivedQty: l.receivedQty,
             acceptedQty: l.acceptedQty,
@@ -1572,6 +1589,7 @@ export function GrnEditor({
           <div data-grn-line-list="" className="flex flex-col">
             <div className="hidden items-center gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground md:flex">
               <div className="min-w-0 flex-1">Item</div>
+              <div className="w-24 shrink-0">Unit</div>
               <div className="w-20 shrink-0 text-right">Received</div>
               <div className="w-20 shrink-0 text-right">Accepted</div>
               <div className="w-20 shrink-0 text-right">Rejected</div>
@@ -1745,6 +1763,33 @@ export function GrnEditor({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap md:shrink-0 md:gap-3">
+                        <div className="w-24 shrink-0">
+                          <ItemUnitSelect
+                            item={lineStockItem}
+                            transactionKind="purchase"
+                            valueUnitId={line.enteredUnitId}
+                            valueUnitSymbol={line.unitSymbol}
+                            ariaLabel={`Row ${idx + 1} unit`}
+                            disabled={isReadOnly}
+                            onUnitChange={(sel) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? {
+                                        ...x,
+                                        enteredUnitId: sel.unitId,
+                                        unitSymbol: sel.unitSymbol,
+                                        conversionFactor:
+                                          sel.conversionFactorToBase,
+                                        rate: sel.resolvedRate || x.rate,
+                                      }
+                                    : x,
+                                ),
+                              );
+                            }}
+                          />
+                        </div>
                         <div className="w-20 shrink-0">
                           <Input
                             aria-label={`Row ${idx + 1} received quantity`}
@@ -2172,6 +2217,16 @@ export function GrnEditor({
                         )}
                       </div>
 
+                      {lineStockItem && (
+                        <LineMultiUnitHint
+                          item={lineStockItem}
+                          enteredQty={line.acceptedQty}
+                          enteredUnitId={line.enteredUnitId}
+                          enteredUnitSymbol={line.unitSymbol}
+                          conversionFactor={line.conversionFactor}
+                        />
+                      )}
+
                       {hasMetaBadges && (
                         <div className="ms-auto flex shrink-0 flex-wrap items-center gap-1.5 text-muted-foreground">
                           {line.poNumber && (
@@ -2369,6 +2424,11 @@ export function GrnEditor({
             key: l.key,
             itemName: l.itemName,
             unitSymbol: l.unitSymbol || null,
+            conversionFactor: l.conversionFactor,
+            baseUnit:
+              (l.stockItemId
+                ? itemsList.find((i) => i.id === l.stockItemId)?.unitSymbol
+                : null) ?? null,
             receivedQty: l.receivedQty,
             acceptedQty: l.acceptedQty,
             rejectedQty: l.rejectedQty,

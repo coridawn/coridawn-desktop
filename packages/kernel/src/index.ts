@@ -16,6 +16,7 @@ type KernelCpcCaps = {
   voucherLineTransferCols: boolean;
   allocWave1Cols: boolean;
   lineGranularityCols: boolean;
+  multiUnitSnapshotCols: boolean;
 };
 
 let cachedKernelCpcCaps: KernelCpcCaps | null = null;
@@ -28,7 +29,8 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
     cachedKernelCpcCaps &&
     ((cachedKernelCpcCaps.voucherLineTransferCols &&
       cachedKernelCpcCaps.allocWave1Cols &&
-      cachedKernelCpcCaps.lineGranularityCols) ||
+      cachedKernelCpcCaps.lineGranularityCols &&
+      cachedKernelCpcCaps.multiUnitSnapshotCols) ||
       now - cachedKernelCpcCapsAt < KERNEL_CAPS_FALSE_TTL_MS)
   ) {
     return cachedKernelCpcCaps;
@@ -41,6 +43,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
       voucherLineTransferCols: false,
       allocWave1Cols: false,
       lineGranularityCols: false,
+      multiUnitSnapshotCols: false,
     };
   }
   const rows = await (
@@ -56,7 +59,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
         )
         OR (
           table_name = 'voucher_stock_line'
-          AND column_name = 'account_id'
+          AND column_name IN ('account_id', 'conversion_factor')
         )
         OR (
           table_name = 'cost_centre_allocation'
@@ -73,6 +76,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
   let hasVlInternalOrder = false;
   let hasVlItc = false;
   let hasVslAccount = false;
+  let hasVslMultiUnit = false;
   let allocColCount = 0;
   for (const r of list as Array<{
     table_name?: string;
@@ -103,6 +107,12 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
       hasVslAccount = true;
     }
     if (
+      r.table_name === "voucher_stock_line" &&
+      r.column_name === "conversion_factor"
+    ) {
+      hasVslMultiUnit = true;
+    }
+    if (
       r.table_name === "cost_centre_allocation" &&
       (r.column_name === "posting_type" ||
         r.column_name === "profit_centre_id" ||
@@ -115,6 +125,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
     voucherLineTransferCols: hasVlTransfer,
     allocWave1Cols: allocColCount >= 3,
     lineGranularityCols: hasVlInternalOrder && hasVlItc && hasVslAccount,
+    multiUnitSnapshotCols: hasVslMultiUnit,
   };
   cachedKernelCpcCaps = caps;
   cachedKernelCpcCapsAt = now;
@@ -310,6 +321,12 @@ export const voucherStockLineSchema = z.object({
   }),
   billedQuantity: z.string().optional().nullable(),
   unitSymbol: z.string().optional().nullable(),
+  enteredQty: z.string().optional().nullable(),
+  enteredUnitId: z.string().uuid().optional().nullable(),
+  enteredUnitSymbol: z.string().optional().nullable(),
+  conversionFactor: z.string().optional().nullable(),
+  baseQty: z.string().optional().nullable(),
+  ratePerEnteredUnit: z.string().optional().nullable(),
   rate: z.string().refine(isNonNegativeDecimalString, {
     message: "Rate must be a non-negative number string",
   }),
@@ -1174,9 +1191,8 @@ async function persistVoucherStockLineGranularityInTx(
   stock: z.output<typeof voucherStockLineSchema>,
 ): Promise<void> {
   if (
-    !caps.lineGranularityCols ||
-    !(
-      stock.accountId ||
+    caps.lineGranularityCols &&
+    (stock.accountId ||
       stock.profitCentreId ||
       stock.costCentreId ||
       stock.internalOrderId ||
@@ -1186,28 +1202,52 @@ async function persistVoucherStockLineGranularityInTx(
       stock.discountPercent != null ||
       stock.sourceOrderLineId ||
       stock.sourceGrnLineId ||
-      stock.sourceChallanLineId
-    )
+      stock.sourceChallanLineId)
   ) {
-    return;
+    await tx.execute(sql`
+      UPDATE voucher_stock_line
+      SET
+        account_id = ${stock.accountId ?? null}::uuid,
+        profit_centre_id = ${stock.profitCentreId ?? null}::uuid,
+        cost_centre_id = ${stock.costCentreId ?? null}::uuid,
+        internal_order_id = ${stock.internalOrderId ?? null}::uuid,
+        itc_eligibility = ${stock.itcEligibility ?? null},
+        tds_section = ${stock.tdsSection ?? null},
+        tds_rate = ${stock.tdsRate ?? null}::numeric,
+        discount_percent = ${stock.discountPercent ?? null}::numeric,
+        source_order_line_id = ${stock.sourceOrderLineId ?? null}::uuid,
+        source_grn_line_id = ${stock.sourceGrnLineId ?? null}::uuid,
+        source_challan_line_id = ${stock.sourceChallanLineId ?? null}::uuid
+      WHERE id = ${stockLineId}::uuid
+        AND company_id = ${companyId}::uuid
+    `);
   }
-  await tx.execute(sql`
-    UPDATE voucher_stock_line
-    SET
-      account_id = ${stock.accountId ?? null}::uuid,
-      profit_centre_id = ${stock.profitCentreId ?? null}::uuid,
-      cost_centre_id = ${stock.costCentreId ?? null}::uuid,
-      internal_order_id = ${stock.internalOrderId ?? null}::uuid,
-      itc_eligibility = ${stock.itcEligibility ?? null},
-      tds_section = ${stock.tdsSection ?? null},
-      tds_rate = ${stock.tdsRate ?? null}::numeric,
-      discount_percent = ${stock.discountPercent ?? null}::numeric,
-      source_order_line_id = ${stock.sourceOrderLineId ?? null}::uuid,
-      source_grn_line_id = ${stock.sourceGrnLineId ?? null}::uuid,
-      source_challan_line_id = ${stock.sourceChallanLineId ?? null}::uuid
-    WHERE id = ${stockLineId}::uuid
-      AND company_id = ${companyId}::uuid
-  `);
+
+  if (caps.multiUnitSnapshotCols) {
+    const rawFactor = stock.conversionFactor?.trim();
+    const convFactor =
+      rawFactor && D(rawFactor).gt(0) ? rawFactor : "1.000000";
+    const enteredQtyStr = stock.enteredQty?.trim() || stock.quantity;
+    const baseQtyStr =
+      stock.baseQty?.trim() ||
+      D(enteredQtyStr).times(D(convFactor)).toDecimalPlaces(6, Decimal.ROUND_HALF_UP).toFixed(6);
+    const ratePerEnteredStr = stock.ratePerEnteredUnit?.trim() || stock.rate;
+    const enteredUnitSym =
+      stock.enteredUnitSymbol?.trim() || stock.unitSymbol?.trim() || null;
+
+    await tx.execute(sql`
+      UPDATE voucher_stock_line
+      SET
+        entered_qty = ${enteredQtyStr}::numeric,
+        entered_unit_id = ${stock.enteredUnitId ?? null}::uuid,
+        entered_unit_symbol = ${enteredUnitSym},
+        conversion_factor = ${convFactor}::numeric,
+        base_qty = ${baseQtyStr}::numeric,
+        rate_per_entered_unit = ${ratePerEnteredStr}::numeric
+      WHERE id = ${stockLineId}::uuid
+        AND company_id = ${companyId}::uuid
+    `);
+  }
 }
 
 async function cloneVoucherLineGranularityInTx(

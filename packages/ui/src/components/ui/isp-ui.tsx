@@ -1030,6 +1030,23 @@ export function IspDataTable<T extends Record<string, unknown>>({
     );
   }
 
+  if (rows.length === 0) {
+    return (
+      <div
+        data-slot="isp-data-table"
+        className={cn(
+          "flex w-full flex-col items-center justify-center overflow-hidden rounded-card border-0 bg-card px-6 py-12 text-center text-sm text-muted-foreground shadow-container",
+          className,
+        )}
+      >
+        <div className="flex flex-col items-center gap-2">
+          <span>{emptyTitle ?? i18n.emptyTitle}</span>
+          {emptyAction}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       data-slot="isp-data-table"
@@ -1058,20 +1075,7 @@ export function IspDataTable<T extends Record<string, unknown>>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.length === 0 ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={columns.length}
-                className="py-10 text-center text-sm text-muted-foreground"
-              >
-                <div className="flex flex-col items-center gap-2">
-                  <span>{emptyTitle ?? i18n.emptyTitle}</span>
-                  {emptyAction}
-                </div>
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((row, idx) => (
+          {rows.map((row, idx) => (
               <TableRow
                 key={rowKey ? rowKey(row, idx) : String(idx)}
                 className="hover:bg-surface-hover"
@@ -1092,8 +1096,7 @@ export function IspDataTable<T extends Record<string, unknown>>({
                   </TableCell>
                 ))}
               </TableRow>
-            ))
-          )}
+            ))}
         </TableBody>
       </Table>
     </div>

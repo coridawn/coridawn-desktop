@@ -11,6 +11,7 @@ import {
   summarizeOpeningStockRows,
   type OpeningBalanceFormRow,
 } from "@coridawn/contracts";
+import { resolveChainedFactorsToBase } from "@coridawn/services/inventory/unit-conversion";
 import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   Alert,
@@ -137,13 +138,17 @@ export function OpeningStockDistributionCard({
 
   const unitFactorsByUnitId = React.useMemo(() => {
     const map = new Map<string, string>();
-    for (const c of data.unitConversions ?? []) {
-      if (c.altUnitId && c.factor) {
-        map.set(c.altUnitId, c.factor);
+    const resolved = resolveChainedFactorsToBase(
+      data.unitId,
+      data.unitConversions ?? [],
+    );
+    for (const c of resolved) {
+      if (c.altUnitId && c.resolvedFactorToBase) {
+        map.set(c.altUnitId, c.resolvedFactorToBase);
       }
     }
     return map;
-  }, [data.unitConversions]);
+  }, [data.unitId, data.unitConversions]);
 
   const openingUnitOptions = React.useMemo(() => {
     const opts: Array<{ value: string; label: string }> = [];
@@ -156,14 +161,18 @@ export function OpeningStockDistributionCard({
     for (const c of data.unitConversions ?? []) {
       const u = bundle.units.find((x) => x.id === c.altUnitId);
       if (u) {
+        const effFactor = unitFactorsByUnitId.get(u.id) ?? c.factor;
+        const cleanFactor = new Decimal(effFactor || "1")
+          .toDecimalPlaces(4)
+          .toString();
         opts.push({
           value: u.id,
-          label: `${u.symbol || u.name} (×${c.factor})`,
+          label: `${u.symbol || u.name} (×${cleanFactor} ${baseUnit?.symbol || baseUnit?.name || "Base"})`,
         });
       }
     }
     return opts;
-  }, [baseUnit, data.unitConversions, bundle.units]);
+  }, [baseUnit, data.unitConversions, bundle.units, unitFactorsByUnitId]);
 
   const summary = React.useMemo(
     () =>

@@ -121,6 +121,10 @@ export const itemUnitConversionFormRowSchema = z.object({
       return false;
     }
   }, "Conversion factor must be > 0 with up to 6 decimals"),
+  parentUnitId: z.string().uuid().nullable().optional(),
+  parentFactor: z.string().trim().nullable().optional(),
+  purchaseRate: z.string().trim().nullable().optional(),
+  salesRate: z.string().trim().nullable().optional(),
   numerator: z.string().nullable().optional(),
   denominator: z.string().nullable().optional(),
   barcode: z.string().trim().nullable().optional(),

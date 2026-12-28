@@ -6,3 +6,4 @@ export * from "./dunning";
 export * from "./gst-invoice";
 export * from "./proration";
 export * from "./webhook";
+export * from "./state-machine";

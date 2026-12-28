@@ -7,7 +7,6 @@ import type { StockItemRow } from "@coridawn/services/stock";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Money } from "@coridawn/ui/components/ui/money";
-import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { MoreHorizontalIcon } from "@coridawn/ui/components/ui/icons";
 import {
@@ -18,6 +17,10 @@ import {
   MenuItem,
 } from "@coridawn/ui/components/ui/menu";
 import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
+import {
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+} from "@coridawn/services/inventory/unit-conversion";
 import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
 import {
   isLowStock,
@@ -59,20 +62,38 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
     hideable: true,
   },
   {
+    id: "units",
+    label: "Units & Conversion",
+    size: 168,
+    minSize: 140,
+    sortable: true,
+    hideable: true,
+  },
+  {
     id: "stock",
     label: "In stock",
-    size: 196,
+    size: 212,
     minSize: 184,
-    maxSize: 260,
+    maxSize: 280,
     sortable: true,
     hideable: true,
   },
   {
     id: "selling",
     label: "Sale price",
-    size: 128,
-    minSize: 112,
-    maxSize: 150,
+    size: 136,
+    minSize: 116,
+    maxSize: 165,
+    align: "right",
+    sortable: true,
+    hideable: true,
+  },
+  {
+    id: "buying",
+    label: "Purchase price",
+    size: 136,
+    minSize: 116,
+    maxSize: 165,
     align: "right",
     sortable: true,
     hideable: true,
@@ -126,6 +147,7 @@ export function buildItemColumns({
   toggleActive,
   setConfirm,
   hrefFor = (p) => p,
+  stockDisplayMode = "base",
   warehouseNamesById = {},
   ledgerNamesById = {},
   costCentreNamesById = {},
@@ -136,6 +158,7 @@ export function buildItemColumns({
   toggleActive: (item: StockItemRow) => void;
   setConfirm: (item: StockItemRow) => void;
   hrefFor?: (path: string) => string;
+  stockDisplayMode?: "base" | "pack";
   warehouseNamesById?: Record<string, string>;
   ledgerNamesById?: Record<string, string>;
   costCentreNamesById?: Record<string, string>;
@@ -398,37 +421,31 @@ export function buildItemColumns({
         const isLow = isLowStock(item);
         const isOut = isOutOfStock(item);
         const displayQty = item.currentStock ?? item.openingQuantity ?? "0";
-        let altQtyStr: string | null = null;
-        if (item.altUnit && item.altConversion) {
-          try {
-            const factor = new Decimal(item.altConversion);
-            if (factor.gt(0)) {
-              altQtyStr = new Decimal(displayQty || "0").div(factor).toFixed(2);
-            }
-          } catch {
-            altQtyStr = null;
-          }
-        }
+        const conversions = item.unitConversions?.length
+          ? item.unitConversions
+          : item.altUnit && item.altConversion
+            ? [
+                {
+                  altUnitId: item.alternateUnitId ?? "alt",
+                  altUnitSymbol: item.altUnit,
+                  factor: item.altConversion,
+                },
+              ]
+            : [];
 
         return (
           <div className="flex min-w-0 items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <Quantity
-                className="min-w-0 truncate text-table font-medium text-foreground tabular-nums"
-                decimals={item.decimalPlaces}
-                showUnit
-                unit={
-                  item.unitSymbol ?? item.unitName ?? item.baseUnit ?? undefined
-                }
-                value={displayQty}
-                alignRight={false}
-              />
-              {altQtyStr && (
-                <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-                  ({altQtyStr} {item.altUnit})
-                </span>
-              )}
-            </div>
+            <ItemUnitDisplay
+              className="min-w-0"
+              baseQuantity={displayQty}
+              baseUnitSymbol={
+                item.unitSymbol ?? item.unitName ?? item.baseUnit ?? "Nos"
+              }
+              baseDecimalPlaces={item.decimalPlaces}
+              conversions={conversions}
+              displayMode={stockDisplayMode}
+              interactiveBreakdown
+            />
             {isOut ? (
               <Badge
                 variant="destructive-light"
@@ -454,9 +471,9 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 196,
-      minSize: 180,
-      maxSize: 260,
+      size: 212,
+      minSize: 184,
+      maxSize: 280,
       meta: {
         headerTitle: "In stock",
         dataType: "stock",
@@ -522,25 +539,133 @@ export function buildItemColumns({
           return "Enter a valid rate";
         }
       },
-      cell: ({ row }) =>
-        row.original.sellingPrice ? (
-          <div className="text-right">
-            <Money tabular value={row.original.sellingPrice} />
+      cell: ({ row }) => {
+        const item = row.original;
+        const h = resolveItemUnitHierarchy({
+          unitId: item.unitId,
+          unitSymbol: item.unitSymbol ?? item.baseUnit,
+          unitName: item.unitName,
+          defaultSalesUnitId: item.defaultSalesUnitId,
+          sellingPrice: item.sellingPrice,
+          unitConversions: item.unitConversions,
+        });
+        const resolved = resolveUnitRate({
+          targetUnitId: h.defaultSalesUnitId,
+          targetUnitSymbol: item.defaultSalesUnit,
+          transactionKind: "sale",
+          item: {
+            unitId: item.unitId,
+            unitSymbol: item.unitSymbol ?? item.baseUnit,
+            unitName: item.unitName,
+            sellingPrice: item.sellingPrice,
+            unitConversions: item.unitConversions,
+          },
+        });
+        const hasPrice =
+          Boolean(item.sellingPrice) ||
+          (resolved.ratePerEnteredUnit !== "0.00" && resolved.usedExplicitRate);
+        if (!hasPrice) {
+          return (
+            <div className="text-right">
+              <span className="text-text-secondary">—</span>
+            </div>
+          );
+        }
+        return (
+          <div className="flex flex-col items-end gap-0.5 text-right tabular-nums">
+            <div className="inline-flex items-baseline gap-1">
+              <Money tabular value={resolved.ratePerEnteredUnit} />
+              <span className="text-xs text-muted-foreground">
+                / {resolved.unitSymbol}
+              </span>
+            </div>
+            {resolved.unitSymbol !== h.baseUnitSymbol && item.sellingPrice && (
+              <span className="text-xs text-muted-foreground">
+                ₹{new Decimal(resolved.equivalentBaseRate).toDecimalPlaces(2).toFixed(2)} / {h.baseUnitSymbol}
+              </span>
+            )}
           </div>
-        ) : (
-          <div className="text-right">
-            <span className="text-text-secondary">—</span>
-          </div>
-        ),
-      size: 128,
-      minSize: 112,
-      maxSize: 150,
+        );
+      },
+      size: 136,
+      minSize: 116,
+      maxSize: 165,
       meta: {
         headerTitle: "Sale price",
         dataType: "currency",
         rightAlign: true,
         tabularNums: true,
         editable: canWrite,
+        headerClassName: "justify-end text-right tabular-nums",
+        cellClassName: "text-right tabular-nums",
+        skeleton: (
+          <div className="flex justify-end">
+            <Skeleton className="h-4 w-16" />
+          </div>
+        ),
+      },
+    },
+    {
+      id: "buying",
+      accessorFn: (item) => item.buyingPrice ?? undefined,
+      label: "Purchase price",
+      header: "Purchase price",
+      cell: ({ row }) => {
+        const item = row.original;
+        const h = resolveItemUnitHierarchy({
+          unitId: item.unitId,
+          unitSymbol: item.unitSymbol ?? item.baseUnit,
+          unitName: item.unitName,
+          defaultPurchaseUnitId: item.defaultPurchaseUnitId,
+          buyingPrice: item.buyingPrice,
+          unitConversions: item.unitConversions,
+        });
+        const resolved = resolveUnitRate({
+          targetUnitId: h.defaultPurchaseUnitId,
+          targetUnitSymbol: item.defaultPurchaseUnit,
+          transactionKind: "purchase",
+          item: {
+            unitId: item.unitId,
+            unitSymbol: item.unitSymbol ?? item.baseUnit,
+            unitName: item.unitName,
+            buyingPrice: item.buyingPrice,
+            unitConversions: item.unitConversions,
+          },
+        });
+        const hasPrice =
+          Boolean(item.buyingPrice) ||
+          (resolved.ratePerEnteredUnit !== "0.00" && resolved.usedExplicitRate);
+        if (!hasPrice) {
+          return (
+            <div className="text-right">
+              <span className="text-text-secondary">—</span>
+            </div>
+          );
+        }
+        return (
+          <div className="flex flex-col items-end gap-0.5 text-right tabular-nums">
+            <div className="inline-flex items-baseline gap-1">
+              <Money tabular value={resolved.ratePerEnteredUnit} />
+              <span className="text-xs text-muted-foreground">
+                / {resolved.unitSymbol}
+              </span>
+            </div>
+            {resolved.unitSymbol !== h.baseUnitSymbol && item.buyingPrice && (
+              <span className="text-xs text-muted-foreground">
+                ₹{new Decimal(resolved.equivalentBaseRate).toDecimalPlaces(2).toFixed(2)} / {h.baseUnitSymbol}
+              </span>
+            )}
+          </div>
+        );
+      },
+      size: 136,
+      minSize: 116,
+      maxSize: 165,
+      meta: {
+        headerTitle: "Purchase price",
+        dataType: "currency",
+        rightAlign: true,
+        tabularNums: true,
         headerClassName: "justify-end text-right tabular-nums",
         cellClassName: "text-right tabular-nums",
         skeleton: (
