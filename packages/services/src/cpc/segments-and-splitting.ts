@@ -8,7 +8,7 @@ import { createSql, withTenantTx } from "@coridawn/db";
 import { createAndPostVoucher } from "@coridawn/kernel";
 import type { IsoDate, Money, ReportScope } from "@coridawn/contracts";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
-import { assertCpcPermission } from "./masters";
+import { assertCpcPermission, getUserAllowedCentreScope } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
 
 ensureMoneyDecimalConfig();
@@ -177,12 +177,24 @@ export async function getProfitCentreBalanceSheetReport(
   const asOfDate = opts?.asOfDate ?? scope.period.to;
 
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-    const [pcRows, balRows] = await Promise.all([
-      tx.execute<{ id: string; name: string; is_system: boolean }>(sql`
-        SELECT id::text, name, is_system
+    const [pcScope, pcRows, balRows] = await Promise.all([
+      getUserAllowedCentreScope(
+        tx,
+        scope.companyId,
+        scope.userId,
+        "profit_centre",
+        "view",
+      ),
+      tx.execute<{
+        id: string;
+        parent_id: string | null;
+        name: string;
+        is_system: boolean;
+      }>(sql`
+        SELECT id::text, parent_id::text, name, is_system
         FROM profit_centre
         WHERE company_id = ${scope.companyId}::uuid
-        ORDER BY sort_order ASC, name ASC
+        ORDER BY is_system ASC, depth ASC, sort_order ASC, name ASC
       `),
       tx.execute<{
         profit_centre_id: string | null;
@@ -205,7 +217,7 @@ export async function getProfitCentreBalanceSheetReport(
       `),
     ]);
 
-    const pcNameById = new Map(pcRows.map((p) => [p.id, p.name]));
+    const pcSystemById = new Map(pcRows.map((p) => [p.id, p.is_system]));
     type Acc = {
       assets: number;
       liabilities: number;
@@ -224,7 +236,12 @@ export async function getProfitCentreBalanceSheetReport(
     };
 
     for (const r of balRows) {
-      const key = r.profit_centre_id ?? "__unallocated__";
+      const isSys = r.profit_centre_id
+        ? Boolean(pcSystemById.get(r.profit_centre_id))
+        : true;
+      const key =
+        r.profit_centre_id && !isSys ? r.profit_centre_id : "__unallocated__";
+      if (pcScope.restricted && !pcScope.allowedIds.has(key)) continue;
       const acc = ensure(key);
       const netDr = toInt(r.net_dr_paise);
       if (r.nature === "asset" || r.nature === "assets") acc.assets += netDr;
@@ -235,11 +252,49 @@ export async function getProfitCentreBalanceSheetReport(
       else if (r.nature === "expense") acc.expense += netDr;
     }
 
+    const userPcs = pcRows.filter(
+      (p) =>
+        !p.is_system &&
+        (!pcScope.restricted || pcScope.allowedIds.has(p.id)),
+    );
+    const userPcIds = new Set(userPcs.map((p) => p.id));
+    const childrenByParent = new Map<string, string[]>();
+    for (const p of userPcs) {
+      if (p.parent_id && userPcIds.has(p.parent_id)) {
+        const arr = childrenByParent.get(p.parent_id) ?? [];
+        arr.push(p.id);
+        childrenByParent.set(p.parent_id, arr);
+      }
+    }
+    const rolledByPc = new Map<string, Acc>();
+    const rollAcc = (id: string): Acc => {
+      const hit = rolledByPc.get(id);
+      if (hit) return hit;
+      const base = byPc.get(id) ?? {
+        assets: 0,
+        liabilities: 0,
+        equity: 0,
+        income: 0,
+        expense: 0,
+      };
+      const out: Acc = { ...base };
+      for (const ch of childrenByParent.get(id) ?? []) {
+        const sub = rollAcc(ch);
+        out.assets += sub.assets;
+        out.liabilities += sub.liabilities;
+        out.equity += sub.equity;
+        out.income += sub.income;
+        out.expense += sub.expense;
+      }
+      rolledByPc.set(id, out);
+      return out;
+    };
+
     let totalAssetsPaise = 0;
     let totalLiabEqPaise = 0;
     const rows: ProfitCentreBalanceSheetRow[] = [];
 
-    for (const [pcId, acc] of byPc.entries()) {
+    const pushRow = (pcId: string, pcName: string, acc: Acc, countInTotal: boolean) => {
       const ebitPaise = acc.income - acc.expense;
       const equityAndRetainedPaise = acc.equity + ebitPaise;
       const capitalEmployedPaise = acc.assets - acc.liabilities;
@@ -250,15 +305,14 @@ export async function getProfitCentreBalanceSheetReport(
       const assetTurnover =
         acc.assets > 0 ? formatFixed(D(acc.income).div(acc.assets), 2) : "0.00";
 
-      totalAssetsPaise += acc.assets;
-      totalLiabEqPaise += acc.liabilities + equityAndRetainedPaise;
+      if (countInTotal) {
+        totalAssetsPaise += acc.assets;
+        totalLiabEqPaise += acc.liabilities + equityAndRetainedPaise;
+      }
 
       rows.push({
         profitCentreId: pcId,
-        profitCentreName:
-          pcId === "__unallocated__"
-            ? "Unallocated / Common"
-            : (pcNameById.get(pcId) ?? "Profit Centre"),
+        profitCentreName: pcName,
         assetsPaise: acc.assets,
         assets: paiseToMoney(acc.assets),
         liabilitiesPaise: acc.liabilities,
@@ -275,6 +329,34 @@ export async function getProfitCentreBalanceSheetReport(
         assetTurnover,
         balanced: acc.assets === acc.liabilities + equityAndRetainedPaise,
       });
+    };
+
+    for (const pc of userPcs) {
+      const rolled = rollAcc(pc.id);
+      if (
+        rolled.assets === 0 &&
+        rolled.liabilities === 0 &&
+        rolled.equity === 0 &&
+        rolled.income === 0 &&
+        rolled.expense === 0
+      ) {
+        continue;
+      }
+      const isRoot = !pc.parent_id || !userPcIds.has(pc.parent_id);
+      pushRow(pc.id, pc.name, rolled, isRoot);
+    }
+
+    const unalloc = byPc.get("__unallocated__");
+    if (
+      unalloc &&
+      !pcScope.restricted &&
+      (unalloc.assets !== 0 ||
+        unalloc.liabilities !== 0 ||
+        unalloc.equity !== 0 ||
+        unalloc.income !== 0 ||
+        unalloc.expense !== 0)
+    ) {
+      pushRow("__unallocated__", "Unallocated / Common", unalloc, true);
     }
 
     const variancePaise = totalAssetsPaise - totalLiabEqPaise;
