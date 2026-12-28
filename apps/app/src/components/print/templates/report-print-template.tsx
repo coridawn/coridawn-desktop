@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { getPrintPaperSpec, type PrintPaperId } from "@coridawn/ui/print";
+import { Table } from "@coridawn/ui/components/ui/table";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface ReportPrintColumn {
@@ -66,7 +67,7 @@ export function ReportPrintTemplate({
         </div>
       </div>
 
-      <table data-print-table="lines" className="w-full border-collapse">
+      <Table borderless data-print-table="lines" className="w-full border-collapse">
         <thead>
           <tr className="border-b border-paper-foreground/70 bg-paper-accent font-semibold">
             {data.columns.map((col) => (
@@ -120,7 +121,7 @@ export function ReportPrintTemplate({
             </tr>
           </tfoot>
         )}
-      </table>
+      </Table>
     </div>
   );
 }

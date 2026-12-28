@@ -37,7 +37,6 @@ import {
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  CornerDownRightIcon,
   PanelLeftIcon,
   SearchIcon,
   SettingsIcon,

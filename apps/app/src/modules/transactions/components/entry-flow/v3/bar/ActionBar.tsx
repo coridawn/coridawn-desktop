@@ -198,50 +198,59 @@ export function ActionBar({
           aria-label="Studio mode"
           className="hidden items-center gap-0.5 rounded-lg bg-surface-secondary p-0.5 md:inline-flex"
         >
-          <button
+          <Button
             type="button"
+            variant="tertiary"
+            size="sm"
+            shape="control"
             onClick={() => {
               onPaperModeChange("a4");
               if (inspectMode && onToggleInspectMode) onToggleInspectMode();
             }}
             className={cn(
-              "rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+              "h-6 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap",
               paperMode !== "preview" && !inspectMode
                 ? "bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             Edit
-          </button>
+          </Button>
           {onOpenCustomizePdf && (
-            <button
+            <Button
               type="button"
+              variant="tertiary"
+              size="sm"
+              shape="control"
               onClick={() => {
                 onOpenCustomizePdf();
                 if (!inspectMode && onToggleInspectMode) onToggleInspectMode();
               }}
               className={cn(
-                "rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+                "h-6 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap",
                 paperMode !== "preview" && inspectMode
                   ? "bg-card text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
               Customize
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
+            variant="tertiary"
+            size="sm"
+            shape="control"
             onClick={() => onPaperModeChange("preview")}
             className={cn(
-              "rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+              "h-6 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap",
               paperMode === "preview"
                 ? "bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             Preview
-          </button>
+          </Button>
         </div>
       )}
 
@@ -369,19 +378,22 @@ export function ActionBar({
                       { id: "thermal-80", label: "80mm" },
                     ] as const
                   ).map((fmt) => (
-                    <button
+                    <Button
                       key={fmt.id}
                       type="button"
+                      variant="tertiary"
+                      size="sm"
+                      shape="control"
                       onClick={() => onPaperModeChange(fmt.id)}
                       className={cn(
-                        "flex-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors",
+                        "h-7 flex-1 rounded-md border px-2 py-1 text-xs font-medium",
                         paperMode === fmt.id
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-border bg-card text-foreground hover:bg-surface-hover",
                       )}
                     >
                       {fmt.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 <DropdownMenuSeparator />

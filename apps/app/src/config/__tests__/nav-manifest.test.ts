@@ -14,7 +14,6 @@ import {
   getPrimaryGroups,
   getSecondaryNav,
   resolveParentRenderMode,
-  getSidebarChildren,
   CREATE_ACTIONS,
   resolveCreateActionIcon,
   SECONDARY_NAV_MIN_CHILDREN,

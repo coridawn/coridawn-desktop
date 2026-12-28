@@ -394,6 +394,8 @@ describe("M8 DB Integration: Hydration Parity, Opening Distribution, Batch/Expir
           { godownId: godown1Id, quantity: "5", rate: "100.00" },
         ],
       }),
-    ).rejects.toThrow(/Service items cannot hold opening stock/i);
+    ).rejects.toThrow(
+      /Service and non-stock items cannot hold opening stock allocations\./i,
+    );
   });
 });
