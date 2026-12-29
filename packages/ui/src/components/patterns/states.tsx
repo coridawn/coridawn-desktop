@@ -54,7 +54,7 @@ export function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "flex flex-col items-center justify-center p-8 sm:p-12 text-center",
+        "flex w-full min-w-0 flex-col items-center justify-center p-6 sm:p-8 text-center",
         className,
       )}
     >
@@ -68,10 +68,10 @@ export function EmptyState({
       ) : (
         iconFallback
       )}
-      <h3 className="text-section font-semibold text-foreground tracking-tight mb-1">
+      <h3 className="w-full min-w-0 break-words text-section font-semibold text-foreground tracking-tight mb-1">
         {title}
       </h3>
-      <p className="text-sm text-muted-foreground max-w-sm mb-5 leading-normal">
+      <p className="w-full min-w-0 break-words text-sm text-muted-foreground max-w-sm mb-5 leading-normal">
         {description}
       </p>
       {(primaryAction || secondaryAction) && (

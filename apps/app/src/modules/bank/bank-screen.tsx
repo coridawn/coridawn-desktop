@@ -732,9 +732,9 @@ export function BankScreen({
           {canWrite && (
             <Button
               type="button"
-              size="sm"
+              size="md"
+              shape="control"
               variant="secondary"
-              className="h-9"
               onClick={() => {
                 setEditingBank(null);
                 setAddOpen(true);
@@ -745,9 +745,9 @@ export function BankScreen({
           )}
           {canWrite && (
             <Button
-              size="sm"
+              size="md"
+              shape="control"
               data-primary-cta=""
-              className="h-9"
               onClick={() => setImportOpen(true)}
             >
               Import statement

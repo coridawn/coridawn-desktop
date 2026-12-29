@@ -1068,6 +1068,7 @@ export function PartiesScreen({
                   <AccountGroupCombobox
                     groups={accountGroups}
                     value={groupFilterId}
+                    size="sm"
                     allowAllOption
                     allOptionLabel="All account groups"
                     allowCreateGroup={false}
@@ -1093,6 +1094,7 @@ export function PartiesScreen({
               <>
                 <Button
                   size="sm"
+                  shape="control"
                   variant="secondary"
                   disabled={bulkVerifying}
                   onClick={() => {
@@ -1116,6 +1118,7 @@ export function PartiesScreen({
                 <UniversalImportDialog
                   entityType="parties"
                   triggerLabel="Smart Import"
+                  size="sm"
                   onSuccess={() => {
                     invalidateGridResource("parties");
                     router.refresh();
@@ -1123,12 +1126,18 @@ export function PartiesScreen({
                 />
                 <Button
                   size="sm"
+                  shape="control"
                   variant="secondary"
                   onClick={() => setImportOpen(true)}
                 >
                   Import CSV/Excel
                 </Button>
-                <Button primaryCta size="md" onClick={() => setCreateOpen(true)}>
+                <Button
+                  primaryCta
+                  size="sm"
+                  shape="control"
+                  onClick={() => setCreateOpen(true)}
+                >
                   New party
                 </Button>
               </>

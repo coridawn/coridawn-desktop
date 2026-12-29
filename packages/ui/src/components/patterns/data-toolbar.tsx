@@ -345,7 +345,7 @@ export function DataToolbar({
         <div ref={searchBarRef} className="relative min-w-56 flex-1">
           <div
             className={cn(
-              "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-full border border-grid-border bg-card px-3 py-1 transition-colors",
+              "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-control border border-grid-border bg-card px-3 py-1 transition-colors",
               filterMenuOpen
                 ? "border-ring ring-2 ring-ring/20"
                 : "hover:border-grid-border-strong",
@@ -673,11 +673,12 @@ export function DataToolbar({
               render={
                 <Button
                   type="button"
-                  size="icon"
+                  size="icon-sm"
+                  shape="control"
                   variant="tertiary"
                   aria-label="Sort, columns, and export"
                   className={cn(
-                    "relative size-8 rounded-full transition-colors",
+                    "relative size-8 rounded-control transition-colors",
                     displayOpen || hasActiveControls
                       ? "bg-surface-secondary text-foreground"
                       : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",

@@ -39,6 +39,7 @@ export interface UniversalImportDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
+  size?: "sm" | "md";
   onSuccess?: () => void;
 }
 
@@ -69,6 +70,7 @@ export function UniversalImportDialog({
   open: controlledOpen,
   onOpenChange,
   hideTrigger = false,
+  size = "md",
   onSuccess,
 }: UniversalImportDialogProps) {
   const router = useRouter();
@@ -92,6 +94,8 @@ export function UniversalImportDialog({
         <Button
           type="button"
           variant="secondary"
+          shape="control"
+          size={size}
           disabled={disabled}
           onClick={() => setOpen(true)}
         >
