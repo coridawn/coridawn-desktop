@@ -171,7 +171,7 @@ function RailFlyoutItem({
             </Button>
           )}
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex max-h-96 flex-col gap-0.5 overflow-y-auto pr-0.5">
           {childrenEntries.map((child) => {
             const childHref = hrefFor(resolveEntryHref(child));
             const childActive = isNavEntryActive(child, pathname);
@@ -334,7 +334,7 @@ function RailStarredFlyout({
             Edit
           </Button>
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex max-h-96 flex-col gap-0.5 overflow-y-auto pr-0.5">
           {favorites.map((item) => {
             const Icon = getNavIcon(item.icon);
             const targetHref = hrefFor(item.href);
