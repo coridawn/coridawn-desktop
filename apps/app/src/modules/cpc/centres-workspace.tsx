@@ -1616,6 +1616,7 @@ export function CentresWorkspace({
           ) : orderedTreeRows.length === 0 ? (
             <Empty>
               <EmptyHeader>
+                <Illustration name="system-search-empty" size="sm" />
                 <EmptyTitle>No matching centres</EmptyTitle>
                 <EmptyDescription>
                   Try adjusting your search or status filter to view all{" "}

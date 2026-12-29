@@ -1525,6 +1525,7 @@ export function CpcReportsSuite({
                   return (
                     <Empty>
                       <EmptyHeader>
+                        <Illustration name="reports-pnl-empty" size="sm" />
                         <EmptyTitle>No P&amp;L activity in this period</EmptyTitle>
                         <EmptyDescription>
                           Post a sales invoice, purchase bill, or journal entry
@@ -1668,6 +1669,7 @@ export function CpcReportsSuite({
               ) : suite.costCentreSummary.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="accounting-cost-centres-empty" size="sm" />
                     <EmptyTitle>No cost centre spend recorded</EmptyTitle>
                     <EmptyDescription>
                       Tag purchase bills or expense vouchers to cost centres to
@@ -1933,6 +1935,7 @@ export function CpcReportsSuite({
               ) : suite.costCentreBreakup.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="reports-pnl-empty" size="sm" />
                     <EmptyTitle>No account group breakup data</EmptyTitle>
                     <EmptyDescription>
                       Allocate P&amp;L entries to cost centres to compare
@@ -2074,6 +2077,7 @@ export function CpcReportsSuite({
               ) : suite.allocationMatrix.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="accounting-allocations-empty" size="sm" />
                     <EmptyTitle>No cross-allocation data yet</EmptyTitle>
                     <EmptyDescription>
                       Assign both Cost Centres and Profit Centres on posted
@@ -2236,6 +2240,7 @@ export function CpcReportsSuite({
               ) : suite.voucherRegister.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="reports-registers-empty" size="sm" />
                     <EmptyTitle>No matching register entries</EmptyTitle>
                     <EmptyDescription>
                       Adjust your filter or date range to inspect voucher
@@ -2446,6 +2451,7 @@ export function CpcReportsSuite({
               {(suite.reconciliation.excludedSchedule ?? []).length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="reports-registers-empty" size="sm" />
                     <EmptyTitle>No excluded movements in this period</EmptyTitle>
                     <EmptyDescription>
                       Perpetual inventory reclassifications and tax control
@@ -2766,6 +2772,7 @@ export function CpcReportsSuite({
               ) : allAuditItems.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="accounting-allocations-empty" size="sm" />
                     <EmptyTitle>All transactions are cleanly tagged</EmptyTitle>
                     <EmptyDescription>
                       Zero unallocated entries and zero historical mismatches
@@ -3172,6 +3179,7 @@ export function CpcReportsSuite({
             ) : !unitEconReport || unitEconReport.rows.length === 0 ? (
               <Empty>
                 <EmptyHeader>
+                  <Illustration name="reports-pnl-empty" size="sm" />
                   <EmptyTitle>No item unit economics in this selection</EmptyTitle>
                   <EmptyDescription>
                     Post item-based sales invoices to inspect ASP, Avg Cost,
@@ -3287,6 +3295,7 @@ export function CpcReportsSuite({
             ) : matrixCellRows.length === 0 ? (
               <Empty>
                 <EmptyHeader>
+                  <Illustration name="system-search-empty" size="sm" />
                   <EmptyTitle>No vouchers in this intersection</EmptyTitle>
                   <EmptyDescription>
                     No P&amp;L postings matched this Cost Centre and Profit

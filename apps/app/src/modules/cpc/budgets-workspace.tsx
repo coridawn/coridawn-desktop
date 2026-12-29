@@ -759,6 +759,7 @@ export function BudgetsWorkspace({
                 {editableLines.length === 0 ? (
                   <Empty className="border bg-muted/20">
                     <EmptyHeader>
+                      <Illustration name="accounting-budgets-empty" size="sm" />
                       <EmptyTitle>No budget lines yet</EmptyTitle>
                       <EmptyDescription>
                         Add a Cost or Profit Centre line and distribute amounts
@@ -1003,6 +1004,7 @@ export function BudgetsWorkspace({
                 ) : !variance || variance.rows.length === 0 ? (
                   <Empty className="border bg-muted/20">
                     <EmptyHeader>
+                      <Illustration name="accounting-budgets-empty" size="sm" />
                       <EmptyTitle>No variance rows</EmptyTitle>
                       <EmptyDescription>
                         Save at least one budget line to track actuals and
