@@ -37,6 +37,7 @@ import {
   ShellTrialAurora,
   shouldShowTrialAurora,
 } from "./primary-sidebar";
+import { SectionSidebar } from "./section-sidebar";
 import { SettingsSidebar } from "./settings-sidebar";
 import {
   isVoucherStudioRoute,
@@ -183,6 +184,7 @@ function AppFrameContent({
   const {
     prefs,
     isSettingsMode,
+    isSecondaryVisible,
     isStudioLayout,
     isRail,
     setScoutAutoRail,
@@ -415,10 +417,23 @@ function AppFrameContent({
                         <PrimarySidebar
                           initialTenant={initialTenant}
                           initialBillingSummary={initialBillingSummary}
-                          forceRail={isSettingsMode}
+                          forceRail={isSettingsMode || isSecondaryVisible}
                           renderLocalAurora={false}
                           transparentCanvas
                         />
+                        <div
+                          data-slot="section-sidebar-slot"
+                          data-open={
+                            !isSettingsMode && isSecondaryVisible
+                              ? "true"
+                              : "false"
+                          }
+                          aria-hidden={isSettingsMode || !isSecondaryVisible}
+                          inert={isSettingsMode || !isSecondaryVisible}
+                          className="shell-secondary-slot h-dvh shrink-0"
+                        >
+                          <SectionSidebar />
+                        </div>
                         <div
                           data-slot="settings-sidebar-slot"
                           data-open={isSettingsMode ? "true" : "false"}
