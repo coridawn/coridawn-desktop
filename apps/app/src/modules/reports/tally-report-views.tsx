@@ -170,7 +170,7 @@ export function HierarchicalBalanceSheetView({
                   <TableCell colSpan={2} className="py-10 text-center">
                     <div className="flex flex-col items-center gap-2">
                       <Illustration
-                        name="reports-empty"
+                        name="reports-balance-sheet-empty"
                         size="sm"
                       />
                       <span className="text-xs text-muted-foreground">
@@ -219,7 +219,7 @@ export function HierarchicalBalanceSheetView({
                 <TableRow>
                   <TableCell colSpan={2} className="py-10 text-center">
                     <div className="flex flex-col items-center gap-2">
-                      <Illustration name="reports-empty" size="sm" />
+                      <Illustration name="reports-balance-sheet-empty" size="sm" />
                       <span className="text-xs text-muted-foreground">
                         No asset balances in this period.
                       </span>
@@ -773,7 +773,7 @@ export function RegisterMonthlyAndVouchersView({
                 <TableRow>
                   <TableCell colSpan={6} className="py-10 text-center">
                     <div className="flex flex-col items-center gap-2">
-                      <Illustration name="reports-empty" size="sm" />
+                      <Illustration name="reports-registers-empty" size="sm" />
                       <span className="text-xs text-muted-foreground">
                         No vouchers posted in {selectedMonth}.
                       </span>

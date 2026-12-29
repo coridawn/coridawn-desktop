@@ -27,6 +27,7 @@ import {
   subscribeNotificationsStream,
 } from "@/lib/notifications-stream";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Alert,
   AlertAction,
@@ -444,9 +445,15 @@ export function NotificationsScreen({
       ) : items.length === 0 ? (
         <Frame>
           <FramePanel className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-            <BellIcon
-              className="size-7 text-muted-foreground"
-              aria-hidden="true"
+            <Illustration
+              name="notifications-clear"
+              size="md"
+              fallback={
+                <BellIcon
+                  className="size-7 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
             />
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-foreground">

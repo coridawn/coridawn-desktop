@@ -48,6 +48,37 @@ import {
   type DataGridColumnDef,
 } from "@coridawn/ui/components/data-grid";
 import { EmptyScene } from "@/components/patterns/empty-scene";
+import type { IllustrationName } from "@coridawn/ui/components/ui/illustration";
+
+function illustrationForReport(id: string): IllustrationName {
+  if (id === "balance-sheet" || id === "trial-balance") {
+    return "reports-balance-sheet-empty";
+  }
+  if (
+    id === "profit-loss" ||
+    id === "cc-pnl" ||
+    id === "pc-pnl" ||
+    id === "pc-comparison"
+  ) {
+    return "reports-pnl-empty";
+  }
+  if (id === "day-book" || id === "cash-bank") {
+    return "reports-daybook-empty";
+  }
+  if (
+    id === "sales-register" ||
+    id === "purchase-register" ||
+    id === "journal-register" ||
+    id === "stock-movement-register" ||
+    id === "cc-voucher-register"
+  ) {
+    return "reports-registers-empty";
+  }
+  if (id === "receivables" || id === "payables") {
+    return "reports-outstandings-empty";
+  }
+  return "reports-empty";
+}
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
 import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
@@ -1045,7 +1076,7 @@ export function ReportView({
 
       {model.pending ? (
         <EmptyScene
-          illustration="reports-empty"
+          illustration={illustrationForReport(model.id)}
           description={model.pending}
           icon={BarChart3Icon}
           title={`${model.name} is not built yet`}
@@ -1074,7 +1105,7 @@ export function ReportView({
         </div>
       ) : model.empty ? (
         <EmptyScene
-          illustration="reports-empty"
+          illustration={illustrationForReport(model.id)}
           description={`Nothing was posted between ${range}. Change the period, or record an entry.`}
           icon={BarChart3Icon}
           title="No figures for this period"

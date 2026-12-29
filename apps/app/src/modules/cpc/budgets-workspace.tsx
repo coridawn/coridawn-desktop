@@ -320,6 +320,7 @@ export function BudgetsWorkspace({
       <div className="mx-auto max-w-4xl p-6">
         <Empty className="border bg-card">
           <EmptyHeader>
+            <Illustration name="cpc-disabled" size="md" />
             <EmptyTitle>Budgets are inactive</EmptyTitle>
             <EmptyDescription>
               Enable Cost &amp; Profit Centres in Settings to create monthly

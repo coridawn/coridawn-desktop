@@ -607,5 +607,149 @@
       "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
     ],
     "status": "generated"
+  },
+  {
+    "id": "cpc-disabled",
+    "module": "accounting",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Feature-disabled state when Cost & Profit Centres, Allocations, or Budgets are turned off",
+    "metaphor": "A chunky matte cool-steel horizontal pill toggle switch cleanly resting in the off position (round knob parked calmly on the left side) paired beside a slightly tilted matte Cobalt-blue (#2D9DDB) modular organization chart card with two dashed pale-slate placeholder branch slots, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no glowing neon switch, no checkmark, no text, no letters, no numbers, no people, no extra backing card",
+    "usedIn": [
+      "apps/app/src/modules/cpc/cpc-reports-suite.tsx",
+      "apps/app/src/modules/cpc/needs-allocation-screen.tsx",
+      "apps/app/src/modules/cpc/allocations-workspace.tsx",
+      "apps/app/src/modules/cpc/budgets-workspace.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "audit-trail-empty",
+    "module": "settings",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "single-object",
+    "context": "Empty state for /activity audit log and CPC timeline feed",
+    "metaphor": "A calm slightly tilted matte cool-steel-and-white vertical timeline card displaying three clean pale-slate horizontal dot-and-bar log slots (the top slot marked by a dashed outline), overlapped gently at the front-right corner by a chunky matte Cobalt-blue (#2D9DDB) minimalist clock dial with crisp short pale-white hands, enriched with subtle dry-brush chalk shading and a natural cool-steel cast shadow.",
+    "avoid": "no numbers on clock face, no text, no letters, no people, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/activity/activity-grid.tsx",
+      "apps/app/src/modules/cpc/cpc-timeline-feed.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "notifications-clear",
+    "module": "automations",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "single-object",
+    "context": "Positive empty state for /notifications inbox when all notices are cleared",
+    "metaphor": "A friendly chunky matte cool-steel desk bell with a soft rounded dome and sturdy flat base, paired neatly beside a crisp solid matte Lime-green (#5AB247) circular verification badge holding one bold white checkmark, with subtle dry-brush chalk shading and a clean cool-steel cast shadow.",
+    "avoid": "no red dot badge, no ringing shockwave lines, no text, no letters, no numbers",
+    "usedIn": [
+      "apps/app/src/modules/automation/notifications-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-balance-sheet-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Balance Sheet and Trial Balance reports",
+    "metaphor": "A sleek minimalist matte Cobalt-blue (#2D9DDB) two-pan geometric balance scale resting completely level on a sturdy cool-steel base block, holding one clean white rounded ledger card on each balanced pan with pale-slate bar lines, subtle dry-brush chalk shading, and a natural cool-steel cast shadow.",
+    "avoid": "no courtroom gavel, no tilted unbalanced scale, no text, no letters, no numbers, no currency symbols",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/modules/reports/tally-report-views.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-pnl-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Trading & P&L and CPC P&L reports",
+    "metaphor": "A crisp slightly tilted matte cool-steel-and-white analytical report sheet displaying two side-by-side matte Sky-blue (#2CA8CB) and Golden Yellow (#ECBA18) rounded comparison bar columns rising from a calm pale-slate baseline with subtle dashed target outlines above, enriched with dry-brush chalk shading and a natural cool-steel cast shadow.",
+    "avoid": "no arrow explosions, no text, no letters, no numbers, no currency signs, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/modules/cpc/cpc-reports-suite.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-daybook-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "single-object",
+    "context": "Empty state for Day Book and Cash / Bank Book reports",
+    "metaphor": "A sturdy slightly angled matte Golden Yellow (#ECBA18) hardcover daily journal book opened softly to reveal two calm white ruled-line pages (minimal pale-slate placeholder bars, no writing) with a slender matte Cobalt-blue bookmark ribbon peeking gently at the bottom edge, enriched with subtle dry-brush chalk shading and a natural cool-steel cast shadow.",
+    "avoid": "no pen or quill, no handwriting, no text, no letters, no numbers, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-registers-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Sales, Purchase, Journal, and Stock Movement registers",
+    "metaphor": "A neat stack of three crisp matte cool-steel-and-white tabular register ledger sheets fanned slightly forward with a bold matte Cobalt-blue (#2D9DDB) top tab divider and clean pale-slate row-and-column bar grids, enriched with subtle dry-brush chalk shading and a natural cool-steel cast shadow.",
+    "avoid": "no bulky filing cabinet, no text, no letters, no numbers, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/modules/reports/tally-report-views.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-outstandings-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Bills Receivable, Bills Payable, and Bill-wise ageing reports",
+    "metaphor": "A calm horizontal row of two slightly offset matte cool-steel-and-white invoice cards tucked neatly behind a chunky matte Golden Yellow (#ECBA18) minimalist hourglass frame with soft pale sand resting calmly in the bottom bulb, enriched with subtle dry-brush chalk shading and a natural cool-steel cast shadow.",
+    "avoid": "no flying coins, no dollar signs, no text, no letters, no numbers, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/app/(shell)/home-view.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "debit-credit-notes-empty",
+    "module": "sales",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Sales Credit Notes and Purchase Debit Notes registers and lists",
+    "metaphor": "A crisp matte cool-steel-and-white adjustment voucher slip resting neatly beside a slightly offset matte Sky-blue (#2CA8CB) rounded return card, linked gently across their short top gap by one clean chunky matte Golden Yellow (#ECBA18) curved return arrow pointing left, enriched with subtle dry-brush chalk shading and a natural cool-steel cast shadow.",
+    "avoid": "no red warning X, no text, no letters, no numbers, no currency signs, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/transactions/entries-grid.tsx",
+      "apps/app/src/modules/gst/gst-workspace.tsx"
+    ],
+    "status": "generated"
   }
 ]

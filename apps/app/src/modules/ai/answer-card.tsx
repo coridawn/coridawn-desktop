@@ -336,6 +336,7 @@ export function InteractiveTableBlock({
           if (row.href) router.push(row.href);
         }}
         footerRow={footerRow}
+        emptyIllustration="system-search-empty"
         emptyTitle={filterText.trim() ? "No matching records" : "No records found"}
         emptyDescription={
           filterText.trim()

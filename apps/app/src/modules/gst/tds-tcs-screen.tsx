@@ -431,6 +431,7 @@ export function TdsTcsScreen({
         {charges.length === 0 ? (
           <div className="p-6">
             <EmptyScene
+              illustration="compliance-tds-empty"
               icon={FileTextIcon}
               title="No charges configured"
               description="Add ledger-backed charges like Freight or Packing to use across Sales & Purchases."

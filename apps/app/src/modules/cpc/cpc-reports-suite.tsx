@@ -27,6 +27,7 @@ import type {
   UnitEconomicsReport,
 } from "@coridawn/services/cpc";
 import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Alert,
   AlertAction,
@@ -837,6 +838,7 @@ export function CpcReportsSuite({
         />
         <Empty>
           <EmptyHeader>
+            <Illustration name="cpc-disabled" size="md" />
             <EmptyTitle>Cost &amp; profit centres are turned off</EmptyTitle>
             <EmptyDescription>
               Enable Cost Centres or Profit Centres in settings to view

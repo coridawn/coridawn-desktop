@@ -17,13 +17,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  formatVoucherType,
-  type AgeingBucket,
-  type CashFlowPoint,
-  type OverdueInvoiceRow,
-  type RecentEntryRow,
-} from "@coridawn/contracts";
+import { formatVoucherType, type AgeingBucket, type CashFlowPoint, type OverdueInvoiceRow, type RecentEntryRow } from "@coridawn/contracts";
 import type { ChecklistItem } from "@coridawn/services/automation";
 import {
   Alert,
@@ -66,7 +60,6 @@ import {
 import {
   ArrowRightIcon,
   CheckIcon,
-  FileTextIcon,
   LandmarkIcon,
   PackageIcon,
   PlusIcon,
@@ -527,9 +520,7 @@ function ReceivablesPayablesDonutCard({
         {pieData.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersIcon />
-              </EmptyMedia>
+              <Illustration name="reports-outstandings-empty" size="sm" />
               <EmptyTitle>No open party balances</EmptyTitle>
               <EmptyDescription>
                 Customer receivables and supplier payables appear here once
@@ -676,9 +667,7 @@ function GstLiabilityChartCard({
         {chartData.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <TaxesIcon />
-              </EmptyMedia>
+              <Illustration name="compliance-gst-empty" size="sm" />
               <EmptyTitle>No GST postings yet</EmptyTitle>
               <EmptyDescription>
                 Post GST-taxed sales or purchases to track monthly Output Tax,
@@ -1123,9 +1112,14 @@ function VouchersCommandGrid({
         {rows.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FileTextIcon />
-              </EmptyMedia>
+              <Illustration
+                name={
+                  tab === "overdue"
+                    ? "sales-bills-settled"
+                    : "sales-invoices-empty"
+                }
+                size="sm"
+              />
               <EmptyTitle>
                 {tab === "overdue"
                   ? "No overdue customer invoices"

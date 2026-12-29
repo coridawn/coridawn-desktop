@@ -28,7 +28,6 @@ import {
 import {
   CheckIcon,
   FileTextIcon,
-  ScaleIcon,
   ZapIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
@@ -362,9 +361,7 @@ export function SettlementWorkspace({
             ) : credits.length === 0 ? (
               <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <ScaleIcon className="size-5" aria-hidden="true" />
-                  </EmptyMedia>
+                  <Illustration name="sales-bills-settled" size="sm" />
                   <EmptyTitle>No unallocated credits</EmptyTitle>
                   <EmptyDescription>
                     Advances and On Account receipts/payments appear here.

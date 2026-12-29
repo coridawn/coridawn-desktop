@@ -9,6 +9,7 @@ import type {
 import { formatDate } from "@coridawn/i18n";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
 import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
 import {
@@ -388,11 +389,23 @@ export function ActivityGrid({ rows }: { rows: ActivityRow[] }) {
           columnsVisibility: false,
         }}
       >
-        <DataGridContainer>
-          <DataGridScrollArea>
-            <DataGridTable />
-          </DataGridScrollArea>
-        </DataGridContainer>
+        {filteredRows.length === 0 ? (
+          <div className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl bg-card py-12 text-center shadow-container">
+            <Illustration name="audit-trail-empty" size="md" />
+            <p className="text-sm font-medium text-foreground">
+              No audit events match this view
+            </p>
+            <p className="max-w-sm text-xs text-muted-foreground">
+              Clear active filters to review the chronological audit trail.
+            </p>
+          </div>
+        ) : (
+          <DataGridContainer>
+            <DataGridScrollArea>
+              <DataGridTable />
+            </DataGridScrollArea>
+          </DataGridContainer>
+        )}
         <div className="border-t border-border px-3.5">
           <DataGridPagination />
         </div>

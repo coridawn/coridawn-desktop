@@ -14,6 +14,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Empty,
   EmptyDescription,
@@ -273,6 +274,7 @@ export function CpcTimelineFeed({
       ) : events.length === 0 ? (
         <Empty>
           <EmptyHeader>
+            <Illustration name="audit-trail-empty" size="sm" />
             <EmptyTitle>{emptyTitle}</EmptyTitle>
             <EmptyDescription>{emptyDescription}</EmptyDescription>
           </EmptyHeader>
