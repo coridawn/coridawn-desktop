@@ -385,16 +385,16 @@ export function DataTable<TData>({
       ) : isEmpty ? (
         <div
           data-slot="data-table-empty"
-          className="flex w-full flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+          className="flex w-full min-w-0 flex-col items-center justify-center overflow-hidden px-4 py-12 text-center"
         >
           {isFilteredEmpty ? (
-            <div className="flex flex-col items-center justify-center gap-3">
+            <div className="flex w-full min-w-0 max-w-md flex-col items-center justify-center gap-3">
               <Illustration name="system-search-empty" size="sm" />
-              <div className="flex flex-col gap-1">
-                <p className="text-sm font-semibold text-foreground">
+              <div className="flex w-full min-w-0 flex-col gap-1">
+                <p className="w-full min-w-0 break-words text-sm font-semibold text-foreground">
                   No matching results
                 </p>
-                <p className="max-w-sm text-xs text-muted-foreground">
+                <p className="mx-auto w-full min-w-0 max-w-sm break-words text-xs text-muted-foreground">
                   No records matching &ldquo;{activeSearch.trim()}&rdquo;.
                 </p>
               </div>
@@ -410,18 +410,18 @@ export function DataTable<TData>({
             </div>
           ) : (
             emptyContent ?? (
-              <div className="flex flex-col items-center justify-center gap-2.5">
+              <div className="flex w-full min-w-0 max-w-md flex-col items-center justify-center gap-2.5">
                 {emptyIllustration && (
                   <Illustration
                     name={emptyIllustration}
                     size={emptyIllustrationSize}
                   />
                 )}
-                <div className="flex flex-col gap-0.5">
-                  <p className="text-sm font-medium text-foreground">
+                <div className="flex w-full min-w-0 flex-col gap-0.5">
+                  <p className="w-full min-w-0 break-words text-sm font-medium text-foreground">
                     {emptyTitle}
                   </p>
-                  <p className="max-w-sm text-xs text-muted-foreground">
+                  <p className="mx-auto w-full min-w-0 max-w-sm break-words text-xs text-muted-foreground">
                     {emptyDescription}
                   </p>
                 </div>
@@ -536,43 +536,6 @@ export function DataTable<TData>({
                     ))}
                   </TableRow>
                 ))
-              ) : sortedRows.length === 0 ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell
-                    colSpan={columns.length}
-                    className="py-10 text-center whitespace-normal"
-                  >
-                    {emptyContent ?? (
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        {emptyIllustration && (
-                          <Illustration
-                            name={emptyIllustration}
-                            size={emptyIllustrationSize}
-                          />
-                        )}
-                        <div className="flex flex-col gap-0.5">
-                          <p className="text-sm font-medium text-foreground">
-                            {emptyTitle}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {emptyDescription}
-                          </p>
-                        </div>
-                        {emptyActionLabel && onEmptyAction && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            shape="control"
-                            onClick={onEmptyAction}
-                          >
-                            {emptyActionLabel}
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </TableCell>
-                </TableRow>
               ) : (
                 sortedRows.map((row, rowIdx) => {
                   const id = getRowId(row, rowIdx);

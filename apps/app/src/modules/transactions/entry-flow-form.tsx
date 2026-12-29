@@ -21,6 +21,7 @@ import {
   dueDateFrom,
   emptyLine,
   isBlankFlowLine,
+  isImportPurchaseLedger,
   lineAmount,
   resolveDefaultFlowLedger,
   type EntryFlow,
@@ -501,7 +502,25 @@ export function EntryFlowForm({
   } | null>(null);
   const lineTouchedRef = useRef<
     Record<string, { pc?: boolean; cc?: boolean; godown?: boolean; ledger?: boolean }>
-  >({});
+  >(
+    hydrated &&
+      (mode === "debit-note-ref" ||
+        mode === "credit-note-ref" ||
+        mode === "edit-draft" ||
+        mode === "amend")
+      ? Object.fromEntries(
+          hydrated.items.map((it) => [
+            it.key,
+            {
+              pc: Boolean(it.profitCentreId),
+              cc: Boolean(it.costCentreAllocations && it.costCentreAllocations.length > 0),
+              godown: Boolean(it.godownId),
+              ledger: Boolean(it.accountId),
+            },
+          ]),
+        )
+      : {},
+  );
   const userTouchedGodownRef = useRef(Boolean(hydrated?.selectedGodownId));
   const cloneValidatedRef = useRef(false);
   const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
@@ -557,6 +576,13 @@ export function EntryFlowForm({
         const targetLine = items[idx];
         if (targetLine) {
           const isSales = flow.party === "customer";
+          const rawExpenseAcct = newItem.expenseAccountId
+            ? accountsById.get(newItem.expenseAccountId)
+            : undefined;
+          const safeExpenseAcctId =
+            rawExpenseAcct && !isImportPurchaseLedger(rawExpenseAcct)
+              ? rawExpenseAcct.id
+              : defaultLedger;
           let matchedTaxRateId = targetLine.taxRateId;
           if (newItem.gstRate && taxRates.length > 0) {
             const parsedGst = Number(newItem.gstRate);
@@ -565,7 +591,7 @@ export function EntryFlowForm({
           }
           const lineAccountId = isSales
             ? newItem.incomeAccountId || defaultLedger
-            : newItem.expenseAccountId || defaultLedger;
+            : safeExpenseAcctId;
 
           const updated = items.map((l, i) =>
             i === idx
@@ -642,9 +668,16 @@ export function EntryFlowForm({
       const foundTax = Number.isFinite(parsedGst)
         ? taxRates.find((t) => Number(t.rate) === parsedGst)
         : undefined;
+      const rawExpenseAcct = match.expenseAccountId
+        ? accountsById.get(match.expenseAccountId)
+        : undefined;
+      const safeExpenseAcctId =
+        rawExpenseAcct && !isImportPurchaseLedger(rawExpenseAcct)
+          ? rawExpenseAcct.id
+          : defaultLedger;
       const lineAccountId = isSales
         ? match.incomeAccountId || defaultLedger
-        : match.expenseAccountId || defaultLedger;
+        : safeExpenseAcctId;
 
       setItems((prev) => {
         const existingIdx = prev.findIndex(
@@ -1111,7 +1144,9 @@ export function EntryFlowForm({
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     null,
   );
-  const [inspectMode, setInspectMode] = useState<boolean>(true);
+  // Clean Edit mode by default; side panels hidden until Customize is clicked
+  const [inspectMode, setInspectMode] = useState<boolean>(false);
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState<boolean>(false);
   const [paperMode, setPaperMode] = useState<StudioPaperMode>("a4");
   const [showNotesBlock, setShowNotesBlock] = useState<boolean>(true);
   const [showTermsBlock, setShowTermsBlock] = useState<boolean>(true);
@@ -2783,7 +2818,8 @@ export function EntryFlowForm({
             if (
               ccDefault &&
               !userTouchedHeaderCcRef.current &&
-              flow.id !== "purchase"
+              flow.id !== "purchase" &&
+              flow.id !== "purchase-return"
             ) {
               resolvedPartyCcId = ccDefault;
               setDefaultCostCentreId(ccDefault);
@@ -2803,6 +2839,21 @@ export function EntryFlowForm({
                   account: acct,
                   stockItem: sItem,
                 });
+                const canUpdatePc =
+                  Boolean(resolvedPartyPcId) &&
+                  !t.pc &&
+                  (!line.profitCentreId ||
+                    line.profitCentreSource === "default" ||
+                    line.profitCentreSource === "suggestion");
+                const canUpdateCc =
+                  Boolean(resolvedPartyCcId) &&
+                  !t.cc &&
+                  !ccBlocked &&
+                  (!line.costCentreAllocations ||
+                    line.costCentreAllocations.length === 0 ||
+                    line.costCentreAllocations.every(
+                      (a) => a.source === "default" || a.source === "suggestion",
+                    ));
                 return {
                   ...line,
                   ...(resolvedPartyGodownId &&
@@ -2811,21 +2862,17 @@ export function EntryFlowForm({
                   !line.godownOverridden
                     ? { godownId: resolvedPartyGodownId }
                     : {}),
-                  ...(resolvedPartyPcId && !t.pc && !line.profitCentreId
+                  ...(canUpdatePc
                     ? {
                         profitCentreId: resolvedPartyPcId,
                         profitCentreSource: "default" as const,
                       }
                     : {}),
-                  ...(resolvedPartyCcId &&
-                  !t.cc &&
-                  !ccBlocked &&
-                  (!line.costCentreAllocations ||
-                    line.costCentreAllocations.length === 0)
+                  ...(canUpdateCc
                     ? {
                         costCentreAllocations: [
                           {
-                            costCentreId: resolvedPartyCcId,
+                            costCentreId: resolvedPartyCcId!,
                             shareBasis: "derived" as const,
                             source: "default" as const,
                           },
@@ -2920,8 +2967,13 @@ export function EntryFlowForm({
         const masterItem = l.stockItemId
           ? stockItems.find((s) => s.id === l.stockItemId)
           : undefined;
-        const importedLedgerId =
+        const rawImportedLedgerId =
           masterItem?.expenseAccountId || l.expenseAccountId || defaultLedger;
+        const rawImportedAcct = acctById.get(rawImportedLedgerId);
+        const importedLedgerId =
+          rawImportedAcct && !isImportPurchaseLedger(rawImportedAcct)
+            ? rawImportedAcct.id
+            : defaultLedger;
         const resolvedLineLedgerId =
           prevTouched?.ledger && prevMatch?.accountId
             ? prevMatch.accountId
@@ -5443,7 +5495,12 @@ export function EntryFlowForm({
           else handlePost("default");
         }}
         onOpenTemplates={() => setTemplateGalleryOpen(true)}
-        onOpenCustomizePdf={() => setStudioTab("theme")}
+        onOpenCustomizePdf={() => {
+          setStudioTab("theme");
+          setLeftSidebarOpen(true);
+        }}
+        leftSidebarOpen={leftSidebarOpen}
+        onLeftSidebarOpenChange={setLeftSidebarOpen}
         paperMode={paperMode}
         onPaperModeChange={(nextMode) => {
           setPaperMode(nextMode);
@@ -5469,6 +5526,7 @@ export function EntryFlowForm({
           }
           if (nextMode === "preview") {
             setInspectMode(false);
+            setLeftSidebarOpen(false);
           }
         }}
         canUndo={studioHistory.canUndo}
@@ -5487,6 +5545,64 @@ export function EntryFlowForm({
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}
+        fullWidthEdit={flow.id === "sale" && paperMode !== "preview"}
+        fullWidthFooter={
+          flow.id === "sale" && paperMode !== "preview" ? (
+            <div
+              role="region"
+              aria-label="Invoice quick actions"
+              className="sticky bottom-0 z-30 flex w-full items-center justify-between gap-3 border-t border-border-subdued bg-card/95 px-4 py-3 backdrop-blur-sm sm:px-6 voucher-no-print"
+            >
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Grand total
+                </span>
+                <span className="text-base font-semibold text-foreground tabular-nums">
+                  {docCalculated.totals.grandTotal}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  shape="control"
+                  onClick={() => {
+                    setPaperMode("preview");
+                    setInspectMode(false);
+                    setLeftSidebarOpen(false);
+                  }}
+                >
+                  Preview PDF
+                </Button>
+                {mode !== "amend" && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    shape="control"
+                    loading={isSavingDraft}
+                    disabled={isSavingDraft}
+                    onClick={handleSaveDraft}
+                  >
+                    Save draft
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  shape="control"
+                  loading={isPosting}
+                  disabled={isPosting}
+                  onClick={() => handlePost("default")}
+                >
+                  {mode === "amend" ? "Post amendment" : "Post"}
+                </Button>
+              </div>
+            </div>
+          ) : undefined
+        }
         leftSidebar={
           <StudioSidebar
             activeTab={studioTab}
@@ -6407,6 +6523,7 @@ export function EntryFlowForm({
             {paginated.pages.map((pg) => (
               <Paper
                 key={pg.pageNumber}
+                fullWidth={flow.id === "sale" && paperMode !== "preview"}
                 templateId={styleConfig.templateId}
                 accentColor={styleConfig.accentColor}
                 density={styleConfig.density}

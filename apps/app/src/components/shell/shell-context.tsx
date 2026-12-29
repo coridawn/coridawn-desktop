@@ -257,14 +257,21 @@ export function ShellProvider({
     [prefs.secondaryCollapsed],
   );
 
-  // Unified single-sidebar architecture (Shopify replica): zero dual-rail collision outside Settings.
-  const isSecondaryVisible = false;
+  // Dual-rail architecture: auto-open grouped Secondary Sidebar for modules with > 5 sub-tabs
+  const isSecondaryVisible =
+    !isSettingsMode &&
+    activeSectionId !== null &&
+    isSectionSecondary &&
+    !secondaryCollapsedBySection[activeSectionId];
 
   const primaryRailForced = isFocusLayout;
 
-  // Auto-rail: collapse to 56px icon-only rail only for Settings, focus flows, Scout auto-rail, or explicit preference
-  const isRail = primaryRailForced || scoutAutoRail || prefs.collapsed;
-  void isSectionSecondary;
+  // Auto-collapse primary sidebar to sleek icon rail whenever Secondary Sidebar is open (or Settings/focus/Scout/user pref)
+  const isRail =
+    primaryRailForced ||
+    scoutAutoRail ||
+    isSecondaryVisible ||
+    prefs.collapsed;
 
   // Clear pendingHref & progress bar whenever pathname updates
   React.useEffect(() => {

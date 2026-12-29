@@ -114,6 +114,8 @@ interface VoucherDetailClientProps extends VoucherDetail {
   taxRates?: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
   initialMode?: "amend" | "edit";
+  /** Safe relative return URL (e.g. from TallyPrime report drill-down). */
+  returnTo?: string;
   timeline: TimelineEvent[];
   taxDocuments: TaxDocumentsInitial | null;
   companyName?: string;
@@ -183,6 +185,7 @@ export function VoucherDetailClient({
   taxRates = [],
   companyProfile,
   initialMode,
+  returnTo,
   timeline,
   taxDocuments,
   companyName,
@@ -257,6 +260,19 @@ export function VoucherDetailClient({
   const exceedsEwayThreshold = new Decimal(docVm.totals.grandTotal).gt(
     "50000.00",
   );
+
+  React.useEffect(() => {
+    if (!returnTo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const tag = (e.target as HTMLElement | null)?.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      e.preventDefault();
+      router.push(returnTo);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [returnTo, router]);
 
   const handleReverse = () => {
     setErrorMsg(null);
@@ -432,6 +448,22 @@ export function VoucherDetailClient({
 
   return (
     <main>
+      {returnTo && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-surface-secondary px-3 py-2 text-xs">
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            shape="control"
+            className="h-7 px-2"
+            render={<Link href={returnTo} />}
+          >
+            <UndoIcon className="size-3.5" aria-hidden="true" />
+            <span>Back to report</span>
+          </Button>
+          <span className="text-muted-foreground">Press Esc to return</span>
+        </div>
+      )}
       <DetailPage
         className="max-w-6xl"
         header={

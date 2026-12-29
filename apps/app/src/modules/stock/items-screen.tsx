@@ -730,14 +730,16 @@ export function ItemsScreen({
               />
               <Button
                 variant="secondary"
-                size="sm"
+                size="md"
+                shape="control"
                 render={<Link href={hrefFor("/items/new?type=service")} />}
               >
                 New Service
               </Button>
               <Button
                 variant="secondary"
-                size="sm"
+                size="md"
+                shape="control"
                 render={<Link href={hrefFor("/items/new?type=non-stock")} />}
               >
                 New Non-Stock
@@ -745,6 +747,7 @@ export function ItemsScreen({
               <Button
                 variant="primary"
                 size="md"
+                shape="control"
                 render={<Link href={hrefFor("/items/new?type=stock")} />}
               >
                 <PlusIcon className="size-4" aria-hidden="true" />
@@ -790,6 +793,7 @@ export function ItemsScreen({
             <Button
               type="button"
               size="sm"
+              shape="control"
               variant={stockDisplayMode === "base" ? "primary" : "secondary"}
               onClick={() => setStockDisplayMode("base")}
             >
@@ -798,6 +802,7 @@ export function ItemsScreen({
             <Button
               type="button"
               size="sm"
+              shape="control"
               variant={stockDisplayMode === "pack" ? "primary" : "secondary"}
               onClick={() => setStockDisplayMode("pack")}
             >

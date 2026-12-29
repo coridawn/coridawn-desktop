@@ -262,36 +262,132 @@ export const POSTING_LEDGER_MAP: Record<FlowId, FlowPostingSpec> = {
 export interface FlowLedgerCandidate {
   id: string;
   name: string;
+  code?: string | null;
   isParty?: boolean;
   reservedKey?: string | null;
   nature?: string | null;
 }
 
+export interface DefaultFlowLedgerOptions {
+  supplyType?: string | null;
+  isImport?: boolean | null;
+  supplierCountry?: string | null;
+  supplierGstRegistrationType?: string | null;
+  billOfEntryNumber?: string | null;
+}
+
 const EXCLUDED_DEFAULT_VALUE_LEDGER_RE =
   /\b(discount|round\s*off|bank\s*charges)\b/i;
+
+const IMPORT_PURCHASE_CODE_RE = /(?:^|[_-])PUR_IMPORT(?:$|[_-])|(?:^|[_-])IMPORT(?:$|[_-])/i;
+const IMPORT_PURCHASE_NAME_RE = /\bimports?\b/i;
+const RETURN_PURCHASE_CODE_RE = /(?:^|[_-])PUR_RET(?:$|[_-])/i;
+const RETURN_PURCHASE_NAME_RE = /\bpurchase\s*returns?\b/i;
+const EXPORT_SALES_NAME_RE = /\b(export|exempt)\s*sales?\b/i;
+const RETURN_SALES_NAME_RE = /\bsales?\s*returns?\b/i;
+
+/**
+ * Returns true when a ledger represents an Import Purchases account (e.g. code PUR_IMPORT
+ * or name containing "Import" / "Imports"). Never auto-select for domestic Indian purchases.
+ */
+export function isImportPurchaseLedger(
+  account: Pick<FlowLedgerCandidate, "name" | "code"> | null | undefined,
+): boolean {
+  if (!account) return false;
+  if (account.code && IMPORT_PURCHASE_CODE_RE.test(account.code)) return true;
+  return IMPORT_PURCHASE_NAME_RE.test(account.name);
+}
+
+/**
+ * Returns true when a ledger represents a Purchase Return account.
+ */
+export function isReturnPurchaseLedger(
+  account: Pick<FlowLedgerCandidate, "name" | "code"> | null | undefined,
+): boolean {
+  if (!account) return false;
+  if (account.code && RETURN_PURCHASE_CODE_RE.test(account.code)) return true;
+  return RETURN_PURCHASE_NAME_RE.test(account.name);
+}
+
+/**
+ * Returns true ONLY when the transaction is genuinely an import of goods/services into India.
+ */
+export function isGenuineImportTransaction(
+  ctx?: DefaultFlowLedgerOptions | null,
+): boolean {
+  if (!ctx) return false;
+  if (ctx.isImport === true) return true;
+  const st = ctx.supplyType?.trim().toUpperCase();
+  if (st === "IMPORT" || st === "IMPORT_GOODS" || st === "IMPORT_SERVICES") {
+    return true;
+  }
+  const country = ctx.supplierCountry?.trim().toUpperCase();
+  if (country && country !== "IN" && country !== "INDIA") {
+    return true;
+  }
+  const regType = ctx.supplierGstRegistrationType?.trim().toLowerCase();
+  if (regType === "overseas" || regType === "foreign" || regType === "non_resident") {
+    return true;
+  }
+  if (ctx.billOfEntryNumber && ctx.billOfEntryNumber.trim().length > 0) {
+    return true;
+  }
+  return false;
+}
 
 /**
  * Resolves the safe default revenue/purchase ledger for a flow using POSTING_LEDGER_MAP.
  * Never selects parties, duties & taxes, discount ledgers, or round-off ledgers.
+ * Strictly scopes Import Purchase ledgers to genuine import transactions only.
  */
 export function resolveDefaultFlowLedger(
   accounts: readonly FlowLedgerCandidate[],
   flowId: FlowId,
+  opts?: DefaultFlowLedgerOptions | null,
 ): string {
   const spec = POSTING_LEDGER_MAP[flowId];
-  const eligible = accounts.filter(
+  const isImport = isGenuineImportTransaction(opts);
+
+  const eligibleBase = accounts.filter(
     (a) =>
       !a.isParty &&
       a.reservedKey !== "duties_taxes" &&
       !EXCLUDED_DEFAULT_VALUE_LEDGER_RE.test(a.name),
   );
+
+  // Guard import / return / export ledgers strictly by flow & import status
+  const eligible = eligibleBase.filter((a) => {
+    if (flowId === "purchase") {
+      if (isReturnPurchaseLedger(a)) return false;
+      if (!isImport && isImportPurchaseLedger(a)) return false;
+    } else if (flowId === "purchase-return") {
+      if (!isImport && isImportPurchaseLedger(a)) return false;
+    } else if (flowId === "sale") {
+      if (RETURN_SALES_NAME_RE.test(a.name)) return false;
+      if (EXPORT_SALES_NAME_RE.test(a.name)) return false;
+    }
+    return true;
+  });
+
   if (!spec.valueGroupKey) {
-    return eligible[0]?.id ?? accounts[0]?.id ?? "";
+    return eligible[0]?.id ?? eligibleBase[0]?.id ?? accounts[0]?.id ?? "";
   }
 
   const inGroup = eligible.filter((a) => a.reservedKey === spec.valueGroupKey);
   const wantNature =
     spec.valueGroupKey === "sales_accounts" ? "income" : "expense";
+
+  if (flowId === "purchase" && isImport) {
+    const importInGroup = inGroup.find((a) => isImportPurchaseLedger(a));
+    if (importInGroup) return importInGroup.id;
+    const importAny = eligible.find((a) => isImportPurchaseLedger(a));
+    if (importAny) return importAny.id;
+  }
+
+  if (flowId === "purchase" && !isImport) {
+    const pur01 = inGroup.find((a) => a.code?.toUpperCase() === "PUR01");
+    if (pur01) return pur01.id;
+  }
 
   for (const preferred of spec.preferredLedgerNames) {
     const matchInGroup = inGroup.find(
@@ -311,7 +407,13 @@ export function resolveDefaultFlowLedger(
   const byNature = eligible.find((a) => a.nature === wantNature);
   if (byNature) return byNature.id;
 
-  return accounts.find((a) => !a.isParty)?.id ?? accounts[0]?.id ?? "";
+  return (
+    eligible.find((a) => !a.isParty)?.id ??
+    eligibleBase.find((a) => !a.isParty)?.id ??
+    accounts.find((a) => !a.isParty)?.id ??
+    accounts[0]?.id ??
+    ""
+  );
 }
 
 export function resolveDiscountLedgerId(

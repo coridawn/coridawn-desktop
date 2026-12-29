@@ -23,6 +23,7 @@ export default async function ModulePage({
         title={item.label}
       />
       <EmptyScene
+        illustration="onboarding-setup"
         action={`New ${item.label.toLowerCase()} entry`}
         description={`No ${item.label.toLowerCase()} records have been created yet.`}
         icon={item.icon}

@@ -633,6 +633,68 @@ export function GrnEditor({
         );
       }
     }
+    if (!cpcContext?.enabled || !nextId) return;
+    const fullSupplier =
+      masters.suppliers.find((s) => s.id === nextId) ?? null;
+    if (!fullSupplier) return;
+    const supplierPcDefault =
+      fullSupplier.defaultProfitCentreId ??
+      fullSupplier.groupDefaultProfitCentreId ??
+      null;
+    const supplierCcDefault =
+      fullSupplier.defaultCostCentreId ??
+      fullSupplier.groupDefaultCostCentreId ??
+      null;
+    if (supplierPcDefault && !userTouchedPcRef.current) {
+      setProfitCentreId(supplierPcDefault);
+      setAiPcFilled(false);
+    }
+    if (supplierCcDefault && !userTouchedCcRef.current) {
+      setCostCentreId(supplierCcDefault);
+      setAiCcFilled(false);
+    }
+    setLines((prev) =>
+      prev.map((l) => {
+        const fullItem = l.stockItemId
+          ? (masters.stockItems.find((x) => x.id === l.stockItemId) ?? null)
+          : null;
+        const isStock = !fullItem || !fullItem.itemType || fullItem.itemType === "stock";
+        const lineGodown =
+          masters.godowns.find((g) => g.id === (l.godownId || godownId)) ??
+          null;
+        const sug = suggestCpcForContext({
+          flowType: "grn",
+          postingDate: grnDate,
+          costCentres: cpcContext.costCentres,
+          profitCentres: cpcContext.profitCentres,
+          party: fullSupplier,
+          godown: lineGodown,
+          stockItem: fullItem,
+          lineDescription: l.itemName,
+          documentDefaultProfitCentreId:
+            supplierPcDefault ?? profitCentreId ?? null,
+          documentDefaultCostCentreId:
+            supplierCcDefault ?? costCentreId ?? null,
+          companyDefaultProfitCentreId:
+            cpcContext.settings?.defaultProfitCentreId ?? null,
+        });
+        return {
+          ...l,
+          ...(!l.profitCentreManual && sug.profitCentre?.id
+            ? {
+                profitCentreId: sug.profitCentre.id,
+                profitCentreAiFilled: sug.profitCentre.confidenceLabel !== "Rule",
+              }
+            : {}),
+          ...(!isStock && !l.costCentreManual && sug.costCentre?.id
+            ? {
+                costCentreId: sug.costCentre.id,
+                costCentreAiFilled: sug.costCentre.confidenceLabel !== "Rule",
+              }
+            : {}),
+        };
+      }),
+    );
   };
 
   const handleApplyPoSources = (chosenSources: BillableProcurementSource[]) => {

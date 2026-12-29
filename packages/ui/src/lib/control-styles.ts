@@ -154,10 +154,10 @@ export const controlSizeVariants = cva("", {
   variants: {
     size: {
       xs: "h-control-xs gap-1 px-2 text-label [&_svg:not([class*='size-'])]:size-3.5",
-      sm: "h-control-sm gap-1.5 px-2.5 text-label [&_svg:not([class*='size-'])]:size-3.5",
-      md: "h-control-md gap-2 px-3 text-label [&_svg:not([class*='size-'])]:size-4",
-      lg: "h-control-lg gap-2 px-3.5 text-body [&_svg:not([class*='size-'])]:size-4",
-      xl: "h-control-xl gap-2 px-3.5 text-body [&_svg:not([class*='size-'])]:size-4.5",
+      sm: "h-control-sm gap-1.5 px-3 text-label [&_svg:not([class*='size-'])]:size-3.5",
+      md: "h-control-md gap-2 px-3.5 text-control-md [&_svg:not([class*='size-'])]:size-4",
+      lg: "h-control-lg gap-2 px-4 text-body [&_svg:not([class*='size-'])]:size-4",
+      xl: "h-control-xl gap-2 px-4 text-body [&_svg:not([class*='size-'])]:size-4.5",
     },
   },
 });
@@ -174,7 +174,7 @@ export const controlInputWrapperSizeVariants = cva("", {
     size: {
       xs: "h-control-xs text-label",
       sm: "h-control-sm text-label",
-      md: "h-control-md text-label",
+      md: "h-control-md text-control-md",
       lg: "h-control-lg text-body",
       xl: "h-control-xl text-body",
     },
@@ -183,8 +183,8 @@ export const controlInputWrapperSizeVariants = cva("", {
 
 export const controlTextSize: Record<CanonicalControlSize, string> = {
   xs: "px-2 text-label",
-  sm: "px-2.5 text-label",
-  md: "px-3 text-label",
-  lg: "px-3.5 text-body",
-  xl: "px-3.5 text-body",
+  sm: "px-3 text-label",
+  md: "px-3.5 text-control-md",
+  lg: "px-4 text-body",
+  xl: "px-4 text-body",
 };

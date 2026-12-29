@@ -27,6 +27,8 @@ export interface PaperProps {
   pageNumber?: number;
   totalPages?: number;
   isPosted?: boolean;
+  /** When true, renders full-width elevated workspace cards instead of a fixed 210mm A4 sheet. */
+  fullWidth?: boolean;
 }
 
 const ACCENT_SURFACE_CLASSES: Record<
@@ -128,6 +130,7 @@ export function Paper({
   pageNumber = 1,
   totalPages = 1,
   isPosted = false,
+  fullWidth = false,
 }: PaperProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
   const builtInAccent: BuiltInAccentColor = isBuiltInAccentColor(accentColor)
@@ -157,6 +160,37 @@ export function Paper({
         : undefined;
 
   const isThermal = isThermalTemplate(canonicalTemplate);
+
+  if (fullWidth) {
+    return (
+      <article
+        data-testid="voucher-paper"
+        data-layout="workspace"
+        data-template-id={canonicalTemplate}
+        data-accent={customAccent?.color ?? builtInAccent}
+        data-posted={isPosted ? "true" : "false"}
+        style={paperStyle}
+        className={cn(
+          "relative flex w-full max-w-none flex-col gap-5 bg-transparent text-foreground",
+          className,
+        )}
+      >
+        {header && (
+          <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6">
+            {header}
+          </section>
+        )}
+        <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6 overflow-x-auto">
+          {children}
+        </section>
+        {footer && (
+          <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6">
+            {footer}
+          </section>
+        )}
+      </article>
+    );
+  }
 
   return (
     <article

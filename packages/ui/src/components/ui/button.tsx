@@ -12,7 +12,7 @@ export const buttonVariants = cva(
   {
     defaultVariants: {
       inlineSize: "auto",
-      shape: "pill",
+      shape: "control",
       size: "md",
       tone: "auto",
       variant: "auto",
@@ -35,9 +35,11 @@ export const buttonVariants = cva(
         ai: "",
       },
       size: {
-        sm: "h-control-sm gap-1.5 text-xs font-medium px-3",
-        md: "h-control-md gap-1.5 text-label font-medium px-4",
-        icon: "size-control-default [&_svg:not([class*='size-'])]:size-4.5 p-0",
+        sm: "h-control-sm gap-1.5 text-label font-medium px-3",
+        md: "h-control-md gap-1.5 text-control-md font-medium px-3.5",
+        lg: "h-control-lg gap-2 text-body font-medium px-5",
+        icon: "size-control-default [&_svg:not([class*='size-'])]:size-4 p-0",
+        "icon-sm": "size-control-sm [&_svg:not([class*='size-'])]:size-4 p-0",
       },
       inlineSize: {
         auto: "",

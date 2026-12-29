@@ -187,6 +187,7 @@ const POSITIVE_CLEAR_IDS = new Set<string>([
   "compliance-msme-clear",
   "settings-duplicates-clear",
   "billing-gst-invoice-itc",
+  "notifications-clear",
 ]);
 
 function oklchToHex(lPercent: number, c: number, hDeg: number): string {
@@ -713,11 +714,19 @@ async function loadQaSeedRefs(): Promise<QaSeedRef[]> {
   return refs;
 }
 
-function createGenAIClient(): { ai: GoogleGenAI; backend: string } {
-  const explicitAdcProject = process.env.GOOGLE_CLOUD_PROJECT;
-  const project = explicitAdcProject || process.env.GOOGLE_VERTEX_PROJECT;
+function createGenAIClient(useApiKey = false): { ai: GoogleGenAI; backend: string } {
+  if (useApiKey || process.env.ILLUSTRATION_USE_API_KEY === "true") {
+    delete process.env.GOOGLE_CLOUD_PROJECT;
+    delete process.env.GOOGLE_VERTEX_PROJECT;
+    delete process.env.GOOGLE_GENAI_USE_VERTEXAI;
+    delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  }
+
+  const explicitAdcProject = useApiKey ? undefined : process.env.GOOGLE_CLOUD_PROJECT;
+  const project = useApiKey ? undefined : (explicitAdcProject || process.env.GOOGLE_VERTEX_PROJECT);
   const useVertexAdc =
-    process.env.GOOGLE_GENAI_USE_VERTEXAI === "true" || Boolean(project);
+    !useApiKey &&
+    (process.env.GOOGLE_GENAI_USE_VERTEXAI === "true" || Boolean(project));
 
   if (useVertexAdc) {
     const location =
@@ -826,6 +835,7 @@ interface CliArgs {
   dryRun: boolean;
   registryOnly: boolean;
   noQa: boolean;
+  useApiKey: boolean;
   model: string;
   delayMs: number;
   maxAttempts: number;
@@ -848,6 +858,7 @@ function parseArgs(argv: string[]): CliArgs {
     dryRun: false,
     registryOnly: false,
     noQa: false,
+    useApiKey: false,
     model: DEFAULT_MODEL,
     delayMs: DEFAULT_DELAY_MS,
     maxAttempts: DEFAULT_MAX_ATTEMPTS,
@@ -906,6 +917,8 @@ function parseArgs(argv: string[]): CliArgs {
       args.registryOnly = true;
     } else if (token === "--no-qa") {
       args.noQa = true;
+    } else if (token === "--use-api-key") {
+      args.useApiKey = true;
     } else {
       throw new Error(`Unknown CLI flag: ${token}`);
     }
@@ -1246,7 +1259,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const { ai, backend } = createGenAIClient();
+  const { ai, backend } = createGenAIClient(args.useApiKey);
   fs.mkdirSync(RAW_DIR, { recursive: true });
   fs.mkdirSync(SEEDS_DIR, { recursive: true });
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });

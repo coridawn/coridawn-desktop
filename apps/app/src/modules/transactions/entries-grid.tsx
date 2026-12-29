@@ -775,10 +775,10 @@ export function EntriesGrid({
                   <AccountGroupCombobox
                     groups={accountGroups}
                     value={groupFilterId}
+                    size="sm"
                     allowAllOption
                     allOptionLabel="All groups"
                     allowCreateGroup={false}
-                    variant="pill"
                     ariaLabel="Filter transactions by account group"
                     onValueChange={(id) => setGroupFilterId(id)}
                   />
@@ -821,7 +821,12 @@ export function EntriesGrid({
               />
             ) : (
               <EmptyState
-                illustration="sales-invoices-empty"
+                illustration={
+                  lockedVoucherType === "credit_note" ||
+                  lockedVoucherType === "debit_note"
+                    ? "debit-credit-notes-empty"
+                    : "sales-invoices-empty"
+                }
                 icon={ReceiptIcon}
                 title="Nothing recorded yet"
                 description={navMeta.description}

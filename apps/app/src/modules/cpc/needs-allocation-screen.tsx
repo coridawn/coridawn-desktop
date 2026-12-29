@@ -139,6 +139,7 @@ export function NeedsAllocationScreen({
           <FramePanel>
             <Empty>
               <EmptyHeader>
+                <Illustration name="cpc-disabled" size="md" />
                 <EmptyTitle>Cost &amp; profit centres not enabled</EmptyTitle>
                 <EmptyDescription>
                   Turn on cost &amp; profit centres in Settings to review

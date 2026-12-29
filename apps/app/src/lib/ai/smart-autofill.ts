@@ -343,10 +343,24 @@ function inferPreferredCostCentreType(
     return "administration";
   }
   if (itemType === "service") return "service";
-  if (flowType === "sale" || flowType === "credit_note") return "selling";
+  if (
+    flowType === "sale" ||
+    flowType === "sales" ||
+    flowType === "credit_note" ||
+    flowType === "credit-note" ||
+    flowType === "sale-return" ||
+    flowType === "sale_return"
+  ) {
+    return "selling";
+  }
   if (
     flowType === "purchase" ||
+    flowType === "purchase-order" ||
+    flowType === "purchase_order" ||
     flowType === "debit_note" ||
+    flowType === "debit-note" ||
+    flowType === "purchase-return" ||
+    flowType === "purchase_return" ||
     flowType === "po" ||
     flowType === "grn"
   ) {
@@ -367,14 +381,18 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     input.flowType === "purchase_order" ||
     input.flowType === "grn" ||
     input.flowType === "debit_note" ||
-    input.flowType === "debit-note";
+    input.flowType === "debit-note" ||
+    input.flowType === "purchase-return" ||
+    input.flowType === "purchase_return";
   const isSalesFlow =
     input.flowType === "sale" ||
     input.flowType === "sales" ||
     input.flowType === "sale-order" ||
     input.flowType === "sales_order" ||
     input.flowType === "credit_note" ||
-    input.flowType === "credit-note";
+    input.flowType === "credit-note" ||
+    input.flowType === "sale-return" ||
+    input.flowType === "sale_return";
 
   const validCc = input.costCentres.filter((c) => {
     if (!isCentreValidForDate(c, input.postingDate)) return false;
@@ -868,19 +886,43 @@ export function suggestLedgerForLineContext(input: {
   stockItem?: SmartItemContext | null;
   description?: string | null;
   accounts: readonly SmartLedgerCandidate[];
+  isImport?: boolean;
+  supplyType?: string | null;
+  supplierCountry?: string | null;
+  billOfEntryNumber?: string | null;
 }): SmartSuggestion | null {
+  const isImport =
+    input.isImport === true ||
+    input.supplyType?.trim().toUpperCase() === "IMPORT" ||
+    input.supplyType?.trim().toUpperCase() === "IMPORT_GOODS" ||
+    input.supplyType?.trim().toUpperCase() === "IMPORT_SERVICES" ||
+    Boolean(
+      input.supplierCountry &&
+        !["IN", "INDIA"].includes(input.supplierCountry.trim().toUpperCase()),
+    ) ||
+    Boolean(input.billOfEntryNumber?.trim());
+
+  const isImportAccount = (a: SmartLedgerCandidate) =>
+    /\bimports?\b/i.test(a.name);
+
   const nonParty = input.accounts.filter((a) => !a.isParty && !a.isSystem);
   const byId = new Map(nonParty.map((a) => [a.id, a]));
 
   const isSalesFlow =
-    input.flowType === "sale" || input.flowType === "credit_note";
+    input.flowType === "sale" ||
+    input.flowType === "sales" ||
+    input.flowType === "credit_note" ||
+    input.flowType === "credit-note" ||
+    input.flowType === "sale-return" ||
+    input.flowType === "sale_return";
   const preferredItemAccountId = isSalesFlow
     ? input.stockItem?.incomeAccountId
     : input.stockItem?.expenseAccountId;
 
   if (preferredItemAccountId) {
     const hit = byId.get(preferredItemAccountId);
-    if (hit) {
+    const blockedImportOnDomestic = !isSalesFlow && !isImport && hit && isImportAccount(hit);
+    if (hit && !blockedImportOnDomestic) {
       return {
         id: hit.id,
         name: hit.name,
@@ -898,7 +940,9 @@ export function suggestLedgerForLineContext(input: {
   if (desc.length >= 3) {
     const targetNature = isSalesFlow ? "income" : "expense";
     const candidates = nonParty.filter(
-      (a) => !a.nature || a.nature.toLowerCase() === targetNature,
+      (a) =>
+        (!a.nature || a.nature.toLowerCase() === targetNature) &&
+        (isSalesFlow || isImport || !isImportAccount(a)),
     );
     for (const rule of LEDGER_KEYWORD_RULES) {
       if (!rule.pattern.test(desc)) continue;

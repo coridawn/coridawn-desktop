@@ -166,10 +166,11 @@ export function FilterPill({
             <Button
               type="button"
               size="sm"
+              shape="control"
               variant="tertiary"
               aria-label={`Filter by ${label}`}
               className={cn(
-                "h-7 rounded-full px-2.5 text-xs font-medium",
+                "h-8 rounded-control px-3 text-label font-medium",
                 isActive && "pe-1.5",
               )}
             >

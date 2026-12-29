@@ -29,7 +29,12 @@ import type {
   FlowPreview,
   FlowSubmission,
 } from "@coridawn/services/transactions";
-import { ENTRY_FLOWS } from "@coridawn/services/transactions/flows";
+import {
+  ENTRY_FLOWS,
+  isImportPurchaseLedger,
+  resolveDefaultFlowLedger,
+  type FlowCostCentreAllocationInput,
+} from "@coridawn/services/transactions/flows";
 import type { PurchaseBillProcurementLink } from "@coridawn/services/procurement";
 import type { ProcurementMastersBundle } from "@/app/(shell)/purchases/actions";
 import {
@@ -176,6 +181,9 @@ type BillLineDraft = {
   expiryDate: string | null;
   costCentreId: string | null;
   profitCentreId: string | null;
+  allocationsJson?: FlowCostCentreAllocationInput[] | null;
+  profitCentreManual?: boolean;
+  costCentreManual?: boolean;
   internalOrderId: string | null;
   sourceOrderLineId: string | null;
   sourceGrnLineId: string | null;
@@ -280,16 +288,13 @@ export function PurchaseBillEditor({
   const [isPending, startTransition] = useTransition();
   const submittingRef = useRef(false);
 
-  const defaultPurchaseAccountId = useMemo(() => {
-    const match =
-      accounts.find(
-        (a) =>
-          !a.isParty &&
-          (a.name.toLowerCase().includes("purchase") ||
-            a.name.toLowerCase().includes("expense")),
-      ) ?? accounts.find((a) => !a.isParty);
-    return match?.id ?? "";
-  }, [accounts]);
+  const defaultPurchaseAccountId = useMemo(
+    () =>
+      resolveDefaultFlowLedger(accounts, "purchase", {
+        isImport: false,
+      }),
+    [accounts],
+  );
 
   const directGodowns = useMemo(
     () => masters.godowns.filter((g) => g.isActive && g.allowDirectStock),
@@ -329,6 +334,14 @@ export function PurchaseBillEditor({
     initialData?.dueDate ?? addDaysIso(initialData?.billDate ?? todayIso(), 30),
   );
   const [deliveryGodownId, setDeliveryGodownId] = useState(defaultGodownId);
+  const [headerCostCentreId, setHeaderCostCentreId] = useState<string | null>(
+    null,
+  );
+  const [headerProfitCentreId, setHeaderProfitCentreId] = useState<
+    string | null
+  >(null);
+  const userTouchedHeaderCcRef = useRef(false);
+  const userTouchedHeaderPcRef = useRef(false);
 
   // Compliance tab state
   const [defaultItc, setDefaultItc] = useState<ItcEligibilityKind>("eligible");
@@ -483,6 +496,66 @@ export function PurchaseBillEditor({
       setDueDate(addDaysIso(billDate, party.creditPeriodDays));
       setPaymentTerms(`Net ${party.creditPeriodDays} days`);
     }
+    if (!cpcContext?.enabled || !party) return;
+    const fullSupplier = masters.suppliers.find((s) => s.id === id) ?? null;
+    const supplierPcDefault =
+      fullSupplier?.defaultProfitCentreId ??
+      fullSupplier?.groupDefaultProfitCentreId ??
+      null;
+    const supplierCcDefault =
+      fullSupplier?.defaultCostCentreId ??
+      fullSupplier?.groupDefaultCostCentreId ??
+      null;
+    if (supplierPcDefault && !userTouchedHeaderPcRef.current) {
+      setHeaderProfitCentreId(supplierPcDefault);
+    }
+    if (supplierCcDefault && !userTouchedHeaderCcRef.current) {
+      setHeaderCostCentreId(supplierCcDefault);
+    }
+    setLines((prev) =>
+      prev.map((l) => {
+        const fullItem = l.stockItemId
+          ? (masters.stockItems.find((x) => x.id === l.stockItemId) ?? null)
+          : null;
+        const isStock = !fullItem || isStockTrackedItem(fullItem.itemType);
+        const lineGodown =
+          masters.godowns.find((g) => g.id === (l.godownId || deliveryGodownId)) ??
+          null;
+        const lineLedger =
+          accounts.find((a) => a.id === (l.accountId || defaultPurchaseAccountId)) ??
+          null;
+        const sug = suggestCpcForContext({
+          flowType: "purchase",
+          postingDate: billDate,
+          costCentres: cpcContext.costCentres,
+          profitCentres: cpcContext.profitCentres,
+          party: fullSupplier ?? party,
+          godown: lineGodown,
+          stockItem: fullItem,
+          ledger: lineLedger,
+          lineDescription: l.itemName,
+          documentDefaultProfitCentreId:
+            supplierPcDefault ?? headerProfitCentreId,
+          documentDefaultCostCentreId: supplierCcDefault ?? headerCostCentreId,
+          companyDefaultProfitCentreId:
+            cpcContext.settings?.defaultProfitCentreId ?? null,
+        });
+        const nextPc =
+          !l.profitCentreManual && sug.profitCentre?.id
+            ? sug.profitCentre.id
+            : l.profitCentreId;
+        const nextCc = isStock
+          ? null
+          : !l.costCentreManual && sug.costCentre?.id
+            ? sug.costCentre.id
+            : l.costCentreId;
+        return {
+          ...l,
+          profitCentreId: nextPc,
+          costCentreId: nextCc,
+        };
+      }),
+    );
   };
 
   const handleSelectItem = (
@@ -503,11 +576,18 @@ export function PurchaseBillEditor({
           : "";
         const lineGodown =
           masters.godowns.find((g) => g.id === lineGodownId) ?? null;
+        const rawExpenseAccount = fullItem.expenseAccountId
+          ? accounts.find((a) => a.id === fullItem.expenseAccountId)
+          : undefined;
+        const safeExpenseAccountId =
+          rawExpenseAccount && !isImportPurchaseLedger(rawExpenseAccount)
+            ? rawExpenseAccount.id
+            : null;
         const lineLedger =
           accounts.find(
             (a) =>
               a.id ===
-              (fullItem.expenseAccountId ||
+              (safeExpenseAccountId ||
                 l.accountId ||
                 defaultPurchaseAccountId),
           ) ?? null;
@@ -523,6 +603,8 @@ export function PurchaseBillEditor({
               stockItem: fullItem,
               ledger: lineLedger,
               lineDescription: filled.itemName,
+              documentDefaultProfitCentreId: headerProfitCentreId,
+              documentDefaultCostCentreId: headerCostCentreId,
               companyDefaultProfitCentreId:
                 cpcContext.settings?.defaultProfitCentreId ?? null,
             })
@@ -538,8 +620,8 @@ export function PurchaseBillEditor({
           ...l,
           stockItemId: itemId,
           accountId:
-            fullItem.itemType === "service" && fullItem.expenseAccountId
-              ? fullItem.expenseAccountId
+            fullItem.itemType === "service" && safeExpenseAccountId
+              ? safeExpenseAccountId
               : l.accountId || defaultPurchaseAccountId,
           itemName: filled.itemName,
           hsnSac: filled.hsnSac,
@@ -550,10 +632,14 @@ export function PurchaseBillEditor({
           gstRate: filled.gstRate || l.gstRate,
           discount: discRes.discountAmount,
           godownId: lineGodownId,
-          profitCentreId: lineCpc?.profitCentre?.id ?? l.profitCentreId ?? null,
+          profitCentreId: l.profitCentreManual
+            ? l.profitCentreId
+            : (lineCpc?.profitCentre?.id ?? l.profitCentreId ?? null),
           costCentreId: isStock
             ? null
-            : (lineCpc?.costCentre?.id ?? l.costCentreId ?? null),
+            : l.costCentreManual
+              ? l.costCentreId
+              : (lineCpc?.costCentre?.id ?? l.costCentreId ?? null),
         };
       }),
     );
@@ -578,36 +664,68 @@ export function PurchaseBillEditor({
         })),
       });
       setLines(
-        payload.lines.map((l) => ({
-          key: `pb-imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          stockItemId: l.stockItemId ?? "",
-          accountId: l.expenseAccountId || defaultPurchaseAccountId,
-          itemName: l.itemName,
-          hsnSac: l.hsnSac ?? "",
-          unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? "Nos",
-          enteredUnitId: l.enteredUnitId ?? null,
-          conversionFactor: l.conversionFactor ?? "1.000000",
-          quantity: l.quantity,
-          rate: l.ratePerEnteredUnit ?? l.rate,
-          discountType: "flat",
-          discountValue: l.discount || "0",
-          discount: l.discount || "0.00",
-          freeQty: "0",
-          gstRate: l.gstRate || "0.00",
-          itcEligibility: defaultItc,
-          godownId: l.godownId || deliveryGodownId,
-          batchName: l.batchName ?? null,
-          manufacturingDate: l.manufacturingDate ?? null,
-          expiryDate: l.expiryDate ?? null,
-          costCentreId: l.costCentreId ?? null,
-          profitCentreId: l.profitCentreId ?? null,
-          internalOrderId: l.internalOrderId ?? null,
-          sourceOrderLineId: l.purchaseOrderLineId,
-          sourceGrnLineId: l.grnLineId,
-        })),
+        payload.lines.map((l) => {
+          const importedAcct = l.expenseAccountId
+            ? accounts.find((a) => a.id === l.expenseAccountId)
+            : undefined;
+          const safeImportedAcctId =
+            importedAcct && !isImportPurchaseLedger(importedAcct)
+              ? importedAcct.id
+              : defaultPurchaseAccountId;
+          const rawAllocs = Array.isArray(l.allocationsJson)
+            ? (l.allocationsJson as Array<{
+                costCategoryId?: string | null;
+                costCentreId?: string | null;
+                amountPaise?: number | null;
+                amount?: string | null;
+                percent?: string | number | null;
+                shareBasis?: "amount" | "percent" | "equal" | "derived";
+              }>)
+                .filter((a) => a?.costCentreId)
+                .map((a) => ({
+                  costCategoryId: a.costCategoryId ?? null,
+                  costCentreId: a.costCentreId!,
+                  amountPaise: a.amountPaise ?? null,
+                  amount: a.amount ?? null,
+                  percent: a.percent ?? null,
+                  shareBasis: a.shareBasis ?? "percent",
+                  source: "rule" as const,
+                }))
+            : null;
+          return {
+            key: `pb-imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            stockItemId: l.stockItemId ?? "",
+            accountId: safeImportedAcctId,
+            itemName: l.itemName,
+            hsnSac: l.hsnSac ?? "",
+            unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? "Nos",
+            enteredUnitId: l.enteredUnitId ?? null,
+            conversionFactor: l.conversionFactor ?? "1.000000",
+            quantity: l.quantity,
+            rate: l.ratePerEnteredUnit ?? l.rate,
+            discountType: "flat",
+            discountValue: l.discount || "0",
+            discount: l.discount || "0.00",
+            freeQty: "0",
+            gstRate: l.gstRate || "0.00",
+            itcEligibility: defaultItc,
+            godownId: l.godownId || deliveryGodownId,
+            batchName: l.batchName ?? null,
+            manufacturingDate: l.manufacturingDate ?? null,
+            expiryDate: l.expiryDate ?? null,
+            costCentreId: l.costCentreId ?? null,
+            profitCentreId: l.profitCentreId ?? null,
+            allocationsJson: rawAllocs && rawAllocs.length > 0 ? rawAllocs : null,
+            profitCentreManual: Boolean(l.profitCentreId),
+            costCentreManual: Boolean(l.costCentreId || (rawAllocs && rawAllocs.length > 0)),
+            internalOrderId: l.internalOrderId ?? null,
+            sourceOrderLineId: l.purchaseOrderLineId,
+            sourceGrnLineId: l.grnLineId,
+          };
+        }),
       );
     },
-    [defaultPurchaseAccountId, defaultItc, deliveryGodownId, overrideReason],
+    [accounts, defaultPurchaseAccountId, defaultItc, deliveryGodownId, overrideReason],
   );
 
   const buildSubmission = useCallback((): FlowSubmission => {
@@ -682,8 +800,12 @@ export function PurchaseBillEditor({
           batchName: isStock ? l.batchName : null,
           manufacturingDate: isStock ? l.manufacturingDate : null,
           expiryDate: isStock ? l.expiryDate : null,
-          profitCentreId: l.profitCentreId,
-          costCentreId: l.costCentreId,
+          profitCentreId: l.profitCentreId ?? headerProfitCentreId,
+          costCentreId: isStock ? null : (l.costCentreId ?? headerCostCentreId),
+          costCentreAllocations:
+            !isStock && l.allocationsJson && l.allocationsJson.length > 0
+              ? l.allocationsJson
+              : undefined,
           internalOrderId: l.internalOrderId,
           sourceOrderLineId: l.sourceOrderLineId,
           sourceGrnLineId: l.sourceGrnLineId,
@@ -770,6 +892,8 @@ export function PurchaseBillEditor({
     defaultPurchaseAccountId,
     findTaxRateId,
     deliveryGodownId,
+    headerProfitCentreId,
+    headerCostCentreId,
   ]);
 
   const handleOpenJournalPreview = async () => {
@@ -1423,7 +1547,11 @@ export function PurchaseBillEditor({
                                 setLines((p) =>
                                   p.map((x, i) =>
                                     i === idx
-                                      ? { ...x, profitCentreId: pcId }
+                                      ? {
+                                          ...x,
+                                          profitCentreId: pcId,
+                                          profitCentreManual: Boolean(pcId),
+                                        }
                                       : x,
                                   ),
                                 )
@@ -1445,7 +1573,21 @@ export function PurchaseBillEditor({
                                 setLines((p) =>
                                   p.map((x, i) =>
                                     i === idx
-                                      ? { ...x, costCentreId: ccId }
+                                      ? {
+                                          ...x,
+                                          costCentreId: ccId,
+                                          costCentreManual: Boolean(ccId),
+                                          allocationsJson: ccId
+                                            ? [
+                                                {
+                                                  costCentreId: ccId,
+                                                  shareBasis: "percent" as const,
+                                                  percent: "100.00",
+                                                  source: "user" as const,
+                                                },
+                                              ]
+                                            : null,
+                                        }
                                       : x,
                                   ),
                                 )

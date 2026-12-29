@@ -70,6 +70,9 @@ export interface ActionBarProps {
   isFocusMode?: boolean;
   onToggleRail?: () => void;
   railCollapsed?: boolean;
+  /** Controlled state for the Customize / Settings side panel (hidden by default). */
+  settingsPanelOpen?: boolean;
+  onToggleSettingsPanel?: () => void;
   onReplayTour?: () => void;
   onOpenShortcuts?: () => void;
   onPrintPreview?: () => void;
@@ -115,6 +118,8 @@ export function ActionBar({
   isFocusMode = false,
   onToggleRail,
   railCollapsed = false,
+  settingsPanelOpen = false,
+  onToggleSettingsPanel,
   onReplayTour,
   onOpenShortcuts,
   onPrintPreview,
@@ -208,7 +213,7 @@ export function ActionBar({
               if (inspectMode && onToggleInspectMode) onToggleInspectMode();
             }}
             className={cn(
-              "h-6 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap",
+              "h-7 rounded-control px-3 text-label font-medium whitespace-nowrap",
               paperMode !== "preview" && !inspectMode
                 ? "bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -227,7 +232,7 @@ export function ActionBar({
                 if (!inspectMode && onToggleInspectMode) onToggleInspectMode();
               }}
               className={cn(
-                "h-6 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap",
+                "h-7 rounded-control px-3 text-label font-medium whitespace-nowrap",
                 paperMode !== "preview" && inspectMode
                   ? "bg-card text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -243,7 +248,7 @@ export function ActionBar({
             shape="control"
             onClick={() => onPaperModeChange("preview")}
             className={cn(
-              "h-6 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap",
+              "h-7 rounded-control px-3 text-label font-medium whitespace-nowrap",
               paperMode === "preview"
                 ? "bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -254,8 +259,27 @@ export function ActionBar({
         </div>
       )}
 
-      {/* Right: Save Draft + Primary Post CTA + Secondary More Menu (⋯) */}
+      {/* Right: Customize/Settings toggle + Save Draft + Primary Post CTA + Secondary More Menu (⋯) */}
       <div className="flex shrink-0 items-center gap-1.5">
+        {onToggleSettingsPanel && (
+          <Button
+            type="button"
+            variant={settingsPanelOpen ? "secondary" : "tertiary"}
+            size="sm"
+            shape="control"
+            onClick={onToggleSettingsPanel}
+            aria-pressed={settingsPanelOpen}
+            aria-label={
+              settingsPanelOpen
+                ? "Hide customize & settings panel"
+                : "Show customize & settings panel"
+            }
+            className="hidden xl:inline-flex whitespace-nowrap"
+          >
+            <PaletteIcon className="size-3.5" aria-hidden="true" />
+            <span>Customize</span>
+          </Button>
+        )}
         <ReviewPopover
           issues={reviewIssues}
           hasAttemptedSubmit={hasAttemptedSubmit}
@@ -270,6 +294,7 @@ export function ActionBar({
             type="button"
             variant="secondary"
             size="sm"
+            shape="control"
             onClick={onSaveDraft}
             loading={isSavingDraft}
             disabled={isSavingDraft || disableSaveDraft}
@@ -288,12 +313,13 @@ export function ActionBar({
                   type="button"
                   variant="primary"
                   size="sm"
+                  shape="control"
                   onClick={handlePostClick}
                   loading={isPosting}
                   disabled={isPosting || !canPost}
                   className={cn(
                     "-mr-0.5 whitespace-nowrap",
-                    showPostOptions && "rounded-s-full rounded-e-none",
+                    showPostOptions && "rounded-s-control rounded-e-none",
                   )}
                   aria-label={primaryActionLabel}
                 >

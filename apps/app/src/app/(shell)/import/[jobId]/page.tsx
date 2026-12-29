@@ -83,6 +83,7 @@ export default async function ImportCentrePage({
     return (
       <main className="p-6">
         <EmptyScene
+          illustration="system-forbidden"
           description="Sign in to review what was staged from Tally and to start the import."
           icon={BoxesIcon}
           title="Sign in to continue"
@@ -111,6 +112,7 @@ export default async function ImportCentrePage({
     return (
       <main className="p-6">
         <EmptyScene
+          illustration="onboarding-setup"
           description="This import job is not linked to a company yet. Finish the onboarding wizard so the staged Tally data has somewhere to land."
           icon={BoxesIcon}
           title="Company setup is not finished"
@@ -140,6 +142,7 @@ export default async function ImportCentrePage({
     return (
       <main className="p-6">
         <EmptyScene
+          illustration="system-forbidden"
           description="Your membership for this company is inactive, so its import records are not available to you."
           icon={BoxesIcon}
           title="No access to this company"

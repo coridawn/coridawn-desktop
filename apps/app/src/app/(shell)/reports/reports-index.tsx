@@ -94,6 +94,7 @@ function ReportTable({
   query,
   favourites,
   recent,
+  isCaPro,
   onToggleFavourite,
   onOpen,
   emptyLabel,
@@ -102,6 +103,7 @@ function ReportTable({
   query: string;
   favourites: string[];
   recent: string[];
+  isCaPro: boolean;
   onToggleFavourite: (id: string) => void;
   onOpen: (id: string) => void;
   emptyLabel?: string;
@@ -121,6 +123,8 @@ function ReportTable({
       {rows.map((r) => {
         const Icon = kindIcon[r.kind];
         const isFavourite = favourites.includes(r.id);
+        const label = isCaPro ? (r.caProName ?? r.name) : r.name;
+        const desc = isCaPro ? (r.caProDescription ?? r.description) : r.description;
         return (
           <div
             key={r.id}
@@ -129,8 +133,8 @@ function ReportTable({
             <Button
               aria-label={
                 isFavourite
-                  ? `Remove ${r.name} from favourites`
-                  : `Add ${r.name} to favourites`
+                  ? `Remove ${label} from favourites`
+                  : `Add ${label} to favourites`
               }
               aria-pressed={isFavourite}
               className={
@@ -155,10 +159,10 @@ function ReportTable({
                 </span>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="truncate text-sm font-semibold text-foreground">
-                    {r.name}
+                    {label}
                   </span>
                   <p className="truncate text-xs text-muted-foreground">
-                    {r.description}
+                    {desc}
                     {recent.includes(r.id) && (
                       <span className="text-muted-foreground/75">
                         {" "}
@@ -184,6 +188,7 @@ export function ReportsIndex() {
   const hrefFor = useCompanyHref();
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
+  const isCaPro = shell?.isCaPro ?? false;
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const favourites = useStoredIds(FAVOURITES);
@@ -201,7 +206,9 @@ export function ReportsIndex() {
       if (!needle) return true;
       return (
         r.name.toLowerCase().includes(needle) ||
-        r.description.toLowerCase().includes(needle)
+        (r.caProName?.toLowerCase().includes(needle) ?? false) ||
+        r.description.toLowerCase().includes(needle) ||
+        (r.caProDescription?.toLowerCase().includes(needle) ?? false)
       );
     });
   }, [activeCategory, query, visibleCatalogue]);
@@ -251,6 +258,7 @@ export function ReportsIndex() {
     query,
     favourites,
     recent,
+    isCaPro,
     onToggleFavourite: toggleFavourite,
     onOpen: openReport,
   };

@@ -3016,16 +3016,16 @@ const DataGridImpl = forwardRef<
           {isEmpty ? (
             <div
               data-slot="data-grid-empty"
-              className="flex w-full flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+              className="flex w-full min-w-0 flex-col items-center justify-center overflow-hidden px-4 py-12 text-center"
             >
               {hasActiveGridFilter ? (
-                <div className="flex flex-col items-center justify-center gap-3">
+                <div className="flex w-full min-w-0 max-w-md flex-col items-center justify-center gap-3">
                   <Illustration name="system-search-empty" size="sm" />
-                  <div className="flex flex-col gap-1">
+                  <div className="flex w-full min-w-0 flex-col gap-1">
                     <p className="text-sm font-semibold text-foreground">
                       No matching results
                     </p>
-                    <p className="max-w-sm text-xs text-muted-foreground">
+                    <p className="mx-auto w-full min-w-0 max-w-sm break-words text-xs text-muted-foreground">
                       {globalFilter.trim()
                         ? `No records matching "${globalFilter.trim()}"${filterClauses.length > 0 ? ` with ${filterClauses.length} active filter${filterClauses.length === 1 ? "" : "s"}` : ""}.`
                         : `No records match your ${filterClauses.length || columnFilters.length} active filter${(filterClauses.length || columnFilters.length) === 1 ? "" : "s"}.`}
@@ -3045,16 +3045,16 @@ const DataGridImpl = forwardRef<
                   </Button>
                 </div>
               ) : emptyContent ? (
-                <div className="flex w-full max-w-md flex-col items-center justify-center text-center">
+                <div className="flex w-full min-w-0 max-w-md flex-col items-center justify-center text-center">
                   {emptyContent}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center gap-2.5">
-                  <p className="text-sm font-semibold text-foreground">
+                <div className="flex w-full min-w-0 max-w-md flex-col items-center justify-center gap-2.5">
+                  <p className="w-full min-w-0 break-words text-sm font-semibold text-foreground">
                     {emptyTitle}
                   </p>
                   {emptyDescription && (
-                    <p className="max-w-sm text-xs text-muted-foreground">
+                    <p className="mx-auto w-full min-w-0 max-w-sm break-words text-xs text-muted-foreground">
                       {emptyDescription}
                     </p>
                   )}
@@ -3477,55 +3477,6 @@ const DataGridImpl = forwardRef<
                       })}
                     </tr>
                   ))}
-                </tbody>
-              ) : isEmpty ? (
-                <tbody>
-                  <tr>
-                    <td
-                      colSpan={visibleColSpan}
-                      className="px-6 py-12 text-center"
-                    >
-                      {emptyContent ? (
-                        emptyContent
-                      ) : (
-                        <div className="flex flex-col items-center justify-center gap-2.5">
-                          <p className="text-sm font-medium text-foreground">
-                            {filterClauses.length > 0 || globalFilter
-                              ? "No rows match your current filters"
-                              : emptyTitle}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {filterClauses.length > 0 || globalFilter
-                              ? "Adjust or clear active filters to view records."
-                              : emptyDescription}
-                          </p>
-                          {filterClauses.length > 0 || globalFilter ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => {
-                                setFilterClauses([]);
-                                setColumnFilters([]);
-                                setGlobalFilter("");
-                              }}
-                            >
-                              Clear filters
-                            </Button>
-                          ) : emptyActionLabel && onEmptyAction ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="primary"
-                              onClick={onEmptyAction}
-                            >
-                              {emptyActionLabel}
-                            </Button>
-                          ) : null}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
                 </tbody>
               ) : (
                 <tbody>

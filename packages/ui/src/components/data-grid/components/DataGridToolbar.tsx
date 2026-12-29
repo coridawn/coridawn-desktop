@@ -330,7 +330,7 @@ export function UnifiedDataGridToolbar({
             <SelectTrigger
               size="sm"
               aria-label="Saved view"
-              className="h-8 w-auto min-w-20 rounded-full border-grid-border bg-card px-3 text-xs font-medium"
+              className="h-8 w-auto min-w-20 rounded-control border-grid-border bg-card px-3 text-label font-medium"
             >
               <SelectValue />
             </SelectTrigger>
@@ -352,7 +352,7 @@ export function UnifiedDataGridToolbar({
           <div ref={searchBarRef} className="relative min-w-48 flex-1">
             <div
               className={cn(
-                "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-full border border-grid-border bg-card px-3 py-1 transition-colors",
+                "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-control border border-grid-border bg-card px-3 py-1 transition-colors",
                 filterMenuOpen
                   ? "border-ring ring-2 ring-ring/20"
                   : "hover:border-grid-border-strong",
@@ -710,7 +710,7 @@ export function UnifiedDataGridToolbar({
                   ? `${action.label} (${action.shortcut})`
                   : action.label
               }
-              className="h-7 gap-1.5 px-2 text-xs"
+              className="h-8 gap-1.5 px-3 text-label"
             >
               {action.icon}
               <span>{action.label}</span>
@@ -730,11 +730,12 @@ export function UnifiedDataGridToolbar({
                 render={
                   <Button
                     type="button"
-                    size="icon"
+                    size="icon-sm"
+                    shape="control"
                     variant="tertiary"
                     aria-label="Display, sort, and columns"
                     className={cn(
-                      "relative size-8 rounded-full transition-colors",
+                      "relative size-8 rounded-control transition-colors",
                       displayOpen || hasActiveControls
                         ? "bg-surface-secondary text-foreground"
                         : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
