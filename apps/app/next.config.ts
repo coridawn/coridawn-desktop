@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { buildSecurityHeaders } from "@coridawn/config/http";
 
 const securityHeaders = buildSecurityHeaders("app", process.env);
+const lowMemoryBuild =
+  process.env.SKIP_NEXT_TYPECHECK === "1" || process.env.RENDER === "true";
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
@@ -89,6 +91,7 @@ const nextConfig: NextConfig = {
     serverSourceMaps: false,
     preloadEntriesOnStart: false,
     webpackMemoryOptimizations: true,
+    ...(lowMemoryBuild ? { cpus: 2, staticGenerationMaxConcurrency: 2 } : {}),
   },
   async rewrites() {
     if (process.env.NODE_ENV === "production" || process.env.QA_MODE !== "1") {
