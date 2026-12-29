@@ -3647,6 +3647,11 @@
     }
   }
 
+  .shell-flyout-scroll {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+  }
+
   .shell-trial-dock {
     position: relative;
     isolation: isolate;

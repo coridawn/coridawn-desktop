@@ -44,6 +44,7 @@ import {
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  ArrowRightIcon,
   PanelLeftIcon,
   SearchIcon,
   SettingsIcon,
@@ -63,9 +64,79 @@ import { SidebarRowMenu } from "./popovers/sidebar-row-menu";
 import { useShell } from "./shell-context";
 import { StarToggle } from "./star-toggle";
 
+interface FlyoutGroup {
+  heading?: string;
+  items: NavEntry[];
+}
+
+function packFlyoutGroupsIntoColumns(
+  groups: readonly FlyoutGroup[],
+  columnCount: 2 | 3,
+): FlyoutGroup[][] {
+  const columns: FlyoutGroup[][] = Array.from(
+    { length: columnCount },
+    () => [],
+  );
+  const heights = Array.from({ length: columnCount }, () => 0);
+
+  for (const group of groups) {
+    let bestCol = 0;
+    for (let i = 1; i < columnCount; i++) {
+      if ((heights[i] ?? 0) < (heights[bestCol] ?? 0)) {
+        bestCol = i;
+      }
+    }
+    columns[bestCol]!.push(group);
+    // Weight heading + items so columns stay balanced cleanly without internal scrollbars.
+    heights[bestCol] =
+      (heights[bestCol] ?? 0) + group.items.length + (group.heading ? 1 : 0);
+  }
+
+  return columns;
+}
+
+function RailFlyoutNavLink({
+  child,
+  href,
+  active,
+  onSelect,
+}: {
+  child: NavEntry;
+  href: string;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const ChildIcon = getNavIcon(child.icon);
+  return (
+    <Link
+      href={href}
+      data-rail-flyout-item="true"
+      onClick={onSelect}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "group/flyout-item flex h-8 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium leading-none transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active
+          ? "bg-surface-secondary font-semibold text-foreground"
+          : "text-foreground/85 hover:bg-surface-hover hover:text-foreground",
+      )}
+    >
+      <ChildIcon
+        className={cn(
+          "size-4 shrink-0 transition-colors duration-fast",
+          active
+            ? "text-primary"
+            : "text-muted-foreground group-hover/flyout-item:text-foreground",
+        )}
+        aria-hidden={true}
+      />
+      <span className="truncate">{child.title}</span>
+    </Link>
+  );
+}
+
 function RailFlyoutItem({
   entry,
-  childrenEntries,
+  groups,
   isActive,
   pathname,
   isCollapsedSecondary,
@@ -74,7 +145,7 @@ function RailFlyoutItem({
   onNavigate,
 }: {
   entry: NavEntry;
-  childrenEntries: NavEntry[];
+  groups: readonly FlyoutGroup[];
   isActive: boolean;
   pathname: string;
   isCollapsedSecondary?: boolean;
@@ -101,10 +172,56 @@ function RailFlyoutItem({
 
   const handleLeave = () => {
     clearTimers();
-    closeTimerRef.current = window.setTimeout(() => setOpen(false), 200);
+    closeTimerRef.current = window.setTimeout(() => setOpen(false), 180);
   };
 
   React.useEffect(() => () => clearTimers(), []);
+
+  const totalItems = groups.reduce((acc, g) => acc + g.items.length, 0);
+  const columnCount: 1 | 2 | 3 =
+    entry.id === "reports"
+      ? 3
+      : entry.id === "accounting" || (groups.length >= 4 && totalItems > 10)
+        ? 2
+        : 1;
+
+  const packedColumns = React.useMemo(
+    () =>
+      columnCount === 1
+        ? [groups]
+        : packFlyoutGroupsIntoColumns(groups, columnCount),
+    [groups, columnCount],
+  );
+
+  const renderGroupBlock = (group: FlyoutGroup) => (
+    <div key={group.heading ?? "default"} className="flex flex-col">
+      {group.heading && (
+        <div className="mb-1.5 px-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {group.heading}
+        </div>
+      )}
+      <div className="flex flex-col gap-0.5">
+        {group.items.map((child) => {
+          const childHref = hrefFor(resolveEntryHref(child));
+          const childActive = isNavEntryActive(child, pathname);
+          return (
+            <RailFlyoutNavLink
+              key={child.id}
+              child={child}
+              href={childHref}
+              active={childActive}
+              onSelect={() => {
+                setOpen(false);
+                onNavigate(childHref);
+              }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const rootHref = entry.href ? hrefFor(entry.href) : destHref;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -124,7 +241,11 @@ function RailFlyoutItem({
             aria-expanded={open}
             onMouseEnter={handleEnter}
             onMouseLeave={handleLeave}
-            onClick={() => onNavigate(destHref)}
+            onClick={() => {
+              clearTimers();
+              setOpen(false);
+              onNavigate(destHref);
+            }}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight") {
                 e.preventDefault();
@@ -153,64 +274,98 @@ function RailFlyoutItem({
       <PopoverContent
         side="right"
         align="start"
-        sideOffset={14}
+        sideOffset={10}
+        collisionPadding={16}
+        data-rail-flyout={entry.id}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
-        className="w-60 rounded-popover border-0 bg-popover p-2 text-popover-foreground shadow-popover"
+        className={cn(
+          "shell-flyout-scroll relative h-fit max-w-none rounded-2xl border-0 bg-surface text-foreground shadow-dialog",
+          columnCount === 3
+            ? "w-156 p-4"
+            : columnCount === 2
+              ? "w-120 p-4"
+              : "w-58 p-3",
+        )}
       >
-        <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-0.5">
-          <span className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+        {/* Invisible pointer bridge across the 10px sideOffset for smooth diagonal cursor travel */}
+        <span aria-hidden="true" className="absolute -left-3 inset-y-0 w-3" />
+
+        <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-border/50 px-2.5 pb-2">
+          <span className="text-sm font-semibold text-foreground">
             {entry.title}
           </span>
-          {isCollapsedSecondary && onPinSecondary && (
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              aria-label={`Show ${entry.title} menu`}
-              onClick={() => {
-                setOpen(false);
-                onPinSecondary();
-              }}
-              className="h-6 rounded-md px-2 text-caption text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-            >
-              Pin
-            </Button>
-          )}
-        </div>
-        <div className="flex max-h-96 flex-col gap-0.5 overflow-y-auto pr-0.5">
-          {childrenEntries.map((child) => {
-            const childHref = hrefFor(resolveEntryHref(child));
-            const childActive = isNavEntryActive(child, pathname);
-            const ChildIcon = getNavIcon(child.icon);
-            return (
-              <Link
-                key={child.id}
-                href={childHref}
+          <div className="flex items-center gap-1.5">
+            {isCollapsedSecondary && onPinSecondary && (
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                aria-label={`Show ${entry.title} menu`}
                 onClick={() => {
                   setOpen(false);
-                  onNavigate(childHref);
+                  onPinSecondary();
                 }}
-                aria-current={childActive ? "page" : undefined}
-                className={cn(
-                  "flex h-control items-center gap-2.5 rounded-option px-2.5 text-label transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  childActive
-                    ? "bg-surface-secondary font-semibold text-foreground"
-                    : "font-medium text-foreground/85 hover:bg-surface-hover hover:text-foreground",
-                )}
+                className="h-6 rounded-md px-2 text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
               >
-                <ChildIcon
-                  className={cn(
-                    "size-4 shrink-0",
-                    childActive ? "text-foreground" : "text-muted-foreground",
-                  )}
-                  aria-hidden={true}
-                />
-                <span className="truncate">{child.title}</span>
-              </Link>
-            );
-          })}
+                Pin
+              </Button>
+            )}
+            <Link
+              href={rootHref}
+              onClick={() => {
+                setOpen(false);
+                onNavigate(rootHref);
+              }}
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors duration-fast hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span>Open</span>
+              <ArrowRightIcon className="size-3.5 shrink-0" aria-hidden={true} />
+            </Link>
+          </div>
         </div>
+
+        {columnCount === 1 ? (
+          <div className="flex flex-col">
+            {groups.map((group, idx) => (
+              <div
+                key={group.heading ?? String(idx)}
+                className={cn(idx > 0 && "mt-3 border-t border-border/50 pt-3")}
+              >
+                {renderGroupBlock(group)}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "grid gap-x-5 gap-y-4",
+              columnCount === 3 ? "grid-cols-3" : "grid-cols-2",
+            )}
+          >
+            {packedColumns.map((colGroups, colIdx) => (
+              <div key={colIdx} className="flex flex-col gap-4">
+                {colGroups.map((group) => renderGroupBlock(group))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {entry.id === "reports" && (
+          <div className="mt-3 flex items-center justify-between border-t border-border/50 px-2.5 pt-2.5">
+            <Link
+              href={hrefFor("/reports")}
+              onClick={() => {
+                setOpen(false);
+                onNavigate(hrefFor("/reports"));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span>All reports &amp; GST returns</span>
+              <ArrowRightIcon className="size-3.5 shrink-0" aria-hidden={true} />
+            </Link>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );
@@ -290,15 +445,15 @@ function RailStarredFlyout({
     openTimerRef.current = window.setTimeout(() => setOpen(true), 120);
   };
 
-  const handleLeave = () => {
-    clearTimers();
-    closeTimerRef.current = window.setTimeout(() => setOpen(false), 200);
-  };
-
   React.useEffect(() => () => clearTimers(), []);
 
   const normPath = normalizeNavPath(pathname);
   const hrefFor = useCompanyHref();
+
+  const handleStarredLeave = () => {
+    clearTimers();
+    closeTimerRef.current = window.setTimeout(() => setOpen(false), 180);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -311,7 +466,7 @@ function RailStarredFlyout({
             aria-label="Starred"
             aria-expanded={open}
             onMouseEnter={handleEnter}
-            onMouseLeave={handleLeave}
+            onMouseLeave={handleStarredLeave}
             className="mx-auto flex h-7.5 w-8 items-center justify-center rounded-nav text-star-active transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-star-active-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring"
           />
         }
@@ -321,13 +476,16 @@ function RailStarredFlyout({
       <PopoverContent
         side="right"
         align="start"
-        sideOffset={16}
+        sideOffset={10}
+        collisionPadding={16}
+        data-rail-flyout="starred"
         onMouseEnter={handleEnter}
-        onMouseLeave={handleLeave}
-        className="w-60 rounded-xl bg-shell-bg p-1.5 text-shell-text shadow-dialog"
+        onMouseLeave={handleStarredLeave}
+        className="shell-flyout-scroll relative h-fit w-58 max-w-none rounded-2xl border-0 bg-shell-bg p-3 text-shell-text shadow-dialog"
       >
-        <div className="flex items-center justify-between px-2.5 py-1.5">
-          <span className="text-xs font-semibold text-chrome-fg">Starred</span>
+        <span aria-hidden="true" className="absolute -left-3 inset-y-0 w-3" />
+        <div className="mb-2 flex items-center justify-between border-b border-shell-border px-2.5 pb-2">
+          <span className="text-sm font-semibold text-chrome-fg">Starred</span>
           <Button
             type="button"
             variant="tertiary"
@@ -341,7 +499,7 @@ function RailStarredFlyout({
             Edit
           </Button>
         </div>
-        <div className="flex max-h-96 flex-col gap-0.5 overflow-y-auto pr-0.5">
+        <div className="flex flex-col gap-0.5">
           {favorites.map((item) => {
             const Icon = getNavIcon(item.icon);
             const targetHref = hrefFor(item.href);
@@ -350,26 +508,21 @@ function RailStarredFlyout({
               <Link
                 key={item.targetKey}
                 href={targetHref}
+                data-rail-flyout-item="true"
                 onClick={() => {
                   setOpen(false);
                   onNavigate(targetHref);
                 }}
                 aria-current={isCurrent ? "true" : undefined}
                 className={cn(
-                  "flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm transition-colors duration-fast focus-visible:outline-none",
+                  "flex h-8 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium leading-none transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
                   isCurrent
-                    ? "font-semibold text-chrome-fg"
+                    ? "bg-chrome-active font-semibold text-chrome-fg"
                     : "text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                 )}
               >
-                {isCurrent && (
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 shrink-0 rounded-full bg-chrome-fg"
-                  />
-                )}
                 <Icon className="size-4 shrink-0" aria-hidden={true} />
-                <span className="truncate flex-1">{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
@@ -1132,9 +1285,11 @@ export function PrimarySidebar({
   };
 
   const renderRailEntry = (entry: NavEntry) => {
-    const children = getSidebarChildren(entry.id).filter(
-      (c) => !hideAdvanced || !c.advanced,
-    );
+    const secondaryNav = getSecondaryNav(entry.id, {
+      hideAdvanced,
+      cpcEnabled,
+    });
+    const groups = (secondaryNav?.groups ?? []).filter((g) => g.items.length > 0);
     const isSecondary = isSecondaryParent(entry);
     const isSectionVisible =
       isSecondary && isSecondaryVisible && activeSectionId === entry.id;
@@ -1145,7 +1300,7 @@ export function PrimarySidebar({
     const hasDot = parentHasBadgeDot(entry);
 
     if (isSecondary) {
-      if (isSectionVisible) {
+      if (isSectionVisible || groups.length === 0) {
         return (
           <RailTooltipLink
             key={entry.id}
@@ -1160,7 +1315,7 @@ export function PrimarySidebar({
         <RailFlyoutItem
           key={entry.id}
           entry={entry}
-          childrenEntries={children}
+          groups={groups}
           isActive={isActive}
           pathname={pathname}
           isCollapsedSecondary={isCollapsedSecondary}
@@ -1171,12 +1326,12 @@ export function PrimarySidebar({
       );
     }
 
-    if (children.length > 0) {
+    if (groups.length > 0) {
       return (
         <RailFlyoutItem
           key={entry.id}
           entry={entry}
-          childrenEntries={children}
+          groups={groups}
           isActive={isActive}
           pathname={pathname}
           hasBadgeDot={hasDot}
