@@ -30,17 +30,26 @@ export const metadata: Metadata = {
 
 interface VoucherPageProps {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ mode?: string }>;
+  searchParams?: Promise<{ mode?: string; returnTo?: string }>;
+}
+
+function safeReturnTo(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return undefined;
+  return trimmed;
 }
 
 async function VoucherDetailContent({
   id,
   data,
   initialMode,
+  returnTo,
 }: {
   id: string;
   data: VoucherDetail;
   initialMode?: "amend" | "edit";
+  returnTo?: string;
 }) {
   const [
     accRes,
@@ -174,6 +183,7 @@ async function VoucherDetailContent({
       taxRates={taxRates}
       companyProfile={companyProfile}
       initialMode={initialMode}
+      returnTo={returnTo}
       timeline={timeline}
       taxDocuments={taxDocuments}
       companyName={tenantRes.ok ? tenantRes.tenant.companyName : undefined}
@@ -189,7 +199,7 @@ export default async function VoucherDetailPage({
 }: VoucherPageProps) {
   const [{ id }, query] = await Promise.all([
     params,
-    searchParams ?? Promise.resolve({} as { mode?: string }),
+    searchParams ?? Promise.resolve({} as { mode?: string; returnTo?: string }),
   ]);
   const initialMode =
     query.mode === "amend"
@@ -197,6 +207,7 @@ export default async function VoucherDetailPage({
       : query.mode === "edit"
         ? "edit"
         : undefined;
+  const returnTo = safeReturnTo(query.returnTo);
   const result = await getVoucherByIdAction(id);
   if (!result.ok) {
     if (result.code === "NOT_FOUND") {
@@ -219,6 +230,7 @@ export default async function VoucherDetailPage({
         data={result.data}
         id={id}
         initialMode={initialMode}
+        returnTo={returnTo}
       />
     </Suspense>
   );

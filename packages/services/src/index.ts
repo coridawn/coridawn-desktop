@@ -4,6 +4,7 @@ export * from "./period";
 export * from "./report-queries";
 export * from "./analytics";
 export * from "./reports/studio";
+export * from "./reports/tally-reports";
 export * from "./dashboard/canvas";
 export * from "./billing";
 export * from "./reminders";

@@ -17,7 +17,9 @@ export type ReportGroup =
 export type ReportDefinition = {
   id: string;
   name: string;
+  caProName?: string;
   description: string;
+  caProDescription?: string;
   kind: ReportKind;
   group: ReportGroup;
   href?: string;
@@ -38,35 +40,78 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "trial-balance",
     name: "Account balances check",
+    caProName: "Trial Balance",
     description: "Closing balances of all accounts; debits equal credits.",
+    caProDescription:
+      "Group-wise and ledger-wise Opening, Period, and Closing Dr/Cr with exact balance check.",
     kind: "table",
     group: "Statements",
   },
   {
     id: "profit-loss",
     name: "Did I make money?",
+    caProName: "Trading & Profit & Loss A/c",
     description: "Income and expenses for the selected period.",
+    caProDescription:
+      "Trading Account (Gross Profit) and Profit & Loss Account (Net Profit) with T-format & drill-down.",
     kind: "bar",
     group: "Statements",
   },
   {
     id: "balance-sheet",
     name: "What you own and owe",
+    caProName: "Balance Sheet",
     description: "Assets, liabilities and capital on a date.",
+    caProDescription:
+      "Liabilities & Equity vs Assets with Net Profit transferred and arbitrary-depth group drill-down.",
     kind: "bar",
+    group: "Statements",
+  },
+  {
+    id: "cash-flow",
+    name: "Cash flow statement",
+    caProName: "Cash Flow",
+    description: "Monthly cash inflows, outflows, and net movement.",
+    caProDescription:
+      "Operating, investing, and financing cash movement summary (Apr–Mar).",
+    kind: "trend",
+    group: "Statements",
+  },
+  {
+    id: "ratio-analysis",
+    name: "Financial health ratios",
+    caProName: "Ratio Analysis",
+    description: "Key liquidity, profitability, and leverage ratios.",
+    caProDescription:
+      "Working Capital, Current Ratio, Quick Ratio, Debt/Equity, GP %, and NP %.",
+    kind: "table",
     group: "Statements",
   },
   {
     id: "day-book",
     name: "Everything entered today",
+    caProName: "Day Book",
     description: "Every entry posted in a period, in entry order.",
+    caProDescription: "Chronological register of posted vouchers with type filters.",
     kind: "table",
     group: "Books",
   },
   {
     id: "ledger",
     name: "Account history",
+    caProName: "Ledger Vouchers",
     description: "One account's entries with a running balance.",
+    caProDescription: "Ledger vouchers and Apr–Mar monthly summary with running balance.",
+    kind: "table",
+    group: "Books",
+  },
+  {
+    id: "group-summary",
+    name: "Account group summary",
+    caProName: "Group Summary",
+    description: "Drill down across nested account groups and sub-groups.",
+    caProDescription:
+      "Hierarchical Primary → Sub-Group → Grandchild → Ledger drill-down.",
     kind: "table",
     group: "Books",
   },
@@ -81,46 +126,112 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "cash-bank",
     name: "Cash and bank book",
+    caProName: "Cash / Bank Book",
     description: "Money in and out of cash and bank accounts.",
+    caProDescription: "Monthly cash & bank summary and voucher drill-down.",
     kind: "trend",
     group: "Books",
   },
   {
     id: "receivables",
     name: "Customers owe you",
+    caProName: "Bills Receivable",
     description: "Unpaid sales invoices by customer and age, bill by bill.",
+    caProDescription: "Outstanding bills receivable with 0–30, 31–60, 61–90, 90+ ageing.",
     kind: "table",
     group: "Money owed",
   },
   {
     id: "payables",
     name: "You owe suppliers",
+    caProName: "Bills Payable",
     description: "Unpaid purchase bills by supplier and age, bill by bill.",
+    caProDescription: "Outstanding bills payable with 0–30, 31–60, 61–90, 90+ ageing.",
     kind: "table",
     group: "Money owed",
   },
   {
     id: "sales-register",
     name: "Sales register",
+    caProName: "Sales Register",
     description: "Sales invoices in date order for the period.",
+    caProDescription: "Monthly summary (Apr–Mar) drilling into sales vouchers.",
     kind: "table",
     group: "Registers",
-    href: "/sales/register",
   },
   {
     id: "purchase-register",
     name: "Purchase register",
+    caProName: "Purchase Register",
     description: "Purchase bills in date order for the period.",
+    caProDescription: "Monthly summary (Apr–Mar) drilling into purchase vouchers.",
     kind: "table",
     group: "Registers",
-    href: "/purchases/register",
+  },
+  {
+    id: "journal-register",
+    name: "Journal register",
+    caProName: "Journal Register",
+    description: "Monthly summary of journal vouchers and entries.",
+    caProDescription: "Apr–Mar journal register drilling into posted JVs.",
+    kind: "table",
+    group: "Registers",
+  },
+  {
+    id: "debit-note-register",
+    name: "Debit note register",
+    caProName: "Debit Note Register",
+    description: "Purchase returns and supplier debit notes by month.",
+    caProDescription: "Apr–Mar debit note register drilling into vouchers.",
+    kind: "table",
+    group: "Registers",
+  },
+  {
+    id: "credit-note-register",
+    name: "Credit note register",
+    caProName: "Credit Note Register",
+    description: "Sales returns and customer credit notes by month.",
+    caProDescription: "Apr–Mar credit note register drilling into vouchers.",
+    kind: "table",
+    group: "Registers",
+  },
+  {
+    id: "exceptions",
+    name: "Exceptions & anomalies",
+    caProName: "Exception Reports",
+    description: "Negative ledgers, negative stock, and draft/optional vouchers.",
+    caProDescription:
+      "Negative Ledgers, Negative Stock, and Draft / Optional Vouchers review.",
+    kind: "table",
+    group: "Books",
   },
   {
     id: "stock-summary",
     name: "Stock summary",
+    caProName: "Stock Summary",
     description: "What you hold, what it is worth and what moved.",
+    caProDescription:
+      "Group → Sub-Group → Grandchild → Item with Opening, Inwards, Outwards, and Closing valuation.",
     kind: "table",
     group: "Registers",
+  },
+  {
+    id: "godown-summary",
+    name: "Stock by warehouse",
+    caProName: "Godown Summary",
+    description: "Closing inventory quantities and value per godown.",
+    kind: "table",
+    group: "Registers",
+    href: "/reports/stock-by-godown",
+  },
+  {
+    id: "reorder-status",
+    name: "Low stock & reorder",
+    caProName: "Reorder Status",
+    description: "Items below minimum stock threshold requiring replenishment.",
+    kind: "table",
+    group: "Registers",
+    href: "/reports/stock-summary",
   },
   {
     id: "stock-by-godown",
