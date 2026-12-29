@@ -616,21 +616,21 @@ export function createTallyReportQueries() {
               v.id::text AS voucher_id,
               v.voucher_number,
               v.voucher_type,
-              v.voucher_date::text AS voucher_date,
-              v.reference,
+              v.date::text AS voucher_date,
+              v.reference_no AS reference,
               v.narration,
-              COALESCE(SUM(CASE WHEN vl.entry_type = 'debit' THEN vl.amount ELSE 0 END), 0)::text AS dr,
-              COALESCE(SUM(CASE WHEN vl.entry_type = 'credit' THEN vl.amount ELSE 0 END), 0)::text AS cr
+              COALESCE(SUM(vl.debit), 0)::text AS dr,
+              COALESCE(SUM(vl.credit), 0)::text AS cr
             FROM public.voucher v
             JOIN public.voucher_line vl ON vl.voucher_id = v.id
             JOIN public.account a ON a.id = vl.account_id
             WHERE v.company_id = ${scope.companyId}::uuid
               AND ${glIncludedVoucherSql("v")}
-              AND v.voucher_date >= ${scope.period.from}::date
-              AND v.voucher_date <= ${scope.period.to}::date
+              AND v.date >= ${scope.period.from}::date
+              AND v.date <= ${scope.period.to}::date
               AND a.account_group_id = ANY(${subtreeIds}::uuid[])
-            GROUP BY v.id, v.voucher_number, v.voucher_type, v.voucher_date, v.reference, v.narration
-            ORDER BY v.voucher_date ASC, v.voucher_number ASC
+            GROUP BY v.id, v.voucher_number, v.voucher_type, v.date, v.reference_no, v.narration
+            ORDER BY v.date ASC, v.voucher_number ASC
             LIMIT 500
           `);
         },
@@ -681,13 +681,13 @@ export function createTallyReportQueries() {
               (SELECT CASE WHEN a.opening_balance_type = 'Cr' THEN -COALESCE(a.opening_balance, 0) ELSE COALESCE(a.opening_balance, 0) END
                FROM public.account a WHERE a.id = ${accountId}::uuid AND a.company_id = ${scope.companyId}::uuid), 0
             ) + COALESCE(
-              (SELECT SUM(CASE WHEN vl.entry_type = 'debit' THEN vl.amount ELSE -vl.amount END)
+              (SELECT SUM(vl.debit - vl.credit)
                FROM public.voucher_line vl
                JOIN public.voucher v ON v.id = vl.voucher_id
                WHERE v.company_id = ${scope.companyId}::uuid
                  AND ${glIncludedVoucherSql("v")}
                  AND vl.account_id = ${accountId}::uuid
-                 AND v.voucher_date < ${fyFrom}::date), 0
+                 AND v.date < ${fyFrom}::date), 0
             ) AS opening
           `);
           const monthlyRows = await tx.execute<{
@@ -697,17 +697,17 @@ export function createTallyReportQueries() {
             cr: string;
           }>(sql`
             SELECT
-              to_char(v.voucher_date, 'YYYY-MM') AS month_key,
+              to_char(v.date, 'YYYY-MM') AS month_key,
               COUNT(DISTINCT v.id)::text AS cnt,
-              COALESCE(SUM(CASE WHEN vl.entry_type = 'debit' THEN vl.amount ELSE 0 END), 0)::text AS dr,
-              COALESCE(SUM(CASE WHEN vl.entry_type = 'credit' THEN vl.amount ELSE 0 END), 0)::text AS cr
+              COALESCE(SUM(vl.debit), 0)::text AS dr,
+              COALESCE(SUM(vl.credit), 0)::text AS cr
             FROM public.voucher_line vl
             JOIN public.voucher v ON v.id = vl.voucher_id
             WHERE v.company_id = ${scope.companyId}::uuid
               AND ${glIncludedVoucherSql("v")}
               AND vl.account_id = ${accountId}::uuid
-              AND v.voucher_date >= ${fyFrom}::date
-              AND v.voucher_date <= ${fyTo}::date
+              AND v.date >= ${fyFrom}::date
+              AND v.date <= ${fyTo}::date
             GROUP BY 1
           `);
           return {
@@ -760,15 +760,15 @@ export function createTallyReportQueries() {
             total: string;
           }>(sql`
             SELECT
-              to_char(v.voucher_date, 'YYYY-MM') AS month_key,
+              to_char(v.date, 'YYYY-MM') AS month_key,
               COUNT(*)::text AS cnt,
               COALESCE(SUM(v.total_amount), 0)::text AS total
             FROM public.voucher v
             WHERE v.company_id = ${scope.companyId}::uuid
               AND ${activePostedVoucherSql("v")}
               AND v.voucher_type IN ${typeList}
-              AND v.voucher_date >= ${fyFrom}::date
-              AND v.voucher_date <= ${fyTo}::date
+              AND v.date >= ${fyFrom}::date
+              AND v.date <= ${fyTo}::date
             GROUP BY 1
           `);
         },
@@ -823,17 +823,17 @@ export function createTallyReportQueries() {
               v.id::text AS voucher_id,
               v.voucher_number,
               v.voucher_type,
-              v.voucher_date::text AS voucher_date,
-              v.reference,
+              v.date::text AS voucher_date,
+              v.reference_no AS reference,
               v.narration,
               COALESCE(v.total_amount, 0)::text AS total_amount
             FROM public.voucher v
             WHERE v.company_id = ${scope.companyId}::uuid
               AND ${activePostedVoucherSql("v")}
               AND v.voucher_type IN ${typeList}
-              AND v.voucher_date >= ${effFrom}::date
-              AND v.voucher_date <= ${effTo}::date
-            ORDER BY v.voucher_date ASC, v.voucher_number ASC
+              AND v.date >= ${effFrom}::date
+              AND v.date <= ${effTo}::date
+            ORDER BY v.date ASC, v.voucher_number ASC
             LIMIT 500
           `);
         },
@@ -903,8 +903,8 @@ export function createTallyReportQueries() {
               COALESCE(SUM(CASE WHEN sl.occurred_on >= ${scope.period.from}::date AND sl.occurred_on <= ${scope.period.to}::date AND sl.direction = 'out' THEN sl.quantity ELSE 0 END), 0)::text AS out_qty,
               COALESCE(SUM(CASE WHEN sl.occurred_on >= ${scope.period.from}::date AND sl.occurred_on <= ${scope.period.to}::date AND sl.direction = 'out' THEN sl.value ELSE 0 END), 0)::text AS out_val
             FROM public.stock_item si
-            LEFT JOIN public.unit u ON u.id = si.base_unit_id
-            LEFT JOIN public.stock_ledger sl ON sl.stock_item_id = si.id AND sl.company_id = si.company_id
+            LEFT JOIN public.unit u ON u.id = si.unit_id
+            LEFT JOIN public.stock_movement sl ON sl.stock_item_id = si.id AND sl.company_id = si.company_id
             WHERE si.company_id = ${scope.companyId}::uuid
               AND si.item_type = 'stock'
             GROUP BY si.id, si.name, si.stock_group_id, u.symbol
@@ -1054,9 +1054,9 @@ export function createTallyReportQueries() {
             outflow: string;
           }>(sql`
             SELECT
-              to_char(v.voucher_date, 'YYYY-MM') AS month_key,
-              COALESCE(SUM(CASE WHEN vl.entry_type = 'debit' THEN vl.amount ELSE 0 END), 0)::text AS inflow,
-              COALESCE(SUM(CASE WHEN vl.entry_type = 'credit' THEN vl.amount ELSE 0 END), 0)::text AS outflow
+              to_char(v.date, 'YYYY-MM') AS month_key,
+              COALESCE(SUM(vl.debit), 0)::text AS inflow,
+              COALESCE(SUM(vl.credit), 0)::text AS outflow
             FROM public.voucher_line vl
             JOIN public.voucher v ON v.id = vl.voucher_id
             JOIN public.account a ON a.id = vl.account_id
@@ -1064,8 +1064,8 @@ export function createTallyReportQueries() {
             WHERE v.company_id = ${scope.companyId}::uuid
               AND ${glIncludedVoucherSql("v")}
               AND g.reserved_key IN ('cash_in_hand', 'bank_accounts', 'bank_od_accounts')
-              AND v.voucher_date >= ${fyFrom}::date
-              AND v.voucher_date <= ${fyTo}::date
+              AND v.date >= ${fyFrom}::date
+              AND v.date <= ${fyTo}::date
             GROUP BY 1
           `);
         },
@@ -1143,8 +1143,8 @@ export function createTallyReportQueries() {
               COALESCE(SUM(CASE WHEN sl.direction = 'in' THEN sl.quantity ELSE -sl.quantity END), 0)::text AS qty,
               COALESCE(SUM(CASE WHEN sl.direction = 'in' THEN sl.value ELSE -sl.value END), 0)::text AS val
             FROM public.stock_item si
-            LEFT JOIN public.unit u ON u.id = si.base_unit_id
-            LEFT JOIN public.stock_ledger sl ON sl.stock_item_id = si.id AND sl.company_id = si.company_id
+            LEFT JOIN public.unit u ON u.id = si.unit_id
+            LEFT JOIN public.stock_movement sl ON sl.stock_item_id = si.id AND sl.company_id = si.company_id
             WHERE si.company_id = ${scope.companyId}::uuid
               AND si.item_type = 'stock'
             GROUP BY si.id, si.name, u.symbol
@@ -1165,7 +1165,7 @@ export function createTallyReportQueries() {
               v.id::text,
               v.voucher_number,
               v.voucher_type,
-              v.voucher_date::text,
+              v.date::text AS voucher_date,
               COALESCE(v.total_amount, 0)::text AS total_amount,
               v.status,
               COALESCE(v.is_optional, false) AS is_optional
@@ -1173,7 +1173,7 @@ export function createTallyReportQueries() {
             WHERE v.company_id = ${scope.companyId}::uuid
               AND (v.status = 'draft' OR COALESCE(v.is_optional, false) = true)
               AND COALESCE(v.is_cancelled, false) = false
-            ORDER BY v.voucher_date DESC, v.voucher_number DESC
+            ORDER BY v.date DESC, v.voucher_number DESC
             LIMIT 200
           `);
           return { negStock, drafts };
