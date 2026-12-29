@@ -11,13 +11,16 @@ import {
   SheetTitle,
 } from "@coridawn/ui/components/ui/sheet";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { SlidersIcon, ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
+import { SlidersIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   children: React.ReactNode;
   railContent: React.ReactNode;
   /** Optional Shopify Customizer-style left panel (`48px` rail + `300px` contextual inspector). */
   leftSidebar?: React.ReactNode;
+  /** Controlled open state for `leftSidebar` (defaults to `false` — hidden by default). */
+  leftSidebarOpen?: boolean;
+  onLeftSidebarOpenChange?: (open: boolean) => void;
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
@@ -30,6 +33,10 @@ export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   entryModeControl?: React.ReactNode;
   mobileFormContent?: React.ReactNode;
   customCanvas?: React.ReactNode;
+  /** When true, renders `children` in a spacious full-width Edit workspace (no 210mm A4 cap). */
+  fullWidthEdit?: boolean;
+  /** Optional sticky bottom action bar content when `fullWidthEdit` is true. */
+  fullWidthFooter?: React.ReactNode;
   className?: string;
 }
 
@@ -74,6 +81,8 @@ export function EntryStudio({
   children,
   railContent,
   leftSidebar,
+  leftSidebarOpen: controlledLeftOpen,
+  onLeftSidebarOpenChange,
   currentPage = 1,
   totalPages = 1,
   onPageChange,
@@ -82,11 +91,41 @@ export function EntryStudio({
   isMobileStacked: _isMobileStacked = false,
   mobileFormContent,
   customCanvas,
+  fullWidthEdit = false,
+  fullWidthFooter,
   className,
 }: EntryStudioProps) {
   const [isFocusMode, setIsFocusMode] = React.useState(false);
-  const [railCollapsed, setRailCollapsed] = React.useState(false);
+  // Hide Settings / Customize side panels by default across ALL voucher entry pages
+  const [railCollapsed, setRailCollapsed] = React.useState(true);
+  const [uncontrolledLeftOpen, setUncontrolledLeftOpen] = React.useState(false);
   const [mobileRailOpen, setMobileRailOpen] = React.useState(false);
+
+  const leftSidebarOpen = controlledLeftOpen ?? uncontrolledLeftOpen;
+  const setLeftSidebarOpen = React.useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      const resolved =
+        typeof next === "function" ? next(leftSidebarOpen) : next;
+      if (controlledLeftOpen === undefined) {
+        setUncontrolledLeftOpen(resolved);
+      }
+      onLeftSidebarOpenChange?.(resolved);
+    },
+    [controlledLeftOpen, leftSidebarOpen, onLeftSidebarOpenChange],
+  );
+
+  // Allow Escape to close open Customize / Settings panel cleanly
+  React.useEffect(() => {
+    if (!leftSidebarOpen && railCollapsed) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (leftSidebarOpen) setLeftSidebarOpen(false);
+        else if (!railCollapsed) setRailCollapsed(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [leftSidebarOpen, railCollapsed, setLeftSidebarOpen]);
 
   // Toggle Focus Mode (collapses navigation + rail for maximum desk space)
   const toggleFocusMode = () => {
@@ -152,6 +191,12 @@ export function EntryStudio({
         isFocusMode={isFocusMode}
         onToggleRail={() => setRailCollapsed((prev) => !prev)}
         railCollapsed={railCollapsed}
+        settingsPanelOpen={leftSidebar ? leftSidebarOpen : !railCollapsed}
+        onToggleSettingsPanel={
+          leftSidebar
+            ? () => setLeftSidebarOpen((prev) => !prev)
+            : () => setRailCollapsed((prev) => !prev)
+        }
         onReplayTour={onReplayTour}
         onOpenShortcuts={onOpenShortcuts}
         onPrintPreview={onPrintPreview}
@@ -183,9 +228,9 @@ export function EntryStudio({
           </div>
         )}
 
-        {/* Optional Left Customizer Panel (48px activity rail + 300px contextual inspector) */}
-        {!isFocusMode && leftSidebar && (
-          <div className="hidden xl:flex h-full shrink-0 voucher-no-print">
+        {/* Optional Left Customizer Panel (hidden by default; opens via Customize toggle) */}
+        {!isFocusMode && leftSidebar && leftSidebarOpen && (
+          <div className="hidden xl:flex h-full shrink-0 border-r border-border-subdued bg-card voucher-no-print">
             {leftSidebar}
           </div>
         )}
@@ -203,6 +248,15 @@ export function EntryStudio({
                 {customCanvas}
               </div>
             </div>
+          ) : fullWidthEdit ? (
+            <div className="flex h-full w-full flex-col overflow-hidden bg-page-bg">
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 pb-20 sm:px-6">
+                  {children}
+                </div>
+              </div>
+              {fullWidthFooter}
+            </div>
           ) : (
             <Desk
               currentPage={currentPage}
@@ -215,34 +269,16 @@ export function EntryStudio({
           )}
         </div>
 
-        {/* Desktop Sticky Rail (only when not replaced by leftSidebar) */}
-        {!isFocusMode && !leftSidebar && (
+        {/* Desktop Sticky Rail (only when not replaced by leftSidebar and explicitly opened) */}
+        {!isFocusMode && !leftSidebar && !railCollapsed && (
           <aside
             data-testid="settings-rail"
             aria-label="Document settings inspector"
-            className={cn(
-              "hidden xl:flex shrink-0 flex-col border-l border-border-subdued bg-card transition-colors duration-200 voucher-no-print",
-              railCollapsed ? "w-14 items-center py-3" : "w-90 overflow-hidden",
-            )}
+            className="hidden xl:flex w-90 shrink-0 flex-col overflow-hidden border-l border-border-subdued bg-card transition-colors duration-200 voucher-no-print"
           >
-            {railCollapsed ? (
-              <div className="flex flex-col items-center gap-3">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon"
-                  className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-                  onClick={() => setRailCollapsed(false)}
-                  aria-label="Expand settings rail"
-                >
-                  <ChevronLeftIcon />
-                </Button>
-              </div>
-            ) : (
-              <div className="flex h-full w-full flex-col overflow-hidden">
-                <div className="flex-1 overflow-hidden">{railContent}</div>
-              </div>
-            )}
+            <div className="flex h-full w-full flex-col overflow-hidden">
+              <div className="flex-1 overflow-hidden">{railContent}</div>
+            </div>
           </aside>
         )}
 
