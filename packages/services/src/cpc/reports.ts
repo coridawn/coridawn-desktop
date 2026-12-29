@@ -3873,19 +3873,12 @@ export async function getUnallocatedExceptionsReport(
   });
 }
 
-/** 10. Mathematical Proof: Three-Section Statutory GL Reconciliation */
-export async function verifyCpcGlReconciliation(
+async function verifyCpcGlReconciliationInTx(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
   scope: ReportScope,
   opts: CpcReportOptions = {},
-  customClient?: Sql,
 ): Promise<GlReconciliationResult> {
-  const client = customClient ?? pgClient;
-  return withTenantTx(
-    client,
-    scope.companyId,
-    scope.userId,
-    async (tx): Promise<GlReconciliationResult> => {
-    const snap = await loadCpcReportSnapshotInTx(tx, scope, opts);
+  const snap = await loadCpcReportSnapshotInTx(tx, scope, opts);
 
     let glIncomePaise = 0;
     let glExpensePaise = 0;
@@ -4218,7 +4211,22 @@ export async function verifyCpcGlReconciliation(
       excludedSchedule,
       diagnostics,
     };
-  });
+}
+
+/** 10. Mathematical Proof: Three-Section Statutory GL Reconciliation */
+export async function verifyCpcGlReconciliation(
+  scope: ReportScope,
+  opts: CpcReportOptions = {},
+  customClient?: Sql,
+): Promise<GlReconciliationResult> {
+  const client = customClient ?? pgClient;
+  return withTenantTx(
+    client,
+    scope.companyId,
+    scope.userId,
+    async (tx): Promise<GlReconciliationResult> =>
+      verifyCpcGlReconciliationInTx(tx, scope, opts),
+  );
 }
 
 export async function getCpcGlReconciliationReport(
@@ -4448,11 +4456,10 @@ export async function getCpcDashboardWidgets(
       }
     }
 
-    const glRecon = await verifyCpcGlReconciliation(
-      scope,
-      { fromDate: snap.fromDate, toDate: snap.toDate },
-      client,
-    );
+    const glRecon = await verifyCpcGlReconciliationInTx(tx, scope, {
+      fromDate: snap.fromDate,
+      toDate: snap.toDate,
+    });
 
     const latestRunRows = await tx.execute<{
       name: string;

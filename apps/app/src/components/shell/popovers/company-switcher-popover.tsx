@@ -158,7 +158,10 @@ export function CompanySwitcherPopover({
     ];
   });
 
+  const hasLoadedRef = React.useRef(false);
+
   React.useEffect(() => {
+    if (!open || hasLoadedRef.current) return;
     let active = true;
     async function load() {
       try {
@@ -167,6 +170,9 @@ export function CompanySwitcherPopover({
           fetch("/api/auth/get-session", { cache: "no-store" }),
         ]);
         if (!active) return;
+        if (memRes.ok || sessRes.ok) {
+          hasLoadedRef.current = true;
+        }
         if (memRes.ok) {
           const data = (await memRes.json()) as {
             activeCompanyId: string | null;
@@ -226,7 +232,7 @@ export function CompanySwitcherPopover({
     return () => {
       active = false;
     };
-  }, []);
+  }, [open, initialTenant?.companyId]);
 
   const current = companies.find((c) => c.active) ?? companies[0] ?? null;
 

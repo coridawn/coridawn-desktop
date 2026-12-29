@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { listAccountMasters } from "@coridawn/services/accounts";
+import { listAccountGroupOptions } from "@coridawn/services/accounts";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getVouchersAction } from "@/app/(shell)/vouchers/actions";
 import VouchersListLoading from "@/app/(shell)/vouchers/vouchers-list-loading";
@@ -30,10 +30,13 @@ async function VouchersListContent({
   detailBasePath,
   searchParams,
 }: VouchersListViewProps) {
-  const params = await searchParams;
+  const [params, resolvedTenant] = await Promise.all([
+    searchParams,
+    resolveTenant(),
+  ]);
   const effectiveType = lockedVoucherType ?? params.type;
 
-  const [res, resolvedTenant] = await Promise.all([
+  const [res, accountGroups] = await Promise.all([
     getVouchersAction({
       voucherType: effectiveType,
       status: params.status,
@@ -42,7 +45,12 @@ async function VouchersListContent({
       page: 1,
       pageSize: 100,
     }),
-    resolveTenant(),
+    resolvedTenant.ok
+      ? listAccountGroupOptions({
+          companyId: resolvedTenant.tenant.companyId,
+          userId: resolvedTenant.tenant.userId,
+        }).catch(() => [])
+      : Promise.resolve([]),
   ]);
 
   if (!res.ok) {
@@ -58,14 +66,6 @@ async function VouchersListContent({
       </main>
     );
   }
-
-  const accountGroups = resolvedTenant.ok
-    ? await listAccountMasters({
-        companyId: resolvedTenant.tenant.companyId,
-        userId: resolvedTenant.tenant.userId,
-        period: { key: "custom", from: "2000-01-01", to: "2099-12-31" },
-      }).catch(() => [])
-    : [];
 
   const rows: EntryRow[] = res.data.vouchers.map((v) => ({
     id: v.id,

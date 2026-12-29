@@ -12,7 +12,10 @@ export function AuthSessionSyncGuard({ signInUrl }: { signInUrl: string }) {
       });
     };
 
+    const lastVerifiedAtRef = { current: 0 };
+
     const verifySession = async () => {
+      lastVerifiedAtRef.current = Date.now();
       try {
         const res = await fetch("/api/auth/session-status", {
           cache: "no-store",
@@ -39,6 +42,7 @@ export function AuthSessionSyncGuard({ signInUrl }: { signInUrl: string }) {
     };
     const onFocusOrVisible = () => {
       if (document.visibilityState === "visible") {
+        if (Date.now() - lastVerifiedAtRef.current < 10_000) return;
         void verifySession();
       }
     };

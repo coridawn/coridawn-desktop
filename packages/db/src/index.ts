@@ -115,7 +115,9 @@ function getOrCreateSql(explicitUrl?: string): Sql {
     const ssl = resolvePostgresSslOption(url, process.env);
     const isVercel = process.env.VERCEL === "1";
     client = postgres(url, {
-      max: isVercel ? 1 : 10,
+      // Vercel Fluid Compute handles concurrent requests & Promise.all in one isolate;
+      // max: 5 avoids single-socket starvation/deadlock while idle_timeout/max_lifetime drain fast on Supavisor :6543.
+      max: isVercel ? 5 : 10,
       idle_timeout: isVercel ? 5 : 20,
       ...(isVercel ? { max_lifetime: 60 } : {}),
       prepare: false,

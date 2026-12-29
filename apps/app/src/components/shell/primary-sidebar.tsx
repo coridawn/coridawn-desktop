@@ -1,8 +1,15 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
+
+function Link({
+  prefetch = false,
+  ...props
+}: React.ComponentProps<typeof NextLink>) {
+  return <NextLink prefetch={prefetch} {...props} />;
+}
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   getPrimaryGroups,
