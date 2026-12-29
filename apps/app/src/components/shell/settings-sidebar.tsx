@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import NextLink from "next/link";
+
+function Link({
+  prefetch = false,
+  ...props
+}: React.ComponentProps<typeof NextLink>) {
+  return <NextLink prefetch={prefetch} {...props} />;
+}
 import {
   getSettingsEntries,
   resolveSettingsEntry,

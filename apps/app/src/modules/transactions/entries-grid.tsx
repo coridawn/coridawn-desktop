@@ -370,8 +370,8 @@ export function EntriesGrid({
     () => ({
       resourceKey: isSectionScoped ? `vouchers:${navId}` : "vouchers:all",
       tenantKey: companyHandle,
-      staleTimeMs: 10_000,
-      refetchIntervalMs: 30_000,
+      staleTimeMs: 30_000,
+      refetchIntervalMs: 120_000,
       refetchOnWindowFocus: true,
       initialData: initialGridResult,
       fetcher: async () => {

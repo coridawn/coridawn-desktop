@@ -90,6 +90,7 @@ function SectionSidebarRow({
       >
         <Link
           href={href}
+          prefetch={false}
           title={item.title}
           aria-current={isCurrent ? "page" : undefined}
           onMouseEnter={handlePrefetch}

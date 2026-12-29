@@ -388,6 +388,110 @@ function defaultNormalForNature(nature: string): "Dr" | "Cr" {
   return nature === "asset" || nature === "expense" ? "Dr" : "Cr";
 }
 
+type AccountGroupMasterSqlRow = {
+  group_id: string;
+  group_name: string;
+  group_code: string | null;
+  reserved_key: string | null;
+  nature: string;
+  normal_balance: "Dr" | "Cr" | null;
+  group_is_predefined: boolean;
+  is_primary: boolean;
+  is_party_group: boolean;
+  affects_gross_profit: boolean;
+  group_schedule_iii_head: string | null;
+  parent_id: string | null;
+  sort_order: number;
+  archived_at: string | null;
+  cost_centre_mode: "none" | "optional" | "mandatory" | null;
+  profit_centre_mode: "none" | "optional" | "mandatory" | null;
+  group_default_cost_centre_id: string | null;
+  group_default_profit_centre_id: string | null;
+};
+
+function toAccountGroupRow(row: AccountGroupMasterSqlRow): AccountGroupRow {
+  return {
+    id: row.group_id,
+    name: row.group_name,
+    code: row.group_code,
+    reservedKey: row.reserved_key,
+    nature: row.nature,
+    normalBalance: row.normal_balance,
+    isPredefined: row.group_is_predefined,
+    isPrimary: row.is_primary,
+    isPartyGroup: row.is_party_group,
+    affectsGrossProfit: row.affects_gross_profit,
+    scheduleIiiHead: row.group_schedule_iii_head,
+    parentId: row.parent_id,
+    path: row.group_name,
+    sortOrder: row.sort_order,
+    archivedAt: row.archived_at,
+    costCentreMode: row.cost_centre_mode ?? "none",
+    profitCentreMode: row.profit_centre_mode ?? "none",
+    defaultCostCentreId: row.group_default_cost_centre_id ?? null,
+    defaultProfitCentreId: row.group_default_profit_centre_id ?? null,
+    ledgers: [],
+  };
+}
+
+function populateGroupAncestorPaths(
+  groups: Map<string, AccountGroupRow>,
+): AccountGroupRow[] {
+  // Compute full ancestor path ("Current Assets › Sundry Debtors") on every group & ledger
+  for (const g of groups.values()) {
+    const segs: string[] = [];
+    const seen = new Set<string>();
+    let cur: AccountGroupRow | undefined = g;
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      segs.unshift(cur.name);
+      cur = cur.parentId ? groups.get(cur.parentId) : undefined;
+    }
+    const fullPath = segs.join(" › ");
+    g.path = fullPath;
+    for (const l of g.ledgers) {
+      l.groupPath = fullPath;
+    }
+  }
+  return [...groups.values()];
+}
+
+/**
+ * Lightweight group tree query for filter comboboxes where ledger balances and usage flags are unused.
+ */
+export async function listAccountGroupOptions(
+  scope: Pick<ReportScope, "companyId" | "userId">,
+): Promise<AccountGroupRow[]> {
+  const rows = await withTenantTx(
+    pgClient,
+    scope.companyId,
+    scope.userId,
+    async (tx) =>
+      tx.execute<AccountGroupMasterSqlRow>(sql`
+        SELECT g.id::text AS group_id, g.name AS group_name, g.code AS group_code,
+               g.reserved_key, g.nature, g.normal_balance,
+               g.is_predefined AS group_is_predefined, g.is_primary,
+               COALESCE(g.is_party_group, false) AS is_party_group,
+               COALESCE(g.affects_gross_profit, false) AS affects_gross_profit,
+               g.schedule_iii_head AS group_schedule_iii_head,
+               g.parent_id::text, g.sort_order,
+               g.archived_at::text,
+               g.cost_centre_mode, g.profit_centre_mode,
+               g.default_cost_centre_id::text AS group_default_cost_centre_id,
+               g.default_profit_centre_id::text AS group_default_profit_centre_id
+        FROM account_group g
+        WHERE g.company_id = ${scope.companyId}::uuid
+        ORDER BY g.sort_order, g.name
+      `),
+  );
+
+  const groups = new Map<string, AccountGroupRow>();
+  for (const row of rows) {
+    groups.set(row.group_id, toAccountGroupRow(row));
+  }
+  return populateGroupAncestorPaths(groups);
+}
+
 export async function listAccountMasters(
   scope: ReportScope,
 ): Promise<AccountGroupRow[]> {
@@ -483,28 +587,7 @@ export async function listAccountMasters(
   for (const row of rows) {
     let group = groups.get(row.group_id);
     if (!group) {
-      group = {
-        id: row.group_id,
-        name: row.group_name,
-        code: row.group_code,
-        reservedKey: row.reserved_key,
-        nature: row.nature,
-        normalBalance: row.normal_balance,
-        isPredefined: row.group_is_predefined,
-        isPrimary: row.is_primary,
-        isPartyGroup: row.is_party_group,
-        affectsGrossProfit: row.affects_gross_profit,
-        scheduleIiiHead: row.group_schedule_iii_head,
-        parentId: row.parent_id,
-        path: row.group_name,
-        sortOrder: row.sort_order,
-        archivedAt: row.archived_at,
-        costCentreMode: row.cost_centre_mode ?? "none",
-        profitCentreMode: row.profit_centre_mode ?? "none",
-        defaultCostCentreId: row.group_default_cost_centre_id ?? null,
-        defaultProfitCentreId: row.group_default_profit_centre_id ?? null,
-        ledgers: [],
-      };
+      group = toAccountGroupRow(row);
       groups.set(row.group_id, group);
     }
     if (row.account_id && row.account_name !== null) {
@@ -551,24 +634,7 @@ export async function listAccountMasters(
     }
   }
 
-  // Compute full ancestor path ("Current Assets › Sundry Debtors") on every group & ledger
-  for (const g of groups.values()) {
-    const segs: string[] = [];
-    const seen = new Set<string>();
-    let cur: AccountGroupRow | undefined = g;
-    while (cur && !seen.has(cur.id)) {
-      seen.add(cur.id);
-      segs.unshift(cur.name);
-      cur = cur.parentId ? groups.get(cur.parentId) : undefined;
-    }
-    const fullPath = segs.join(" › ");
-    g.path = fullPath;
-    for (const l of g.ledgers) {
-      l.groupPath = fullPath;
-    }
-  }
-
-  return [...groups.values()];
+  return populateGroupAncestorPaths(groups);
 }
 
 export async function getOpeningBalanceSummary(
