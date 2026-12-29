@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@coridawn/ui", "@coridawn/i18n"],
   poweredByHeader: false,
   reactStrictMode: true,
+  productionBrowserSourceMaps: false,
+  typescript: {
+    ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === "1",
+  },
+  experimental: {
+    serverSourceMaps: false,
+    preloadEntriesOnStart: false,
+    webpackMemoryOptimizations: true,
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

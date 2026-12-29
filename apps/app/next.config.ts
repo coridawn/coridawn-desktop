@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   reactStrictMode: true,
+  productionBrowserSourceMaps: false,
+  typescript: {
+    ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === "1",
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
@@ -82,6 +86,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: "4mb" },
+    serverSourceMaps: false,
+    preloadEntriesOnStart: false,
+    webpackMemoryOptimizations: true,
   },
   async rewrites() {
     if (process.env.NODE_ENV === "production" || process.env.QA_MODE !== "1") {
