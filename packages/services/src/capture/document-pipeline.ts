@@ -1121,8 +1121,20 @@ export async function confirmCaptureDocument(
         WHERE a.company_id = ${scope.companyId}::uuid
           AND a.is_archived = false
           AND g.reserved_key IN (${isPurchaseLike ? sql`'purchase_accounts', 'direct_expenses', 'indirect_expenses'` : sql`'sales_accounts', 'direct_incomes'`})
+          AND upper(coalesce(a.code, '')) NOT IN ('PUR_IMPORT', 'PUR_RET', 'SAL_EXPORT', 'SAL_EXEMPT', 'SAL_RET')
+          AND lower(a.name) NOT LIKE '%import%'
+          AND lower(a.name) NOT LIKE '%export%'
+          AND lower(a.name) NOT LIKE '%return%'
+          AND lower(a.name) NOT LIKE '%exempt%'
         ORDER BY
-          CASE WHEN g.reserved_key IN ('purchase_accounts', 'sales_accounts') THEN 0 ELSE 1 END
+          CASE
+            WHEN ${isPurchaseLike} AND upper(coalesce(a.code, '')) = 'PUR01' THEN 0
+            WHEN ${!isPurchaseLike} AND upper(coalesce(a.code, '')) = 'SAL01' THEN 0
+            WHEN lower(btrim(a.name)) IN (${isPurchaseLike ? sql`'purchase account', 'purchases', 'purchase'` : sql`'sales account', 'sales'`}) THEN 1
+            WHEN g.reserved_key IN ('purchase_accounts', 'sales_accounts') THEN 2
+            ELSE 3
+          END,
+          a.name ASC
         LIMIT 1
       `);
         counterAccountId = counterRows[0]?.id;

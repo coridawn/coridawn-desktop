@@ -1204,7 +1204,7 @@ export async function quickCreateItemAction(
         }
       }
 
-      // 2. Resolve default sales and purchase ledgers for income/expense (respect explicit overrides)
+      // 2. Resolve default sales and purchase ledgers for income/expense (respect explicit overrides; exclude import/export/return ledgers)
       const salesAccount = input.incomeAccountId
         ? [{ id: input.incomeAccountId }]
         : await tx.execute<{ id: string }>(sql`
@@ -1212,7 +1212,18 @@ export async function quickCreateItemAction(
             JOIN account_group g ON g.id = a.account_group_id
             WHERE a.company_id = ${companyId}::uuid
               AND (g.reserved_key = 'sales_accounts' OR g.nature = 'income' OR lower(btrim(a.name)) = 'sales')
-            ORDER BY CASE WHEN g.reserved_key = 'sales_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'sales' THEN 1 ELSE 2 END
+              AND upper(coalesce(a.code, '')) NOT IN ('SAL_EXPORT', 'SAL_EXEMPT', 'SAL_RET')
+              AND lower(a.name) NOT LIKE '%export%'
+              AND lower(a.name) NOT LIKE '%exempt%'
+              AND lower(a.name) NOT LIKE '%return%'
+            ORDER BY
+              CASE
+                WHEN upper(coalesce(a.code, '')) = 'SAL01' THEN 0
+                WHEN lower(btrim(a.name)) IN ('sales account', 'sales') THEN 1
+                WHEN g.reserved_key = 'sales_accounts' THEN 2
+                ELSE 3
+              END,
+              a.name ASC
             LIMIT 1
           `);
       const purchaseAccount = input.expenseAccountId
@@ -1222,7 +1233,17 @@ export async function quickCreateItemAction(
             JOIN account_group g ON g.id = a.account_group_id
             WHERE a.company_id = ${companyId}::uuid
               AND (g.reserved_key = 'purchase_accounts' OR g.nature = 'expense' OR lower(btrim(a.name)) = 'purchase')
-            ORDER BY CASE WHEN g.reserved_key = 'purchase_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'purchase' THEN 1 ELSE 2 END
+              AND upper(coalesce(a.code, '')) NOT IN ('PUR_IMPORT', 'PUR_RET')
+              AND lower(a.name) NOT LIKE '%import%'
+              AND lower(a.name) NOT LIKE '%return%'
+            ORDER BY
+              CASE
+                WHEN upper(coalesce(a.code, '')) = 'PUR01' THEN 0
+                WHEN lower(btrim(a.name)) IN ('purchase account', 'purchases', 'purchase') THEN 1
+                WHEN g.reserved_key = 'purchase_accounts' THEN 2
+                ELSE 3
+              END,
+              a.name ASC
             LIMIT 1
           `);
 

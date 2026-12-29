@@ -891,7 +891,7 @@ export function hydrateFlowStateFromVoucher(params: {
     supplyCategory,
     defaultCostCentreId:
       isNewCopyMode &&
-      flow.id === "purchase" &&
+      (flow.id === "purchase" || flow.id === "purchase-return") &&
       items.every((it) => isResaleStockLedger(it.accountId))
         ? null
         : (voucher.defaultCostCentreId ?? null),
@@ -911,7 +911,9 @@ export function hydrateFlowStateFromVoucher(params: {
     settlementMode:
       flow.id === "sale" && isWalkInParty ? "paid_full" : "on_credit",
     noteReasonCode: isNoteRefMode
-      ? "sales_return"
+      ? flow.id === "purchase-return"
+        ? "purchase_return"
+        : "sales_return"
       : (voucher.noteReasonCode ?? null),
     originalInvoiceLinks: isNoteRefMode
       ? [

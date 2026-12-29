@@ -457,6 +457,36 @@ export function PurchaseOrderEditor({
     }
   }, [isLockedForEdit, poGodownSuggestion, deliveryGodownId, aiGodownFilled]);
 
+  useEffect(() => {
+    if (isLockedForEdit || !cpcContext?.enabled) return;
+    if (
+      !userTouchedPcRef.current &&
+      poCpcSuggestion.profitCentre &&
+      poCpcSuggestion.profitCentre.id !== profitCentreId &&
+      (!profitCentreId || aiPcFilled)
+    ) {
+      setProfitCentreId(poCpcSuggestion.profitCentre.id);
+      setAiPcFilled(true);
+    }
+    if (
+      !userTouchedCcRef.current &&
+      poCpcSuggestion.costCentre &&
+      poCpcSuggestion.costCentre.id !== costCentreId &&
+      (!costCentreId || aiCcFilled)
+    ) {
+      setCostCentreId(poCpcSuggestion.costCentre.id);
+      setAiCcFilled(true);
+    }
+  }, [
+    isLockedForEdit,
+    cpcContext?.enabled,
+    poCpcSuggestion,
+    profitCentreId,
+    costCentreId,
+    aiPcFilled,
+    aiCcFilled,
+  ]);
+
   const supplierTaxInfo = useMemo(
     () =>
       autofillSupplierTerms(selectedSupplier, masters.companyStateCode, poDate),
@@ -515,6 +545,69 @@ export function PurchaseOrderEditor({
     if (!expectedDeliveryDate && auto.suggestedExpectedDeliveryDate) {
       setExpectedDeliveryDate(auto.suggestedExpectedDeliveryDate);
     }
+    if (!cpcContext?.enabled) return;
+    const fullSupplier =
+      masters.suppliers.find((s) => s.id === nextId) ?? null;
+    const supplierPcDefault: string | null =
+      fullSupplier?.defaultProfitCentreId ??
+      fullSupplier?.groupDefaultProfitCentreId ??
+      null;
+    const supplierCcDefault: string | null =
+      fullSupplier?.defaultCostCentreId ??
+      fullSupplier?.groupDefaultCostCentreId ??
+      null;
+    if (supplierPcDefault && !userTouchedPcRef.current) {
+      setProfitCentreId(supplierPcDefault);
+      setAiPcFilled(false);
+    }
+    if (supplierCcDefault && !userTouchedCcRef.current) {
+      setCostCentreId(supplierCcDefault);
+      setAiCcFilled(false);
+    }
+    // Bidirectional item -> supplier CPC update for untouched lines
+    setLines((prev) =>
+      prev.map((l) => {
+        const fullItem = l.stockItemId
+          ? (masters.stockItems.find((x) => x.id === l.stockItemId) ?? null)
+          : null;
+        const isStock = !fullItem || !fullItem.itemType || fullItem.itemType === "stock";
+        const lineGodown =
+          masters.godowns.find((g) => g.id === (l.godownId || deliveryGodownId)) ??
+          null;
+        const sug = suggestCpcForContext({
+          flowType: "purchase-order",
+          postingDate: poDate,
+          costCentres: cpcContext.costCentres,
+          profitCentres: cpcContext.profitCentres,
+          party: fullSupplier ?? party,
+          godown: lineGodown,
+          stockItem: fullItem,
+          lineDescription: l.itemName,
+          documentDefaultProfitCentreId:
+            supplierPcDefault ?? profitCentreId ?? null,
+          documentDefaultCostCentreId:
+            supplierCcDefault ?? costCentreId ?? null,
+          companyDefaultProfitCentreId:
+            cpcContext.settings?.defaultProfitCentreId ?? null,
+        });
+        return {
+          ...l,
+          ...(!l.profitCentreManual && sug.profitCentre?.id
+            ? {
+                profitCentreId: sug.profitCentre.id,
+                profitCentreAiFilled: sug.profitCentre.confidenceLabel !== "Rule",
+                profitCentreSourceLabel: sug.profitCentre.reason ?? null,
+              }
+            : {}),
+          ...(!isStock && !l.costCentreManual && sug.costCentre?.id
+            ? {
+                costCentreId: sug.costCentre.id,
+                costCentreAiFilled: sug.costCentre.confidenceLabel !== "Rule",
+              }
+            : {}),
+        };
+      }),
+    );
   };
 
   const handleSelectItem = (

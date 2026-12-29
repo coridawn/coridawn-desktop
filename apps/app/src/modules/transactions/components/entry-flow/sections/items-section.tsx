@@ -6,6 +6,7 @@ import type { FlowAccount, FlowPreview } from "@coridawn/services/transactions";
 import {
   emptyLine,
   lineAmount,
+  resolveDefaultFlowLedger,
   type EntryFlow,
   type FlowLine,
 } from "@coridawn/services/transactions/flows";
@@ -257,8 +258,8 @@ export function ItemsSection({
   }, [inventoryMasters.stockItems]);
 
   const defaultAccountId = React.useMemo(
-    () => valueLedgers[0]?.id ?? "",
-    [valueLedgers],
+    () => resolveDefaultFlowLedger(valueLedgers, flow.id) || valueLedgers[0]?.id || "",
+    [valueLedgers, flow.id],
   );
 
   const defaultTaxRateId = React.useMemo(() => {

@@ -138,6 +138,7 @@ const OWNER_PARTY_NAME = "Owner / Proprietor";
 export interface FlowAccount {
   id: string;
   name: string;
+  code?: string | null;
   ledgerKind?: "general" | "customer" | "supplier";
   isSystem?: boolean;
   isParty: boolean;
@@ -523,6 +524,7 @@ export function createTransactionService(deps?: {
     const rows = await tx.execute<{
       id: string;
       name: string;
+      code: string | null;
       ledger_kind: "general" | "customer" | "supplier" | null;
       is_system: boolean;
       is_party: boolean;
@@ -561,6 +563,7 @@ export function createTransactionService(deps?: {
     }>(sql`
       SELECT a.id,
              a.name,
+             a.code,
              a.ledger_kind,
              COALESCE(a.is_system, false) AS is_system,
              a.is_party,
@@ -603,6 +606,7 @@ export function createTransactionService(deps?: {
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
+      code: r.code,
       ledgerKind:
         r.ledger_kind ??
         (r.party_type === "debtor"
@@ -924,6 +928,8 @@ export function createTransactionService(deps?: {
       taxableValue: l.taxableValue,
       gstRatePercent: l.ratePercent,
     }));
+    const isImportSubmission =
+      submission.supplyType?.toUpperCase() === "IMPORT";
     const fallbackLedger =
       findLedgerByNameOrKey(list, "Freight Charges", "direct_expenses") ??
       findLedgerByNameOrKey(
@@ -931,7 +937,10 @@ export function createTransactionService(deps?: {
         "Other Service Charges",
         "indirect_incomes",
       ) ??
-      resolveDefaultFlowLedger(list, submission.flow.id) ??
+      resolveDefaultFlowLedger(list, submission.flow.id, {
+        isImport: isImportSubmission,
+        supplyType: submission.supplyType ?? null,
+      }) ??
       list[0]?.id ??
       "";
 
@@ -1608,6 +1617,10 @@ export function createTransactionService(deps?: {
     const defaultFlowLedgerId = resolveDefaultFlowLedger(
       list,
       submission.flow.id,
+      {
+        isImport: submission.supplyType?.toUpperCase() === "IMPORT",
+        supplyType: submission.supplyType ?? null,
+      },
     );
 
     // Ensure every line carries a valid non-empty accountId from the company's ledger
