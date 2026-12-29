@@ -132,6 +132,14 @@ export {
   type SheetSize,
 } from "./components/ui/sheet";
 export {
+  ModuleBadgeIcon,
+  MODULE_BADGE_IDS,
+  type ModuleBadgeId,
+  type ModuleBadgeIconProps,
+  type ModuleBadgeSize,
+  type ModuleBadgeVariant,
+} from "./components/ui/module-badge-icon";
+export {
   Tabs,
   TabsContent,
   TabsList,

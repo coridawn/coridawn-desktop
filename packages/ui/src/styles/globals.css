@@ -1810,10 +1810,28 @@
   --brand: var(--color-sky-500);
   --brand-foreground: var(--color-sky-950);
 
+  /* Bespoke ModuleBadgeIcon OKLCH tokens */
+  --cd-badge-disc: var(--color-cobalt-900);
+  --cd-badge-rail-ring: var(--shell-border);
+  --cd-badge-cobalt: var(--color-cobalt-400);
+  --cd-badge-cobalt-soft: var(--color-cobalt-200);
+  --cd-badge-sky: var(--color-sky-400);
+  --cd-badge-sky-soft: var(--color-sky-200);
+  --cd-badge-jade: var(--color-jade-400);
+  --cd-badge-jade-soft: var(--color-jade-200);
+  --cd-badge-mint: var(--color-mint-400);
+  --cd-badge-mint-soft: var(--color-mint-200);
+  --cd-badge-gold: var(--color-gold-400);
+  --cd-badge-gold-soft: var(--color-gold-200);
+  --cd-badge-orchid: var(--color-orchid-400);
+  --cd-badge-orchid-soft: var(--color-orchid-200);
+  --cd-badge-iris: var(--color-iris-400);
+  --cd-badge-iris-soft: var(--color-iris-200);
+
   /* Layer 0 (Admin Light Shell Canvas & Navigation Sidebar — cool steel-aluminium, cobalt-aligned ink) */
-  --nav-width: 13.75rem; /* 220px — Shopify primary sidebar */
-  --nav-rail-width: 3.5rem; /* 56px — Shopify Settings icon-only rail */
-  --nav-secondary-width: 15rem; /* 240px */
+  --nav-width: 13.75rem; /* 220px — Expanded drawer */
+  --nav-rail-width: 4.75rem; /* 76px — Labeled QuickBooks-style icon rail */
+  --nav-secondary-width: 13.5rem; /* 216px — Contextual module secondary sidebar */
   --nav-w: var(--nav-width);
   --nav-rail-w: var(--nav-rail-width);
   --nav-section-w: calc(

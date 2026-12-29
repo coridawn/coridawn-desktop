@@ -32,6 +32,7 @@ import {
   BankIcon as BankData,
   Bell,
   Bold,
+  Bookmark,
   BookOpen01Icon as BookOpenData,
   Boxes,
   Building06Icon as BuildingData,
@@ -572,6 +573,9 @@ export const ItalicIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const LayoutGridIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LayoutGrid} {...props} />
+);
+export const BookmarkIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Bookmark} data-icon-name="Bookmark" {...props} />
 );
 export const LinkIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Link} {...props} />
