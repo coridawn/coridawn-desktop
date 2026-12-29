@@ -4,6 +4,13 @@ import { buildSecurityHeaders } from "@coridawn/config/http";
 const securityHeaders = buildSecurityHeaders("app", process.env);
 const lowMemoryBuild =
   process.env.SKIP_NEXT_TYPECHECK === "1" || process.env.RENDER === "true";
+const parsedBuildCpus = Number(process.env.NEXT_BUILD_CPUS);
+const buildCpus =
+  Number.isFinite(parsedBuildCpus) && parsedBuildCpus > 0
+    ? parsedBuildCpus
+    : lowMemoryBuild
+      ? 2
+      : undefined;
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
@@ -91,7 +98,13 @@ const nextConfig: NextConfig = {
     serverSourceMaps: false,
     preloadEntriesOnStart: false,
     webpackMemoryOptimizations: true,
-    ...(lowMemoryBuild ? { cpus: 2, staticGenerationMaxConcurrency: 2 } : {}),
+    ...(buildCpus !== undefined
+      ? {
+          cpus: buildCpus,
+          staticGenerationMaxConcurrency: Math.min(buildCpus, 2),
+        }
+      : {}),
+    ...(lowMemoryBuild ? { memoryBasedWorkersCount: false } : {}),
   },
   async rewrites() {
     if (process.env.NODE_ENV === "production" || process.env.QA_MODE !== "1") {
