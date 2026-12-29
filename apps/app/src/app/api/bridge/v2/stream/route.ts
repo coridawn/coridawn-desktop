@@ -36,6 +36,7 @@ export async function GET(req: Request) {
       const startedAt = Date.now();
       let lastDigest = "";
       let lastHeartbeatAt = startedAt;
+      send("retry: 10000\n\n");
 
       try {
         while (
@@ -65,7 +66,7 @@ export async function GET(req: Request) {
             send(`event: heartbeat\ndata: ${JSON.stringify({ ts: now })}\n\n`);
           }
 
-          await new Promise((r) => setTimeout(r, 3000));
+          await new Promise((r) => setTimeout(r, 5000));
         }
       } finally {
         closed = true;

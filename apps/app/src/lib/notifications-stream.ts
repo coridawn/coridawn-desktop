@@ -14,6 +14,7 @@ type Listener = (payload: NotificationStreamPayload) => void;
 
 const listeners = new Set<Listener>();
 let sharedEventSource: EventSource | null = null;
+let visibilityBound = false;
 
 export function publishNotificationPayload(
   payload: NotificationStreamPayload,
@@ -23,8 +24,16 @@ export function publishNotificationPayload(
   }
 }
 
+function closeStream(): void {
+  if (sharedEventSource) {
+    sharedEventSource.close();
+    sharedEventSource = null;
+  }
+}
+
 function ensureStream(): void {
   if (typeof window === "undefined") return;
+  if (typeof document !== "undefined" && document.hidden) return;
   if (sharedEventSource) return;
 
   try {
@@ -50,15 +59,33 @@ function ensureStream(): void {
   }
 }
 
+function handleVisibilityChange(): void {
+  if (typeof document === "undefined") return;
+  if (document.hidden) {
+    closeStream();
+    return;
+  }
+  if (listeners.size > 0) {
+    ensureStream();
+  }
+}
+
 export function subscribeNotificationsStream(listener: Listener): () => void {
   listeners.add(listener);
+  if (typeof document !== "undefined" && !visibilityBound) {
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    visibilityBound = true;
+  }
   ensureStream();
 
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0 && sharedEventSource) {
-      sharedEventSource.close();
-      sharedEventSource = null;
+    if (listeners.size === 0) {
+      closeStream();
+      if (typeof document !== "undefined" && visibilityBound) {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        visibilityBound = false;
+      }
     }
   };
 }

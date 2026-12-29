@@ -22,8 +22,25 @@ export async function GET(request: NextRequest) {
   const encoder = new TextEncoder();
   const hub = getWorkRealtimeHub();
 
+  const isVercel = process.env.VERCEL === "1";
   let unsubscribe: (() => void) | null = null;
   let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
+  let maxDurationTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const cleanup = () => {
+    if (keepaliveTimer) {
+      clearInterval(keepaliveTimer);
+      keepaliveTimer = null;
+    }
+    if (maxDurationTimer) {
+      clearTimeout(maxDurationTimer);
+      maxDurationTimer = null;
+    }
+    if (unsubscribe) {
+      unsubscribe();
+      unsubscribe = null;
+    }
+  };
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -35,7 +52,7 @@ export async function GET(request: NextRequest) {
         }
       };
 
-      safeEnqueue("retry: 2000\n\n");
+      safeEnqueue(`retry: ${isVercel ? 10_000 : 2000}\n\n`);
 
       if (Number.isFinite(parsedSeq) && parsedSeq >= 0) {
         try {
@@ -79,15 +96,20 @@ export async function GET(request: NextRequest) {
         safeEnqueue(": ping\n\n");
       }, 15_000);
 
+      if (isVercel) {
+        // Bound serverless SSE duration on Vercel to avoid burning GB-hours.
+        maxDurationTimer = setTimeout(() => {
+          cleanup();
+          try {
+            controller.close();
+          } catch {
+            // Ignore double close
+          }
+        }, 45_000);
+      }
+
       request.signal.addEventListener("abort", () => {
-        if (keepaliveTimer) {
-          clearInterval(keepaliveTimer);
-          keepaliveTimer = null;
-        }
-        if (unsubscribe) {
-          unsubscribe();
-          unsubscribe = null;
-        }
+        cleanup();
         try {
           controller.close();
         } catch {
@@ -96,14 +118,7 @@ export async function GET(request: NextRequest) {
       });
     },
     cancel() {
-      if (keepaliveTimer) {
-        clearInterval(keepaliveTimer);
-        keepaliveTimer = null;
-      }
-      if (unsubscribe) {
-        unsubscribe();
-        unsubscribe = null;
-      }
+      cleanup();
     },
   });
 

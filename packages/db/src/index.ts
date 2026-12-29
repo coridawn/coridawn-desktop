@@ -113,9 +113,11 @@ function getOrCreateSql(explicitUrl?: string): Sql {
   let client = clientMap.get(url);
   if (!client) {
     const ssl = resolvePostgresSslOption(url, process.env);
+    const isVercel = process.env.VERCEL === "1";
     client = postgres(url, {
-      max: process.env.VERCEL === "1" ? 5 : 10,
-      idle_timeout: 20,
+      max: isVercel ? 1 : 10,
+      idle_timeout: isVercel ? 5 : 20,
+      ...(isVercel ? { max_lifetime: 60 } : {}),
       prepare: false,
       ...(ssl !== undefined ? { ssl } : {}),
       types: {
