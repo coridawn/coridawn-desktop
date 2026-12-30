@@ -10,9 +10,7 @@
     "context": "Empty state on /purchases/orders ('No purchase orders yet')",
     "metaphor": "A slightly tilted matte cool-steel clipboard holding a crisp white purchase order sheet with minimal pale-slate table rows, overlapped at the bottom-right corner by one chunky matte Cobalt-blue (#2D9DDB) rubber approval stamp with rich dry-brush chalk shading",
     "avoid": "no binder clip, no thin wire loops, no dashed outline, no checkmark",
-    "usedIn": [
-      "apps/app/src/modules/procurement/purchase-orders-grid.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/procurement/purchase-orders-grid.tsx"],
     "status": "generated"
   },
   {
@@ -90,9 +88,7 @@
     "context": "Empty state on /sales/deliveries ('No delivery notes posted yet')",
     "metaphor": "A compact angled matte cool-steel (#E1EAF5 / #C9D9EC) sealed dispatch parcel with a bold matte Sky-blue (#2CA8CB) continuous center packing tape strip folding down the front face, overlapped closely in front-left by a crisp white-and-steel delivery slip",
     "avoid": "no knotted ribbon, no all-blue box, no detached gap",
-    "usedIn": [
-      "apps/app/src/app/(shell)/sales/deliveries/page.tsx"
-    ],
+    "usedIn": ["apps/app/src/app/(shell)/sales/deliveries/page.tsx"],
     "status": "generated"
   },
   {
@@ -122,9 +118,7 @@
     "context": "Empty state for custom document types list",
     "metaphor": "A slightly tilted matte cool-steel drafting board holding a crisp flat white blank template card accented with a matte Sky-blue (#2CA8CB) header block",
     "avoid": "no glassmorphism, no traffic-light dots",
-    "usedIn": [
-      "apps/app/src/modules/custom-docs/custom-docs-list.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/custom-docs/custom-docs-list.tsx"],
     "status": "generated"
   },
   {
@@ -171,9 +165,7 @@
     "context": "Positive empty state on /stock ('No items below reorder level')",
     "metaphor": "A tidy stacked pair of calm matte cool-steel sealed storage crates, the top crate accented with a bold matte Lime-green (#5AB247) continuous center tape strip and a small subtle Lime check badge",
     "avoid": "no all-green box, no background paper sheet, no broken tape",
-    "usedIn": [
-      "apps/app/src/modules/stock/stock-screen.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/stock/stock-screen.tsx"],
     "status": "generated"
   },
   {
@@ -250,9 +242,7 @@
     "context": "Empty state for budgets workspace and variance tables",
     "metaphor": "A crisp, slightly tilted matte cool-steel-and-white budget planning sheet with neat pale-slate rows, overlapped closely at the lower-right corner by a chunky matte bright Golden Yellow (#F5D065 / #ECBA18) minimalist pocket calculator (clean flat button grid and pale display bar, zero numbers), enriched with dry-brush chalk shading and a natural perspective-matched cast shadow.",
     "avoid": "no floating pill sliders, no detached lozenges, no dark muddy brown, no extra backing card, no checkmark",
-    "usedIn": [
-      "apps/app/src/modules/cpc/budgets-workspace.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/cpc/budgets-workspace.tsx"],
     "status": "generated"
   },
   {
@@ -297,9 +287,7 @@
     "context": "Empty state on /gst/tds-tcs ('No TDS or TCS entries yet')",
     "metaphor": "A crisp, slightly tilted matte cool-steel-and-white tax withholding certificate sheet with clean pale-slate table rows, overlapped closely at the lower-right corner by a neat stack of three chunky matte bright Golden Yellow (#F5D065 / #ECBA18) flat coins resting beside a small tucked cool-steel deduction slip, enriched with dry-brush chalk shading and a natural perspective-matched cast shadow.",
     "avoid": "no scissors, no coupon, no movie ticket, no dashed tear line, no percent symbol, no dark muddy brown, no extra backing card, no checkmark",
-    "usedIn": [
-      "apps/app/src/modules/gst/tds-tcs-screen.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/gst/tds-tcs-screen.tsx"],
     "status": "generated"
   },
   {
@@ -312,9 +300,7 @@
     "context": "Positive empty state on compliance screen ('No overdue or unpaid MSME vendor bills')",
     "metaphor": "A sturdy matte cool-steel desk calendar stand with a crisp white date page marked by a clean matte Lime-green (#5AB247) checkmark stroke and simple steel binding tabs",
     "avoid": "no thin wire spiral loops, no background clipboard",
-    "usedIn": [
-      "apps/app/src/modules/gst/compliance-screen.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/gst/compliance-screen.tsx"],
     "status": "generated"
   },
   {
@@ -328,9 +314,7 @@
     "context": "Empty state on /automation ('All caught up' / 'No runs yet')",
     "metaphor": "One clean matte white-and-steel workflow rule card showing simple pale-slate trigger-and-action rows, anchored closely at the bottom-right corner by a chunky matte Orchid (#D582DB) circular gear-and-lightning medallion with rich dry-brush chalk shading",
     "avoid": "no dashed square frame, no social-post avatar circle, no wall light switch, no duplicate second card, no offset drop-card shadow, no checkmark",
-    "usedIn": [
-      "apps/app/src/modules/automation/automation-screen.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/automation/automation-screen.tsx"],
     "status": "generated"
   },
   {
@@ -359,9 +343,7 @@
     "context": "Empty state on /capture ('No captured documents yet')",
     "metaphor": "A sturdy matte cool-steel document inbox tray with a chunky matte Iris (#AE8AF6) front lip and dry-brush chalk grain, holding a crisp blank white-and-steel sheet tucked neatly inside",
     "avoid": "no viewfinder clutter, no background clipboard",
-    "usedIn": [
-      "apps/app/src/modules/capture/capture-inbox-client.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/capture/capture-inbox-client.tsx"],
     "status": "generated"
   },
   {
@@ -558,9 +540,7 @@
     "context": "Billing plans trust strip: Secured by Cashfree Payments",
     "metaphor": "A horizontal matte Cobalt-blue (#2D9DDB) payment bank card (tilted slightly, displaying a crisp warm Golden Yellow rounded EMV chip and two clean pale-sky card bars) overlapped tightly behind its upper-right shoulder by a sturdy chunky matte white-and-cool-steel (#E1EAF5 / #C9D9EC) rounded security shield carrying one compact matte Cobalt-blue closed padlock centered on the shield face, balanced inside a compact 4:3 horizontal composition so both the card and shield read unmistakably at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
     "avoid": "no bare shield without a payment card, no plain keyhole circle without a padlock body, no tall narrow portrait silhouette, no text, no letters, no numerals, no rupee sign, no extra backing card, no magnetic stripe on front of card, no checkmark",
-    "usedIn": [
-      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
-    ],
+    "usedIn": ["apps/app/src/app/(shell)/billing/plans/plans-client.tsx"],
     "status": "generated"
   },
   {
@@ -573,9 +553,7 @@
     "context": "Billing plans trust strip: Instant 18% GST tax invoice (full ITC)",
     "metaphor": "A crisp, slightly tilted matte cool-steel-and-white printed tax invoice receipt with an unmistakable zig-zag serrated bottom tear edge, a solid pale-steel header band, three neat two-column item-and-amount rows, and one bold dark-slate bottom total bar, paired closely at the lower-right corner with a chunky flat solid matte Lime-green (#5AB247) circular verification seal holding one bold high-contrast crisp white checkmark inside (NO hanging ribbon tails), balanced to fill a compact 4:3 silhouette readable at 96x72px, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
     "avoid": "no award rosette, no scalloped ribbon badge, no hanging ribbon tails, no diploma or certificate look, no blank empty paper, no mint tick on blue background, no text, no letters, no numbers, no extra backing card",
-    "usedIn": [
-      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
-    ],
+    "usedIn": ["apps/app/src/app/(shell)/billing/plans/plans-client.tsx"],
     "status": "generated"
   },
   {
@@ -588,9 +566,7 @@
     "context": "Billing plans trust strip: Upgrade or cancel renewal anytime",
     "metaphor": "Two clearly different-height matte cool-steel-and-white modular subscription tier cards placed side by side: a noticeably shorter compact left starter card (about 55% height, subtle pale-slate rows) stepping clearly up to a noticeably taller right upgraded card (full height, crowned by a bright matte Golden Yellow #F5D065 / #ECBA18 header band and tidy pale-slate rows), linked smoothly across their gap by one bold chunky matte Golden Yellow (#ECBA18) sweeping curved upward arrow ending in a sharp unmistakable triangular arrowhead pointing up-right onto the taller card, balanced in a crisp 4:3 footprint readable at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
     "avoid": "no identical equal-height cards, no arch bridge without a clear triangular arrowhead, no slider track, no floating dial knob or bead, no tangled loops, no text, no letters, no numbers, no extra backing card, no checkmark",
-    "usedIn": [
-      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
-    ],
+    "usedIn": ["apps/app/src/app/(shell)/billing/plans/plans-client.tsx"],
     "status": "generated"
   },
   {
@@ -603,9 +579,7 @@
     "context": "Billing plans trust strip: Free TallyPrime & Excel migration",
     "metaphor": "Preserve the graceful S-curve motion of a flying sheet entering an angled matte cool-steel (#E1EAF5 / #C9D9EC) open workspace folder, refined into a crystal-clear spreadsheet migration scene: on the left sits a small neat slightly tilted matte cool-steel legacy ledger card stack, and from it one bold curving spreadsheet sheet showing unmistakable structured row-and-column table cells with a crisp matte Sky-blue (#2CA8CB) top header row sweeps gracefully right and directly down into the open pocket of the sturdy cool-steel folder on the right, guided cleanly above the entry point by a minimal chunky matte Sky-blue (#2CA8CB) downward-right import arrow (no briefcase handle clasp on the front flap), balanced in a crisp 4:3 silhouette readable at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
     "avoid": "no briefcase handle or front arch clasp, no blank lined memo paper with zero columns, no sheet appearing out of thin air without a left source stack, no tangled wires or cables, no text, no letters, no numbers, no extra backing card, no checkmark",
-    "usedIn": [
-      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
-    ],
+    "usedIn": ["apps/app/src/app/(shell)/billing/plans/plans-client.tsx"],
     "status": "generated"
   },
   {
@@ -652,9 +626,7 @@
     "context": "Positive empty state for /notifications inbox when all notices are cleared",
     "metaphor": "A friendly chunky matte cool-steel desk bell with a soft rounded dome and sturdy flat base, overlapped closely at the lower-right by a crisp solid matte Lime-green (#5AB247) circular verification badge holding one bold white checkmark, with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
     "avoid": "no red dot badge, no ringing shockwave lines, no text, no letters, no numbers",
-    "usedIn": [
-      "apps/app/src/modules/automation/notifications-screen.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/automation/notifications-screen.tsx"],
     "status": "generated"
   },
   {
@@ -699,9 +671,7 @@
     "context": "Empty state for Day Book and Cash / Bank Book reports",
     "metaphor": "A slightly angled open matte cool-steel hardcover daily journal book revealing two clean flat white pages with minimal pale-slate ruled rows, framed with a bright matte Golden Yellow (#F5D065 / #ECBA18) spine and slender bookmark ribbon peeking gently at the bottom edge, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
     "avoid": "no all-yellow cover, no extra accent colors, no pen or quill, no handwriting, no text, no letters, no numbers, no checkmark",
-    "usedIn": [
-      "apps/app/src/modules/reports/report-view.tsx"
-    ],
+    "usedIn": ["apps/app/src/modules/reports/report-view.tsx"],
     "status": "generated"
   },
   {
