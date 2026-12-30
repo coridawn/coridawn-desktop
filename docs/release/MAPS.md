@@ -19,8 +19,8 @@ Do **not** enable Maps JavaScript SDK, Street View, or Elevation unless explicit
 
 Coridawn uses a **single server-only** API key (`GOOGLE_MAPS_SERVER_API_KEY`) on Vercel (`apps/app`). No client `NEXT_PUBLIC_*` Maps key is used or accepted.
 
-| Env Variable | Scope | Where Set | Required GCP Key Restrictions |
-| :--- | :--- | :--- | :--- |
+| Env Variable                 | Scope                                             | Where Set                                             | Required GCP Key Restrictions                                                                                                                                                                                      |
+| :--------------------------- | :------------------------------------------------ | :---------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GOOGLE_MAPS_SERVER_API_KEY` | **Server-only** (never exposed in client bundles) | Vercel Desktop (`apps/app`) server env / local `.env` | **Application restrictions:** Server IP / None (HTTP referrer restrictions **block** server fetch calls). **API restrictions:** Restrict strictly to Places API (New), Geocoding API, Maps Static API, Routes API. |
 
 > **Security invariant:** `LocationCornerMap` never requests `maps.googleapis.com` directly from the browser. Every Google Maps Platform call routes through authenticated server endpoints using `GOOGLE_MAPS_SERVER_API_KEY`, and client bundles never contain the key.
@@ -37,14 +37,14 @@ Per [Google Maps Platform Service Specific Terms §3.2.3(b)](https://cloud.googl
 
 Set these server environment variables in Vercel (`apps/app`):
 
-| Env Variable | Default | Counting Rule & Behavior |
-| :--- | :--- | :--- |
-| `MAPS_DAILY_BUDGET_AUTOCOMPLETE` | `100` | Autocomplete **sessions** per tenant/day. Deduplicated by `sessionToken` so multiple keystrokes in one autocomplete session count **once**, never per keystroke. |
-| `MAPS_DAILY_BUDGET_STATIC` | `200` | Server-proxied Static Map PNG streams per tenant/day (`Cache-Control: private, max-age=86400`). |
-| `MAPS_DAILY_BUDGET_DETAILS` | `100` | On-click Place Details resolutions per tenant/day. |
-| `MAPS_DAILY_BUDGET_ROUTES` | `50` | Explicit on-click E-Way distance lookups per tenant/day. |
-| `MAPS_DAILY_BUDGET_GEOCODE` | `50` | Address-save / manual refresh / backfill geocodes per tenant/day. |
-| `MAPS_KILL_SWITCH` | `false` | Set to `true` (or `1`) to immediately disable all outbound Google Maps Platform requests across every tenant while keeping all UI pages, vector corner maps, and `"Open in Google Maps"` links working. |
+| Env Variable                     | Default | Counting Rule & Behavior                                                                                                                                                                                |
+| :------------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `MAPS_DAILY_BUDGET_AUTOCOMPLETE` | `100`   | Autocomplete **sessions** per tenant/day. Deduplicated by `sessionToken` so multiple keystrokes in one autocomplete session count **once**, never per keystroke.                                        |
+| `MAPS_DAILY_BUDGET_STATIC`       | `200`   | Server-proxied Static Map PNG streams per tenant/day (`Cache-Control: private, max-age=86400`).                                                                                                         |
+| `MAPS_DAILY_BUDGET_DETAILS`      | `100`   | On-click Place Details resolutions per tenant/day.                                                                                                                                                      |
+| `MAPS_DAILY_BUDGET_ROUTES`       | `50`    | Explicit on-click E-Way distance lookups per tenant/day.                                                                                                                                                |
+| `MAPS_DAILY_BUDGET_GEOCODE`      | `50`    | Address-save / manual refresh / backfill geocodes per tenant/day.                                                                                                                                       |
+| `MAPS_KILL_SWITCH`               | `false` | Set to `true` (or `1`) to immediately disable all outbound Google Maps Platform requests across every tenant while keeping all UI pages, vector corner maps, and `"Open in Google Maps"` links working. |
 
 All counters are enforced atomically in PostgreSQL (`maps_usage_daily` keyed by `(company_id, usage_date, operation)` with `ENABLE` + `FORCE ROW LEVEL SECURITY`). When any budget is exhausted, routes degrade silently to deterministic pincode vector mode without breaking pages or throwing 5xx.
 

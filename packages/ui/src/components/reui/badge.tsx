@@ -7,7 +7,7 @@ import { cn } from "@coridawn/ui/lib/utils";
 const badgeVariants = cva(
   [
     "relative inline-flex shrink-0 items-center justify-center w-fit rounded-full border-0 h-5 px-2 text-xs font-medium tabular-nums whitespace-nowrap outline-none transition-shadow",
-    "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+    "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-3",
   ],
   {

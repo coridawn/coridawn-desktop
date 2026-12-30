@@ -98,7 +98,7 @@ export function PurchasingTab() {
         {/* Preferred Supplier & Lead Time */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <CardTitle className="text-xs font-semibold text-muted-foreground">
               Default Vendor Settings
             </CardTitle>
           </CardHeader>
@@ -251,7 +251,7 @@ export function PurchasingTab() {
         {/* Purchase Description */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <CardTitle className="text-xs font-semibold text-muted-foreground">
               Purchase Orders
             </CardTitle>
           </CardHeader>
@@ -285,7 +285,7 @@ export function PurchasingTab() {
       {/* Multi-Supplier Sourcing Table */}
       <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Multi-Supplier Sourcing & Lead Times
           </CardTitle>
         </CardHeader>

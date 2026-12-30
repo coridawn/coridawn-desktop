@@ -24,9 +24,9 @@ describe("safe-error sanitization", () => {
     expect(
       toUserFriendlyError('relation "public.missing_table" does not exist'),
     ).not.toContain("relation");
-    expect(
-      toUserFriendlyError('column "foo" does not exist'),
-    ).not.toContain("column");
+    expect(toUserFriendlyError('column "foo" does not exist')).not.toContain(
+      "column",
+    );
     expect(
       toUserFriendlyError('violates foreign key constraint "fk_x"'),
     ).not.toContain("violates");
@@ -34,7 +34,9 @@ describe("safe-error sanitization", () => {
 
   it("scrubs stack traces and bare UUIDs", () => {
     expect(
-      isUnsafeErrorMessage("Boom\n    at getVouchersAction (/app/actions.ts:1:1)"),
+      isUnsafeErrorMessage(
+        "Boom\n    at getVouchersAction (/app/actions.ts:1:1)",
+      ),
     ).toBe(true);
     expect(
       isUnsafeErrorMessage("Missing row 123e4567-e89b-12d3-a456-426614174000"),

@@ -215,7 +215,9 @@ describe("Workstream 5 — TallyPrime Reports & Multi-Level Grandchildren Drill-
   ];
 
   it("rolls up balances bottom-up through arbitrary grandchild groups & builds breadcrumbs", () => {
-    const tree = buildCoaTreeWithRollups(sampleGroups, { trialBalanceRows: tbRows });
+    const tree = buildCoaTreeWithRollups(sampleGroups, {
+      trialBalanceRows: tbRows,
+    });
     expect(tree.groupById["g-ca"]?.closingDr).toBe("100000.00");
     expect(tree.groupById["g-sd"]?.closingDr).toBe("100000.00");
     expect(tree.groupById["g-north"]?.closingDr).toBe("100000.00");
@@ -229,8 +231,14 @@ describe("Workstream 5 — TallyPrime Reports & Multi-Level Grandchildren Drill-
   });
 
   it("reconciles Trading Gross Profit -> P&L Net Profit -> Balance Sheet exactly", () => {
-    const tree = buildCoaTreeWithRollups(sampleGroups, { trialBalanceRows: tbRows });
-    const pnl = buildTradingAndProfitLossFromTree(tree, "2026-04-01", "2027-03-31");
+    const tree = buildCoaTreeWithRollups(sampleGroups, {
+      trialBalanceRows: tbRows,
+    });
+    const pnl = buildTradingAndProfitLossFromTree(
+      tree,
+      "2026-04-01",
+      "2027-03-31",
+    );
     expect(pnl.grossProfit).toBe("40000.00"); // 80000 - 40000
     expect(pnl.netProfit).toBe("30000.00"); // 40000 - 10000
 

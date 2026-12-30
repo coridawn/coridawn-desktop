@@ -1,4 +1,8 @@
-import { createSql, seedGstStates, seedHsnSacMaster } from "../packages/db/src/index";
+import {
+  createSql,
+  seedGstStates,
+  seedHsnSacMaster,
+} from "../packages/db/src/index";
 
 function isLoopbackHost(hostname: string): boolean {
   const h = hostname.toLowerCase();
@@ -7,8 +11,7 @@ function isLoopbackHost(hostname: string): boolean {
 
 async function main() {
   const targetUrl =
-    process.env.DATABASE_URL_DIRECT?.trim() ||
-    process.env.DATABASE_URL?.trim();
+    process.env.DATABASE_URL_DIRECT?.trim() || process.env.DATABASE_URL?.trim();
   if (!targetUrl) {
     throw new Error("DATABASE_URL_DIRECT or DATABASE_URL is required.");
   }
@@ -30,7 +33,9 @@ async function main() {
     await seedGstStates(sql);
     await seedHsnSacMaster(sql);
 
-    const [after] = await sql<{ companies: string; users: string; hsn: string; states: string }[]>`
+    const [after] = await sql<
+      { companies: string; users: string; hsn: string; states: string }[]
+    >`
       SELECT
         (SELECT COUNT(*)::text FROM company) AS companies,
         (SELECT COUNT(*)::text FROM "user") AS users,
@@ -38,7 +43,10 @@ async function main() {
         (SELECT COUNT(*)::text FROM hsn_sac_master) AS hsn
     `;
 
-    if (before?.companies !== after?.companies || before?.users !== after?.users) {
+    if (
+      before?.companies !== after?.companies ||
+      before?.users !== after?.users
+    ) {
       throw new Error(
         "Safety invariant violated: reference seed modified company or user counts!",
       );
@@ -53,6 +61,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("[db:seed:reference] FAILED:", err instanceof Error ? err.message : String(err));
+  console.error(
+    "[db:seed:reference] FAILED:",
+    err instanceof Error ? err.message : String(err),
+  );
   process.exit(1);
 });

@@ -181,7 +181,7 @@ export function UnifiedDataGridToolbar({
   const selectedFilterCol = React.useMemo(
     () =>
       selectedFilterColId
-        ? filterableColumns.find((c) => c.id === selectedFilterColId) ?? null
+        ? (filterableColumns.find((c) => c.id === selectedFilterColId) ?? null)
         : null,
     [filterableColumns, selectedFilterColId],
   );
@@ -381,7 +381,8 @@ export function UnifiedDataGridToolbar({
                     className="inline-flex items-center overflow-hidden rounded-md bg-surface-secondary text-xs leading-none"
                   >
                     <span className="px-1.5 py-1 text-foreground">
-                      {colLabel} {getOperatorLabel(clause.operator).toLowerCase()}
+                      {colLabel}{" "}
+                      {getOperatorLabel(clause.operator).toLowerCase()}
                     </span>
                     {valueText && (
                       <span className="bg-info/15 px-1.5 py-1 font-medium text-info-foreground">

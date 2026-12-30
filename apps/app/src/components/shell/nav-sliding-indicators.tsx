@@ -63,7 +63,9 @@ export function useSlidingNavIndicators(
   const resolveActiveRow = React.useCallback((): HTMLElement | null => {
     const container = containerRef.current;
     if (!container) return null;
-    const current = container.querySelector<HTMLElement>('[aria-current="page"]');
+    const current = container.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
     if (!current || current.closest("[inert]")) return null;
     return current.closest<HTMLElement>("[data-nav-row]") ?? current;
   }, [containerRef]);
@@ -77,9 +79,7 @@ export function useSlidingNavIndicators(
     const row = resolveActiveRow();
     const rect = measureElement(row);
     if (!rect) {
-      setActive((prev) =>
-        prev.visible ? { ...prev, visible: false } : prev,
-      );
+      setActive((prev) => (prev.visible ? { ...prev, visible: false } : prev));
       return;
     }
     const ready = activeReadyRef.current;

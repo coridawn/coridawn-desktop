@@ -966,8 +966,7 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "accounting.approvals",
     kind: "page",
     title: "Approvals",
-    description:
-      "Maker-Checker approval inbox enforcing separation of duties.",
+    description: "Maker-Checker approval inbox enforcing separation of duties.",
     href: "/approvals",
     icon: "clipboard",
     parentId: "accounting",
@@ -1111,7 +1110,8 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "reports.balance-sheet",
     kind: "page",
     title: "Balance Sheet",
-    description: "Assets, liabilities, and equity with multi-level group drill-down.",
+    description:
+      "Assets, liabilities, and equity with multi-level group drill-down.",
     href: "/reports/balance-sheet",
     icon: "reports",
     parentId: "reports",
@@ -1123,19 +1123,27 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "reports.pnl",
     kind: "page",
     title: "Trading & P&L",
-    description: "Trading Account (Gross Profit) and Profit & Loss (Net Profit).",
+    description:
+      "Trading Account (Gross Profit) and Profit & Loss (Net Profit).",
     href: "/reports/profit-loss",
     icon: "reports",
     parentId: "reports",
     section: "main",
     group: "Final Accounts",
-    keywords: ["profit and loss", "trading account", "pnl", "gross profit", "net profit"],
+    keywords: [
+      "profit and loss",
+      "trading account",
+      "pnl",
+      "gross profit",
+      "net profit",
+    ],
   },
   {
     id: "reports.trial-balance",
     kind: "page",
     title: "Trial Balance",
-    description: "Group-wise and ledger-wise Opening, Period, and Closing Dr/Cr.",
+    description:
+      "Group-wise and ledger-wise Opening, Period, and Closing Dr/Cr.",
     href: "/reports/trial-balance",
     icon: "calculator",
     parentId: "reports",
@@ -1165,7 +1173,12 @@ const RAW_MANIFEST: NavEntry[] = [
     parentId: "reports",
     section: "main",
     group: "Final Accounts",
-    keywords: ["ratio analysis", "current ratio", "quick ratio", "gross margin"],
+    keywords: [
+      "ratio analysis",
+      "current ratio",
+      "quick ratio",
+      "gross margin",
+    ],
   },
   {
     id: "reports.day-book",
@@ -1309,7 +1322,8 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "reports.stock-summary",
     kind: "page",
     title: "Stock Summary",
-    description: "Group-wise Opening, Inwards, Outwards, and Closing stock valuation.",
+    description:
+      "Group-wise Opening, Inwards, Outwards, and Closing stock valuation.",
     href: "/reports/stock-summary",
     icon: "boxes",
     parentId: "reports",
@@ -1417,7 +1431,8 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "reports.exceptions",
     kind: "page",
     title: "Exception Reports",
-    description: "Negative ledgers, negative stock, and draft/optional vouchers.",
+    description:
+      "Negative ledgers, negative stock, and draft/optional vouchers.",
     href: "/reports/exceptions",
     icon: "activity",
     parentId: "reports",
@@ -1705,12 +1720,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "sliders",
     section: "settings",
     group: "Your account",
-    keywords: [
-      "appearance",
-      "theme",
-      "dark mode",
-      "reduced motion",
-    ],
+    keywords: ["appearance", "theme", "dark mode", "reduced motion"],
     aliases: ["theme"],
   },
   {

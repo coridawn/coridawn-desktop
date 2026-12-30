@@ -155,7 +155,8 @@ export function TableHead({
   scope = "col",
   ...props
 }: TableHeadProps): React.ReactElement {
-  const isRight = typeof className === "string" && /\btext-right\b/.test(className);
+  const isRight =
+    typeof className === "string" && /\btext-right\b/.test(className);
   return (
     <th
       scope={scope}

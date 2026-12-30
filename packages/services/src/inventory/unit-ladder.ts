@@ -87,7 +87,8 @@ export function resolvePackRows(
     const cached = memo.get(id);
     if (cached) return cached;
     const row = byId.get(id);
-    if (!row) return { altUnitId: id, factorToBase: null, error: "Unknown unit." };
+    if (!row)
+      return { altUnitId: id, factorToBase: null, error: "Unknown unit." };
     if (stack.has(id)) {
       return {
         altUnitId: id,
@@ -151,7 +152,9 @@ export function compoundBreakdown(
 ): string {
   let rest = new Decimal(baseQty);
   const parts: string[] = [];
-  for (const p of [...packs].sort((a, b) => b.factorToBase.cmp(a.factorToBase))) {
+  for (const p of [...packs].sort((a, b) =>
+    b.factorToBase.cmp(a.factorToBase),
+  )) {
     if (p.factorToBase.lte(0)) continue;
     const whole = rest.div(p.factorToBase).floor();
     if (whole.gt(0)) {
@@ -159,7 +162,8 @@ export function compoundBreakdown(
       rest = rest.minus(whole.mul(p.factorToBase));
     }
   }
-  if (rest.gt(0) || parts.length === 0) parts.push(`${clean(rest)} ${baseLabel}`);
+  if (rest.gt(0) || parts.length === 0)
+    parts.push(`${clean(rest)} ${baseLabel}`);
   return `${clean(new Decimal(baseQty))} ${baseLabel} = ${parts.join(" + ")}`;
 }
 
@@ -224,7 +228,9 @@ export function applyPackRoleChange(params: {
     defaultPurchaseUnitId: resetPurchase
       ? params.baseUnitId
       : params.defaultPurchaseUnitId,
-    defaultSalesUnitId: resetSales ? params.baseUnitId : params.defaultSalesUnitId,
+    defaultSalesUnitId: resetSales
+      ? params.baseUnitId
+      : params.defaultSalesUnitId,
     resetPurchase,
     resetSales,
   };

@@ -24,6 +24,7 @@ CREATE POLICY tenant_isolation ON <table_name>
 ## 2. Extended 3-Way Match Tax Variance (P4-02)
 
 Additive columns on existing `purchase_bill_match`:
+
 - `po_tax_amount numeric(18,2) NOT NULL DEFAULT '0.00'`
 - `invoice_tax_amount numeric(18,2) NOT NULL DEFAULT '0.00'`
 - `tax_variance numeric(18,2) NOT NULL DEFAULT '0.00'`

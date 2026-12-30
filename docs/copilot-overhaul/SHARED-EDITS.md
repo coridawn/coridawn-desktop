@@ -8,17 +8,18 @@
 
 Out of **45 files** modified or created during Phases 0–6 of the Copilot Overhaul & Stock Group Fix mission, only **5 files** intersect `git diff --name-only main...feat/gamification` (plus the Phase 6 summary file listed under `docs/copilot-overhaul/`):
 
-| File | Gamification Usage | Copilot Overhaul Change | Merge Risk |
-| :--- | :--- | :--- | :--- |
-| `packages/ai/src/sdk/prompt.ts` | Adds optional `personaToneBlock?: string \| null` in `CompactPromptInput`, appended strictly after `CORE RULES`. | Extended `CompactPromptInput` with `workspaceSnapshot`, `authorizedCompanies`, and `userPreferences` while keeping `personaToneBlock` signature and post-`CORE RULES` placement verbatim intact. | **Low** (same field + injection order preserved) |
-| `packages/i18n/src/messages/en.ts` | Appends `gamification` namespace keys at file end. | Appended `copilot` namespace keys at its own dedicated section. | **Low** (orthogonal additive namespace) |
-| `packages/i18n/src/messages/hi.ts` | Appends `gamification` namespace keys at file end. | Appended `copilot` namespace keys in Hindi (`hi`) in its own dedicated section. | **Low** (orthogonal additive namespace) |
-| `packages/db/src/schema/index.ts` | Appends gamification schema export. | Appended `export * from "./copilot-feedback";` at bottom. | **Low** (single additive export line) |
-| `apps/app/src/app/globals.css` | Theme/gamification utility additions. | Appended `.indi-stream-reveal` (`@keyframes indiStreamMask`) and `@media (prefers-reduced-motion: reduce)` rule at EOF. | **Low** (additive EOF CSS block) |
+| File                               | Gamification Usage                                                                                               | Copilot Overhaul Change                                                                                                                                                                          | Merge Risk                                       |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------- |
+| `packages/ai/src/sdk/prompt.ts`    | Adds optional `personaToneBlock?: string \| null` in `CompactPromptInput`, appended strictly after `CORE RULES`. | Extended `CompactPromptInput` with `workspaceSnapshot`, `authorizedCompanies`, and `userPreferences` while keeping `personaToneBlock` signature and post-`CORE RULES` placement verbatim intact. | **Low** (same field + injection order preserved) |
+| `packages/i18n/src/messages/en.ts` | Appends `gamification` namespace keys at file end.                                                               | Appended `copilot` namespace keys at its own dedicated section.                                                                                                                                  | **Low** (orthogonal additive namespace)          |
+| `packages/i18n/src/messages/hi.ts` | Appends `gamification` namespace keys at file end.                                                               | Appended `copilot` namespace keys in Hindi (`hi`) in its own dedicated section.                                                                                                                  | **Low** (orthogonal additive namespace)          |
+| `packages/db/src/schema/index.ts`  | Appends gamification schema export.                                                                              | Appended `export * from "./copilot-feedback";` at bottom.                                                                                                                                        | **Low** (single additive export line)            |
+| `apps/app/src/app/globals.css`     | Theme/gamification utility additions.                                                                            | Appended `.indi-stream-reveal` (`@keyframes indiStreamMask`) and `@media (prefers-reduced-motion: reduce)` rule at EOF.                                                                          | **Low** (additive EOF CSS block)                 |
 
 ## 2. Earlier Branch Overlap (Pre-Phase-0 commits already on `fix/production-readiness`)
 
 The remaining **8 files** reported by `git diff --name-only main...HEAD` ∩ `git diff --name-only main...feat/gamification` belong to pre-Phase-0 commits on `fix/production-readiness` and had **zero edits** during Copilot Phases 0–6:
+
 - `apps/app/package.json`
 - `apps/app/src/app/(shell)/home-view.tsx`
 - `apps/app/src/app/(shell)/settings/[[...section]]/page.tsx`

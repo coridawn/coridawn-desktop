@@ -209,10 +209,7 @@ export const aaConsent = pgTable(
       .defaultNow(),
   },
   (t) => [
-    unique("aa_consent_company_handle_unique").on(
-      t.companyId,
-      t.consentHandle,
-    ),
+    unique("aa_consent_company_handle_unique").on(t.companyId, t.consentHandle),
   ],
 );
 

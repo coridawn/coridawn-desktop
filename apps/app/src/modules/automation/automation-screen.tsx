@@ -309,9 +309,8 @@ export function AutomationScreen({
           <span className="text-table text-xs text-muted-foreground">
             <DateText
               value={
-                String(
-                  runItem.createdAt ?? runItem.dueOn ?? "",
-                ).slice(0, 10) || "2026-11-01"
+                String(runItem.createdAt ?? runItem.dueOn ?? "").slice(0, 10) ||
+                "2026-11-01"
               }
             />
           </span>
@@ -344,10 +343,7 @@ export function AutomationScreen({
               variant="secondary"
               className="h-7 text-xs"
               onClick={() =>
-                run(
-                  () => retryRunAction(runItem.id),
-                  "The run was retried.",
-                )
+                run(() => retryRunAction(runItem.id), "The run was retried.")
               }
             >
               Retry

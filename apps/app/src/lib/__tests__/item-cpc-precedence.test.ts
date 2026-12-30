@@ -78,7 +78,10 @@ describe("Deterministic Stock Item -> Stock Group -> Category CPC Precedence", (
 
     assert.equal(res.profitCentre?.id, "pc-office");
     assert.equal(res.profitCentre?.source, "stock_group");
-    assert.equal(res.profitCentre?.reason, "From stock group: Office & Packaging");
+    assert.equal(
+      res.profitCentre?.reason,
+      "From stock group: Office & Packaging",
+    );
     assert.equal(res.recommendedCostCentreNa, true);
     assert.equal(res.costCentre, null);
   });

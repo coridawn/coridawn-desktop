@@ -13,7 +13,9 @@ export interface ChatApprovalCallbackEvent {
 }
 
 export interface ChatApprovalCallbackAdapter {
-  recordCallback(event: ChatApprovalCallbackEvent): Promise<{ accepted: boolean }>;
+  recordCallback(
+    event: ChatApprovalCallbackEvent,
+  ): Promise<{ accepted: boolean }>;
 }
 
 /**
@@ -23,7 +25,8 @@ export function createChatApprovalsPostHandler(
   adapter?: ChatApprovalCallbackAdapter,
 ) {
   return async function handlePost(req: Request) {
-    const platformParam = new URL(req.url).searchParams.get("platform") ?? "slack";
+    const platformParam =
+      new URL(req.url).searchParams.get("platform") ?? "slack";
     const platform: ChatPlatform =
       platformParam === "teams" ||
       platformParam === "telegram" ||

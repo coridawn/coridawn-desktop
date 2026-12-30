@@ -1076,27 +1076,27 @@ export function IspDataTable<T extends Record<string, unknown>>({
         </TableHeader>
         <TableBody>
           {rows.map((row, idx) => (
-              <TableRow
-                key={rowKey ? rowKey(row, idx) : String(idx)}
-                className="hover:bg-surface-hover"
-              >
-                {columns.map((col) => (
-                  <TableCell
-                    key={col.key}
-                    className={cn(
-                      dense ? "px-3 py-2 text-sm" : "px-4 py-2.5 text-sm",
-                      (col.align === "right" || col.numeric) &&
-                        "text-right tabular-nums",
-                      col.widthClassName,
-                    )}
-                  >
-                    {col.render
-                      ? col.render(row, idx)
-                      : String(row[col.key] ?? "—")}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
+            <TableRow
+              key={rowKey ? rowKey(row, idx) : String(idx)}
+              className="hover:bg-surface-hover"
+            >
+              {columns.map((col) => (
+                <TableCell
+                  key={col.key}
+                  className={cn(
+                    dense ? "px-3 py-2 text-sm" : "px-4 py-2.5 text-sm",
+                    (col.align === "right" || col.numeric) &&
+                      "text-right tabular-nums",
+                    col.widthClassName,
+                  )}
+                >
+                  {col.render
+                    ? col.render(row, idx)
+                    : String(row[col.key] ?? "—")}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
     </div>

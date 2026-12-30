@@ -148,7 +148,7 @@ export function ReceiptPaper({
       <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-paper-border/90 bg-paper-accent/50 p-3.5">
         {/* Left: Party */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
+          <span className="text-caption font-semibold text-paper-muted">
             {blueprint.partyLabel}
           </span>
           <Combobox
@@ -221,7 +221,7 @@ export function ReceiptPaper({
 
         {/* Right: Deposit To / Paid From Bank Account */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
+          <span className="text-caption font-semibold text-paper-muted">
             {isReceipt ? "Deposit To (Bank / Cash)" : "Paid From (Bank / Cash)"}
           </span>
           <Combobox
@@ -281,7 +281,7 @@ export function ReceiptPaper({
       {/* 3. Massive Amount & Reference Card */}
       <div className="flex flex-col gap-4 rounded-lg bg-paper p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
         <div className="flex flex-col gap-1">
-          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
+          <span className="text-caption font-semibold text-paper-muted">
             {isReceipt ? "Amount Received" : "Amount Paid"}
           </span>
           <div className="flex items-center gap-2">

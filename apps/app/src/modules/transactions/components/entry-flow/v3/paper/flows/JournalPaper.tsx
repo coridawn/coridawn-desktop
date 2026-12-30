@@ -8,10 +8,7 @@ import type {
   FlowLine,
   ItcEligibilityKind,
 } from "@coridawn/services/transactions/flows";
-import {
-  TDS_TCS_RULES,
-  resolveStatutoryRegimeForDate,
-} from "@coridawn/tax";
+import { TDS_TCS_RULES, resolveStatutoryRegimeForDate } from "@coridawn/tax";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -191,7 +188,8 @@ export function JournalPaper({
 
   const trackProfitCentres = cpcContext?.settings?.trackProfitCentres !== false;
   const trackCostCentres = cpcContext?.settings?.trackCostCentres !== false;
-  const allowMultiSplits = cpcContext?.settings?.allowMultiCentreSplits !== false;
+  const allowMultiSplits =
+    cpcContext?.settings?.allowMultiCentreSplits !== false;
 
   // Add a new row
   const handleAddRow = (type: "dr" | "cr" = "dr") => {
@@ -299,7 +297,7 @@ export function JournalPaper({
       {/* 2. Date & Balance Summary Ribbon */}
       <div className="flex items-center justify-between rounded-lg border border-paper-border/90 bg-paper-accent/60 p-3">
         <div className="flex items-center gap-3">
-          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
+          <span className="text-caption font-semibold text-paper-muted">
             Voucher Date:
           </span>
           <span className="tabular-nums text-xs font-medium text-paper-foreground">
@@ -335,7 +333,9 @@ export function JournalPaper({
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5 rounded-full bg-warning/10 border border-warning/20 px-3 py-1 text-xs font-medium text-warning-foreground">
                 <AlertTriangleIcon className="size-3.5" />
-                <span>Unbalanced: Difference of {formatInr(diff.toFixed(2))}</span>
+                <span>
+                  Unbalanced: Difference of {formatInr(diff.toFixed(2))}
+                </span>
               </div>
               {diff.gt(0) && (
                 <Button
@@ -358,7 +358,7 @@ export function JournalPaper({
       <div className="w-full overflow-x-auto rounded-lg bg-paper p-3 shadow-xs">
         <div className="flex min-w-max flex-col gap-1 sm:min-w-full">
           {/* Header */}
-          <div className="flex items-center gap-2 border-b border-paper-border/90 pb-2 text-caption font-medium text-paper-muted uppercase tracking-wider select-none">
+          <div className="flex items-center gap-2 border-b border-paper-border/90 pb-2 text-caption font-medium text-paper-muted select-none">
             <div className="w-14 shrink-0 whitespace-nowrap text-center">
               Type
             </div>
@@ -376,699 +376,734 @@ export function JournalPaper({
 
           {/* Rows */}
           <div className="flex flex-col gap-1">
-          {journal.map((line, idx) => {
-            const lineKey = `journal-${idx}`;
-            const currentAcc = accounts.find((a) => a.id === line.accountId);
-            const debitDec = safeDecimal(line.debit);
-            const creditDec = safeDecimal(line.credit);
-            const isDr = debitDec.gt(0) || creditDec.isZero();
-            const lineAmtStr = debitDec.gt(0)
-              ? debitDec.toFixed(2)
-              : creditDec.toFixed(2);
-            const lineAmountPaise = decimalToPaise(lineAmtStr);
-            const lineBundle = smartLineBundlesByKey[lineKey];
-            const allocs = line.costCentreAllocations ?? EMPTY_COST_ALLOCATIONS;
-            const accNa =
-              currentAcc?.ccApplicability === "not_applicable" ||
-              currentAcc?.ccApplicability === "excluded";
-            const effectiveCcNa =
-              (accNa || Boolean(lineBundle?.recommendedCostCentreNa)) &&
-              !ccNaOverriddenKeys[lineKey] &&
-              allocs.length === 0;
-            const isMultiSplit = allocs.length > 1 && !effectiveCcNa;
-            const pcSuggestions = buildCentrePickerSuggestions(
-              lineBundle,
-              "profit_centre",
-              {
-                id: cpcContext?.lineSuggestions?.[lineKey]
-                  ?.suggestedProfitCentreId,
-                reason: cpcContext?.lineSuggestions?.[lineKey]?.suggestionLabel,
-              },
-            );
-            const ccSuggestions = buildCentrePickerSuggestions(
-              lineBundle,
-              "cost_centre",
-              {
-                id: cpcContext?.lineSuggestions?.[lineKey]
-                  ?.suggestedCostCentreId,
-                reason: cpcContext?.lineSuggestions?.[lineKey]?.suggestionLabel,
-              },
-            );
-            const splitBreakdownLines = isMultiSplit
-              ? formatAllocationBreakdownLines(allocs, costCentresById)
-              : [];
-            const ccNaState = effectiveCcNa
-              ? {
-                  isNa: true,
-                  label: "N/A (Not Applicable)",
+            {journal.map((line, idx) => {
+              const lineKey = `journal-${idx}`;
+              const currentAcc = accounts.find((a) => a.id === line.accountId);
+              const debitDec = safeDecimal(line.debit);
+              const creditDec = safeDecimal(line.credit);
+              const isDr = debitDec.gt(0) || creditDec.isZero();
+              const lineAmtStr = debitDec.gt(0)
+                ? debitDec.toFixed(2)
+                : creditDec.toFixed(2);
+              const lineAmountPaise = decimalToPaise(lineAmtStr);
+              const lineBundle = smartLineBundlesByKey[lineKey];
+              const allocs =
+                line.costCentreAllocations ?? EMPTY_COST_ALLOCATIONS;
+              const accNa =
+                currentAcc?.ccApplicability === "not_applicable" ||
+                currentAcc?.ccApplicability === "excluded";
+              const effectiveCcNa =
+                (accNa || Boolean(lineBundle?.recommendedCostCentreNa)) &&
+                !ccNaOverriddenKeys[lineKey] &&
+                allocs.length === 0;
+              const isMultiSplit = allocs.length > 1 && !effectiveCcNa;
+              const pcSuggestions = buildCentrePickerSuggestions(
+                lineBundle,
+                "profit_centre",
+                {
+                  id: cpcContext?.lineSuggestions?.[lineKey]
+                    ?.suggestedProfitCentreId,
                   reason:
-                    lineBundle?.naReason ??
-                    "Cost Centre is not applicable for this ledger.",
-                  onAllowOverride: () =>
-                    setCcNaOverriddenKeys((prev) => ({
-                      ...prev,
-                      [lineKey]: true,
-                    })),
-                }
-              : null;
-            const isDismissedSuggestion = Boolean(
-              dismissedLineSuggestionKeys[lineKey],
-            );
-            const inlineSummary =
-              lineBundle && !isDismissedSuggestion
-                ? buildInlineBundleSummary({
-                    bundle: lineBundle,
-                    needsPc: trackProfitCentres && !line.profitCentreId,
-                    needsCc:
-                      trackCostCentres && !effectiveCcNa && allocs.length === 0,
-                    needsLedger: !line.accountId,
-                    needsGodown: false,
-                    profitCentresById,
-                    costCentresById,
-                    accountsById,
-                    godownsById,
-                  })
+                    cpcContext?.lineSuggestions?.[lineKey]?.suggestionLabel,
+                },
+              );
+              const ccSuggestions = buildCentrePickerSuggestions(
+                lineBundle,
+                "cost_centre",
+                {
+                  id: cpcContext?.lineSuggestions?.[lineKey]
+                    ?.suggestedCostCentreId,
+                  reason:
+                    cpcContext?.lineSuggestions?.[lineKey]?.suggestionLabel,
+                },
+              );
+              const splitBreakdownLines = isMultiSplit
+                ? formatAllocationBreakdownLines(allocs, costCentresById)
+                : [];
+              const ccNaState = effectiveCcNa
+                ? {
+                    isNa: true,
+                    label: "N/A (Not Applicable)",
+                    reason:
+                      lineBundle?.naReason ??
+                      "Cost Centre is not applicable for this ledger.",
+                    onAllowOverride: () =>
+                      setCcNaOverriddenKeys((prev) => ({
+                        ...prev,
+                        [lineKey]: true,
+                      })),
+                  }
                 : null;
-            const hasRowExtras = Boolean(
-              line.godownId ||
+              const isDismissedSuggestion = Boolean(
+                dismissedLineSuggestionKeys[lineKey],
+              );
+              const inlineSummary =
+                lineBundle && !isDismissedSuggestion
+                  ? buildInlineBundleSummary({
+                      bundle: lineBundle,
+                      needsPc: trackProfitCentres && !line.profitCentreId,
+                      needsCc:
+                        trackCostCentres &&
+                        !effectiveCcNa &&
+                        allocs.length === 0,
+                      needsLedger: !line.accountId,
+                      needsGodown: false,
+                      profitCentresById,
+                      costCentresById,
+                      accountsById,
+                      godownsById,
+                    })
+                  : null;
+              const hasRowExtras = Boolean(
+                line.godownId ||
                 line.internalOrderId ||
                 (line.itcEligibility && line.itcEligibility !== "eligible") ||
                 line.tdsSection ||
                 line.postingType === "STATISTICAL" ||
                 line.narration?.trim(),
-            );
+              );
 
-            return (
-              <div
-                key={idx}
-                className="group flex items-start gap-2 rounded-md py-1.5 transition-colors hover:bg-paper-accent/70"
-              >
-                {/* Dr / Cr Pill */}
-                <div className="flex w-14 shrink-0 justify-center pt-1.5">
-                  <span
-                    className={cn(
-                      "rounded px-1.5 py-0.5 text-caption font-bold uppercase",
-                      isDr
-                        ? "bg-info/10 text-foreground"
-                        : "bg-success/10 text-foreground",
-                    )}
-                  >
-                    {isDr ? "Dr" : "Cr"}
-                  </span>
-                </div>
+              return (
+                <div
+                  key={idx}
+                  className="group flex items-start gap-2 rounded-md py-1.5 transition-colors hover:bg-paper-accent/70"
+                >
+                  {/* Dr / Cr Pill */}
+                  <div className="flex w-14 shrink-0 justify-center pt-1.5">
+                    <span
+                      className={cn(
+                        "rounded px-1.5 py-0.5 text-caption font-bold uppercase",
+                        isDr
+                          ? "bg-info/10 text-foreground"
+                          : "bg-success/10 text-foreground",
+                      )}
+                    >
+                      {isDr ? "Dr" : "Cr"}
+                    </span>
+                  </div>
 
-                {/* Account Picker + Inline CPC & Row Dimensions */}
-                <div className="flex min-w-64 flex-1 flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <div className="min-w-0 flex-1">
-                      <Combobox
-                        items={accounts}
-                        value={currentAcc ?? null}
-                        onValueChange={(account) => {
-                          if (account) {
-                            handleUpdateLine(idx, { accountId: account.id });
-                          }
-                        }}
-                        itemToStringValue={(account) => account.id}
-                        itemToStringLabel={(account) => account.name}
-                      >
-                        <ComboboxButton
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Ledger account for line ${idx + 1}`}
-                          className="w-full font-medium"
+                  {/* Account Picker + Inline CPC & Row Dimensions */}
+                  <div className="flex min-w-64 flex-1 flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="min-w-0 flex-1">
+                        <Combobox
+                          items={accounts}
+                          value={currentAcc ?? null}
+                          onValueChange={(account) => {
+                            if (account) {
+                              handleUpdateLine(idx, { accountId: account.id });
+                            }
+                          }}
+                          itemToStringValue={(account) => account.id}
+                          itemToStringLabel={(account) => account.name}
                         >
-                          <span className="truncate text-paper-foreground">
-                            {currentAcc ? currentAcc.name : "Select account..."}
-                          </span>
-                        </ComboboxButton>
-                        <ComboboxPopup className="w-72">
-                          <ComboboxSearch
-                            aria-label={`Search ledger accounts for line ${idx + 1}`}
-                            placeholder="Search accounts…"
-                          />
-                          <ComboboxEmpty>No accounts found.</ComboboxEmpty>
-                          <ComboboxList>
-                            {(account) => (
-                              <ComboboxItem
-                                key={account.id}
-                                value={account}
-                                description={`Balance: ${formatInr(account.balance)}`}
-                              >
-                                {account.name}
-                              </ComboboxItem>
-                            )}
-                          </ComboboxList>
-                        </ComboboxPopup>
-                      </Combobox>
-                    </div>
-
-                    {/* Compact Row Dimensions Popover (Godown, IO, ITC, TDS, PostingType, Narration) */}
-                    <Popover>
-                      <PopoverTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant={hasRowExtras ? "secondary" : "tertiary"}
+                          <ComboboxButton
                             size="sm"
-                            aria-label={`Row ${idx + 1} accounting dimensions`}
-                            className="shrink-0 voucher-no-print"
-                            data-testid={`journal-${idx}-details-trigger`}
+                            variant="ghost"
+                            aria-label={`Ledger account for line ${idx + 1}`}
+                            className="w-full font-medium"
                           >
-                            <SlidersIcon
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                            <span className="sr-only sm:not-sr-only">
-                              Details
+                            <span className="truncate text-paper-foreground">
+                              {currentAcc
+                                ? currentAcc.name
+                                : "Select account..."}
                             </span>
-                          </Button>
-                        }
-                      />
-                      <PopoverPopup align="end" className="w-80 p-3.5">
-                        <div className="flex flex-col gap-3">
-                          <span className="text-xs font-semibold text-foreground">
-                            Row {idx + 1} Accounting &amp; Statutory Details
-                          </span>
+                          </ComboboxButton>
+                          <ComboboxPopup className="w-72">
+                            <ComboboxSearch
+                              aria-label={`Search ledger accounts for line ${idx + 1}`}
+                              placeholder="Search accounts…"
+                            />
+                            <ComboboxEmpty>No accounts found.</ComboboxEmpty>
+                            <ComboboxList>
+                              {(account) => (
+                                <ComboboxItem
+                                  key={account.id}
+                                  value={account}
+                                  description={`Balance: ${formatInr(account.balance)}`}
+                                >
+                                  {account.name}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxPopup>
+                        </Combobox>
+                      </div>
 
-                          {godowns.length > 0 && (
-                            <div className="flex flex-col gap-1">
-                              <Label className="text-xs font-medium">
-                                Warehouse / Godown
-                              </Label>
-                              <GodownPicker
-                                godowns={godowns}
-                                value={line.godownId ?? ""}
-                                allowClear
-                                onValueChange={(nextWh) =>
-                                  handleUpdateLine(idx, {
-                                    godownId: nextWh || null,
-                                  })
-                                }
-                                placeholder="Select warehouse..."
-                                size="sm"
+                      {/* Compact Row Dimensions Popover (Godown, IO, ITC, TDS, PostingType, Narration) */}
+                      <Popover>
+                        <PopoverTrigger
+                          render={
+                            <Button
+                              type="button"
+                              variant={hasRowExtras ? "secondary" : "tertiary"}
+                              size="sm"
+                              aria-label={`Row ${idx + 1} accounting dimensions`}
+                              className="shrink-0 voucher-no-print"
+                              data-testid={`journal-${idx}-details-trigger`}
+                            >
+                              <SlidersIcon
+                                className="size-3.5"
+                                aria-hidden="true"
                               />
-                            </div>
-                          )}
+                              <span className="sr-only sm:not-sr-only">
+                                Details
+                              </span>
+                            </Button>
+                          }
+                        />
+                        <PopoverPopup align="end" className="w-80 p-3.5">
+                          <div className="flex flex-col gap-3">
+                            <span className="text-xs font-semibold text-foreground">
+                              Row {idx + 1} Accounting &amp; Statutory Details
+                            </span>
 
-                          {internalOrders.length > 0 && (
+                            {godowns.length > 0 && (
+                              <div className="flex flex-col gap-1">
+                                <Label className="text-xs font-medium">
+                                  Warehouse / Godown
+                                </Label>
+                                <GodownPicker
+                                  godowns={godowns}
+                                  value={line.godownId ?? ""}
+                                  allowClear
+                                  onValueChange={(nextWh) =>
+                                    handleUpdateLine(idx, {
+                                      godownId: nextWh || null,
+                                    })
+                                  }
+                                  placeholder="Select warehouse..."
+                                  size="sm"
+                                />
+                              </div>
+                            )}
+
+                            {internalOrders.length > 0 && (
+                              <div className="flex flex-col gap-1">
+                                <Label className="text-xs font-medium">
+                                  Internal Order
+                                </Label>
+                                <Select
+                                  value={line.internalOrderId ?? "__none__"}
+                                  onValueChange={(val) =>
+                                    handleUpdateLine(idx, {
+                                      internalOrderId:
+                                        !val || val === "__none__" ? null : val,
+                                    })
+                                  }
+                                >
+                                  <SelectTrigger size="sm" className="text-xs">
+                                    <SelectValue placeholder="None" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="__none__">
+                                      None
+                                    </SelectItem>
+                                    {internalOrders.map((io) => (
+                                      <SelectItem key={io.id} value={io.id}>
+                                        {io.code} · {io.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
+
                             <div className="flex flex-col gap-1">
                               <Label className="text-xs font-medium">
-                                Internal Order
+                                GST ITC Eligibility
                               </Label>
                               <Select
-                                value={line.internalOrderId ?? "__none__"}
+                                value={line.itcEligibility ?? "__none__"}
                                 onValueChange={(val) =>
                                   handleUpdateLine(idx, {
-                                    internalOrderId:
-                                      !val || val === "__none__" ? null : val,
+                                    itcEligibility:
+                                      !val || val === "__none__"
+                                        ? null
+                                        : (val as ItcEligibilityKind),
                                   })
                                 }
                               >
                                 <SelectTrigger size="sm" className="text-xs">
-                                  <SelectValue placeholder="None" />
+                                  <SelectValue placeholder="Default" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="__none__">None</SelectItem>
-                                  {internalOrders.map((io) => (
-                                    <SelectItem key={io.id} value={io.id}>
-                                      {io.code} · {io.name}
+                                  <SelectItem value="__none__">
+                                    Default
+                                  </SelectItem>
+                                  {ITC_ELIGIBILITY_OPTIONS.map((opt) => (
+                                    <SelectItem
+                                      key={opt.value}
+                                      value={opt.value}
+                                    >
+                                      {opt.shortLabel}
                                     </SelectItem>
                                   ))}
                                 </SelectContent>
                               </Select>
                             </div>
-                          )}
 
-                          <div className="flex flex-col gap-1">
-                            <Label className="text-xs font-medium">
-                              GST ITC Eligibility
-                            </Label>
-                            <Select
-                              value={line.itcEligibility ?? "__none__"}
-                              onValueChange={(val) =>
-                                handleUpdateLine(idx, {
-                                  itcEligibility:
-                                    !val || val === "__none__"
-                                      ? null
-                                      : (val as ItcEligibilityKind),
-                                })
-                              }
-                            >
-                              <SelectTrigger size="sm" className="text-xs">
-                                <SelectValue placeholder="Default" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="__none__">
-                                  Default
-                                </SelectItem>
-                                {ITC_ELIGIBILITY_OPTIONS.map((opt) => (
-                                  <SelectItem key={opt.value} value={opt.value}>
-                                    {opt.shortLabel}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <div className="flex flex-col gap-1">
-                            <Label className="text-xs font-medium">
-                              TDS Section
-                            </Label>
-                            <Select
-                              value={line.tdsSection ?? "__none__"}
-                              onValueChange={(val) => {
-                                if (!val || val === "__none__") {
+                            <div className="flex flex-col gap-1">
+                              <Label className="text-xs font-medium">
+                                TDS Section
+                              </Label>
+                              <Select
+                                value={line.tdsSection ?? "__none__"}
+                                onValueChange={(val) => {
+                                  if (!val || val === "__none__") {
+                                    handleUpdateLine(idx, {
+                                      tdsSection: null,
+                                      tdsRate: null,
+                                    });
+                                    return;
+                                  }
+                                  const rule = tdsRules.find(
+                                    (r) => r.code === val,
+                                  );
                                   handleUpdateLine(idx, {
-                                    tdsSection: null,
-                                    tdsRate: null,
+                                    tdsSection: val,
+                                    tdsRate: rule?.ratePercent ?? null,
                                   });
-                                  return;
-                                }
-                                const rule = tdsRules.find(
-                                  (r) => r.code === val,
-                                );
-                                handleUpdateLine(idx, {
-                                  tdsSection: val,
-                                  tdsRate: rule?.ratePercent ?? null,
-                                });
-                              }}
-                            >
-                              <SelectTrigger size="sm" className="text-xs">
-                                <SelectValue placeholder="No TDS" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="__none__">No TDS</SelectItem>
-                                {tdsRules.map((rule) => (
-                                  <SelectItem key={rule.code} value={rule.code}>
-                                    {rule.legacySection} ({rule.ratePercent}%)
+                                }}
+                              >
+                                <SelectTrigger size="sm" className="text-xs">
+                                  <SelectValue placeholder="No TDS" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__none__">
+                                    No TDS
                                   </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
+                                  {tdsRules.map((rule) => (
+                                    <SelectItem
+                                      key={rule.code}
+                                      value={rule.code}
+                                    >
+                                      {rule.legacySection} ({rule.ratePercent}%)
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
 
-                          <div className="flex flex-col gap-1">
-                            <Label className="text-xs font-medium">
-                              Posting Type
-                            </Label>
-                            <Select
-                              value={line.postingType ?? "REAL"}
-                              onValueChange={(val) => {
-                                if (val === "REAL" || val === "STATISTICAL") {
-                                  handleUpdateLine(idx, { postingType: val });
+                            <div className="flex flex-col gap-1">
+                              <Label className="text-xs font-medium">
+                                Posting Type
+                              </Label>
+                              <Select
+                                value={line.postingType ?? "REAL"}
+                                onValueChange={(val) => {
+                                  if (val === "REAL" || val === "STATISTICAL") {
+                                    handleUpdateLine(idx, { postingType: val });
+                                  }
+                                }}
+                              >
+                                <SelectTrigger size="sm" className="text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="REAL">
+                                    REAL — Financial &amp; Controlling
+                                  </SelectItem>
+                                  <SelectItem value="STATISTICAL">
+                                    STATISTICAL — Memo / Analytics Only
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                              <Label className="text-xs font-medium">
+                                Row Narration
+                              </Label>
+                              <Input
+                                size="sm"
+                                aria-label={`Row ${idx + 1} narration`}
+                                value={line.narration ?? ""}
+                                onChange={(e) =>
+                                  handleUpdateLine(idx, {
+                                    narration: e.target.value || null,
+                                  })
                                 }
-                              }}
-                            >
-                              <SelectTrigger size="sm" className="text-xs">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="REAL">
-                                  REAL — Financial &amp; Controlling
-                                </SelectItem>
-                                <SelectItem value="STATISTICAL">
-                                  STATISTICAL — Memo / Analytics Only
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
+                                placeholder="Optional line narration..."
+                              />
+                            </div>
                           </div>
+                        </PopoverPopup>
+                      </Popover>
+                    </div>
 
-                          <div className="flex flex-col gap-1">
-                            <Label className="text-xs font-medium">
-                              Row Narration
-                            </Label>
-                            <Input
-                              size="sm"
-                              aria-label={`Row ${idx + 1} narration`}
-                              value={line.narration ?? ""}
-                              onChange={(e) =>
+                    {/* Inline Searchable ProfitCentrePicker & CostCentrePicker + Split */}
+                    {cpcContext?.enabled && (
+                      <div className="flex flex-wrap items-center gap-1.5 voucher-no-print">
+                        {trackProfitCentres && (
+                          <div className="min-w-40 max-w-64 flex-1">
+                            <ProfitCentrePicker
+                              size="xs"
+                              profitCentres={cpcContext.profitCentres}
+                              value={line.profitCentreId ?? null}
+                              suggestions={pcSuggestions}
+                              suggested={pcSuggestions[0] ?? null}
+                              aiSuggested={
+                                line.profitCentreSource === "suggestion"
+                              }
+                              onChange={(pcId) =>
                                 handleUpdateLine(idx, {
-                                  narration: e.target.value || null,
+                                  profitCentreId: pcId,
+                                  profitCentreSource: pcId ? "user" : null,
                                 })
                               }
-                              placeholder="Optional line narration..."
+                              postingDate={cpcContext.postingDate}
+                              allowClear
+                              ariaLabel={`Journal line ${idx + 1} profit centre`}
+                              placeholder="Profit centre…"
+                              onCreated={cpcContext.onCreateProfitCentre}
                             />
                           </div>
-                        </div>
-                      </PopoverPopup>
-                    </Popover>
-                  </div>
+                        )}
 
-                  {/* Inline Searchable ProfitCentrePicker & CostCentrePicker + Split */}
-                  {cpcContext?.enabled && (
-                    <div className="flex flex-wrap items-center gap-1.5 voucher-no-print">
-                      {trackProfitCentres && (
-                        <div className="min-w-40 max-w-64 flex-1">
-                          <ProfitCentrePicker
-                            size="xs"
-                            profitCentres={cpcContext.profitCentres}
-                            value={line.profitCentreId ?? null}
-                            suggestions={pcSuggestions}
-                            suggested={pcSuggestions[0] ?? null}
-                            aiSuggested={line.profitCentreSource === "suggestion"}
-                            onChange={(pcId) =>
-                              handleUpdateLine(idx, {
-                                profitCentreId: pcId,
-                                profitCentreSource: pcId ? "user" : null,
-                              })
-                            }
-                            postingDate={cpcContext.postingDate}
-                            allowClear
-                            ariaLabel={`Journal line ${idx + 1} profit centre`}
-                            placeholder="Profit centre…"
-                            onCreated={cpcContext.onCreateProfitCentre}
-                          />
-                        </div>
-                      )}
-
-                      {trackCostCentres && (
-                        <div className="flex min-w-44 max-w-72 flex-1 items-center gap-1">
-                          {isMultiSplit ? (
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <span className="inline-flex items-center">
-                                    <AllocationEditorPopover
-                                      lineAmountPaise={lineAmountPaise}
-                                      postingDate={cpcContext.postingDate}
-                                      costCategories={cpcContext.costCategories}
-                                      costCentres={cpcContext.costCentres}
-                                      profitCentres={cpcContext.profitCentres}
-                                      allowMultiCentreSplits={allowMultiSplits}
-                                      trackCostCentres={trackCostCentres}
-                                      trackProfitCentres={false}
-                                      profitCentreId={line.profitCentreId ?? null}
-                                      allocations={allocs}
-                                      onApply={({ allocations }) =>
-                                        handleUpdateLine(idx, {
-                                          costCentreAllocations: allocations,
-                                        })
-                                      }
-                                      onCreateCostCentre={
-                                        cpcContext.onCreateCostCentre
-                                      }
-                                    />
-                                  </span>
-                                }
-                              />
-                              <TooltipPopup>
-                                <div className="flex flex-col gap-0.5">
-                                  {splitBreakdownLines.map((tip, sIdx) => (
-                                    <span key={sIdx}>{tip}</span>
-                                  ))}
-                                </div>
-                              </TooltipPopup>
-                            </Tooltip>
-                          ) : (
-                            <>
-                              <div className="min-w-0 flex-1">
-                                <CostCentrePicker
-                                  size="xs"
-                                  costCentres={cpcContext.costCentres}
-                                  value={
-                                    effectiveCcNa
-                                      ? null
-                                      : (allocs[0]?.costCentreId ?? null)
+                        {trackCostCentres && (
+                          <div className="flex min-w-44 max-w-72 flex-1 items-center gap-1">
+                            {isMultiSplit ? (
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <span className="inline-flex items-center">
+                                      <AllocationEditorPopover
+                                        lineAmountPaise={lineAmountPaise}
+                                        postingDate={cpcContext.postingDate}
+                                        costCategories={
+                                          cpcContext.costCategories
+                                        }
+                                        costCentres={cpcContext.costCentres}
+                                        profitCentres={cpcContext.profitCentres}
+                                        allowMultiCentreSplits={
+                                          allowMultiSplits
+                                        }
+                                        trackCostCentres={trackCostCentres}
+                                        trackProfitCentres={false}
+                                        profitCentreId={
+                                          line.profitCentreId ?? null
+                                        }
+                                        allocations={allocs}
+                                        onApply={({ allocations }) =>
+                                          handleUpdateLine(idx, {
+                                            costCentreAllocations: allocations,
+                                          })
+                                        }
+                                        onCreateCostCentre={
+                                          cpcContext.onCreateCostCentre
+                                        }
+                                      />
+                                    </span>
                                   }
-                                  suggestions={ccSuggestions}
-                                  suggested={ccSuggestions[0] ?? null}
-                                  naState={ccNaState}
-                                  aiSuggested={Boolean(
-                                    allocs.length === 1 &&
+                                />
+                                <TooltipPopup>
+                                  <div className="flex flex-col gap-0.5">
+                                    {splitBreakdownLines.map((tip, sIdx) => (
+                                      <span key={sIdx}>{tip}</span>
+                                    ))}
+                                  </div>
+                                </TooltipPopup>
+                              </Tooltip>
+                            ) : (
+                              <>
+                                <div className="min-w-0 flex-1">
+                                  <CostCentrePicker
+                                    size="xs"
+                                    costCentres={cpcContext.costCentres}
+                                    value={
+                                      effectiveCcNa
+                                        ? null
+                                        : (allocs[0]?.costCentreId ?? null)
+                                    }
+                                    suggestions={ccSuggestions}
+                                    suggested={ccSuggestions[0] ?? null}
+                                    naState={ccNaState}
+                                    aiSuggested={Boolean(
+                                      allocs.length === 1 &&
                                       allocs[0]?.shareBasis === "derived" &&
                                       lineBundle?.costCentreCandidates?.some(
                                         (c) =>
                                           c.id === allocs[0]?.costCentreId &&
                                           c.tier >= 1,
                                       ),
-                                  )}
-                                  onChange={(ccId, picked) => {
-                                    if (ccId) {
-                                      setCcNaOverriddenKeys((prev) => ({
-                                        ...prev,
-                                        [lineKey]: true,
-                                      }));
+                                    )}
+                                    onChange={(ccId, picked) => {
+                                      if (ccId) {
+                                        setCcNaOverriddenKeys((prev) => ({
+                                          ...prev,
+                                          [lineKey]: true,
+                                        }));
+                                      }
+                                      handleUpdateLine(idx, {
+                                        costCentreAllocations: ccId
+                                          ? [
+                                              {
+                                                costCentreId: ccId,
+                                                costCentreName:
+                                                  picked?.name ?? null,
+                                                amountPaise: lineAmountPaise,
+                                                amount:
+                                                  paiseToRupees(
+                                                    lineAmountPaise,
+                                                  ),
+                                                percent: "100.00",
+                                                shareBasis: "derived",
+                                                source: "user",
+                                              },
+                                            ]
+                                          : undefined,
+                                      });
+                                    }}
+                                    postingDate={cpcContext.postingDate}
+                                    allowClear
+                                    ariaLabel={`Journal line ${idx + 1} cost centre`}
+                                    placeholder="Cost centre…"
+                                    onCreated={cpcContext.onCreateCostCentre}
+                                  />
+                                </div>
+                                {!effectiveCcNa && allowMultiSplits && (
+                                  <AllocationEditorPopover
+                                    lineAmountPaise={lineAmountPaise}
+                                    postingDate={cpcContext.postingDate}
+                                    costCategories={cpcContext.costCategories}
+                                    costCentres={cpcContext.costCentres}
+                                    profitCentres={cpcContext.profitCentres}
+                                    allowMultiCentreSplits={allowMultiSplits}
+                                    trackCostCentres={trackCostCentres}
+                                    trackProfitCentres={false}
+                                    profitCentreId={line.profitCentreId ?? null}
+                                    allocations={allocs}
+                                    suggestedCostCentreId={
+                                      cpcContext.lineSuggestions?.[lineKey]
+                                        ?.suggestedCostCentreId
                                     }
-                                    handleUpdateLine(idx, {
-                                      costCentreAllocations: ccId
-                                        ? [
-                                            {
-                                              costCentreId: ccId,
-                                              costCentreName:
-                                                picked?.name ?? null,
-                                              amountPaise: lineAmountPaise,
-                                              amount:
-                                                paiseToRupees(lineAmountPaise),
-                                              percent: "100.00",
-                                              shareBasis: "derived",
-                                              source: "user",
-                                            },
-                                          ]
-                                        : undefined,
-                                    });
-                                  }}
-                                  postingDate={cpcContext.postingDate}
-                                  allowClear
-                                  ariaLabel={`Journal line ${idx + 1} cost centre`}
-                                  placeholder="Cost centre…"
-                                  onCreated={cpcContext.onCreateCostCentre}
-                                />
-                              </div>
-                              {!effectiveCcNa && allowMultiSplits && (
-                                <AllocationEditorPopover
-                                  lineAmountPaise={lineAmountPaise}
-                                  postingDate={cpcContext.postingDate}
-                                  costCategories={cpcContext.costCategories}
-                                  costCentres={cpcContext.costCentres}
-                                  profitCentres={cpcContext.profitCentres}
-                                  allowMultiCentreSplits={allowMultiSplits}
-                                  trackCostCentres={trackCostCentres}
-                                  trackProfitCentres={false}
-                                  profitCentreId={line.profitCentreId ?? null}
-                                  allocations={allocs}
-                                  suggestedCostCentreId={
-                                    cpcContext.lineSuggestions?.[lineKey]
-                                      ?.suggestedCostCentreId
-                                  }
-                                  suggestedCostCentreName={
-                                    cpcContext.lineSuggestions?.[lineKey]
-                                      ?.suggestedCostCentreName
-                                  }
-                                  suggestionLabel={
-                                    cpcContext.lineSuggestions?.[lineKey]
-                                      ?.suggestionLabel
-                                  }
-                                  onApply={({ allocations }) =>
-                                    handleUpdateLine(idx, {
-                                      costCentreAllocations: allocations,
-                                    })
-                                  }
-                                  onCreateCostCentre={
-                                    cpcContext.onCreateCostCentre
-                                  }
-                                />
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                                    suggestedCostCentreName={
+                                      cpcContext.lineSuggestions?.[lineKey]
+                                        ?.suggestedCostCentreName
+                                    }
+                                    suggestionLabel={
+                                      cpcContext.lineSuggestions?.[lineKey]
+                                        ?.suggestionLabel
+                                    }
+                                    onApply={({ allocations }) =>
+                                      handleUpdateLine(idx, {
+                                        costCentreAllocations: allocations,
+                                      })
+                                    }
+                                    onCreateCostCentre={
+                                      cpcContext.onCreateCostCentre
+                                    }
+                                  />
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                  {/* Active Metadata Badges (WH, ITC, TDS, Statistical) */}
-                  {hasRowExtras && (
-                    <div className="flex flex-wrap items-center gap-1 voucher-no-print">
-                      {line.godownId && (
-                        <Badge variant="outline">
-                          WH: {godownsById.get(line.godownId)?.name ?? "Warehouse"}
-                        </Badge>
-                      )}
-                      {line.itcEligibility &&
-                        line.itcEligibility !== "eligible" && (
+                    {/* Active Metadata Badges (WH, ITC, TDS, Statistical) */}
+                    {hasRowExtras && (
+                      <div className="flex flex-wrap items-center gap-1 voucher-no-print">
+                        {line.godownId && (
                           <Badge variant="outline">
-                            ITC:{" "}
-                            {formatItcEligibilityLabel(line.itcEligibility, true)}
+                            WH:{" "}
+                            {godownsById.get(line.godownId)?.name ??
+                              "Warehouse"}
                           </Badge>
                         )}
-                      {line.tdsSection && (
-                        <Badge variant="outline">
-                          TDS {line.tdsSection}
-                          {line.tdsRate ? ` (${line.tdsRate}%)` : ""}
-                        </Badge>
-                      )}
-                      {line.postingType === "STATISTICAL" && (
-                        <Badge variant="info-light">Statistical</Badge>
-                      )}
-                    </div>
-                  )}
+                        {line.itcEligibility &&
+                          line.itcEligibility !== "eligible" && (
+                            <Badge variant="outline">
+                              ITC:{" "}
+                              {formatItcEligibilityLabel(
+                                line.itcEligibility,
+                                true,
+                              )}
+                            </Badge>
+                          )}
+                        {line.tdsSection && (
+                          <Badge variant="outline">
+                            TDS {line.tdsSection}
+                            {line.tdsRate ? ` (${line.tdsRate}%)` : ""}
+                          </Badge>
+                        )}
+                        {line.postingType === "STATISTICAL" && (
+                          <Badge variant="info-light">Statistical</Badge>
+                        )}
+                      </div>
+                    )}
 
-                  {/* Subtle Inline Suggestion Chips */}
-                  {cpcContext?.enabled &&
-                    lineBundle &&
-                    !isDismissedSuggestion &&
-                    (inlineSummary?.hasActionable ||
-                      lineBundle.warnings.length > 0 ||
-                      Boolean(lineBundle.sharedOverheadNote)) && (
-                      <div className="flex flex-col gap-1 voucher-no-print">
-                        {inlineSummary?.hasActionable && (
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                            <Badge variant="ai-light">Suggest</Badge>
-                            <span className="truncate font-medium text-foreground">
-                              {inlineSummary.parts.join(" · ")}
-                            </span>
-                            {onAcceptLineSuggestion && (
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                onClick={() =>
-                                  onAcceptLineSuggestion(lineKey, lineBundle)
-                                }
-                              >
-                                <CheckIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                                <span>Accept</span>
-                              </Button>
-                            )}
-                            {inlineSummary.canRemember &&
-                              onAcceptAndRememberLineRule && (
+                    {/* Subtle Inline Suggestion Chips */}
+                    {cpcContext?.enabled &&
+                      lineBundle &&
+                      !isDismissedSuggestion &&
+                      (inlineSummary?.hasActionable ||
+                        lineBundle.warnings.length > 0 ||
+                        Boolean(lineBundle.sharedOverheadNote)) && (
+                        <div className="flex flex-col gap-1 voucher-no-print">
+                          {inlineSummary?.hasActionable && (
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              <Badge variant="ai-light">Suggest</Badge>
+                              <span className="truncate font-medium text-foreground">
+                                {inlineSummary.parts.join(" · ")}
+                              </span>
+                              {onAcceptLineSuggestion && (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() =>
+                                    onAcceptLineSuggestion(lineKey, lineBundle)
+                                  }
+                                >
+                                  <CheckIcon
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Accept</span>
+                                </Button>
+                              )}
+                              {inlineSummary.canRemember &&
+                                onAcceptAndRememberLineRule && (
+                                  <Button
+                                    type="button"
+                                    variant="tertiary"
+                                    size="sm"
+                                    onClick={() =>
+                                      onAcceptAndRememberLineRule(
+                                        lineKey,
+                                        lineBundle,
+                                      )
+                                    }
+                                  >
+                                    Remember
+                                  </Button>
+                                )}
+                              {onDismissLineSuggestion && (
                                 <Button
                                   type="button"
                                   variant="tertiary"
                                   size="sm"
                                   onClick={() =>
-                                    onAcceptAndRememberLineRule(
-                                      lineKey,
-                                      lineBundle,
-                                    )
+                                    onDismissLineSuggestion(lineKey)
                                   }
                                 >
-                                  Remember
+                                  Dismiss
                                 </Button>
                               )}
-                            {onDismissLineSuggestion && (
+                            </div>
+                          )}
+                          {lineBundle.warnings.map((w) => (
+                            <div
+                              key={`${w.dimension}:${w.code}:${w.suggestedId}`}
+                              className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+                            >
+                              <Badge variant="warning-light">Check</Badge>
+                              <span>{w.message}</span>
                               <Button
                                 type="button"
-                                variant="tertiary"
+                                variant="secondary"
                                 size="sm"
-                                onClick={() => onDismissLineSuggestion(lineKey)}
+                                onClick={() => {
+                                  if (w.dimension === "profit_centre") {
+                                    handleUpdateLine(idx, {
+                                      profitCentreId: w.suggestedId,
+                                      profitCentreSource: "user",
+                                    });
+                                  } else {
+                                    setCcNaOverriddenKeys((prev) => ({
+                                      ...prev,
+                                      [lineKey]: true,
+                                    }));
+                                    handleUpdateLine(idx, {
+                                      costCentreAllocations: [
+                                        {
+                                          costCentreId: w.suggestedId,
+                                          costCentreName: w.suggestedName,
+                                          amountPaise: lineAmountPaise,
+                                          amount:
+                                            paiseToRupees(lineAmountPaise),
+                                          percent: "100.00",
+                                          shareBasis: "derived",
+                                          source: "user",
+                                        },
+                                      ],
+                                    });
+                                  }
+                                }}
                               >
-                                Dismiss
+                                Switch to {w.suggestedName}
                               </Button>
-                            )}
-                          </div>
-                        )}
-                        {lineBundle.warnings.map((w) => (
-                          <div
-                            key={`${w.dimension}:${w.code}:${w.suggestedId}`}
-                            className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
-                          >
-                            <Badge variant="warning-light">Check</Badge>
-                            <span>{w.message}</span>
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => {
-                                if (w.dimension === "profit_centre") {
-                                  handleUpdateLine(idx, {
-                                    profitCentreId: w.suggestedId,
-                                    profitCentreSource: "user",
-                                  });
-                                } else {
-                                  setCcNaOverriddenKeys((prev) => ({
-                                    ...prev,
-                                    [lineKey]: true,
-                                  }));
-                                  handleUpdateLine(idx, {
-                                    costCentreAllocations: [
-                                      {
-                                        costCentreId: w.suggestedId,
-                                        costCentreName: w.suggestedName,
-                                        amountPaise: lineAmountPaise,
-                                        amount: paiseToRupees(lineAmountPaise),
-                                        percent: "100.00",
-                                        shareBasis: "derived",
-                                        source: "user",
-                                      },
-                                    ],
-                                  });
-                                }
-                              }}
-                            >
-                              Switch to {w.suggestedName}
-                            </Button>
-                          </div>
-                        ))}
-                        {lineBundle.sharedOverheadNote && (
-                          <span className="text-xs text-muted-foreground">
-                            {lineBundle.sharedOverheadNote}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                </div>
+                            </div>
+                          ))}
+                          {lineBundle.sharedOverheadNote && (
+                            <span className="text-xs text-muted-foreground">
+                              {lineBundle.sharedOverheadNote}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                  </div>
 
-                {/* Debit Input */}
-                <div className="w-32 shrink-0">
-                  <Input
-                    type="text"
-                    aria-label={`Journal line ${idx + 1} debit amount`}
-                    value={line.debit}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      handleUpdateLine(idx, {
-                        debit: val,
-                        credit: safeDecimal(val).gt(0) ? "0.00" : line.credit,
-                      });
-                    }}
-                    placeholder="0.00"
-                    size="sm"
-                    variant="ghost"
-                    className="w-full text-right tabular-nums text-paper-foreground hover:bg-paper-accent/60 focus-within:bg-paper"
-                  />
-                </div>
+                  {/* Debit Input */}
+                  <div className="w-32 shrink-0">
+                    <Input
+                      type="text"
+                      aria-label={`Journal line ${idx + 1} debit amount`}
+                      value={line.debit}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        handleUpdateLine(idx, {
+                          debit: val,
+                          credit: safeDecimal(val).gt(0) ? "0.00" : line.credit,
+                        });
+                      }}
+                      placeholder="0.00"
+                      size="sm"
+                      variant="ghost"
+                      className="w-full text-right tabular-nums text-paper-foreground hover:bg-paper-accent/60 focus-within:bg-paper"
+                    />
+                  </div>
 
-                {/* Credit Input */}
-                <div className="w-32 shrink-0">
-                  <Input
-                    type="text"
-                    aria-label={`Journal line ${idx + 1} credit amount`}
-                    value={line.credit}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      handleUpdateLine(idx, {
-                        credit: val,
-                        debit: safeDecimal(val).gt(0) ? "0.00" : line.debit,
-                      });
-                    }}
-                    placeholder="0.00"
-                    size="sm"
-                    variant="ghost"
-                    className="w-full text-right tabular-nums text-paper-foreground hover:bg-paper-accent/60 focus-within:bg-paper"
-                  />
-                </div>
+                  {/* Credit Input */}
+                  <div className="w-32 shrink-0">
+                    <Input
+                      type="text"
+                      aria-label={`Journal line ${idx + 1} credit amount`}
+                      value={line.credit}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        handleUpdateLine(idx, {
+                          credit: val,
+                          debit: safeDecimal(val).gt(0) ? "0.00" : line.debit,
+                        });
+                      }}
+                      placeholder="0.00"
+                      size="sm"
+                      variant="ghost"
+                      className="w-full text-right tabular-nums text-paper-foreground hover:bg-paper-accent/60 focus-within:bg-paper"
+                    />
+                  </div>
 
-                {/* Trash */}
-                <div className="flex w-10 shrink-0 justify-center pt-0.5">
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="icon"
-                    aria-label={`Remove journal line ${idx + 1}`}
-                    onClick={() => handleRemoveLine(idx)}
-                    disabled={journal.length <= 2}
-                    className="h-6 w-6 p-0 text-paper-muted opacity-0 group-hover:opacity-100 hover:text-destructive disabled:opacity-0 voucher-no-print"
-                  >
-                    <TrashIcon className="size-3.5" />
-                  </Button>
+                  {/* Trash */}
+                  <div className="flex w-10 shrink-0 justify-center pt-0.5">
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="icon"
+                      aria-label={`Remove journal line ${idx + 1}`}
+                      onClick={() => handleRemoveLine(idx)}
+                      disabled={journal.length <= 2}
+                      className="h-6 w-6 p-0 text-paper-muted opacity-0 group-hover:opacity-100 hover:text-destructive disabled:opacity-0 voucher-no-print"
+                    >
+                      <TrashIcon className="size-3.5" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
           </div>
 
           {/* Add Row Button */}

@@ -337,7 +337,9 @@ export function InteractiveTableBlock({
         }}
         footerRow={footerRow}
         emptyIllustration="system-search-empty"
-        emptyTitle={filterText.trim() ? "No matching records" : "No records found"}
+        emptyTitle={
+          filterText.trim() ? "No matching records" : "No records found"
+        }
         emptyDescription={
           filterText.trim()
             ? "No records match your search."
@@ -481,7 +483,11 @@ export function InteractiveChartBlock({
           </dl>
         </div>
       ) : block.chartType === "donut" ? (
-        <div className="border-t border-border-subdued pt-3" role="img" aria-label={block.caption}>
+        <div
+          className="border-t border-border-subdued pt-3"
+          role="img"
+          aria-label={block.caption}
+        >
           <DistributionDonutChart
             items={numericPoints.map((pt) => ({
               label: pt.label,
@@ -490,7 +496,11 @@ export function InteractiveChartBlock({
           />
         </div>
       ) : (
-        <div className="space-y-2.5 border-t border-border-subdued pt-3" role="img" aria-label={block.caption}>
+        <div
+          className="space-y-2.5 border-t border-border-subdued pt-3"
+          role="img"
+          aria-label={block.caption}
+        >
           {numericPoints.map((pt) => (
             <div key={pt.label} className="space-y-1">
               <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -753,7 +763,7 @@ export function AnswerCard({
               <Badge variant="outline" size="sm" className="bg-card">
                 Draft entry
               </Badge>
-              <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 Ready for review
               </span>
             </div>

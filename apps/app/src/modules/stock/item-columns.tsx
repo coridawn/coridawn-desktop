@@ -319,9 +319,7 @@ export function buildItemColumns({
         const item = row.original;
         const id = item.defaultCostCentreId ?? item.resolvedGroupCostCentreId;
         const label = id
-          ? (costCentreNamesById[id] ??
-            item.resolvedGroupCostCentreName ??
-            "—")
+          ? (costCentreNamesById[id] ?? item.resolvedGroupCostCentreName ?? "—")
           : "—";
         return (
           <span className="truncate text-xs text-muted-foreground">
@@ -581,7 +579,11 @@ export function buildItemColumns({
             </div>
             {resolved.unitSymbol !== h.baseUnitSymbol && item.sellingPrice && (
               <span className="text-xs text-muted-foreground">
-                ₹{new Decimal(resolved.equivalentBaseRate).toDecimalPlaces(2).toFixed(2)} / {h.baseUnitSymbol}
+                ₹
+                {new Decimal(resolved.equivalentBaseRate)
+                  .toDecimalPlaces(2)
+                  .toFixed(2)}{" "}
+                / {h.baseUnitSymbol}
               </span>
             )}
           </div>
@@ -652,7 +654,11 @@ export function buildItemColumns({
             </div>
             {resolved.unitSymbol !== h.baseUnitSymbol && item.buyingPrice && (
               <span className="text-xs text-muted-foreground">
-                ₹{new Decimal(resolved.equivalentBaseRate).toDecimalPlaces(2).toFixed(2)} / {h.baseUnitSymbol}
+                ₹
+                {new Decimal(resolved.equivalentBaseRate)
+                  .toDecimalPlaces(2)
+                  .toFixed(2)}{" "}
+                / {h.baseUnitSymbol}
               </span>
             )}
           </div>

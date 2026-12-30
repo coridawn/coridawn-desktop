@@ -241,16 +241,22 @@ export function normalizeErpMigrationBatch(
   for (const [idx, row] of toRows(input.parties).entries()) {
     const name = pickField(row, map.partyName);
     if (!name) {
-      warnings.push(`${input.source}: skipped party row ${String(idx + 1)} without name.`);
+      warnings.push(
+        `${input.source}: skipped party row ${String(idx + 1)} without name.`,
+      );
       continue;
     }
     const rawBal = new MoneyDecimal(
       parseSafeDecimal(pickField(row, map.openingBalance), "0.00"),
     );
     parties.push({
-      sourceId: pickField(row, ["id", "source_id", "code"]) ?? `${input.source}-party-${String(idx + 1)}`,
+      sourceId:
+        pickField(row, ["id", "source_id", "code"]) ??
+        `${input.source}-party-${String(idx + 1)}`,
       name,
-      ...(pickField(row, map.gstin) ? { gstin: pickField(row, map.gstin)! } : {}),
+      ...(pickField(row, map.gstin)
+        ? { gstin: pickField(row, map.gstin)! }
+        : {}),
       openingBalance: formatDecimal2(rawBal.abs()),
       balanceSide: rawBal.isNegative() ? "Cr" : "Dr",
     });
@@ -261,13 +267,20 @@ export function normalizeErpMigrationBatch(
   for (const [idx, row] of toRows(input.items).entries()) {
     const name = pickField(row, map.itemName);
     if (!name) {
-      warnings.push(`${input.source}: skipped item row ${String(idx + 1)} without name.`);
+      warnings.push(
+        `${input.source}: skipped item row ${String(idx + 1)} without name.`,
+      );
       continue;
     }
-    const openingValue = parseSafeDecimal(pickField(row, map.openingValue), "0.00");
+    const openingValue = parseSafeDecimal(
+      pickField(row, map.openingValue),
+      "0.00",
+    );
     stockSum = stockSum.plus(new MoneyDecimal(openingValue));
     items.push({
-      sourceId: pickField(row, ["id", "source_id", "code"]) ?? `${input.source}-item-${String(idx + 1)}`,
+      sourceId:
+        pickField(row, ["id", "source_id", "code"]) ??
+        `${input.source}-item-${String(idx + 1)}`,
       name,
       ...(pickField(row, map.sku) ? { sku: pickField(row, map.sku)! } : {}),
       ...(pickField(row, map.hsn) ? { hsnSac: pickField(row, map.hsn)! } : {}),

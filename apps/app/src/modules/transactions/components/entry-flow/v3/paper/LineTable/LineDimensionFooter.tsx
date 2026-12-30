@@ -184,15 +184,20 @@ export function LineDimensionFooter({
             });
           }
         } else if (defaultCostCentreId) {
-          const ccName =
-            ccById.get(defaultCostCentreId)?.name ?? "Cost Centre";
+          const ccName = ccById.get(defaultCostCentreId)?.name ?? "Cost Centre";
           addToBucket(ccExpenseMap, defaultCostCentreId, ccName, lineNet, {
             isStatistical,
           });
         } else {
-          addToBucket(ccExpenseMap, "__unallocated_cc__", "Unallocated", lineNet, {
-            isStatistical,
-          });
+          addToBucket(
+            ccExpenseMap,
+            "__unallocated_cc__",
+            "Unallocated",
+            lineNet,
+            {
+              isStatistical,
+            },
+          );
         }
       }
 

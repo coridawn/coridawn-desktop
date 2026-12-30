@@ -61,7 +61,9 @@ export function ReportDrilldownShell({
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         const root = containerRef.current;
         if (!root) return;
-        const rows = Array.from(root.querySelectorAll<HTMLElement>(rowSelector));
+        const rows = Array.from(
+          root.querySelectorAll<HTMLElement>(rowSelector),
+        );
         if (rows.length === 0) return;
         const activeIdx = rows.indexOf(document.activeElement as HTMLElement);
         const nextIdx =

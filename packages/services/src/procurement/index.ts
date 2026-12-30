@@ -933,11 +933,7 @@ export async function getPurchaseOrder(
         discount: moneyStr(dec(l.discount)),
         discountType:
           (l.discount_type as
-            | "percent"
-            | "flat"
-            | "per_unit"
-            | "free_qty"
-            | null) ?? null,
+            "percent" | "flat" | "per_unit" | "free_qty" | null) ?? null,
         discountValue: l.discount_value ?? null,
         freeQty: l.free_qty ? qtyStr(dec(l.free_qty)) : null,
         gstRate: formatMoney(dec(l.gst_rate)),
@@ -1218,7 +1214,8 @@ export async function createPurchaseOrder(
           Array.isArray(item.raw.allocationsJson) &&
           item.raw.allocationsJson.length > 0
             ? rescaleCostCentreAllocations({
-                allocations: item.raw.allocationsJson as PickupAllocationDraft[],
+                allocations: item.raw
+                  .allocationsJson as PickupAllocationDraft[],
                 targetAmountPaise: moneyToPaise(moneyStr(item.calc.taxable)),
                 fallbackCostCentreId:
                   item.raw.costCentreId ?? input.costCentreId ?? null,
@@ -1231,7 +1228,8 @@ export async function createPurchaseOrder(
           stockItemId: item.raw.stockItemId || null,
           itemName: item.raw.itemName.trim(),
           hsnSac: item.raw.hsnSac?.trim() || null,
-          unitSymbol: item.raw.unitSymbol?.trim() || snap.enteredUnitSymbol || null,
+          unitSymbol:
+            item.raw.unitSymbol?.trim() || snap.enteredUnitSymbol || null,
           enteredQty: snap.enteredQty,
           enteredUnitId: snap.enteredUnitId,
           enteredUnitSymbol: snap.enteredUnitSymbol,
@@ -1423,7 +1421,11 @@ export async function updatePurchaseOrder(
         item.raw.godownId ||
         (lineRequiresGodown ? resolvedHeaderGodownId : null) ||
         null;
-      if (godownPolicy.isMultiGodown && lineRequiresGodown && !targetLineGodown) {
+      if (
+        godownPolicy.isMultiGodown &&
+        lineRequiresGodown &&
+        !targetLineGodown
+      ) {
         throw new Error(
           `Select a delivery godown for "${item.raw.itemName}" before saving this purchase order.`,
         );
@@ -1552,7 +1554,8 @@ export async function updatePurchaseOrder(
         stockItemId: item.raw.stockItemId || null,
         itemName: item.raw.itemName.trim(),
         hsnSac: item.raw.hsnSac?.trim() || null,
-        unitSymbol: item.raw.unitSymbol?.trim() || snap.enteredUnitSymbol || null,
+        unitSymbol:
+          item.raw.unitSymbol?.trim() || snap.enteredUnitSymbol || null,
         enteredQty: snap.enteredQty,
         enteredUnitId: snap.enteredUnitId,
         enteredUnitSymbol: snap.enteredUnitSymbol,
@@ -2418,7 +2421,9 @@ export async function createGrn(
             null;
           poLineAllocationsJson = poLine.allocationsJson ?? null;
           if (effectiveRate.isZero()) {
-            const poRateCandidate = dec(poLine.ratePerEnteredUnit ?? poLine.rate);
+            const poRateCandidate = dec(
+              poLine.ratePerEnteredUnit ?? poLine.rate,
+            );
             if (poRateCandidate.gt(0)) {
               effectiveRate = poRateCandidate;
             }
@@ -2622,8 +2627,7 @@ export async function createGrn(
           enteredUnitId: item.raw.enteredUnitId ?? null,
           enteredUnitSymbol:
             item.raw.enteredUnitSymbol ?? item.raw.unitSymbol ?? null,
-          ratePerEnteredUnit:
-            item.raw.ratePerEnteredUnit ?? rateStr(item.rate),
+          ratePerEnteredUnit: item.raw.ratePerEnteredUnit ?? rateStr(item.rate),
           explicitFactor: item.raw.conversionFactor ?? null,
         })),
       );
@@ -2723,7 +2727,10 @@ export async function createGrn(
           WHERE company_id = ${scope.companyId}::uuid AND id = ${gl.stockItemId}::uuid
           LIMIT 1
         `);
-          if ((itemMeta?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") continue;
+          if (
+            (itemMeta?.item_type?.trim().toLowerCase() ?? "stock") !== "stock"
+          )
+            continue;
 
           const lineValue = moneyStr(gl.amount);
           await tx.execute(sql`
@@ -2873,12 +2880,17 @@ export async function cancelGrn(
         }
 
         if (l.stockItemId && dec(l.acceptedQty).gt(0)) {
-          const [cancelItemMeta] = await tx.execute<{ item_type: string | null }>(sql`
+          const [cancelItemMeta] = await tx.execute<{
+            item_type: string | null;
+          }>(sql`
             SELECT item_type FROM stock_item
             WHERE company_id = ${scope.companyId}::uuid AND id = ${l.stockItemId}::uuid
             LIMIT 1
           `);
-          if ((cancelItemMeta?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") {
+          if (
+            (cancelItemMeta?.item_type?.trim().toLowerCase() ?? "stock") !==
+            "stock"
+          ) {
             continue;
           }
           const accepted = dec(l.acceptedQty);
@@ -2888,7 +2900,9 @@ export async function cancelGrn(
               : D(1);
           const baseAccepted = l.baseQty
             ? dec(l.baseQty)
-            : accepted.times(convFactor).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+            : accepted
+                .times(convFactor)
+                .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
           const rate = dec(l.rate);
           const baseRate = rate
             .div(convFactor)

@@ -69,7 +69,10 @@ export function OnboardingStateCombobox({
         {selected ? selected.label : placeholder}
       </ComboboxButton>
       <ComboboxPopup>
-        <ComboboxSearch aria-label="Search Indian state or UT" placeholder="Search state or code (e.g. 27, Maharashtra)…" />
+        <ComboboxSearch
+          aria-label="Search Indian state or UT"
+          placeholder="Search state or code (e.g. 27, Maharashtra)…"
+        />
         <ComboboxEmpty>No matching state or UT found.</ComboboxEmpty>
         <ComboboxList>
           {(item: StateOption) => (

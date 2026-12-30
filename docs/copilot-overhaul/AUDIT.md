@@ -8,9 +8,11 @@
 ## 1. Stock Group Unfiltered Table Root-Cause Diagnosis
 
 ### Observed Symptom
+
 When switching `Inventory -> Stock groups` to **Table** view without any search query, newly created, edited, or beyond-top-10 stock groups are missing from the visible table, whereas typing the group name into the search box immediately makes the record appear.
 
 ### Exact Code Root Causes
+
 1. **Silent 10-Row Pagination Truncation in `apps/app/src/modules/stock/masters-workspace.tsx`:**
    - Lines 832–862 initialize `unitTable`, `groupTable`, `categoryTable`, `godownTable`, and `batchTable` with `features: dataGridFeatures` (`packages/ui/src/components/reui/data-grid/data-grid.tsx`).
    - `dataGridFeatures` includes TanStack Table's `rowPaginationFeature`, whose default `pagination.pageSize` is `10`.
@@ -27,12 +29,14 @@ When switching `Inventory -> Stock groups` to **Table** view without any search 
 ## 2. Coridawn Copilot Failure Autopsy
 
 ### Component Inventory
+
 - Prompt Builder & Core AI SDK wrapper: `packages/ai/src/sdk/{prompt.ts, chat-stream.ts, provider.ts, intent-router.ts, redaction.ts}`
 - Tool Execution & Portfolio Layer: `packages/services/src/ai/{sdk-tools.ts, portfolio.ts, executor.ts, companies.ts, chat.ts}`
 - API Routes: `apps/app/src/app/api/assistant/{chat, transcribe, feedback, attachments, mentions, stream}/route.ts`
 - Copilot UI: `apps/app/src/components/shell/{ai-panel.tsx, ai-panel-context.tsx}` and `apps/app/src/components/assistant/{indi-workspace.tsx, indi-message-parts.tsx, live-dom-context.ts}`
 
 ### Diagnosed Failure Modes
+
 1. **Empty-Company Hallucination & Grounding Gaps (`packages/ai/src/sdk/prompt.ts`):**
    - `CompactPromptInput` injects company name and GSTIN, plus active DOM snippet, but does **not** pass an authoritative server-queried entity snapshot (`parties`, `items`, `stockGroups`, `vouchers` counts) or user's authorized companies list. When a workspace has `0` parties/items/vouchers, Gemini can fall back to generic illustrative company/item examples unless explicitly told the workspace counts are zero.
    - `feat/gamification` adds an optional `personaToneBlock?: string | null` appended strictly after `CORE RULES`. This hook MUST be preserved verbatim so parallel merges stay conflict-free.
@@ -50,4 +54,5 @@ When switching `Inventory -> Stock groups` to **Table** view without any search 
 ---
 
 ## 3. Shared-File Overlap & Risk Notes
+
 Tracked live in `docs/copilot-overhaul/SHARED-EDITS.md`. Key rule: **never** touch `packages/gamification/**`, `docs/gamification/**`, gamification migrations, `/swipe`, `app-frame.tsx`, `frame-header.tsx`, `home-view.tsx`, or `settings/[[...section]]/page.tsx`.

@@ -80,7 +80,11 @@ async function main(): Promise<void> {
   const firstPlaceId = autoRes.suggestions[0]?.placeId ?? "";
   rows.push({
     api: "autocomplete",
-    status: autoRes.error ? `FAIL` : autoRes.suggestions.length > 0 ? "PASS (200)" : "FAIL (empty)",
+    status: autoRes.error
+      ? `FAIL`
+      : autoRes.suggestions.length > 0
+        ? "PASS (200)"
+        : "FAIL (empty)",
     bytes: Buffer.byteLength(JSON.stringify(autoRes)),
     detail: autoRes.error ?? `suggestions=${autoRes.suggestions.length}`,
   });
@@ -88,21 +92,32 @@ async function main(): Promise<void> {
   // 2. Place Details (for returned place_id, fallback to Connaught Place Place ID probe if empty)
   const detailsRes = firstPlaceId
     ? await resolveIndianPlaceDetails(firstPlaceId, sessionToken)
-    : { configured: true, place: null, error: "Skipped: no placeId returned from autocomplete" };
+    : {
+        configured: true,
+        place: null,
+        error: "Skipped: no placeId returned from autocomplete",
+      };
   rows.push({
     api: "place-details",
     status: detailsRes.place && !detailsRes.error ? "PASS (200)" : "FAIL",
     bytes: Buffer.byteLength(JSON.stringify(detailsRes)),
-    detail: detailsRes.error ?? `pincode=${detailsRes.place?.pincode ?? "null"} lat=${detailsRes.place?.latitude ?? "null"}`,
+    detail:
+      detailsRes.error ??
+      `pincode=${detailsRes.place?.pincode ?? "null"} lat=${detailsRes.place?.latitude ?? "null"}`,
   });
 
   // 3. Geocode Delhi address
   const geoRes = await geocodeIndianAddress(delhiAddress);
   rows.push({
     api: "geocode",
-    status: geoRes.latitude && geoRes.longitude && !geoRes.error ? "PASS (200)" : "FAIL",
+    status:
+      geoRes.latitude && geoRes.longitude && !geoRes.error
+        ? "PASS (200)"
+        : "FAIL",
     bytes: Buffer.byteLength(JSON.stringify(geoRes)),
-    detail: geoRes.error ?? `lat=${geoRes.latitude ?? "null"} lng=${geoRes.longitude ?? "null"}`,
+    detail:
+      geoRes.error ??
+      `lat=${geoRes.latitude ?? "null"} lng=${geoRes.longitude ?? "null"}`,
   });
 
   // 4. Routes API (routes.distanceMeters field mask)

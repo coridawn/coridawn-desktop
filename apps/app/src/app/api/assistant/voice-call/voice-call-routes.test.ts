@@ -13,9 +13,9 @@ vi.mock("@/features/capture/barcode-lookup", () => ({
 }));
 
 vi.mock("@/lib/ai/scout-live-tools", async () => {
-  return await vi.importActual<typeof import("../../../../lib/ai/scout-live-tools")>(
-    "../../../../lib/ai/scout-live-tools",
-  );
+  return await vi.importActual<
+    typeof import("../../../../lib/ai/scout-live-tools")
+  >("../../../../lib/ai/scout-live-tools");
 });
 
 vi.mock("@/lib/tenant-context", () => ({

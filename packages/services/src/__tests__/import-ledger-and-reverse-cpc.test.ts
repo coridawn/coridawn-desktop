@@ -52,36 +52,68 @@ describe("Workstream 1B — Import Purchase Ledger isolation", () => {
   ];
 
   it("identifies Import Purchase and Purchase Return ledgers accurately", () => {
-    expect(isImportPurchaseLedger({ name: "Import Purchases", code: "PUR_IMPORT" })).toBe(true);
-    expect(isImportPurchaseLedger({ name: "Purchases - Imports", code: null })).toBe(true);
-    expect(isImportPurchaseLedger({ name: "Overseas Stock", code: "IMPORT_01" })).toBe(true);
-    expect(isImportPurchaseLedger({ name: "Purchase Account", code: "PUR01" })).toBe(false);
-    expect(isImportPurchaseLedger({ name: "Important Supplies", code: "SUP01" })).toBe(false);
+    expect(
+      isImportPurchaseLedger({ name: "Import Purchases", code: "PUR_IMPORT" }),
+    ).toBe(true);
+    expect(
+      isImportPurchaseLedger({ name: "Purchases - Imports", code: null }),
+    ).toBe(true);
+    expect(
+      isImportPurchaseLedger({ name: "Overseas Stock", code: "IMPORT_01" }),
+    ).toBe(true);
+    expect(
+      isImportPurchaseLedger({ name: "Purchase Account", code: "PUR01" }),
+    ).toBe(false);
+    expect(
+      isImportPurchaseLedger({ name: "Important Supplies", code: "SUP01" }),
+    ).toBe(false);
 
-    expect(isReturnPurchaseLedger({ name: "Purchase Return", code: "PUR_RET" })).toBe(true);
-    expect(isReturnPurchaseLedger({ name: "Purchase Returns", code: null })).toBe(true);
-    expect(isReturnPurchaseLedger({ name: "Purchase Account", code: "PUR01" })).toBe(false);
+    expect(
+      isReturnPurchaseLedger({ name: "Purchase Return", code: "PUR_RET" }),
+    ).toBe(true);
+    expect(
+      isReturnPurchaseLedger({ name: "Purchase Returns", code: null }),
+    ).toBe(true);
+    expect(
+      isReturnPurchaseLedger({ name: "Purchase Account", code: "PUR01" }),
+    ).toBe(false);
   });
 
   it("detects genuine import transactions strictly", () => {
     expect(isGenuineImportTransaction(undefined)).toBe(false);
     expect(isGenuineImportTransaction({ isImport: false })).toBe(false);
-    expect(isGenuineImportTransaction({ supplyType: "INTRASTATE" })).toBe(false);
-    expect(isGenuineImportTransaction({ supplyType: "INTERSTATE" })).toBe(false);
+    expect(isGenuineImportTransaction({ supplyType: "INTRASTATE" })).toBe(
+      false,
+    );
+    expect(isGenuineImportTransaction({ supplyType: "INTERSTATE" })).toBe(
+      false,
+    );
     expect(isGenuineImportTransaction({ supplierCountry: "IN" })).toBe(false);
-    expect(isGenuineImportTransaction({ supplierCountry: "India" })).toBe(false);
-    expect(isGenuineImportTransaction({ billOfEntryNumber: "   " })).toBe(false);
+    expect(isGenuineImportTransaction({ supplierCountry: "India" })).toBe(
+      false,
+    );
+    expect(isGenuineImportTransaction({ billOfEntryNumber: "   " })).toBe(
+      false,
+    );
 
     expect(isGenuineImportTransaction({ isImport: true })).toBe(true);
     expect(isGenuineImportTransaction({ supplyType: "IMPORT" })).toBe(true);
-    expect(isGenuineImportTransaction({ supplyType: "import_services" })).toBe(true);
+    expect(isGenuineImportTransaction({ supplyType: "import_services" })).toBe(
+      true,
+    );
     expect(isGenuineImportTransaction({ supplierCountry: "US" })).toBe(true);
-    expect(isGenuineImportTransaction({ supplierGstRegistrationType: "overseas" })).toBe(true);
-    expect(isGenuineImportTransaction({ billOfEntryNumber: "BOE-99102" })).toBe(true);
+    expect(
+      isGenuineImportTransaction({ supplierGstRegistrationType: "overseas" }),
+    ).toBe(true);
+    expect(isGenuineImportTransaction({ billOfEntryNumber: "BOE-99102" })).toBe(
+      true,
+    );
   });
 
   it("NEVER selects Import Purchases for domestic intrastate or interstate purchases even when first alphabetically", () => {
-    expect(resolveDefaultFlowLedger(coaWithImportFirst, "purchase")).toBe("acc-local");
+    expect(resolveDefaultFlowLedger(coaWithImportFirst, "purchase")).toBe(
+      "acc-local",
+    );
     expect(
       resolveDefaultFlowLedger(coaWithImportFirst, "purchase", {
         supplyType: "INTRASTATE",
@@ -123,9 +155,13 @@ describe("Workstream 1B — Import Purchase Ledger isolation", () => {
         nature: "expense",
       },
     ];
-    expect(resolveDefaultFlowLedger(renamedCoa, "purchase")).toBe("acc-custom-local");
+    expect(resolveDefaultFlowLedger(renamedCoa, "purchase")).toBe(
+      "acc-custom-local",
+    );
     expect(
-      resolveDefaultFlowLedger(renamedCoa, "purchase", { supplyType: "INTERSTATE" }),
+      resolveDefaultFlowLedger(renamedCoa, "purchase", {
+        supplyType: "INTERSTATE",
+      }),
     ).toBe("acc-custom-local");
   });
 

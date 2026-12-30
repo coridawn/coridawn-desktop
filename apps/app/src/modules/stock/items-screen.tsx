@@ -865,23 +865,23 @@ export function ItemsScreen({
             icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
             onAction: (rowsSelected: StockItemRow[]) => exportCsv(rowsSelected),
           },
-            ...(canWrite
-              ? [
-                  {
-                    id: "delete-selected",
-                    label: "Delete",
-                    tone: "critical" as const,
-                    icon: <TrashIcon className="size-3.5" aria-hidden="true" />,
-                    onAction: (rowsSelected: StockItemRow[]) => {
-                      setSelectedIds(rowsSelected.map((r) => r.id));
-                      setBulkDeleteError(null);
-                      setBulkDeleteOpen(true);
-                    },
+          ...(canWrite
+            ? [
+                {
+                  id: "delete-selected",
+                  label: "Delete",
+                  tone: "critical" as const,
+                  icon: <TrashIcon className="size-3.5" aria-hidden="true" />,
+                  onAction: (rowsSelected: StockItemRow[]) => {
+                    setSelectedIds(rowsSelected.map((r) => r.id));
+                    setBulkDeleteError(null);
+                    setBulkDeleteOpen(true);
                   },
-                ]
-              : []),
-          ]}
-        />
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <ItemChooserDialog
         open={chooserOpen}
@@ -916,7 +916,9 @@ export function ItemsScreen({
         onOpenChange={setItemOpen}
         title={editing ? "Edit item" : "New item"}
         description="Rates and quantities are kept exact, never rounded."
-        fullPageHref={hrefFor(editing ? `/items/${editing.id}?edit=true` : "/items/new")}
+        fullPageHref={hrefFor(
+          editing ? `/items/${editing.id}?edit=true` : "/items/new",
+        )}
         footer={
           <>
             <Button
@@ -974,7 +976,8 @@ export function ItemsScreen({
                   )}
                   {itemDefaultsSug.uom && (
                     <Badge variant="secondary">
-                      UOM: {itemDefaultsSug.uom.symbol ?? itemDefaultsSug.uom.name}
+                      UOM:{" "}
+                      {itemDefaultsSug.uom.symbol ?? itemDefaultsSug.uom.name}
                     </Badge>
                   )}
                   {itemDefaultsSug.hsnSac && (

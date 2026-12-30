@@ -439,7 +439,11 @@ export function EntriesGrid({
             {row.original.voucherNumber}
           </Link>
         ),
-        meta: { headerTitle: "Number", dataType: "reference", stickyOnMobile: true },
+        meta: {
+          headerTitle: "Number",
+          dataType: "reference",
+          stickyOnMobile: true,
+        },
       },
       {
         id: "date",
@@ -641,8 +645,7 @@ export function EntriesGrid({
     [detailBasePath, hrefFor],
   );
 
-  const hasActiveFilters =
-    activeTab !== "all" || Boolean(groupFilterId);
+  const hasActiveFilters = activeTab !== "all" || Boolean(groupFilterId);
 
   const emptyCreateLabel = pageCreateAction?.pageButtonLabel ?? "Add entry";
   const emptyCreateHref = pageCreateAction?.href ?? "/sales/invoices/new";
@@ -733,116 +736,116 @@ export function EntriesGrid({
         cache={cacheConfig}
         columns={columns}
         rowFilter={rowFilter}
-          getRowId={(row) => row.id}
-          viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
-          exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
-          density="comfortable"
-          ariaLabel={navMeta.title}
-          onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
-          features={{
-            sorting: true,
-            multiSort: true,
-            columnResizing: true,
-            columnPinning: true,
-            columnReordering: true,
-            columnVisibility: true,
-            stickyHeader: true,
-            densityControl: true,
-            savedViews: false,
-            filterBuilder: true,
-            grouping: true,
-            rowSelection: true,
-            bulkActions: true,
-            footerAggregates: true,
-            export: true,
-            pagination: true,
-            virtualize: "auto",
-            contextMenu: true,
-            mobileCardView: true,
-          }}
-          bulkActions={[
-            {
-              id: "export-selected",
-              label: "Export selected",
-              icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
-              onAction: (selectedRows) => downloadExport(selectedRows),
-            },
-          ]}
-          toolbarExtra={
-            accountGroups.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="w-36">
-                  <AccountGroupCombobox
-                    groups={accountGroups}
-                    value={groupFilterId}
-                    size="sm"
-                    allowAllOption
-                    allOptionLabel="All groups"
-                    allowCreateGroup={false}
-                    ariaLabel="Filter transactions by account group"
-                    onValueChange={(id) => setGroupFilterId(id)}
-                  />
-                </div>
-                {groupFilterId && (
-                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                    <Switch
-                      aria-label="Include sub-groups"
-                      checked={includeSubgroups}
-                      onCheckedChange={(checked) =>
-                        setIncludeSubgroups(Boolean(checked))
-                      }
-                    />
-                    <span>Include sub-groups</span>
-                  </label>
-                )}
+        getRowId={(row) => row.id}
+        viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
+        exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
+        density="comfortable"
+        ariaLabel={navMeta.title}
+        onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
+        features={{
+          sorting: true,
+          multiSort: true,
+          columnResizing: true,
+          columnPinning: true,
+          columnReordering: true,
+          columnVisibility: true,
+          stickyHeader: true,
+          densityControl: true,
+          savedViews: false,
+          filterBuilder: true,
+          grouping: true,
+          rowSelection: true,
+          bulkActions: true,
+          footerAggregates: true,
+          export: true,
+          pagination: true,
+          virtualize: "auto",
+          contextMenu: true,
+          mobileCardView: true,
+        }}
+        bulkActions={[
+          {
+            id: "export-selected",
+            label: "Export selected",
+            icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
+            onAction: (selectedRows) => downloadExport(selectedRows),
+          },
+        ]}
+        toolbarExtra={
+          accountGroups.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-36">
+                <AccountGroupCombobox
+                  groups={accountGroups}
+                  value={groupFilterId}
+                  size="sm"
+                  allowAllOption
+                  allOptionLabel="All groups"
+                  allowCreateGroup={false}
+                  ariaLabel="Filter transactions by account group"
+                  onValueChange={(id) => setGroupFilterId(id)}
+                />
               </div>
-            ) : undefined
-          }
-          emptyContent={
-            hasActiveFilters ? (
-              <EmptyState
-                illustration="system-search-empty"
-                illustrationSize="sm"
-                title="No matching transactions"
-                description="No transactions match your active view or group filter."
-                primaryAction={
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setActiveTab("all");
-                      setGroupFilterId("");
-                    }}
-                  >
-                    Clear view filters
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                illustration={
-                  lockedVoucherType === "credit_note" ||
-                  lockedVoucherType === "debit_note"
-                    ? "debit-credit-notes-empty"
-                    : "sales-invoices-empty"
-                }
-                icon={ReceiptIcon}
-                title="Nothing recorded yet"
-                description={navMeta.description}
-                primaryAction={
-                  <Button
-                    render={<Link href={emptyCreateHref} />}
-                    size="md"
-                    variant="secondary"
-                  >
-                    {emptyCreateLabel}
-                  </Button>
-                }
-              />
-            )
-          }
-        />
+              {groupFilterId && (
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                  <Switch
+                    aria-label="Include sub-groups"
+                    checked={includeSubgroups}
+                    onCheckedChange={(checked) =>
+                      setIncludeSubgroups(Boolean(checked))
+                    }
+                  />
+                  <span>Include sub-groups</span>
+                </label>
+              )}
+            </div>
+          ) : undefined
+        }
+        emptyContent={
+          hasActiveFilters ? (
+            <EmptyState
+              illustration="system-search-empty"
+              illustrationSize="sm"
+              title="No matching transactions"
+              description="No transactions match your active view or group filter."
+              primaryAction={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setActiveTab("all");
+                    setGroupFilterId("");
+                  }}
+                >
+                  Clear view filters
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              illustration={
+                lockedVoucherType === "credit_note" ||
+                lockedVoucherType === "debit_note"
+                  ? "debit-credit-notes-empty"
+                  : "sales-invoices-empty"
+              }
+              icon={ReceiptIcon}
+              title="Nothing recorded yet"
+              description={navMeta.description}
+              primaryAction={
+                <Button
+                  render={<Link href={emptyCreateHref} />}
+                  size="md"
+                  variant="secondary"
+                >
+                  {emptyCreateLabel}
+                </Button>
+              }
+            />
+          )
+        }
+      />
     </div>
   );
 }

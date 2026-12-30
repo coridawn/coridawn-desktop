@@ -41,7 +41,11 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
           childrenMap.set(n.parentId, list);
         }
       }
-      const measureDown = (id: string, curDepth: number, seen: Set<string>): number => {
+      const measureDown = (
+        id: string,
+        curDepth: number,
+        seen: Set<string>,
+      ): number => {
         if (seen.has(id)) return curDepth;
         seen.add(id);
         let deepest = curDepth;
@@ -52,12 +56,9 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
       };
       maxSubtreeDepth = measureDown(targetId, 1, new Set());
     }
-  if (
-    Number.isFinite(maxDepth) &&
-    maxSubtreeDepth > maxDepth
-  ) {
-    throw new Error(`Hierarchy depth cannot exceed ${maxDepth} levels.`);
-  }
+    if (Number.isFinite(maxDepth) && maxSubtreeDepth > maxDepth) {
+      throw new Error(`Hierarchy depth cannot exceed ${maxDepth} levels.`);
+    }
     return {
       depth: 1,
       hierarchyPath: targetId ?? "",
@@ -65,7 +66,9 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
   }
 
   if (targetId && newParentId === targetId) {
-    throw new Error("A master cannot be its own parent (self-referencing cycle).");
+    throw new Error(
+      "A master cannot be its own parent (self-referencing cycle).",
+    );
   }
 
   const parent = byId.get(newParentId);
@@ -83,7 +86,9 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
       );
     }
     if (visited.has(cur.id)) {
-      throw new Error("Existing circular hierarchy detected in ancestor chain.");
+      throw new Error(
+        "Existing circular hierarchy detected in ancestor chain.",
+      );
     }
     visited.add(cur.id);
     chain.unshift(cur.id);
@@ -106,12 +111,19 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
         childrenMap.set(n.parentId, list);
       }
     }
-    const measureSubtreeHeight = (id: string, offset: number, seen: Set<string>): number => {
+    const measureSubtreeHeight = (
+      id: string,
+      offset: number,
+      seen: Set<string>,
+    ): number => {
       if (seen.has(id)) return offset;
       seen.add(id);
       let maxOffset = offset;
       for (const ch of childrenMap.get(id) ?? []) {
-        maxOffset = Math.max(maxOffset, measureSubtreeHeight(ch, offset + 1, seen));
+        maxOffset = Math.max(
+          maxOffset,
+          measureSubtreeHeight(ch, offset + 1, seen),
+        );
       }
       return maxOffset;
     };
@@ -125,7 +137,9 @@ export function assertNoHierarchyCycleAndDepth<T extends HierarchyNodeInput>(
 
   return {
     depth,
-    hierarchyPath: targetId ? `${chain.join("/")}/${targetId}` : chain.join("/"),
+    hierarchyPath: targetId
+      ? `${chain.join("/")}/${targetId}`
+      : chain.join("/"),
   };
 }
 
@@ -185,11 +199,24 @@ export interface GodownRollupNode {
 
 export function computeGodownRollupTotals(
   godowns: readonly GodownRollupNode[],
-): Map<string, { directQty: string; directValue: string; totalQty: string; totalValue: string }> {
+): Map<
+  string,
+  {
+    directQty: string;
+    directValue: string;
+    totalQty: string;
+    totalValue: string;
+  }
+> {
   const byId = new Map(godowns.map((g) => [g.id, g]));
   const totals = new Map<
     string,
-    { directQty: Decimal; directValue: Decimal; totalQty: Decimal; totalValue: Decimal }
+    {
+      directQty: Decimal;
+      directValue: Decimal;
+      totalQty: Decimal;
+      totalValue: Decimal;
+    }
   >();
 
   for (const g of godowns) {
@@ -226,7 +253,12 @@ export function computeGodownRollupTotals(
 
   const out = new Map<
     string,
-    { directQty: string; directValue: string; totalQty: string; totalValue: string }
+    {
+      directQty: string;
+      directValue: string;
+      totalQty: string;
+      totalValue: string;
+    }
   >();
   for (const [id, v] of totals) {
     out.set(id, {
@@ -260,18 +292,24 @@ export function validateCompoundUnitGraph(
 ): void {
   const { unitId, baseUnitId, secondaryUnitId, conversion } = candidate;
   if (!baseUnitId || !secondaryUnitId) {
-    throw new Error("Compound unit requires both a Base Unit and a Secondary Unit.");
+    throw new Error(
+      "Compound unit requires both a Base Unit and a Secondary Unit.",
+    );
   }
   if (baseUnitId === secondaryUnitId) {
     throw new Error("Base Unit and Secondary Unit cannot be the same unit.");
   }
   if (unitId && (baseUnitId === unitId || secondaryUnitId === unitId)) {
-    throw new Error("A compound unit cannot reference itself as its Base or Secondary unit.");
+    throw new Error(
+      "A compound unit cannot reference itself as its Base or Secondary unit.",
+    );
   }
 
   const conv = new Decimal(conversion || "0");
   if (!conv.isFinite() || conv.lte(0)) {
-    throw new Error("Compound conversion factor must be a positive number > 0.");
+    throw new Error(
+      "Compound conversion factor must be a positive number > 0.",
+    );
   }
 
   const byId = new Map(units.map((u) => [u.id, u]));
@@ -295,7 +333,9 @@ export function convertAltQtyToPrimary(
   const num = new Decimal(numerator || 0);
   const den = new Decimal(denominator || 0);
   if (den.lte(0) || num.lte(0)) {
-    throw new Error("Unit conversion ratio numerator and denominator must both be > 0.");
+    throw new Error(
+      "Unit conversion ratio numerator and denominator must both be > 0.",
+    );
   }
   return qty.times(num).div(den).toFixed(precision);
 }
@@ -408,7 +448,11 @@ export function resolveInheritedGroupDefaults(
       gstTaxability = cur.defaultGstTaxability;
       sourceGroupName ??= cur.name;
     }
-    if (gstRate === null && cur.defaultGstRate !== null && cur.defaultGstRate !== undefined) {
+    if (
+      gstRate === null &&
+      cur.defaultGstRate !== null &&
+      cur.defaultGstRate !== undefined
+    ) {
       gstRate = cur.defaultGstRate;
       sourceGroupName ??= cur.name;
     }
@@ -439,7 +483,8 @@ export function resolveRateSlabForUnitPrice<T extends ItemTaxSlabInput>(
   const sorted = [...slabs].sort((a, b) => a.minRatePaise - b.minRatePaise);
   for (const s of sorted) {
     const withinLower = unitPricePaise >= s.minRatePaise;
-    const withinUpper = s.maxRatePaise === null || unitPricePaise <= s.maxRatePaise;
+    const withinUpper =
+      s.maxRatePaise === null || unitPricePaise <= s.maxRatePaise;
     if (withinLower && withinUpper) {
       return s;
     }
@@ -515,10 +560,21 @@ export function normalizeItemUnitRole(
   raw: string | null | undefined,
 ): "both" | "purchase" | "sales" | "packaging" {
   const s = (raw ?? "").trim().toLowerCase();
-  if (!s || s === "both" || s === "sales & purchase" || s === "sales and purchase" || s === "all") {
+  if (
+    !s ||
+    s === "both" ||
+    s === "sales & purchase" ||
+    s === "sales and purchase" ||
+    s === "all"
+  ) {
     return "both";
   }
-  if (s === "purchase" || s === "purchase only" || s === "purchasing" || s === "buy") {
+  if (
+    s === "purchase" ||
+    s === "purchase only" ||
+    s === "purchasing" ||
+    s === "buy"
+  ) {
     return "purchase";
   }
   if (s === "sales" || s === "sale" || s === "sales only" || s === "sell") {
@@ -606,7 +662,9 @@ export function validateItemUnitConversions(
     }
     seenAltIds.add(altId);
 
-    const parsedFactor = itemUnitFactorSchema.safeParse(String(row.factor ?? "").trim());
+    const parsedFactor = itemUnitFactorSchema.safeParse(
+      String(row.factor ?? "").trim(),
+    );
     if (!parsedFactor.success) {
       throw new Error(
         parsedFactor.error.issues[0]?.message ??
@@ -614,7 +672,11 @@ export function validateItemUnitConversions(
       );
     }
     const factorDec = new Decimal(parsedFactor.data);
-    if (!factorDec.isFinite() || factorDec.lte(0) || factorDec.decimalPlaces() > 6) {
+    if (
+      !factorDec.isFinite() ||
+      factorDec.lte(0) ||
+      factorDec.decimalPlaces() > 6
+    ) {
       throw new Error(
         "Conversion factor must be greater than 0 with up to 6 decimal places.",
       );
@@ -658,16 +720,17 @@ export function validateItemUnitConversions(
       let pWalk: string | undefined = parentUnitId;
       while (pWalk) {
         if (pChain.has(pWalk)) {
-          throw new Error(
-            "Circular parent unit conversion chain detected.",
-          );
+          throw new Error("Circular parent unit conversion chain detected.");
         }
         pChain.add(pWalk);
         pWalk = parentEdges.get(pWalk);
       }
     }
 
-    const cleanRate = (raw: string | null | undefined, label: string): string | null => {
+    const cleanRate = (
+      raw: string | null | undefined,
+      label: string,
+    ): string | null => {
       const trimmed = (raw ?? "").trim();
       if (!trimmed) return null;
       let d: Decimal;
@@ -685,7 +748,8 @@ export function validateItemUnitConversions(
     normalized.push({
       altUnitId: altId,
       baseUnitId: rowBaseId,
-      parentUnitId: parentUnitId && parentUnitId !== itemBaseUnitId ? parentUnitId : null,
+      parentUnitId:
+        parentUnitId && parentUnitId !== itemBaseUnitId ? parentUnitId : null,
       parentFactor:
         parentUnitId && parentUnitId !== itemBaseUnitId
           ? normalizedParentFactor

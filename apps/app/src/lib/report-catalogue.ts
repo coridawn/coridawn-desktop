@@ -92,7 +92,8 @@ export const reportCatalogue: ReportDefinition[] = [
     name: "Everything entered today",
     caProName: "Day Book",
     description: "Every entry posted in a period, in entry order.",
-    caProDescription: "Chronological register of posted vouchers with type filters.",
+    caProDescription:
+      "Chronological register of posted vouchers with type filters.",
     kind: "table",
     group: "Books",
   },
@@ -101,7 +102,8 @@ export const reportCatalogue: ReportDefinition[] = [
     name: "Account history",
     caProName: "Ledger Vouchers",
     description: "One account's entries with a running balance.",
-    caProDescription: "Ledger vouchers and Apr–Mar monthly summary with running balance.",
+    caProDescription:
+      "Ledger vouchers and Apr–Mar monthly summary with running balance.",
     kind: "table",
     group: "Books",
   },
@@ -137,7 +139,8 @@ export const reportCatalogue: ReportDefinition[] = [
     name: "Customers owe you",
     caProName: "Bills Receivable",
     description: "Unpaid sales invoices by customer and age, bill by bill.",
-    caProDescription: "Outstanding bills receivable with 0–30, 31–60, 61–90, 90+ ageing.",
+    caProDescription:
+      "Outstanding bills receivable with 0–30, 31–60, 61–90, 90+ ageing.",
     kind: "table",
     group: "Money owed",
   },
@@ -146,7 +149,8 @@ export const reportCatalogue: ReportDefinition[] = [
     name: "You owe suppliers",
     caProName: "Bills Payable",
     description: "Unpaid purchase bills by supplier and age, bill by bill.",
-    caProDescription: "Outstanding bills payable with 0–30, 31–60, 61–90, 90+ ageing.",
+    caProDescription:
+      "Outstanding bills payable with 0–30, 31–60, 61–90, 90+ ageing.",
     kind: "table",
     group: "Money owed",
   },
@@ -164,7 +168,8 @@ export const reportCatalogue: ReportDefinition[] = [
     name: "Purchase register",
     caProName: "Purchase Register",
     description: "Purchase bills in date order for the period.",
-    caProDescription: "Monthly summary (Apr–Mar) drilling into purchase vouchers.",
+    caProDescription:
+      "Monthly summary (Apr–Mar) drilling into purchase vouchers.",
     kind: "table",
     group: "Registers",
   },
@@ -199,7 +204,8 @@ export const reportCatalogue: ReportDefinition[] = [
     id: "exceptions",
     name: "Exceptions & anomalies",
     caProName: "Exception Reports",
-    description: "Negative ledgers, negative stock, and draft/optional vouchers.",
+    description:
+      "Negative ledgers, negative stock, and draft/optional vouchers.",
     caProDescription:
       "Negative Ledgers, Negative Stock, and Draft / Optional Vouchers review.",
     kind: "table",

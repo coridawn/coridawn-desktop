@@ -990,6 +990,11 @@
   --text-kbd: 0.6875rem; /* 11px — keyboard shortcut pills */
   --text-kbd--line-height: 1rem;
   --text-kbd--font-weight: 500;
+  --text-rail-label: 0.6875rem; /* 11px — uniform Primary Rail label */
+  --text-rail-label--line-height: 1.15;
+  --text-rail-label--letter-spacing: -0.01em;
+  --text-home-pill: 0.8125rem; /* 13px — Home quick-launch pill label */
+  --text-home-pill--line-height: 1.125rem;
   --text-micro: 0.71875rem; /* 11.5px — status badges */
   --text-micro--line-height: 1rem;
   --text-micro--font-weight: 600;
@@ -1139,13 +1144,20 @@
   /* Interactive fill & control state colors (`bg-fill-*`, `text-fill-*`, `hover:bg-primary-hover`) */
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-subtle-foreground: var(--primary-subtle-foreground);
+  --color-sky-container: var(--sky-container);
+  --color-sky-container-hover: var(--sky-container-hover);
+  --color-sky-container-foreground: var(--sky-container-foreground);
   --color-btn-primary-emphasis-ring: var(--btn-primary-emphasis-ring);
   --color-btn-primary-emphasis-bg: var(--btn-primary-emphasis-bg);
   --color-btn-primary-emphasis-hover-bg: var(--btn-primary-emphasis-hover-bg);
   --color-btn-primary-emphasis-active-bg: var(--btn-primary-emphasis-active-bg);
   --color-btn-primary-emphasis-start: var(--btn-primary-emphasis-start);
   --color-btn-primary-emphasis-end: var(--btn-primary-emphasis-end);
-  --color-btn-primary-emphasis-sheen-start: var(--btn-primary-emphasis-sheen-start);
+  --color-btn-primary-emphasis-sheen-start: var(
+    --btn-primary-emphasis-sheen-start
+  );
   --color-btn-primary-emphasis-sheen-end: var(--btn-primary-emphasis-sheen-end);
   --color-btn-ai-bg: var(--btn-ai-bg);
   --color-btn-ai-start: var(--btn-ai-start);
@@ -1293,6 +1305,7 @@
   --color-nav-fg: var(--nav-fg);
   --color-nav-fg-muted: var(--nav-fg-muted);
   --color-shell-bg: var(--shell-bg);
+  --color-shell-rail-well: var(--shell-rail-well);
   --color-shell-text: var(--shell-text);
   --color-shell-text-hover: var(--shell-hover-text);
   --color-shell-text-muted: var(--shell-text-muted);
@@ -1351,11 +1364,21 @@
   /* Named Radii mapped to runtime shell/nav variables (`rounded-nav`, `rounded-shell-card`) */
   --radius-nav: var(--nav-radius);
   --radius-shell-card: var(--shell-card-radius);
+  --radius-mod-squircle-sm: 0.4375rem; /* 7px — 20px–24px module badge */
+  --radius-mod-squircle-md: 0.5rem; /* 8px — 26px–32px module badge */
+  --radius-rail-tile: 0.625rem; /* 10px — uniform Primary Rail icon slot */
 
   /* Named Spacing & Dimension Tokens (`h-*`, `w-*`, `size-*`, `p-*`, `gap-*`, `block-*`, `inline-*`) */
   --spacing-nav: var(--nav-width);
   --spacing-nav-rail: var(--nav-rail-width);
   --spacing-nav-secondary: var(--nav-secondary-width);
+  --spacing-rail-item: 4.5rem; /* 72px — uniform rail item footprint inside 80px rail */
+  --spacing-home-pill: 2.625rem; /* 42px — Home quick-launch domain pill height */
+  --spacing-mod-26: 1.625rem; /* 26px — ModuleBadgeIcon md squircle */
+  --spacing-mod-icon-13: 0.8125rem; /* 13px — xs glyph */
+  --spacing-mod-icon-14: 0.875rem; /* 14px — sm glyph */
+  --spacing-mod-icon-15: 0.9375rem; /* 15px — md glyph */
+  --spacing-mod-icon-18: 1.125rem; /* 18px — lg glyph */
   --spacing-nav-section: var(--nav-section-w);
   --spacing-nav-row: var(--nav-row-h);
   --spacing-nav-sub-row: var(--nav-sub-row-h);
@@ -1415,8 +1438,12 @@
   --shadow-button-primary-inset: var(--p-shadow-button-primary-inset);
   --shadow-btn-primary-emphasis: var(--btn-primary-emphasis-shadow);
   --shadow-btn-primary-emphasis-inset: var(--btn-primary-emphasis-inset);
-  --shadow-btn-primary-emphasis-inset-hover: var(--btn-primary-emphasis-inset-hover);
-  --shadow-btn-primary-emphasis-inset-active: var(--btn-primary-emphasis-inset-active);
+  --shadow-btn-primary-emphasis-inset-hover: var(
+    --btn-primary-emphasis-inset-hover
+  );
+  --shadow-btn-primary-emphasis-inset-active: var(
+    --btn-primary-emphasis-inset-active
+  );
   --shadow-btn-ai-inset: var(--btn-ai-inset);
   --shadow-button-critical: var(--p-shadow-button-primary-critical);
   --shadow-button-critical-hover: var(--p-shadow-button-primary-critical-hover);
@@ -1605,7 +1632,8 @@
     color: var(--color-white);
     box-shadow:
       inset 0 1px 0 0 color-mix(in oklch, var(--color-white) 28%, transparent),
-      inset 0 0 0 1px color-mix(in oklch, var(--color-iris-700) 80%, transparent),
+      inset 0 0 0 1px
+        color-mix(in oklch, var(--color-iris-700) 80%, transparent),
       0 2px 6px -1px color-mix(in oklch, var(--color-iris-600) 28%, transparent);
     transition:
       transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1628,7 +1656,8 @@
     box-shadow:
       inset 0 0 0 1px color-mix(in oklch, var(--color-border) 70%, transparent),
       0 1px 2px color-mix(in oklch, var(--color-foreground) 4%, transparent),
-      0 8px 24px -8px color-mix(in oklch, var(--color-foreground) 8%, transparent);
+      0 8px 24px -8px
+        color-mix(in oklch, var(--color-foreground) 8%, transparent);
     transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -1636,24 +1665,29 @@
     box-shadow:
       inset 0 0 0 1px color-mix(in oklch, var(--color-border) 82%, transparent),
       0 2px 6px color-mix(in oklch, var(--color-foreground) 6%, transparent),
-      0 16px 32px -10px color-mix(in oklch, var(--color-foreground) 11%, transparent);
+      0 16px 32px -10px
+        color-mix(in oklch, var(--color-foreground) 11%, transparent);
   }
 
   .cd-plan-card-featured {
     background-color: var(--color-card);
     border-radius: var(--radius-3xl);
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--color-primary) 28%, var(--color-border)),
+      inset 0 0 0 1px
+        color-mix(in oklch, var(--color-primary) 28%, var(--color-border)),
       0 4px 12px -2px color-mix(in oklch, var(--color-primary) 10%, transparent),
-      0 16px 36px -12px color-mix(in oklch, var(--color-foreground) 11%, transparent);
+      0 16px 36px -12px
+        color-mix(in oklch, var(--color-foreground) 11%, transparent);
     transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .cd-plan-card-featured:hover {
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--color-primary) 42%, var(--color-border)),
+      inset 0 0 0 1px
+        color-mix(in oklch, var(--color-primary) 42%, var(--color-border)),
       0 8px 18px -4px color-mix(in oklch, var(--color-primary) 14%, transparent),
-      0 20px 42px -12px color-mix(in oklch, var(--color-foreground) 13%, transparent);
+      0 20px 42px -12px
+        color-mix(in oklch, var(--color-foreground) 13%, transparent);
   }
 
   /* Pinned 5-column Compare Plans grid (sticky header + rows share exact track geometry) */
@@ -1810,28 +1844,103 @@
   --brand: var(--color-sky-500);
   --brand-foreground: var(--color-sky-950);
 
-  /* Bespoke ModuleBadgeIcon OKLCH tokens */
-  --cd-badge-disc: var(--color-cobalt-900);
-  --cd-badge-rail-ring: var(--shell-border);
-  --cd-badge-cobalt: var(--color-cobalt-400);
-  --cd-badge-cobalt-soft: var(--color-cobalt-200);
-  --cd-badge-sky: var(--color-sky-400);
-  --cd-badge-sky-soft: var(--color-sky-200);
-  --cd-badge-jade: var(--color-jade-400);
-  --cd-badge-jade-soft: var(--color-jade-200);
-  --cd-badge-mint: var(--color-mint-400);
-  --cd-badge-mint-soft: var(--color-mint-200);
-  --cd-badge-gold: var(--color-gold-400);
-  --cd-badge-gold-soft: var(--color-gold-200);
-  --cd-badge-orchid: var(--color-orchid-400);
-  --cd-badge-orchid-soft: var(--color-orchid-200);
-  --cd-badge-iris: var(--color-iris-400);
-  --cd-badge-iris-soft: var(--color-iris-200);
+  /* 12 Distinct OKLCH Dual-Theme ModuleBadgeIcon Gradient & Chromatic Ink Tokens */
+  --cd-mod-sales-start: var(--color-cerulean-400);
+  --cd-mod-sales-end: var(--color-royal-600);
+  --cd-mod-sales-ink: var(--color-royal-700);
+
+  --cd-mod-purchases-start: var(--color-jade-400);
+  --cd-mod-purchases-end: var(--color-cerulean-500);
+  --cd-mod-purchases-ink: var(--color-teal-700);
+
+  --cd-mod-accounting-start: var(--color-azure-500);
+  --cd-mod-accounting-end: var(--color-iris-600);
+  --cd-mod-accounting-ink: var(--color-royal-700);
+
+  --cd-mod-inventory-start: var(--color-gold-400);
+  --cd-mod-inventory-end: var(--color-orange-500);
+  --cd-mod-inventory-ink: var(--color-orange-700);
+
+  --cd-mod-parties-start: var(--color-iris-500);
+  --cd-mod-parties-end: var(--color-raspberry-500);
+  --cd-mod-parties-ink: var(--color-violet-700);
+
+  --cd-mod-banking-start: var(--color-teal-400);
+  --cd-mod-banking-end: var(--color-azure-600);
+  --cd-mod-banking-ink: var(--color-cobalt-700);
+
+  --cd-mod-gst-start: var(--color-lime-400);
+  --cd-mod-gst-end: var(--color-teal-500);
+  --cd-mod-gst-ink: var(--color-jade-700);
+
+  --cd-mod-reports-start: var(--color-azure-500);
+  --cd-mod-reports-end: var(--color-violet-600);
+  --cd-mod-reports-ink: var(--color-iris-700);
+
+  --cd-mod-controlling-start: var(--color-fuchsia-500);
+  --cd-mod-controlling-end: var(--color-iris-600);
+  --cd-mod-controlling-ink: var(--color-raspberry-700);
+
+  --cd-mod-automations-start: var(--color-cerulean-400);
+  --cd-mod-automations-mid: var(--color-iris-500);
+  --cd-mod-automations-end: var(--color-fuchsia-500);
+  --cd-mod-automations-ink: var(--color-iris-700);
+
+  --cd-mod-assets-bom-start: var(--color-gold-400);
+  --cd-mod-assets-bom-end: var(--color-raspberry-500);
+  --cd-mod-assets-bom-ink: var(--color-iris-700);
+
+  --cd-mod-import-capture-start: var(--color-cerulean-400);
+  --cd-mod-import-capture-end: var(--color-cobalt-600);
+  --cd-mod-import-capture-ink: var(--color-royal-700);
+
+  /* Chalkhill Dawn signature shell tokens */
+  --cd-dawn-beacon: linear-gradient(
+    180deg,
+    var(--color-cobalt-500),
+    var(--color-sky-400)
+  );
+  --cd-horizon-founder-start: color-mix(
+    in oklch,
+    var(--color-sky-400) 40%,
+    transparent
+  );
+  --cd-horizon-founder-mid: color-mix(
+    in oklch,
+    var(--color-cobalt-500) 36%,
+    transparent
+  );
+  --cd-horizon-founder-end: color-mix(
+    in oklch,
+    var(--color-gold-400) 34%,
+    transparent
+  );
+  --cd-horizon-ca-start: color-mix(
+    in oklch,
+    var(--color-cobalt-700) 45%,
+    transparent
+  );
+  --cd-horizon-ca-mid: color-mix(
+    in oklch,
+    var(--color-royal-600) 35%,
+    transparent
+  );
+  --cd-horizon-ca-end: color-mix(
+    in oklch,
+    var(--color-steel-400) 32%,
+    transparent
+  );
+
+  /* Business Score pillar semantic OKLCH accents */
+  --score-pillar-collections: var(--color-azure-500);
+  --score-pillar-bookkeeping: var(--color-iris-600);
+  --score-pillar-expenses: var(--color-jade-500);
+  --score-pillar-gst: var(--color-gold-600);
 
   /* Layer 0 (Admin Light Shell Canvas & Navigation Sidebar — cool steel-aluminium, cobalt-aligned ink) */
   --nav-width: 13.75rem; /* 220px — Expanded drawer */
-  --nav-rail-width: 4.75rem; /* 76px — Labeled QuickBooks-style icon rail */
-  --nav-secondary-width: 13.5rem; /* 216px — Contextual module secondary sidebar */
+  --nav-rail-width: 5rem; /* 80px — Signature Chalkhill Dock rail (zero label truncation) */
+  --nav-secondary-width: 13.75rem; /* 220px — Contextual module secondary sidebar */
   --nav-w: var(--nav-width);
   --nav-rail-w: var(--nav-rail-width);
   --nav-section-w: calc(
@@ -1846,22 +1955,28 @@
   --shell-card-radius: 1rem; /* 16px */
   --shell-gutter: 0.25rem; /* 4px */
 
-  --shell-bg: color-mix(in oklch, var(--color-steel-100) 50%, var(--color-ash-50) 50%);
-  --shell-text: var(--color-steel-700);
-  --shell-hover-text: var(--color-steel-800);
+  --shell-bg: var(--color-cobalt-50);
+  --shell-rail-well: var(--color-cobalt-100);
+  --shell-text: var(--color-cobalt-800);
+  --shell-hover-text: var(--color-cobalt-900);
   --shell-text-muted: var(--color-steel-600);
-  --shell-active-bg: color-mix(in oklch, var(--color-steel-200) 42%, var(--color-ash-100) 58%);
-  --shell-active-highlight: var(--color-white-alpha-800);
-  --shell-hover-bg: color-mix(in oklch, var(--color-steel-100) 45%, var(--color-ash-100) 55%);
-  --shell-search-bg: color-mix(in oklch, var(--color-white) 82%, var(--color-steel-50) 18%);
+  --sky-container: var(--color-sky-200);
+  --sky-container-hover: var(--color-sky-300);
+  --sky-container-foreground: var(--color-cobalt-900);
+  --primary-subtle: var(--color-cobalt-200);
+  --primary-subtle-foreground: var(--color-cobalt-900);
+  --shell-active-bg: var(--primary-subtle);
+  --shell-active-highlight: transparent;
+  --shell-hover-bg: var(--color-cobalt-100);
+  --shell-search-bg: var(--color-white-alpha-950);
   --shell-search-hover-bg: var(--color-white);
-  --shell-nav-hover-bg: color-mix(in oklch, var(--color-steel-100) 45%, var(--color-ash-100) 55%);
-  --shell-sub-active-bg: color-mix(in oklch, var(--color-steel-200) 42%, var(--color-ash-100) 58%);
-  --shell-pill-bg: var(--color-steel-100);
-  --shell-pill-hover-bg: var(--color-steel-200);
-  --shell-border: color-mix(in oklch, var(--color-steel-300) 65%, var(--color-ash-200) 35%);
+  --shell-nav-hover-bg: var(--color-cobalt-100);
+  --shell-sub-active-bg: var(--primary-subtle);
+  --shell-pill-bg: var(--color-cobalt-100);
+  --shell-pill-hover-bg: var(--color-cobalt-200);
+  --shell-border: var(--color-cobalt-200);
   --shell-border-subtle: var(--color-steel-100);
-  --shell-ring: var(--color-black-alpha-700);
+  --shell-ring: var(--ring);
   --shell-glow-olive: var(--color-sky-alpha-200);
   --shell-glow-lime: var(--color-sky-alpha-400);
 
@@ -1879,7 +1994,7 @@
   --frame-bg: var(--color-white);
   --frame-text: var(--color-stone-800);
   --page-bg: var(--color-white);
-  --chrome-fg: var(--color-steel-700);
+  --chrome-fg: var(--color-cobalt-900);
   --chrome-fg-muted: color-mix(
     in oklch,
     var(--color-steel-600) 60%,
@@ -1887,7 +2002,7 @@
   );
   --chrome-hover: var(--color-black-alpha-300);
   --chrome-active: var(--color-black-alpha-400);
-  --chrome-ring: var(--color-black-alpha-700);
+  --chrome-ring: var(--ring);
   --chrome-border: var(--color-black-alpha-400);
   --chrome-brand-bg: var(--color-sky-400);
   --chrome-brand-fg: var(--color-sky-950);
@@ -1915,7 +2030,7 @@
   --star-active-hover: var(--color-gold-500);
   --brand-avatar-bg: var(--color-orange-300);
   --brand-avatar-fg: var(--color-stone-900);
-  --user-avatar-bg: var(--color-orchid-700);
+  --user-avatar-bg: var(--primary);
   --user-avatar-fg: var(--color-white);
   --print-surface: var(--color-white);
   --warning-tint-bg: var(--color-gold-alpha-400);
@@ -1923,8 +2038,8 @@
   --surface: var(--color-white);
   --surface-secondary: var(--color-stone-100);
   --surface-subdued: var(--color-stone-50);
-  --surface-hover: var(--color-stone-50);
-  --surface-selected: var(--color-stone-100);
+  --surface-hover: var(--color-cobalt-50);
+  --surface-selected: var(--color-cobalt-100);
   --foreground: var(--color-stone-800);
   --fill-disabled: var(--color-black-alpha-200);
   --fill-tertiary: var(--color-black-alpha-200);
@@ -1949,7 +2064,11 @@
   --popover-foreground: var(--color-stone-800);
   --backdrop: oklch(0 0 0 / 71%);
   --muted: var(--color-stone-100);
-  --muted-foreground: color-mix(in oklch, var(--color-stone-600) 70%, var(--color-stone-700));
+  --muted-foreground: color-mix(
+    in oklch,
+    var(--color-stone-600) 70%,
+    var(--color-stone-700)
+  );
   --tint: var(--color-stone-50);
   --accent: var(--color-stone-100);
   --accent-foreground: var(--color-stone-800);
@@ -1966,7 +2085,11 @@
   --p-color-border-disabled: var(--color-black-alpha-400);
   --p-color-border-highlight: var(--color-azure-600);
   --p-color-border-critical-secondary: var(--color-red-600);
-  --p-color-border-ai-secondary: color-mix(in oklch, var(--color-iris-400) 85%, transparent);
+  --p-color-border-ai-secondary: color-mix(
+    in oklch,
+    var(--color-iris-400) 85%,
+    transparent
+  );
   --p-color-border-ai-secondary-hover: var(--color-iris-500);
   --p-color-input-border: var(--color-stone-500);
   --p-color-input-border-hover: var(--color-stone-600);
@@ -1975,7 +2098,11 @@
   --p-color-input-bg-surface-hover: var(--color-stone-50);
   --p-color-input-bg-surface-active: var(--color-white);
   --p-color-input-bg-surface-error: var(--color-red-50);
-  --p-color-input-bg-surface-ai: color-mix(in oklch, var(--color-iris-100) 28%, var(--color-white));
+  --p-color-input-bg-surface-ai: color-mix(
+    in oklch,
+    var(--color-iris-100) 28%,
+    var(--color-white)
+  );
   --input: var(--color-stone-500);
   --ring: color-mix(in oklch, var(--color-azure-600) 75%, transparent);
 
@@ -2152,36 +2279,111 @@
   --p-color-icon-critical: var(--color-red-600);
   --p-color-scrollbar-thumb-bg-hover: var(--color-black-alpha-600);
 
-  /* Interactive Elements — Flat True Cobalt Blue (WCAG AA 4.54:1, zero glow, crisp 1px edge) + Electric Iris AI */
-  --interactive: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
-  --interactive-primary: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
-  --primary: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
-  --primary-hover: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
-  --primary-active: color-mix(in oklch, var(--color-royal-600) 70%, var(--color-royal-700));
-  --btn-primary-emphasis-bg: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
-  --btn-primary-emphasis-hover-bg: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
-  --btn-primary-emphasis-active-bg: color-mix(in oklch, var(--color-royal-600) 70%, var(--color-royal-700));
-  --btn-primary-emphasis-start: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
-  --btn-primary-emphasis-end: color-mix(in oklch, var(--color-azure-500) 35%, var(--color-royal-600));
+  /* Interactive Elements — Google Material 3 Sky/Cobalt (Royal-Cobalt commit CTA) + Electric Iris AI */
+  --interactive: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--color-azure-600) 35%, var(--color-azure-500) 65%)
+      85%,
+    var(--color-cobalt-500) 15%
+  );
+  --interactive-primary: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--color-azure-600) 35%, var(--color-azure-500) 65%)
+      85%,
+    var(--color-cobalt-500) 15%
+  );
+  --primary: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--color-azure-600) 35%, var(--color-azure-500) 65%)
+      85%,
+    var(--color-cobalt-500) 15%
+  );
+  --primary-hover: color-mix(
+    in oklch,
+    color-mix(
+        in oklch,
+        color-mix(
+            in oklch,
+            var(--color-azure-600) 35%,
+            var(--color-azure-500) 65%
+          )
+          85%,
+        var(--color-cobalt-500) 15%
+      )
+      65%,
+    var(--color-azure-600) 35%
+  );
+  --primary-active: var(--color-royal-700);
+  --btn-primary-emphasis-bg: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--color-azure-600) 35%, var(--color-azure-500) 65%)
+      85%,
+    var(--color-cobalt-500) 15%
+  );
+  --btn-primary-emphasis-hover-bg: color-mix(
+    in oklch,
+    color-mix(
+        in oklch,
+        color-mix(
+            in oklch,
+            var(--color-azure-600) 35%,
+            var(--color-azure-500) 65%
+          )
+          85%,
+        var(--color-cobalt-500) 15%
+      )
+      65%,
+    var(--color-azure-600) 35%
+  );
+  --btn-primary-emphasis-active-bg: var(--color-royal-700);
+  --btn-primary-emphasis-start: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--color-azure-600) 35%, var(--color-azure-500) 65%)
+      85%,
+    var(--color-cobalt-500) 15%
+  );
+  --btn-primary-emphasis-end: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--color-azure-600) 35%, var(--color-azure-500) 65%)
+      85%,
+    var(--color-cobalt-500) 15%
+  );
   --btn-primary-emphasis-sheen-start: transparent;
   --btn-primary-emphasis-sheen-end: transparent;
-  --btn-primary-emphasis-ring: color-mix(in oklch, var(--color-azure-600) 30%, var(--color-royal-600));
-  --btn-primary-emphasis-ring-hover: color-mix(in oklch, var(--color-royal-600) 65%, var(--color-royal-700));
+  --btn-primary-emphasis-ring: color-mix(
+    in oklch,
+    var(--color-azure-600) 30%,
+    var(--color-royal-600)
+  );
+  --btn-primary-emphasis-ring-hover: color-mix(
+    in oklch,
+    var(--color-royal-600) 65%,
+    var(--color-royal-700)
+  );
   --btn-primary-emphasis-ring-active: var(--color-royal-700);
   --btn-primary-emphasis: transparent;
   --btn-primary-emphasis-shadow: none;
   --btn-primary-emphasis-inset: inset 0 0 0 1px var(--btn-primary-emphasis-ring);
-  --btn-primary-emphasis-inset-hover: inset 0 0 0 1px var(--btn-primary-emphasis-ring-hover);
-  --btn-primary-emphasis-inset-active: inset 0 0 0 1px var(--btn-primary-emphasis-ring-active);
+  --btn-primary-emphasis-inset-hover: inset 0 0 0 1px
+    var(--btn-primary-emphasis-ring-hover);
+  --btn-primary-emphasis-inset-active: inset 0 0 0 1px
+    var(--btn-primary-emphasis-ring-active);
   --btn-ai-bg: var(--color-iris-600);
-  --btn-ai-start: color-mix(in oklch, var(--color-iris-500) 85%, var(--color-white));
+  --btn-ai-start: color-mix(
+    in oklch,
+    var(--color-iris-500) 85%,
+    var(--color-white)
+  );
   --btn-ai-end: var(--color-iris-600);
   --btn-ai-ring: color-mix(in oklch, var(--color-iris-700) 85%, transparent);
   --btn-ai-inset:
     inset 0rem 0rem 0rem 0.0625rem var(--btn-ai-ring),
-    inset 0rem 0.0625rem 0rem 0rem color-mix(in oklch, var(--color-white) 34%, transparent),
-    0rem 0.0625rem 0.125rem 0rem color-mix(in oklch, var(--color-iris-700) 28%, transparent),
-    0rem 0.25rem 0.75rem -0.125rem color-mix(in oklch, var(--color-iris-500) 28%, transparent);
+    inset 0rem 0.0625rem 0rem 0rem
+      color-mix(in oklch, var(--color-white) 34%, transparent),
+    0rem 0.0625rem 0.125rem 0rem
+      color-mix(in oklch, var(--color-iris-700) 28%, transparent),
+    0rem 0.25rem 0.75rem -0.125rem
+      color-mix(in oklch, var(--color-iris-500) 28%, transparent);
   --fill-secondary: var(--color-white);
   --fill-secondary-hover: var(--color-stone-50);
   --fill-secondary-active: var(--color-stone-100);
@@ -2229,10 +2431,7 @@
       --p-when-prefers-contrast
     )
     var(--color-azure-800);
-  --p-color-text-info-secondary: var(
-    --s-token-color-text-info-secondary-when-prefers-contrast,
-    var(--color-azure-700)
-  );
+  --p-color-text-info-secondary: var(--color-cobalt-800);
   --p-color-text-success-secondary: var(--color-jade-800);
   --p-color-text-warning-secondary: var(--color-orange-800);
   --p-color-text-caution-secondary: var(--color-gold-800);
@@ -2258,8 +2457,12 @@
   --p-color-text-brand-on-accent-disabled: var(--color-white-alpha-900);
   --p-color-text-inverse: var(--color-white);
 
-  --p-color-bg-fill-info-secondary: var(--color-azure-200);
-  --p-color-bg-fill-success-secondary: color-mix(in oklch, var(--color-jade-200) 65%, var(--color-white));
+  --p-color-bg-fill-info-secondary: var(--color-sky-200);
+  --p-color-bg-fill-success-secondary: color-mix(
+    in oklch,
+    var(--color-jade-200) 65%,
+    var(--color-white)
+  );
   --p-color-bg-fill-warning-secondary: var(--color-orange-200);
   --p-color-bg-fill-caution-secondary: var(--color-gold-200);
   --p-color-bg-fill-critical-secondary: var(--color-red-200);
@@ -2291,15 +2494,27 @@
   --invert-hover: var(--color-stone-800);
   --invert-muted: var(--color-stone-400);
   --invert-border: var(--color-white-alpha-400);
-  --top-bar-h: 3.25rem; /* 52px unified Shopify 2026 top bar */
+  --top-bar-h: 3rem; /* 48px seamless L0 Chalkhill Command top bar */
 
   /* Data grid tokens (Airtable × Notion crisp Chalkhill Daylight contrast) */
   --grid-header-bg: var(--color-stone-50);
   --grid-border: var(--color-stone-200);
   --grid-border-strong: var(--color-stone-300);
-  --grid-cell-divider: color-mix(in oklch, var(--color-stone-200) 80%, transparent);
-  --grid-row-hover: color-mix(in oklch, var(--color-sky-100) 38%, var(--color-stone-50));
-  --grid-row-selected: color-mix(in oklch, var(--color-azure-100) 55%, transparent);
+  --grid-cell-divider: color-mix(
+    in oklch,
+    var(--color-stone-200) 80%,
+    transparent
+  );
+  --grid-row-hover: color-mix(
+    in oklch,
+    var(--color-sky-100) 38%,
+    var(--color-stone-50)
+  );
+  --grid-row-selected: color-mix(
+    in oklch,
+    var(--color-azure-100) 55%,
+    transparent
+  );
   --grid-cell-focus: var(--color-azure-600);
 
   /* Typography Colors (WCAG AA >= 4.5:1 on #ffffff and #f7f7f7) */
@@ -2343,9 +2558,21 @@
   --code-foreground: var(--color-stone-800);
   --code-highlight: var(--color-black-alpha-200);
   --ai: var(--color-iris-800);
-  --ai-surface: color-mix(in oklch, var(--color-iris-100) 55%, var(--color-white));
-  --ai-field-bg: color-mix(in oklch, var(--color-iris-100) 32%, var(--color-white));
-  --ai-field-border: color-mix(in oklch, var(--color-iris-400) 70%, var(--color-stone-300));
+  --ai-surface: color-mix(
+    in oklch,
+    var(--color-iris-100) 55%,
+    var(--color-white)
+  );
+  --ai-field-bg: color-mix(
+    in oklch,
+    var(--color-iris-100) 32%,
+    var(--color-white)
+  );
+  --ai-field-border: color-mix(
+    in oklch,
+    var(--color-iris-400) 70%,
+    var(--color-stone-300)
+  );
   --ai-field-accent: var(--color-iris-500);
   --ai-field-glow: color-mix(in oklch, var(--color-iris-300) 28%, transparent);
   --panel-ai-w: 23.5%;
@@ -2473,8 +2700,10 @@
     inset 0rem 0rem 0rem 0.0625rem var(--p-color-border);
   --p-shadow-button: var(
     --s-token-shadow-button-when-prefers-contrast-p1s0,
-    inset 0rem 0rem 0rem 0.0625rem color-mix(in oklch, var(--color-stone-300) 72%, transparent),
-    0rem 0.0625rem 0.125rem 0rem color-mix(in oklch, var(--color-black) 5%, transparent)
+    inset 0rem 0rem 0rem 0.0625rem
+      color-mix(in oklch, var(--color-stone-300) 72%, transparent),
+    0rem 0.0625rem 0.125rem 0rem
+      color-mix(in oklch, var(--color-black) 5%, transparent)
   );
   --p-shadow-button-disabled: none;
   --s-token-shadow-button-hover-when-prefers-contrast-p1s0: var(
@@ -2483,8 +2712,10 @@
     inset 0rem 0rem 0rem 0.0625rem var(--p-color-border-hover);
   --p-shadow-button-hover: var(
     --s-token-shadow-button-hover-when-prefers-contrast-p1s0,
-    inset 0rem 0rem 0rem 0.0625rem color-mix(in oklch, var(--color-stone-400) 80%, transparent),
-    0rem 0.0625rem 0.1875rem 0rem color-mix(in oklch, var(--color-black) 7%, transparent)
+    inset 0rem 0rem 0rem 0.0625rem
+      color-mix(in oklch, var(--color-stone-400) 80%, transparent),
+    0rem 0.0625rem 0.1875rem 0rem
+      color-mix(in oklch, var(--color-black) 7%, transparent)
   );
   --s-token-shadow-button-inset-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
@@ -2609,19 +2840,14 @@
     0 0.25rem 0.5rem 0
       color-mix(in oklch, var(--color-iris-300) 3%, transparent) inset,
     0 0 0 0.0625rem var(--p-color-border-ai-secondary),
-    0 0 0 0.125rem
-      color-mix(in oklch, var(--color-iris-300) 18%, transparent);
+    0 0 0 0.125rem color-mix(in oklch, var(--color-iris-300) 18%, transparent);
   --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0: var(
       --p-when-prefers-contrast
     )
     var(--p-shadow-input-focus);
   --p-shadow-input-ai-focus: var(
     --s-token-shadow-input-ai-focus-when-prefers-contrast-p1s0,
-    0rem 0rem 0rem 0.0625rem var(--color-iris-500),
-    0rem 0rem 0rem 0.1875rem
-      color-mix(in oklch, var(--color-iris-400) 20%, transparent),
-    inset 0rem 0.25rem 0.5rem 0rem
-      color-mix(in oklch, var(--color-iris-300) 3%, transparent)
+    0rem 0rem 0rem 0.125rem var(--color-iris-500)
   );
   --s-token-shadow-input-disabled-when-mobile-p1s0: var(--p-when-mobile) inset
     0rem 0rem 0rem 0.125rem var(--color-stone-300);
@@ -2642,13 +2868,7 @@
     var(--p-shadow-input-focus);
   --p-shadow-input-critical-focus: var(
     --s-token-shadow-input-critical-focus-when-prefers-contrast-p1s0,
-    0 0 0.5rem 0.0625rem
-      color-mix(in oklch, var(--color-red-500) 5%, transparent) inset,
-    0 0 0 0.1875rem color-mix(in oklch, var(--color-red-500) 14%, transparent),
-    0 0 0 0.0625rem var(--color-red-500),
-    0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
-    0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
-    0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%)
+    0 0 0 0.125rem var(--color-red-500)
   );
   --p-shadow-input-error: var(--p-shadow-input-critical);
   --p-shadow-input-error-focus: var(--p-shadow-input-critical-focus);
@@ -2662,16 +2882,7 @@
     --s-token-shadow-input-focus-when-prefers-contrast-p1s0,
     var(
       --s-token-shadow-input-focus-when-mobile-p1s0,
-      0rem 0.125rem 0.1875rem -0.0625rem oklch(0% 0 0 / 4%),
-      0rem 0.1875rem 0.25rem -0.09375rem oklch(0% 0 0 / 4%),
-      0rem 0.25rem 0.3125rem -0.125rem oklch(0% 0 0 / 4%),
-      0rem 0rem 0rem 0.0625rem var(--p-color-border-focus),
-      0rem 0rem 0rem 0.1875rem
-        color-mix(in oklch, var(--color-azure-500) 6%, transparent),
-      0rem 0.25rem 1.25rem 0.125rem
-        color-mix(in oklch, var(--color-azure-500) 6%, transparent),
-      inset 0rem 0rem 0.5rem 0.0625rem
-        color-mix(in oklch, var(--color-azure-500) 5%, transparent)
+      0rem 0rem 0rem 0.125rem var(--ring)
     )
   );
   --s-token-shadow-input-strong-when-prefers-contrast-p1s0:
@@ -2902,6 +3113,14 @@
       color-mix(in oklch, var(--color-sky-200) 38%, transparent) 0%,
       transparent 72%
     );
+  --scout-hero-hover-shadow:
+    0rem 0.5rem 1.25rem -0.4375rem oklch(0% 0 0 / 11%),
+    0rem 0.25rem 0.5rem -0.1875rem oklch(0% 0 0 / 4%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 6%);
+  --scout-hero-focus-shadow:
+    0rem 0.375rem 0.875rem -0.375rem oklch(0% 0 0 / 6%),
+    0rem 0.125rem 0.375rem -0.125rem oklch(0% 0 0 / 3%),
+    0rem 0rem 0rem 0.0625rem oklch(0% 0 0 / 4%);
   /* Coridawn Design System Layout Scale (spacing, radii, border widths, modal/page tokens) */
   --p-space-none: 0rem;
   --p-space-small-500: var(--p-space-050); /* 2px */
@@ -3055,11 +3274,18 @@
   }
 }
 
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility shell-nav-active {
+  border-radius: 9999px;
   background-color: var(--shell-active-bg);
-  box-shadow:
-    inset 0 1px 0 var(--shell-active-highlight),
-    var(--p-shadow-nav-selected);
+  box-shadow: none;
 }
 
 @utility shell-trial-glow {
@@ -3411,11 +3637,9 @@
     position: absolute;
     top: 0;
     left: 0;
-    border-radius: var(--nav-radius);
+    border-radius: 9999px;
     background-color: var(--shell-active-bg);
-    box-shadow:
-      inset 0 1px 0 var(--shell-active-highlight),
-      inset 0 0 0 1px color-mix(in oklch, var(--color-steel-300) 45%, transparent);
+    box-shadow: none;
     pointer-events: none;
     z-index: 0;
     transform: translate3d(var(--active-x, 0px), var(--active-y, 0px), 0);
@@ -3461,8 +3685,9 @@
   .shell-accordion[data-open="true"] .shell-sub-item {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-    transition-delay: calc(var(--sub-index, 0) * 22ms),
-      calc(var(--sub-index, 0) * 22ms), 0ms, 0ms;
+    transition-delay:
+      calc(var(--sub-index, 0) * 22ms), calc(var(--sub-index, 0) * 22ms), 0ms,
+      0ms;
   }
 
   /* Continuous hierarchical branch connecting parent icon down to the active sub-tab */
@@ -3475,8 +3700,10 @@
       3px + var(--active-branch-idx, 0) *
         (var(--nav-sub-row-h) + var(--nav-gap)) + var(--nav-sub-row-h) / 2
     );
-    border-inline-start: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
-    border-bottom: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-inline-start: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-bottom: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
     border-end-start-radius: 0.5rem;
     opacity: 0.65;
     pointer-events: none;
@@ -3494,7 +3721,11 @@
     width: 2px;
     height: 2px;
     border-radius: 9999px;
-    background-color: color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    background-color: color-mix(
+      in oklch,
+      var(--color-steel-400) 55%,
+      var(--color-ash-300) 45%
+    );
   }
 
   .shell-tree-branch::after {
@@ -3504,8 +3735,10 @@
     bottom: -4.5px; /* exact centerline match for 7px box on 2px border-bottom */
     width: 7px;
     height: 7px;
-    border-top: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
-    border-right: 2px solid color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-top: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-right: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
     border-top-right-radius: 1.5px;
     transform: rotate(45deg);
   }
@@ -3557,7 +3790,7 @@
       color 150ms var(--ease-standard);
   }
 
-  .shell-search-pill:hover {
+  .shell-search-pill:hover:not(:focus-within) {
     background-color: var(--shell-search-hover-bg);
     box-shadow: var(--p-shadow-100);
   }
@@ -3683,12 +3916,7 @@
       black 62%,
       transparent 100%
     );
-    mask-image: linear-gradient(
-      to top,
-      black 0%,
-      black 62%,
-      transparent 100%
-    );
+    mask-image: linear-gradient(to top, black 0%, black 62%, transparent 100%);
     opacity: 0.52;
     transition:
       opacity 260ms var(--ease-standard),
@@ -3698,7 +3926,8 @@
   .shell-trial-dock:hover .shell-trial-fluid-wrap,
   .shell-trial-dock:focus-within .shell-trial-fluid-wrap,
   [data-layer="L0"]:has(.shell-trial-dock:hover) .shell-trial-fluid-backdrop,
-  [data-layer="L0"]:has(.shell-trial-dock:focus-within) .shell-trial-fluid-backdrop {
+  [data-layer="L0"]:has(.shell-trial-dock:focus-within)
+    .shell-trial-fluid-backdrop {
     opacity: 0.72;
     filter: saturate(1.06);
   }
@@ -3805,9 +4034,11 @@
     color: var(--color-stone-900);
     font-weight: 600;
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--color-cobalt-400) 34%, var(--color-stone-200)),
+      inset 0 0 0 1px
+        color-mix(in oklch, var(--color-cobalt-400) 34%, var(--color-stone-200)),
       inset 0 1px 0 0 color-mix(in oklch, var(--color-white) 90%, transparent),
-      0 2px 10px -2px color-mix(in oklch, var(--color-cobalt-500) 28%, transparent),
+      0 2px 10px -2px
+        color-mix(in oklch, var(--color-cobalt-500) 28%, transparent),
       0 1px 2px 0 color-mix(in oklch, var(--color-black) 7%, transparent);
     transition:
       transform 200ms var(--ease-spring-snappy),
@@ -3835,9 +4066,15 @@
   .shell-trial-dock:hover .shell-trial-cta {
     transform: translate3d(0, -1px, 0);
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--color-azure-500) 48%, var(--color-iris-400) 26%),
+      inset 0 0 0 1px
+        color-mix(
+          in oklch,
+          var(--color-azure-500) 48%,
+          var(--color-iris-400) 26%
+        ),
       inset 0 1px 0 0 var(--color-white),
-      0 6px 18px -4px color-mix(in oklch, var(--color-cobalt-500) 38%, transparent),
+      0 6px 18px -4px
+        color-mix(in oklch, var(--color-cobalt-500) 38%, transparent),
       0 2px 6px -1px color-mix(in oklch, var(--color-iris-400) 22%, transparent);
   }
 
@@ -5059,7 +5296,12 @@
   }
 
   .scout-hero-surface:hover {
-    box-shadow: var(--p-shadow-300);
+    box-shadow: var(--scout-hero-hover-shadow);
+  }
+
+  .scout-prism-shell:focus-within .scout-hero-surface,
+  .scout-prism-shell:focus-within .scout-hero-surface:hover {
+    box-shadow: var(--scout-hero-focus-shadow);
   }
 
   /* Insights subtle dotted header wash */
@@ -5122,9 +5364,12 @@
 
   /* Coridawn Skeleton shimmer without arbitrary Tailwind classes */
   .cd-skeleton {
-    --skeleton-highlight: color-mix(in oklch, var(--color-white) 64%, transparent);
-    background:
-      linear-gradient(
+    --skeleton-highlight: color-mix(
+      in oklch,
+      var(--color-white) 64%,
+      transparent
+    );
+    background: linear-gradient(
         120deg,
         transparent 40%,
         var(--skeleton-highlight),
@@ -5155,11 +5400,11 @@
     .cd-po-line-grid {
       grid-template-columns:
         minmax(14rem, 1fr) /* Item */
-        5.5rem             /* Qty */
-        7.5rem             /* Rate (₹) */
-        5.5rem             /* GST % */
-        7.5rem             /* Line total */
-        4.25rem;           /* Row actions */
+        5.5rem /* Qty */
+        7.5rem /* Rate (₹) */
+        5.5rem /* GST % */
+        7.5rem /* Line total */
+        4.25rem; /* Row actions */
       gap: 0.625rem;
     }
   }
@@ -5334,7 +5579,13 @@
   }
 
   [data-effects-mode="low"]
-    :where(button, a, summary, [role="button"], [data-interactive="true"]):active {
+    :where(
+      button,
+      a,
+      summary,
+      [role="button"],
+      [data-interactive="true"]
+    ):active {
     transform: none !important;
     scale: 1 !important;
   }
@@ -5472,7 +5723,10 @@ html[data-focus-ring="enhanced"] :focus-visible {
 }
 
 /* Explicit link underlines for color-vision accessibility */
-html[data-underline-links="true"] a[href]:not([data-slot="button"]):not([role="button"]):not([data-slot="skip-link"]) {
+html[data-underline-links="true"]
+  a[href]:not([data-slot="button"]):not([role="button"]):not(
+    [data-slot="skip-link"]
+  ) {
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
@@ -5680,7 +5934,8 @@ html[data-reduced-motion="reduce"] *::after {
 .page-content-enter {
   view-transition-name: page-content;
   animation: page-content-enter-kf 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation: page-content-enter-kf 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: page-content-enter-kf 150ms cubic-bezier(0.22, 1, 0.36, 1)
+    backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5882,5 +6137,192 @@ html[data-reduced-motion="reduce"] *::after {
 @media (prefers-reduced-motion: reduce) {
   .map-corner-ring-outer {
     animation: none;
+  }
+}
+
+/* Dark-mode overrides for ModuleBadgeIcon OKLCH tokens */
+.dark,
+[data-theme="dark"] {
+  --sky-container: var(--color-sky-800);
+  --sky-container-hover: var(--color-sky-700);
+  --sky-container-foreground: var(--color-sky-100);
+  --primary-subtle: var(--color-cobalt-800);
+  --primary-subtle-foreground: var(--color-sky-100);
+  --shell-rail-well: var(--color-cobalt-900);
+  --shell-active-bg: var(--primary-subtle);
+  --shell-search-bg: var(--color-cobalt-900);
+  --shell-pill-bg: var(--color-cobalt-900);
+
+  --score-pillar-collections: var(--color-azure-400);
+  --score-pillar-bookkeeping: var(--color-iris-400);
+  --score-pillar-expenses: var(--color-jade-400);
+  --score-pillar-gst: var(--color-gold-400);
+
+  --cd-mod-sales-start: var(--color-sky-300);
+  --cd-mod-sales-end: var(--color-azure-500);
+  --cd-mod-sales-ink: var(--color-sky-200);
+
+  --cd-mod-purchases-start: var(--color-mint-300);
+  --cd-mod-purchases-end: var(--color-teal-500);
+  --cd-mod-purchases-ink: var(--color-mint-200);
+
+  --cd-mod-accounting-start: var(--color-sky-300);
+  --cd-mod-accounting-end: var(--color-iris-400);
+  --cd-mod-accounting-ink: var(--color-iris-200);
+
+  --cd-mod-inventory-start: var(--color-gold-300);
+  --cd-mod-inventory-end: var(--color-orange-400);
+  --cd-mod-inventory-ink: var(--color-gold-200);
+
+  --cd-mod-parties-start: var(--color-orchid-300);
+  --cd-mod-parties-end: var(--color-raspberry-400);
+  --cd-mod-parties-ink: var(--color-orchid-200);
+
+  --cd-mod-banking-start: var(--color-lagoon-300);
+  --cd-mod-banking-end: var(--color-cerulean-400);
+  --cd-mod-banking-ink: var(--color-lagoon-200);
+
+  --cd-mod-gst-start: var(--color-lime-300);
+  --cd-mod-gst-end: var(--color-fern-400);
+  --cd-mod-gst-ink: var(--color-lime-200);
+
+  --cd-mod-reports-start: var(--color-amethyst-300);
+  --cd-mod-reports-end: var(--color-iris-400);
+  --cd-mod-reports-ink: var(--color-amethyst-200);
+
+  --cd-mod-controlling-start: var(--color-bubblegum-300);
+  --cd-mod-controlling-end: var(--color-fuchsia-400);
+  --cd-mod-controlling-ink: var(--color-bubblegum-200);
+
+  --cd-mod-automations-start: var(--color-sky-300);
+  --cd-mod-automations-mid: var(--color-iris-400);
+  --cd-mod-automations-end: var(--color-orchid-400);
+  --cd-mod-automations-ink: var(--color-iris-200);
+
+  --cd-mod-assets-bom-start: var(--color-gold-300);
+  --cd-mod-assets-bom-end: var(--color-raspberry-400);
+  --cd-mod-assets-bom-ink: var(--color-gold-200);
+
+  --cd-mod-import-capture-start: var(--color-sky-300);
+  --cd-mod-import-capture-end: var(--color-cerulean-400);
+  --cd-mod-import-capture-ink: var(--color-sky-200);
+}
+
+[data-effects-mode="low"] .cd-mod-icon {
+  transition: none;
+  transform: none;
+}
+
+/* Chalkhill Dawn: Gliding Wing Beacon on active Primary Rail item */
+.cd-rail-wing-beacon {
+  width: 3px;
+  height: 1.25rem;
+  border-radius: 0 9999px 9999px 0;
+  background: var(--cd-dawn-beacon);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease;
+}
+
+[data-effects-mode="low"] .cd-rail-wing-beacon {
+  background: var(--color-cobalt-600);
+  transition: none;
+}
+
+/* Smooth 24px bottom scroll fade mask for scrollable modal lists */
+.cd-scroll-fade-bottom {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black calc(100% - 24px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    black calc(100% - 24px),
+    transparent 100%
+  );
+}
+
+/* Business Score interactive M3 tonal surfaces & motion */
+.cd-score-tile-selected {
+  background-color: var(--card);
+  box-shadow:
+    0 0 0 1.5px
+      color-mix(
+        in oklch,
+        var(--score-pillar-accent, var(--color-primary)) 45%,
+        transparent
+      ),
+    var(--p-shadow-100);
+  transform: translateY(-1px);
+}
+
+.cd-score-spotlight {
+  background-color: color-mix(
+    in oklch,
+    var(--score-pillar-accent, var(--color-primary)) 7%,
+    var(--card)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(
+      in oklch,
+      var(--score-pillar-accent, var(--color-primary)) 22%,
+      transparent
+    );
+}
+
+@keyframes cd-score-sweep {
+  from {
+    transform: rotate(0deg);
+    opacity: 0.9;
+  }
+  to {
+    transform: rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.cd-score-refresh-sweep {
+  transform-origin: 60px 60px;
+  animation: cd-score-sweep 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cd-score-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.cd-score-pulse-dot {
+  animation: cd-score-pulse 2.2s ease-in-out infinite;
+}
+
+[data-effects-mode="low"] .cd-score-tile-selected {
+  transform: none;
+}
+
+[data-effects-mode="low"] .cd-score-refresh-sweep,
+[data-effects-mode="low"] .cd-score-pulse-dot {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-mod-icon,
+  .cd-rail-wing-beacon,
+  .cd-score-refresh-sweep,
+  .cd-score-pulse-dot {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+
+  .cd-score-tile-selected {
+    transform: none;
   }
 }

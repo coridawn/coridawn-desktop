@@ -10,10 +10,7 @@ import {
   type UIMessageChunk,
 } from "ai";
 import { z } from "zod";
-import {
-  DEVANAGARI_REGEX,
-  normalizeDictationOutput,
-} from "../hinglish";
+import { DEVANAGARI_REGEX, normalizeDictationOutput } from "../hinglish";
 import type {
   VoiceCallTurnRecord,
   VoiceScriptPreference,
@@ -34,10 +31,7 @@ import {
   sanitizeHttpHeaders,
   sanitizeHttpHeaderValue,
 } from "../env-sanitize";
-import {
-  extractHttpStatusFromError,
-  isCodeBugError,
-} from "./circuit-breaker";
+import { extractHttpStatusFromError, isCodeBugError } from "./circuit-breaker";
 import {
   buildFailoverChain,
   estimateTurnCostInr,
@@ -399,11 +393,7 @@ export async function streamScoutModelFailoverToWriter(
       onError: ({ error }) => {
         capturedStreamError = error;
       },
-      experimental_repairToolCall: async ({
-        toolCall,
-        inputSchema,
-        error,
-      }) => {
+      experimental_repairToolCall: async ({ toolCall, inputSchema, error }) => {
         const targetTool = options.tools[toolCall.toolName];
         if (!targetTool) return null;
         try {
@@ -892,13 +882,13 @@ export async function transcribeAudioWithScout(input: {
     .slice(0, 35)
     .join(", ");
 
-  const hasAudio = Boolean(input.audioBytes && input.audioBytes.byteLength > 200);
+  const hasAudio = Boolean(
+    input.audioBytes && input.audioBytes.byteLength > 200,
+  );
   const promptText = [
     `explicitScript: ${scriptPreference}`,
     input.language ? `browserLocale: ${input.language}` : null,
-    input.pageContextTitle
-      ? `activeScreen: ${input.pageContextTitle}`
-      : null,
+    input.pageContextTitle ? `activeScreen: ${input.pageContextTitle}` : null,
     interimClean ? `liveInterimDraft: ${JSON.stringify(interimClean)}` : null,
     `domainVocabulary: ${mergedVocab}`,
     hasAudio
@@ -941,7 +931,10 @@ export async function transcribeAudioWithScout(input: {
         messages: [{ role: "user", content: contentParts }],
       });
 
-      const parsed = parseJsonFromModelText(res.text, TRANSCRIPTION_JSON_SCHEMA);
+      const parsed = parseJsonFromModelText(
+        res.text,
+        TRANSCRIPTION_JSON_SCHEMA,
+      );
       const candidateText = parsed?.transcript?.trim() || res.text.trim();
       if (candidateText) {
         const hadDevaBefore = DEVANAGARI_REGEX.test(candidateText);
@@ -1198,10 +1191,7 @@ export async function runScoutVoiceCallTurn(
       const out = tr.output as Record<string, unknown> | undefined;
       if (!out || typeof out !== "object") continue;
 
-      if (
-        out.kind === "navigation_action" &&
-        typeof out.href === "string"
-      ) {
+      if (out.kind === "navigation_action" && typeof out.href === "string") {
         navigateTo = out.href;
       } else if (Array.isArray(out.blocks)) {
         const navBlock = out.blocks.find(
@@ -1311,7 +1301,7 @@ export async function summarizeScoutVoiceCall(input: {
 
       const prompt = [
         "Summarize this finished Coridawn Scout Voice Call concisely for the user's chat thread.",
-        "Return strict JSON: { \"title\": string (3-6 words), \"summary\": string (2-3 crisp sentences), \"topics\": string[] (1-4 short labels) }.",
+        'Return strict JSON: { "title": string (3-6 words), "summary": string (2-3 crisp sentences), "topics": string[] (1-4 short labels) }.',
         scriptPref === "devanagari"
           ? "Use clear English or Devanagari matching the call."
           : "CRITICAL: Write English or Roman-script Hinglish ONLY. Never output Devanagari script.",

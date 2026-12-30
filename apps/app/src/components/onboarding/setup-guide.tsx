@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { type ModuleBadgeId } from "@coridawn/ui";
+import {
+  Illustration,
+  type IllustrationName,
+} from "@coridawn/ui/components/ui/illustration";
 import {
   PackageIcon,
   SalesIcon,
@@ -32,6 +38,9 @@ export interface SetupTask {
   };
   icon: React.ComponentType<{ className?: string }>;
   accentColor: string;
+  moduleId?: ModuleBadgeId;
+  illustration: IllustrationName;
+  benefitTag?: string;
   serverDone: boolean;
 }
 
@@ -85,6 +94,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         },
         icon: PackageIcon,
         accentColor: "text-foreground",
+        moduleId: "inventory",
+        illustration: "inventory-items-empty",
+        benefitTag: "HSN & stock",
         serverDone: false,
       },
       {
@@ -104,6 +116,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         },
         icon: SalesIcon,
         accentColor: "text-brand",
+        moduleId: "sales",
+        illustration: "sales-invoices-empty",
+        benefitTag: "Auto GST & UPI",
         serverDone: false,
       },
       {
@@ -122,6 +137,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         },
         icon: UsersIcon,
         accentColor: "text-ai",
+        moduleId: "parties",
+        illustration: "parties-empty",
+        benefitTag: "GSTIN & dues",
         serverDone: false,
       },
       {
@@ -140,6 +158,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         },
         icon: TaxesIcon,
         accentColor: "text-success",
+        moduleId: "gst",
+        illustration: "compliance-gst-empty",
+        benefitTag: "GSTR-1 & 3B",
         serverDone: true,
       },
       {
@@ -158,6 +179,9 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
         },
         icon: LandmarkIcon,
         accentColor: "text-interactive",
+        moduleId: "banking",
+        illustration: "banking-reconciliation-empty",
+        benefitTag: "UPI & bank sync",
         serverDone: false,
       },
     ],
@@ -249,10 +273,10 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
       {!isCollapsed && (
         <div className="divide-y divide-border/60 pt-1">
           {allCompleted && (
-            <div className="my-3 flex items-center justify-between rounded-xl bg-surface-secondary/70 p-3.5 border border-border">
+            <div className="my-3 flex items-center justify-between rounded-xl bg-shell-bg/80 p-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="flex size-7 items-center justify-center rounded-full bg-success text-primary-foreground shadow-100">
-                  <CheckIcon />
+                  <CheckIcon aria-hidden="true" />
                 </div>
                 <div>
                   <h3 className="text-xs sm:text-sm font-semibold text-foreground">
@@ -270,79 +294,85 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
           {tasks.map((task, idx) => {
             const isCompleted = isTaskCompleted(task);
             const isExpanded = activeStep === idx;
-            const Icon = task.icon;
 
             return (
-              <div key={task.id} className="py-2.5 transition-colors">
+              <div key={task.id} className="py-2 transition-colors">
                 {/* Task Accordion Row Header */}
-                <div
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  aria-expanded={isExpanded}
                   onClick={() => toggleAccordion(idx)}
                   className={cn(
-                    "flex items-center justify-between gap-3 rounded-xl p-2 cursor-pointer transition-colors select-none",
+                    "h-auto w-full justify-between gap-3 rounded-xl px-2.5 py-2.5 text-left font-normal transition-colors [&>span]:w-full [&>span]:justify-between",
                     isExpanded
-                      ? "bg-surface-secondary/50"
-                      : "hover:bg-surface-secondary/30",
+                      ? "bg-surface-secondary/60 hover:bg-surface-secondary/70"
+                      : "hover:bg-surface-secondary/40",
                   )}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <span className="flex min-w-0 items-center gap-3">
                     {/* Server-derived completion status indicator */}
-                    <div
+                    <span
                       aria-hidden="true"
                       className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-full border",
+                        "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
                         isCompleted
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card text-muted-foreground",
+                          ? "bg-primary text-primary-foreground"
+                          : isExpanded
+                            ? "bg-primary-subtle text-primary"
+                            : "bg-surface-secondary text-muted-foreground",
                       )}
                     >
-                      <CheckIcon
-                        className={cn(
-                          "size-3.5",
-                          isCompleted ? "opacity-100" : "opacity-0",
-                        )}
-                      />
-                    </div>
+                      {isCompleted ? (
+                        <CheckIcon className="size-3.5" aria-hidden="true" />
+                      ) : (
+                        idx + 1
+                      )}
+                    </span>
 
-                    <div className="min-w-0">
+                    <span className="min-w-0">
                       <span
                         className={cn(
-                          "text-sm font-medium tracking-tight block truncate",
+                          "block truncate text-sm tracking-tight",
                           isCompleted
-                            ? "text-muted-foreground line-through"
-                            : "text-foreground font-semibold",
+                            ? "font-medium text-muted-foreground line-through"
+                            : "font-semibold text-foreground",
                         )}
                       >
                         {task.title}
                       </span>
                       {!isExpanded && (
-                        <span className="text-xs text-muted-foreground block truncate">
+                        <span className="block truncate text-xs text-muted-foreground">
                           {task.subtitle}
                         </span>
                       )}
-                    </div>
-                  </div>
+                    </span>
+                  </span>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isCompleted && (
-                      <span className="hidden sm:inline-flex rounded-md bg-surface-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                        Done
+                  <span className="flex shrink-0 items-center gap-2">
+                    {isCompleted ? (
+                      <Badge variant="success-light">Done</Badge>
+                    ) : task.benefitTag ? (
+                      <span className="hidden text-xs text-muted-foreground sm:inline">
+                        {task.benefitTag}
                       </span>
-                    )}
+                    ) : null}
                     <ChevronDownIcon
+                      aria-hidden="true"
                       className={cn(
-                        "size-4 text-muted-foreground transition-transform duration-200",
+                        "size-4 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
                         isExpanded && "rotate-180",
                       )}
                     />
-                  </div>
-                </div>
+                  </span>
+                </Button>
 
                 {/* Expanded Step Body */}
                 {isExpanded && (
-                  <div className="pl-10 pr-2 pt-2.5 pb-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl bg-surface-secondary/40 p-4 border border-border/60">
-                      <div className="space-y-3 max-w-lg">
-                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  <div className="pt-2 pb-1 sm:pl-9">
+                    <div className="flex flex-col gap-4 rounded-xl bg-shell-bg/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="max-w-lg space-y-3">
+                        <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
                           {task.description}
                         </p>
 
@@ -350,19 +380,23 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                         <div className="flex flex-wrap items-center gap-2.5 pt-1">
                           <Button
                             variant="primary"
-                            size="md"
+                            size="sm"
+                            shape="pill"
                             render={
                               <Link href={hrefFor(task.primaryAction.href)} />
                             }
                           >
                             <span>{task.primaryAction.label}</span>
-                            <ArrowRightIcon className="size-3.5 ml-1" />
+                            <ArrowRightIcon
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
                           </Button>
 
                           {task.secondaryAction && (
                             <Button
                               variant="secondary"
-                              size="md"
+                              size="sm"
                               render={
                                 <Link
                                   href={hrefFor(task.secondaryAction.href)}
@@ -375,10 +409,11 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                         </div>
                       </div>
 
-                      {/* Right illustrative badge tile (Brand rule: icons barrel only) */}
-                      <div className="hidden sm:flex size-20 shrink-0 items-center justify-center rounded-card bg-card shadow-100">
-                        <Icon className={cn("size-8", task.accentColor)} />
-                      </div>
+                      <Illustration
+                        name={task.illustration}
+                        size="sm"
+                        className="hidden shrink-0 sm:block"
+                      />
                     </div>
                   </div>
                 )}

@@ -1,6 +1,14 @@
 import { z } from "zod";
-import { formatMoney, MoneyDecimal, roundMoney, toDecimal } from "../decimal-money";
-import { parseVoucherPrompt, type ParserMasterContext } from "../voucher-parser";
+import {
+  formatMoney,
+  MoneyDecimal,
+  roundMoney,
+  toDecimal,
+} from "../decimal-money";
+import {
+  parseVoucherPrompt,
+  type ParserMasterContext,
+} from "../voucher-parser";
 import { validateGstinBasic } from "./barcode-qr-resolver";
 
 /**
@@ -40,14 +48,31 @@ export const paperLineExtractionSchema = z.object({
 export type PaperLineExtraction = z.input<typeof paperLineExtractionSchema>;
 
 export const paperDocumentInputSchema = z.object({
-  sourceType: z.enum(["handwritten_slip", "printed_bill", "pdf_invoice", "prompt_draft"]),
-  flowId: z.enum(["purchase", "sale", "money-out", "money-in"]).default("purchase"),
+  sourceType: z.enum([
+    "handwritten_slip",
+    "printed_bill",
+    "pdf_invoice",
+    "prompt_draft",
+  ]),
+  flowId: z
+    .enum(["purchase", "sale", "money-out", "money-in"])
+    .default("purchase"),
   documentNumber: z.string().trim().optional().nullable(),
   documentDate: z.string().trim().optional().nullable(),
   partyName: z.string().trim().optional().nullable(),
   partyGstin: z.string().trim().optional().nullable(),
-  companyStateCode: z.string().trim().regex(/^\d{2}$/).optional().nullable(),
-  placeOfSupplyStateCode: z.string().trim().regex(/^\d{2}$/).optional().nullable(),
+  companyStateCode: z
+    .string()
+    .trim()
+    .regex(/^\d{2}$/)
+    .optional()
+    .nullable(),
+  placeOfSupplyStateCode: z
+    .string()
+    .trim()
+    .regex(/^\d{2}$/)
+    .optional()
+    .nullable(),
   roundOffToRupee: z.boolean().default(false),
   currency: z.string().trim().default("INR"),
   ocrConfidence: decimalStringSchema.optional().nullable(),
@@ -83,7 +108,8 @@ export interface VoucherJournalLine {
   accountLabel: string;
   amount: string;
   hsnSac: string | null;
-  taxComponent: "base" | "cgst" | "sgst" | "igst" | "cess" | "round_off" | "party" | null;
+  taxComponent:
+    "base" | "cgst" | "sgst" | "igst" | "cess" | "round_off" | "party" | null;
 }
 
 export interface PaperLineTaxBreakdown {
@@ -100,7 +126,8 @@ export interface PaperLineTaxBreakdown {
   igstAmount: string;
   cessAmount: string;
   lineTotal: string;
-  itcEligibility: "eligible" | "blocked_17_5_review" | "unknown_requires_ca_review";
+  itcEligibility:
+    "eligible" | "blocked_17_5_review" | "unknown_requires_ca_review";
   unresolvedRateWarning: boolean;
 }
 
@@ -124,7 +151,11 @@ export interface CaAccountingBreakdown {
   totalCredit: string;
   journalLines: VoucherJournalLine[];
   lineBreakdowns: PaperLineTaxBreakdown[];
-  itcSummary: "eligible" | "blocked_17_5_review" | "mixed_review" | "unknown_requires_ca_review";
+  itcSummary:
+    | "eligible"
+    | "blocked_17_5_review"
+    | "mixed_review"
+    | "unknown_requires_ca_review";
   complianceNotes: string[];
 }
 
@@ -186,7 +217,10 @@ function detectMissingMasters(
         proposedName: doc.partyName,
         details: {
           gstin: gstinNorm,
-          suggestedRole: doc.flowId === "sale" || doc.flowId === "money-in" ? "customer" : "vendor",
+          suggestedRole:
+            doc.flowId === "sale" || doc.flowId === "money-in"
+              ? "customer"
+              : "vendor",
         },
         status: "draft",
         requiresApproval: true,
@@ -256,17 +290,18 @@ export function buildPaperToBooksDraft(
 
   const gstinCheck = doc.partyGstin ? validateGstinBasic(doc.partyGstin) : null;
   if (gstinCheck && (!gstinCheck.formatValid || !gstinCheck.checksumValid)) {
-    warnings.push(`Party GSTIN ${gstinCheck.gstin} failed format/Mod-36 checksum validation.`);
+    warnings.push(
+      `Party GSTIN ${gstinCheck.gstin} failed format/Mod-36 checksum validation.`,
+    );
   }
 
   const resolvedPosState =
-    doc.placeOfSupplyStateCode ??
-    gstinCheck?.stateCode ??
-    null;
+    doc.placeOfSupplyStateCode ?? gstinCheck?.stateCode ?? null;
 
   let supplyType: SupplyType = "UNKNOWN";
   if (doc.companyStateCode && resolvedPosState) {
-    supplyType = doc.companyStateCode === resolvedPosState ? "INTRA_STATE" : "INTER_STATE";
+    supplyType =
+      doc.companyStateCode === resolvedPosState ? "INTRA_STATE" : "INTER_STATE";
   } else {
     complianceNotes.push(
       "Company state code or Place of Supply is missing; CGST/SGST vs IGST split defaults to intra-state display until confirmed.",
@@ -290,7 +325,9 @@ export function buildPaperToBooksDraft(
     const discount = toDecimal(line.discountAmount);
     const grossLine = roundMoney(qty.times(unitPrice), 2);
     const netAfterDiscount = grossLine.minus(discount);
-    const clampedNet = netAfterDiscount.lt("0") ? new MoneyDecimal("0") : netAfterDiscount;
+    const clampedNet = netAfterDiscount.lt("0")
+      ? new MoneyDecimal("0")
+      : netAfterDiscount;
 
     const hasRate = line.gstRatePercent != null && line.gstRatePercent !== "";
     const gstRate = hasRate ? toDecimal(line.gstRatePercent!) : null;
@@ -333,7 +370,11 @@ export function buildPaperToBooksDraft(
       sgstAmount = totalGstLine.minus(cgstAmount);
     }
 
-    const lineTotal = taxableValue.plus(cgstAmount).plus(sgstAmount).plus(igstAmount).plus(cessAmount);
+    const lineTotal = taxableValue
+      .plus(cgstAmount)
+      .plus(sgstAmount)
+      .plus(igstAmount)
+      .plus(cessAmount);
 
     taxableSubtotal = taxableSubtotal.plus(taxableValue);
     totalCgst = totalCgst.plus(cgstAmount);
@@ -342,7 +383,9 @@ export function buildPaperToBooksDraft(
     totalCess = totalCess.plus(cessAmount);
 
     const itcStatus =
-      doc.flowId === "purchase" ? line.itcCategoryHint : "unknown_requires_ca_review";
+      doc.flowId === "purchase"
+        ? line.itcCategoryHint
+        : "unknown_requires_ca_review";
     itcSet.add(itcStatus);
 
     lineBreakdowns.push({
@@ -377,7 +420,9 @@ export function buildPaperToBooksDraft(
 
   // Build strictly balanced double-entry journal lines
   const journalLines: VoucherJournalLine[] = [];
-  const partyLabel = doc.partyName ?? (doc.flowId === "sale" ? "Cash / Customer" : "Cash / Supplier");
+  const partyLabel =
+    doc.partyName ??
+    (doc.flowId === "sale" ? "Cash / Customer" : "Cash / Supplier");
 
   if (doc.flowId === "sale") {
     journalLines.push({
@@ -443,7 +488,10 @@ export function buildPaperToBooksDraft(
     // Purchase / Expense / Money-out draft representation
     journalLines.push({
       side: "Dr",
-      accountLabel: doc.flowId === "purchase" ? "Purchase / Expense Account" : "Expense / Party Account",
+      accountLabel:
+        doc.flowId === "purchase"
+          ? "Purchase / Expense Account"
+          : "Expense / Party Account",
       amount: formatMoney(taxableSubtotal, 2),
       hsnSac: doc.lines[0]?.hsnSac ?? null,
       taxComponent: "base",
@@ -504,10 +552,16 @@ export function buildPaperToBooksDraft(
 
   const totalDebit = journalLines
     .filter((l) => l.side === "Dr")
-    .reduce((acc, l) => acc.plus(new MoneyDecimal(l.amount)), new MoneyDecimal("0"));
+    .reduce(
+      (acc, l) => acc.plus(new MoneyDecimal(l.amount)),
+      new MoneyDecimal("0"),
+    );
   const totalCredit = journalLines
     .filter((l) => l.side === "Cr")
-    .reduce((acc, l) => acc.plus(new MoneyDecimal(l.amount)), new MoneyDecimal("0"));
+    .reduce(
+      (acc, l) => acc.plus(new MoneyDecimal(l.amount)),
+      new MoneyDecimal("0"),
+    );
   const balanced = totalDebit.equals(totalCredit);
 
   const itcSummary: CaAccountingBreakdown["itcSummary"] =
@@ -521,7 +575,9 @@ export function buildPaperToBooksDraft(
     );
   }
   if (doc.sourceType === "handwritten_slip") {
-    warnings.push("Extracted from a handwritten slip — verify party, item quantities, and rates before approving.");
+    warnings.push(
+      "Extracted from a handwritten slip — verify party, item quantities, and rates before approving.",
+    );
   }
   if (missingMasterProposals.length > 0) {
     complianceNotes.push(
@@ -544,7 +600,9 @@ export function buildPaperToBooksDraft(
     supplyType,
     placeOfSupplyStateCode: resolvedPosState,
     partyGstin: gstinCheck?.gstin ?? null,
-    partyGstinValid: gstinCheck ? gstinCheck.formatValid && gstinCheck.checksumValid : null,
+    partyGstinValid: gstinCheck
+      ? gstinCheck.formatValid && gstinCheck.checksumValid
+      : null,
     taxableSubtotal: formatMoney(taxableSubtotal, 2),
     totalCgst: formatMoney(totalCgst, 2),
     totalSgst: formatMoney(totalSgst, 2),

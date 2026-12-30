@@ -4,7 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
+import { ModuleBadgeIcon } from "@coridawn/ui";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
+import { Kbd } from "@coridawn/ui/components/ui/kbd";
 import {
   Menu,
   MenuItem,
@@ -23,6 +26,7 @@ import {
   ChevronLeftIcon,
   PaletteIcon,
   PanelLeftIcon,
+  SearchIcon,
   SettingsIcon,
   SparklesIcon,
   UploadIcon,
@@ -37,10 +41,17 @@ import {
   type NavEntry,
 } from "@/config/nav-manifest";
 import { isUuidLike, stripUuidsFromText } from "@coridawn/ai";
+import { isBillingEnabled } from "@/lib/billing-flag";
 import { reportCatalogue } from "@/lib/report-catalogue";
+import type { Tenant } from "@/lib/tenant-context";
+import type { BillingSummary } from "@/modules/billing/types";
 import { useAiPanel } from "./ai-panel-context";
 import { getNavIcon } from "./nav-icons";
+import { AlertsPopover } from "./popovers/alerts-popover";
+import { BookmarksPopover } from "./popovers/bookmarks-popover";
+import { CompanySwitcherPopover } from "./popovers/company-switcher-popover";
 import { DemoHeaderControls } from "./demo-persona-switcher";
+import { UserMenuPopover } from "./popovers/user-menu-popover";
 import { useShell } from "./shell-context";
 import { ScannerIndicator } from "@/modules/capture/scanner-indicator";
 import { WorkspaceModeSwitcher } from "./workspace-mode-switcher";
@@ -58,9 +69,10 @@ interface BreadcrumbDisplay {
 }
 
 function formatSegmentLabel(segment: string): string {
-  const clean = stripUuidsFromText(segment).trim();
-  if (!clean) return "Record";
-  return clean.charAt(0).toUpperCase() + clean.slice(1).replace(/-/g, " ");
+  return segment
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 export function resolveBreadcrumbs(
@@ -68,131 +80,126 @@ export function resolveBreadcrumbs(
   hideAdvanced: boolean,
   flowOrTypeParam?: string | null,
 ): BreadcrumbDisplay {
-  const norm = pathname || "/";
+  const norm = (pathname.split(/[?#]/)[0] || "/").replace(/\/+$/, "") || "/";
 
-  // 0. Assistant / Coridawn Scout routes (never expose raw thread UUIDs in top breadcrumb)
-  if (norm === "/assistant" || norm.startsWith("/assistant/")) {
-    const Sparkles = getNavIcon("sparkles");
-    return {
-      title: "Coridawn Scout",
-      icon: <Sparkles aria-hidden={true} className="text-ai" />,
-      isNested: true,
-    };
-  }
-
-  // 1. Settings routes
-  if (norm === "/settings") {
-    return {
-      title: "Settings",
-      icon: <SettingsIcon aria-hidden="true" />,
-    };
-  }
-  if (norm.startsWith("/settings/")) {
-    const slug = norm.slice("/settings/".length).split("/")[0];
-    const resolved = resolveSettingsEntry(slug);
-    return {
-      parent: { label: "Settings", href: "/settings/profile" },
-      title: resolved.title,
-      icon: <SettingsIcon aria-hidden="true" />,
-      isNested: true,
-    };
-  }
-  if (norm === "/billing/plans") {
-    return {
-      parent: { label: "Plan", href: "/billing" },
-      title: "Select plan",
-      icon: <WalletIcon aria-hidden="true" />,
-      isNested: true,
-    };
-  }
-  if (norm === "/billing/checkout") {
-    return {
-      parent: { label: "Select plan", href: "/billing/plans" },
-      title: "Checkout",
-      icon: <WalletIcon aria-hidden="true" />,
-      isNested: true,
-    };
-  }
-  if (norm.startsWith("/billing/checkout/")) {
-    return {
-      parent: { label: "Billing", href: "/billing" },
-      title: "Payment status",
-      icon: <WalletIcon aria-hidden="true" />,
-      isNested: true,
-    };
-  }
-  if (
-    norm === "/import" ||
-    norm.startsWith("/import/") ||
-    norm === "/imports"
-  ) {
-    return {
-      parent: { label: "All transactions", href: "/vouchers" },
-      title: "Import data",
-      icon: <UploadIcon aria-hidden="true" />,
-      isNested: true,
-    };
-  }
-  if (norm === "/dev/ui") {
-    return {
-      parent: { label: "Developers", href: "/dev/ui" },
-      title: "Design system",
-      icon: <PaletteIcon aria-hidden="true" />,
-      isNested: true,
-    };
-  }
-
-  // 2. Dynamic /reports/[slug]
-  if (norm.startsWith("/reports/")) {
-    const slug = norm.slice("/reports/".length).split("/")[0];
-    const reportDef = slug
-      ? reportCatalogue.find((r) => r.id === slug)
-      : undefined;
-    const ReportsIcon = getNavIcon("reports");
-    return {
-      parent: { id: "reports", label: "Reports", href: "/reports" },
-      title: reportDef?.name ?? "Report",
-      icon: <ReportsIcon aria-hidden={true} />,
-      isNested: true,
-    };
-  }
-
-  // 3. Canonical nav-manifest resolution via getNavMeta(pathname)
-  const meta = getNavMeta(norm);
-  if (meta) {
-    const IconComp = getNavIcon(meta.parent?.icon ?? meta.entry.icon);
-    const iconEl = <IconComp aria-hidden={true} />;
-
-    // Special case: /vouchers/new?flow=... under Accounting
-    if (norm === "/vouchers/new") {
-      const flowKey = (flowOrTypeParam ?? "").toLowerCase();
-      const flowTitle =
-        flowKey === "journal" || flowKey === "adjustment"
-          ? "New journal entry"
-          : flowKey === "transfer" || flowKey === "contra"
-            ? "Cash & bank transfer"
-            : "Add entry";
+  // 1. Settings mode
+  if (norm.startsWith("/settings")) {
+    const slug = norm.replace(/^\/settings\/?/, "").split("/")[0];
+    if (slug === "document-types") {
       return {
-        parent: {
-          id: "accounting",
-          label: "Accounting",
-          href: "/vouchers",
-          siblings: getSidebarChildren("accounting").filter(
-            (c) => !hideAdvanced || !c.advanced,
-          ),
-        },
-        title: flowTitle,
-        icon: iconEl,
+        parent: { label: "Settings", href: "/settings" },
+        title: "Document Types",
+        icon: <SettingsIcon className="size-4" aria-hidden="true" />,
+      };
+    }
+    if (slug === "bridge") {
+      return {
+        parent: { label: "Settings", href: "/settings" },
+        title: "Tally Sync Bridge",
+        icon: <UploadIcon className="size-4" aria-hidden="true" />,
+      };
+    }
+    if (slug === "appearance") {
+      return {
+        parent: { label: "Settings", href: "/settings" },
+        title: "Appearance & Theme",
+        icon: <PaletteIcon className="size-4" aria-hidden="true" />,
+      };
+    }
+    if (slug === "billing") {
+      return {
+        parent: { label: "Settings", href: "/settings" },
+        title: "Billing & Subscription",
+        icon: <WalletIcon className="size-4" aria-hidden="true" />,
+      };
+    }
+    const entry = resolveSettingsEntry(slug);
+    return {
+      parent: { label: "Settings", href: "/settings" },
+      title: entry.title,
+      icon: getNavIcon(entry.icon)
+        ? React.createElement(getNavIcon(entry.icon), {
+            className: "size-4",
+            "aria-hidden": true,
+          })
+        : undefined,
+    };
+  }
+
+  // 2. Assistant Scout route
+  if (norm === "/assistant" || norm.startsWith("/assistant/")) {
+    return {
+      parent: { label: "Home", href: "/" },
+      title: "Coridawn Scout",
+      icon: <SparklesIcon className="size-4 text-ai" aria-hidden="true" />,
+      isNested: true,
+    };
+  }
+
+  // 2b. Reports detail routes
+  if (norm.startsWith("/reports/")) {
+    const slug = norm.replace(/^\/reports\//, "").split("/")[0];
+    const reportDef = reportCatalogue.find((r) => r.id === slug);
+    const reportsIcon = getNavIcon("reports");
+    if (reportDef) {
+      return {
+        parent: { label: "Reports", href: "/reports" },
+        title: stripUuidsFromText(reportDef.name) || "Report",
+        icon: React.createElement(reportsIcon, {
+          className: "size-4",
+          "aria-hidden": true,
+        }),
         isNested: true,
       };
     }
+  }
 
+  // 2c. Contextual voucher mode (/vouchers/new?flow=... or ?type=...)
+  if (norm === "/vouchers/new" && flowOrTypeParam) {
+    const entriesIcon = getNavIcon("entries");
+    const titleMap: Record<string, string> = {
+      sales: "New Invoice",
+      invoice: "New Invoice",
+      purchase: "New Purchase Bill",
+      bill: "New Purchase Bill",
+      receipt: "Record Receipt",
+      payment: "Record Payment",
+      adjustment: "New Adjustment Entry",
+      journal: "New Journal Entry",
+      contra: "Bank Transfer (Contra)",
+      transfer: "Bank Transfer (Contra)",
+      credit_note: "New Credit Note",
+      debit_note: "New Debit Note",
+    };
+    const friendly = titleMap[flowOrTypeParam.toLowerCase()];
+    if (friendly) {
+      return {
+        parent: { label: "Accounting", href: "/vouchers" },
+        title: friendly,
+        icon: React.createElement(entriesIcon, {
+          className: "size-4",
+          "aria-hidden": true,
+        }),
+        isNested: true,
+      };
+    }
+  }
+
+  // 3. Manifest-owned routes
+  const meta = getNavMeta(norm);
+  if (meta) {
     const siblings = meta.parent
       ? getSidebarChildren(meta.parent.id).filter(
           (c) => !hideAdvanced || !c.advanced,
         )
       : undefined;
-
+    const IconComp = getNavIcon(meta.entry.icon);
+    const iconEl = IconComp
+      ? React.createElement(IconComp, {
+          className: "size-4",
+          "aria-hidden": true,
+        })
+      : undefined;
     return {
       parent: meta.parent
         ? {
@@ -208,7 +215,7 @@ export function resolveBreadcrumbs(
     };
   }
 
-  // 4. Fallback (never render raw UUID or 32-hex opaque route segments)
+  // 4. Fallback
   const rawSegments = norm.split("/").filter(Boolean);
   const readableSegments = rawSegments.filter((seg) => !isUuidLike(seg));
   const last = readableSegments[readableSegments.length - 1];
@@ -224,10 +231,14 @@ export function FrameHeader({
   isDemo = false,
   currentUserId,
   demoSwitcherAllowed = false,
+  initialTenant,
+  initialBillingSummary,
 }: {
   isDemo?: boolean;
   currentUserId?: string;
   demoSwitcherAllowed?: boolean;
+  initialTenant?: Tenant | null;
+  initialBillingSummary?: BillingSummary | null;
 }) {
   const pathname = useCompanyPathname();
   const searchParams = useSearchParams();
@@ -235,7 +246,13 @@ export function FrameHeader({
   const { open, setOpen, lastNonAssistantRoute } = useAiPanel();
   const {
     isFocusLayout,
+    isSettingsMode,
+    isSecondaryVisible,
+    activeModuleId,
+    workspaceMode,
     setMobileDrawerOpen,
+    setCommandOpen,
+    toggleSecondary,
     hideAdvanced,
     activeChildId,
     showNavProgress,
@@ -252,25 +269,80 @@ export function FrameHeader({
   const topBar = useOptionalPageTopBar();
   const scrolled = topBar?.scrolled ?? false;
   const hasProjectedLeft = topBar?.hasProjectedLeft ?? false;
+  const isHomeRoute = pathname === "/" || pathname === "/dashboard";
 
-  const { parent, title, icon, isNested } = resolveBreadcrumbs(
+  const { parent, title, isNested } = resolveBreadcrumbs(
     pathname,
     hideAdvanced,
     searchParams?.get("flow") ?? searchParams?.get("type"),
   );
 
+  // Truthful Trial / Plan status chip computation
+  const billingChip = React.useMemo(() => {
+    if (isDemo || initialBillingSummary?.isDemo) {
+      return {
+        label: "Sample Workspace",
+        href: "/companies/new",
+        tone: "neutral" as const,
+      };
+    }
+    if (!isBillingEnabled() || !initialBillingSummary) return null;
+    if (initialBillingSummary.isWriteBlocked) {
+      return {
+        label: "Plan locked",
+        href: hrefFor("/billing"),
+        tone: "critical" as const,
+      };
+    }
+    if (initialBillingSummary.status === "past_due") {
+      return {
+        label: "Past due",
+        href: hrefFor("/billing"),
+        tone: "warning" as const,
+      };
+    }
+    if (initialBillingSummary.isTrial) {
+      const days = initialBillingSummary.trialDaysLeft;
+      return {
+        label:
+          typeof days === "number" && days > 0
+            ? `${initialBillingSummary.planDisplayName} Trial · ${days}d`
+            : `${initialBillingSummary.planDisplayName} Trial`,
+        href: hrefFor("/billing/plans"),
+        tone: "trial" as const,
+      };
+    }
+    return {
+      label: `${initialBillingSummary.planDisplayName}`,
+      href: hrefFor("/billing"),
+      tone: "neutral" as const,
+    };
+  }, [hrefFor, initialBillingSummary, isDemo]);
+
+  const formatFyChip = (fy?: string | null): string => {
+    if (!fy) return "FY 26–27";
+    const match = fy.match(/(\d{2})\d{2}\s*[-–/]\s*(\d{2,4})/);
+    if (match) {
+      const start = fy.match(/\d{2}(\d{2})/)?.[1] ?? match[1];
+      const endRaw = match[2] ?? "27";
+      const end = endRaw.length === 4 ? endRaw.slice(2) : endRaw;
+      return `FY ${start}–${end}`;
+    }
+    return fy.toUpperCase().startsWith("FY") ? fy : `FY ${fy}`;
+  };
+  const fyChipLabel = formatFyChip(initialTenant?.activeFyName);
+
   return (
     <header
       data-print-hide
       data-slot="unified-top-bar"
+      data-workspace-mode={workspaceMode}
       className={cn(
-        "sticky top-0 z-20 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 border-b px-4 text-frame-text transition-[background-color,border-color] duration-fast md:gap-3 print:hidden",
-        scrolled
-          ? "border-border/60 bg-page-bg/92 backdrop-blur-sm"
-          : "border-transparent bg-page-bg",
+        "relative z-0 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 bg-transparent pr-3 pl-0 text-shell-text transition-colors duration-fast md:gap-3 print:hidden",
+        scrolled && "bg-shell-bg/95 backdrop-blur-sm",
       )}
     >
-      {/* Thin top progress bar on slow transitions (>150ms, Part B §B7.7) */}
+      {/* Thin top progress bar on slow transitions (>150ms) */}
       {showNavProgress && (
         <div
           role="progressbar"
@@ -283,35 +355,86 @@ export function FrameHeader({
         </div>
       )}
 
-      {/* Left slot: mobile drawer toggle + projected Left slot OR default breadcrumbs */}
+      {/* Left: Butterfly over rail + Mobile drawer + Secondary expand + Company Switcher + FY chip + Breadcrumb trail */}
       <div
+        data-slot="topbar-left-group"
         className={cn(
-          "flex min-w-0 items-center gap-2",
+          "flex min-w-0 items-center gap-1.5",
           topBar?.isSaveBarActive ? "shrink" : "md:flex-1",
         )}
       >
+        <div className="hidden lg:flex lg:w-nav-rail shrink-0 items-center justify-center">
+          <Link
+            href={hrefFor("/")}
+            aria-label="Coridawn Home"
+            data-rail-brand="true"
+            onClick={() => notifyNavigationStart(hrefFor("/"))}
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-subtle/60 text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+          >
+            <CoridawnMark className="size-6 shrink-0" />
+          </Link>
+        </div>
+
         <Button
           aria-label="Open navigation menu"
           size="icon"
           variant="tertiary"
           onClick={() => setMobileDrawerOpen(true)}
-          className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground lg:hidden"
+          className="ml-2 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground lg:hidden"
         >
-          <PanelLeftIcon />
+          <PanelLeftIcon aria-hidden="true" />
         </Button>
+
+        {!isSettingsMode &&
+          !isFocusLayout &&
+          activeModuleId !== null &&
+          !isSecondaryVisible && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    aria-label="Show module sidebar"
+                    data-secondary-expand="true"
+                    size="icon"
+                    variant="tertiary"
+                    onClick={() => toggleSecondary()}
+                    className="hidden size-8 shrink-0 rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground lg:inline-flex"
+                  />
+                }
+              >
+                <PanelLeftIcon className="size-4" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipPopup>Show section menu (])</TooltipPopup>
+            </Tooltip>
+          )}
+
+        <CompanySwitcherPopover initialTenant={initialTenant} mode="topbar" />
+
+        <span
+          data-testid="topbar-fy-chip"
+          className="hidden shrink-0 items-center rounded-full bg-shell-pill-bg px-2.5 py-0.5 text-rail-label font-medium whitespace-nowrap text-shell-text-muted tabular-nums sm:inline-flex"
+        >
+          {fyChipLabel}
+        </span>
 
         <div
           ref={topBar?.setLeftEl}
           data-slot="top-bar-left"
           className={cn(
             "min-w-0 items-center gap-2",
-            hasProjectedLeft ? "flex md:flex-1" : "hidden",
+            hasProjectedLeft ? "flex min-w-0" : "hidden",
           )}
         />
 
-        {!hasProjectedLeft && (
-          <>
-            {(isNested || parent) && (
+        {!hasProjectedLeft && !isHomeRoute && (
+          <div className="hidden min-w-0 items-center gap-1 sm:flex">
+            <span
+              aria-hidden="true"
+              className="mx-0.5 h-3.5 w-px shrink-0 bg-border"
+            />
+
+            {isNested && parent && (
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -319,9 +442,7 @@ export function FrameHeader({
                       aria-label={
                         isAssistantRoute
                           ? "Back to workspace"
-                          : parent
-                            ? `Back to ${parent.label}`
-                            : "Go back"
+                          : `Back to ${parent.label}`
                       }
                       size="icon"
                       variant="tertiary"
@@ -330,25 +451,21 @@ export function FrameHeader({
                           const target = hrefFor(assistantBackHref);
                           notifyNavigationStart(target);
                           router.push(target);
-                        } else if (parent) {
+                        } else {
                           notifyNavigationStart(hrefFor(parent.href));
                           router.push(hrefFor(parent.href));
-                        } else {
-                          router.back();
                         }
                       }}
-                      className="size-control-sm shadow-100"
+                      className="size-7 shrink-0 rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                     />
                   }
                 >
-                  <ChevronLeftIcon className="size-5" aria-hidden="true" />
+                  <ChevronLeftIcon className="size-4" aria-hidden="true" />
                 </TooltipTrigger>
                 <TooltipPopup>
                   {isAssistantRoute
                     ? "Back to workspace"
-                    : parent
-                      ? `Back to ${parent.label}`
-                      : "Go back"}
+                    : `Back to ${parent.label}`}
                 </TooltipPopup>
               </Tooltip>
             )}
@@ -357,12 +474,6 @@ export function FrameHeader({
               aria-label="Breadcrumb"
               className="flex min-w-0 items-center gap-1.5"
             >
-              {icon && (
-                <div className="flex items-center justify-center size-4.5 shrink-0 text-muted-foreground">
-                  {icon}
-                </div>
-              )}
-
               {parent && !isFocusLayout && (
                 <>
                   {parent.siblings && parent.siblings.length > 1 ? (
@@ -373,12 +484,20 @@ export function FrameHeader({
                             type="button"
                             variant="tertiary"
                             size="sm"
-                            className="text-label pr-1.5"
+                            className="h-7 gap-1.5 px-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
                             aria-label={`${parent.label} section menu`}
                             data-breadcrumb-switcher={parent.id}
                           />
                         }
                       >
+                        {activeModuleId && (
+                          <ModuleBadgeIcon
+                            module={activeModuleId}
+                            variant="medallion"
+                            surface="none"
+                            size="xs"
+                          />
+                        )}
                         <span className="truncate">{parent.label}</span>
                         <ChevronDownIcon
                           className="shrink-0 text-muted-foreground"
@@ -420,12 +539,19 @@ export function FrameHeader({
                   ) : (
                     <Link
                       href={hrefFor(parent.href)}
-                      className="truncate text-label font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      {parent.label}
+                      {activeModuleId && (
+                        <ModuleBadgeIcon
+                          module={activeModuleId}
+                          variant="medallion"
+                          surface="none"
+                          size="xs"
+                        />
+                      )}
+                      <span className="truncate">{parent.label}</span>
                     </Link>
                   )}
-
                   <span
                     aria-hidden="true"
                     className="text-xs text-muted-foreground/60 select-none"
@@ -435,6 +561,14 @@ export function FrameHeader({
                 </>
               )}
 
+              {(!parent || isFocusLayout) && activeModuleId && (
+                <ModuleBadgeIcon
+                  module={activeModuleId}
+                  variant="medallion"
+                  surface="none"
+                  size="xs"
+                />
+              )}
               <span
                 data-breadcrumb-current=""
                 className="truncate text-sm font-semibold leading-none text-foreground"
@@ -442,21 +576,44 @@ export function FrameHeader({
                 {title}
               </span>
             </nav>
-          </>
+          </div>
         )}
       </div>
 
-      {/* Center slot: centered floating dark ContextualSaveBar pill (never overlaps right controls) */}
-      <div
-        ref={topBar?.setCenterEl}
-        data-slot="top-bar-center"
-        className={cn(
-          "pointer-events-none flex min-w-0 items-center justify-center",
-          topBar?.isSaveBarActive ? "flex-1 px-1" : "shrink-0",
-        )}
-      />
+      {/* Center: Global Search pill yielding cleanly to ContextualSaveBar when active */}
+      <div className="flex min-w-0 flex-1 items-center justify-center px-2">
+        <div
+          ref={topBar?.setCenterEl}
+          data-slot="top-bar-center"
+          className={cn(
+            "pointer-events-none flex min-w-0 items-center justify-center",
+            topBar?.isSaveBarActive ? "flex-1" : "hidden",
+          )}
+        />
 
-      {/* Right slot: page action pills + prev/next stepper + demo switcher + quiet AI trigger */}
+        {!topBar?.isSaveBarActive && (
+          <Button
+            type="button"
+            variant="tertiary"
+            shape="pill"
+            data-global-search-pill="true"
+            aria-label="Search vouchers, ledgers, GSTIN (Ctrl K)"
+            onClick={() => setCommandOpen(true)}
+            className="h-8 w-full max-w-md justify-between gap-3 bg-shell-search-bg px-3.5 text-left text-xs font-normal text-muted-foreground shadow-100 hover:bg-shell-search-hover-bg hover:text-foreground [&>span]:w-full [&>span]:justify-between"
+          >
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden truncate sm:inline">
+                Search vouchers, ledgers, GSTIN...
+              </span>
+              <span className="truncate sm:hidden">Search...</span>
+            </span>
+            <Kbd className="hidden shrink-0 sm:inline-flex">Ctrl K</Kbd>
+          </Button>
+        )}
+      </div>
+
+      {/* Right: Page action slot + Mode switcher + Alerts + Settings + Plan chip + Scout + User */}
       <div className="flex shrink-0 items-center justify-end gap-1.5">
         <div
           ref={topBar?.setRightEl}
@@ -465,17 +622,67 @@ export function FrameHeader({
         />
 
         <WorkspaceModeSwitcher className="max-sm:hidden" />
+
         <ScannerIndicator
           className={
             topBar?.isSaveBarActive ? "max-xl:hidden" : "max-2xl:hidden"
           }
         />
+
         <DemoHeaderControls
           isDemo={isDemo}
           currentUserId={currentUserId}
           demoSwitcherAllowed={demoSwitcherAllowed}
           className={topBar?.isSaveBarActive ? "max-2xl:hidden" : undefined}
         />
+
+        {billingChip && (
+          <Link
+            href={billingChip.href}
+            data-testid="topbar-billing-chip"
+            className={cn(
+              "hidden h-8 shrink-0 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-fast xl:inline-flex focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
+              billingChip.tone === "critical"
+                ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
+                : billingChip.tone === "warning"
+                  ? "bg-warning/15 text-warning-foreground hover:bg-warning/20"
+                  : billingChip.tone === "trial"
+                    ? "bg-sky-container text-sky-container-foreground hover:bg-sky-container-hover"
+                    : "bg-shell-pill-bg text-muted-foreground hover:bg-shell-pill-hover-bg hover:text-foreground",
+            )}
+          >
+            {billingChip.label}
+          </Link>
+        )}
+
+        <BookmarksPopover mode="topbar" />
+
+        <AlertsPopover
+          side="bottom"
+          triggerClassName="size-8 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+        />
+
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                aria-label="Settings"
+                data-topbar-settings="true"
+                size="icon"
+                variant="tertiary"
+                render={<Link href={hrefFor("/settings")} />}
+                className={cn(
+                  "hidden size-8 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground sm:inline-flex",
+                  isSettingsMode &&
+                    "bg-primary-subtle text-primary-subtle-foreground",
+                )}
+              >
+                <SettingsIcon className="size-4" aria-hidden="true" />
+              </Button>
+            }
+          />
+          <TooltipPopup>Settings</TooltipPopup>
+        </Tooltip>
 
         {!isAssistantRoute && (
           <Tooltip>
@@ -488,7 +695,7 @@ export function FrameHeader({
                   variant="tertiary"
                   onClick={() => setOpen(!open)}
                   className={cn(
-                    "size-control-sm shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
+                    "size-8 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-fill-secondary hover:text-foreground",
                     open && "bg-ai/10 text-ai hover:bg-ai/15",
                   )}
                 >
@@ -505,6 +712,8 @@ export function FrameHeader({
             <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
           </Tooltip>
         )}
+
+        <UserMenuPopover mode="topbar" />
       </div>
     </header>
   );

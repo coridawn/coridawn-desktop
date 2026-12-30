@@ -205,7 +205,10 @@ export function PercentInput({
           required={required}
           className="min-w-0 text-right tabular-nums"
         />
-        <InputGroupAddon align="inline-end" className={hasPresets ? "pr-1" : undefined}>
+        <InputGroupAddon
+          align="inline-end"
+          className={hasPresets ? "pr-1" : undefined}
+        >
           {hasPresets ? (
             <Popover open={presetOpen} onOpenChange={setPresetOpen}>
               <PopoverTrigger

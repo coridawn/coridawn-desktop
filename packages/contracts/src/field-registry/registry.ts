@@ -33,7 +33,8 @@ export const UI_ONLY_FIELD_SPECS: readonly FieldSpec[] = [
     db: { table: "", column: "" },
     persistence: "ui-only",
     roundTrip: "exact",
-    uiOnlyReason: "Computes and populates voucher.roundOff before posting; not separately stored",
+    uiOnlyReason:
+      "Computes and populates voucher.roundOff before posting; not separately stored",
   },
   {
     entity: "voucher_line",
@@ -45,7 +46,8 @@ export const UI_ONLY_FIELD_SPECS: readonly FieldSpec[] = [
     db: { table: "", column: "" },
     persistence: "ui-only",
     roundTrip: "exact",
-    uiOnlyReason: "Client toggle converting percentage input into stored voucher_stock_line.discount amount",
+    uiOnlyReason:
+      "Client toggle converting percentage input into stored voucher_stock_line.discount amount",
   },
   {
     entity: "voucher_line",
@@ -70,21 +72,29 @@ export const UI_ONLY_FIELD_SPECS: readonly FieldSpec[] = [
     db: { table: "stock_item", column: "opening_value" },
     persistence: "derived",
     roundTrip: "normalized",
-    uiOnlyReason: "Derived from openingQuantity * openingRate (value authoritative on edit)",
+    uiOnlyReason:
+      "Derived from openingQuantity * openingRate (value authoritative on edit)",
   },
 ];
 
-export function getFieldSpecsForEntity(entity: FieldEntity): readonly FieldSpec[] {
+export function getFieldSpecsForEntity(
+  entity: FieldEntity,
+): readonly FieldSpec[] {
   return FIELD_REGISTRY.filter((spec) => spec.entity === entity);
 }
 
-export function getStoredFieldSpecs(entity?: FieldEntity): readonly FieldSpec[] {
+export function getStoredFieldSpecs(
+  entity?: FieldEntity,
+): readonly FieldSpec[] {
   return FIELD_REGISTRY.filter(
-    (spec) => spec.persistence === "stored" && (!entity || spec.entity === entity),
+    (spec) =>
+      spec.persistence === "stored" && (!entity || spec.entity === entity),
   );
 }
 
-export function getImportableFieldSpecs(importerEntity?: string): readonly FieldSpec[] {
+export function getImportableFieldSpecs(
+  importerEntity?: string,
+): readonly FieldSpec[] {
   return FIELD_REGISTRY.filter(
     (spec) =>
       spec.importer?.importable &&

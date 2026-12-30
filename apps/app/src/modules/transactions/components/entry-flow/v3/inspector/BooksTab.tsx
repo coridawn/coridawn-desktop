@@ -9,7 +9,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
-import { HelpCircleIcon, ViewIcon, ScaleIcon, TrendingUpIcon, TrendingDownIcon, CheckIcon, AlertTriangleIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  HelpCircleIcon,
+  ViewIcon,
+  ScaleIcon,
+  TrendingUpIcon,
+  TrendingDownIcon,
+  CheckIcon,
+  AlertTriangleIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { useOptionalShell } from "@/components/shell/shell-context";
 import { cn } from "@coridawn/ui/lib/utils";
 import {
@@ -310,130 +318,132 @@ export function BooksTab({
 
       {/* 1. Double-Entry Balance Status Card */}
       {(!isFounderSimple || showRawJournal) && (
-      <section
-        aria-label="Accounting double-entry status"
-        className="rounded-xl bg-card p-4 shadow-2xs"
-      >
-        <div className="flex items-center justify-between pb-2 border-b border-border/70">
-          <div className="flex items-center gap-2 min-w-0">
-            <ScaleIcon className="size-4 text-info-foreground shrink-0" />
-            <h3 className="text-xs font-semibold text-foreground truncate">
-              Double-Entry Balance
-            </h3>
+        <section
+          aria-label="Accounting double-entry status"
+          className="rounded-xl bg-card p-4 shadow-2xs"
+        >
+          <div className="flex items-center justify-between pb-2 border-b border-border/70">
+            <div className="flex items-center gap-2 min-w-0">
+              <ScaleIcon className="size-4 text-info-foreground shrink-0" />
+              <h3 className="text-xs font-semibold text-foreground truncate">
+                Double-Entry Balance
+              </h3>
+            </div>
+            {isBalanced ? (
+              <Badge variant="success-light" className="gap-1 shrink-0">
+                <CheckIcon className="size-3" />
+                <span>Dr = Cr ✓</span>
+              </Badge>
+            ) : hasLines ? (
+              <Badge variant="destructive" className="gap-1 shrink-0">
+                <AlertTriangleIcon className="size-3" />
+                <span>Diff {formatInr(diff.toFixed(2))}</span>
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="shrink-0">
+                Awaiting lines
+              </Badge>
+            )}
           </div>
-          {isBalanced ? (
-            <Badge variant="success-light" className="gap-1 shrink-0">
-              <CheckIcon className="size-3" />
-              <span>Dr = Cr ✓</span>
-            </Badge>
-          ) : hasLines ? (
-            <Badge variant="destructive" className="gap-1 shrink-0">
-              <AlertTriangleIcon className="size-3" />
-              <span>Diff {formatInr(diff.toFixed(2))}</span>
-            </Badge>
-          ) : (
-            <Badge variant="secondary" className="shrink-0">
-              Awaiting lines
-            </Badge>
+
+          <div className="pt-3 flex items-center justify-between text-xs">
+            <div className="flex flex-col min-w-0">
+              <span className="text-caption text-muted-foreground">
+                Total Debits
+              </span>
+              <span className="tabular-nums font-semibold text-foreground truncate">
+                {formatInr(
+                  debits.greaterThan(0) ? debits.toFixed(2) : totalAmount,
+                )}
+              </span>
+            </div>
+            <div className="h-6 w-px bg-border shrink-0 mx-2" />
+            <div className="flex flex-col text-right min-w-0">
+              <span className="text-caption text-muted-foreground">
+                Total Credits
+              </span>
+              <span className="tabular-nums font-semibold text-foreground truncate">
+                {formatInr(
+                  credits.greaterThan(0) ? credits.toFixed(2) : totalAmount,
+                )}
+              </span>
+            </div>
+          </div>
+
+          {onExpandBooks && (
+            <div className="pt-3 mt-2 border-t border-border/70">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onExpandBooks}
+                className="w-full h-8 text-xs gap-1.5 font-medium"
+              >
+                <ViewIcon className="size-3.5" />
+                <span>Expand Journal &amp; Ledger Story</span>
+              </Button>
+            </div>
           )}
-        </div>
-
-        <div className="pt-3 flex items-center justify-between text-xs">
-          <div className="flex flex-col min-w-0">
-            <span className="text-caption text-muted-foreground">
-              Total Debits
-            </span>
-            <span className="tabular-nums font-semibold text-foreground truncate">
-              {formatInr(
-                debits.greaterThan(0) ? debits.toFixed(2) : totalAmount,
-              )}
-            </span>
-          </div>
-          <div className="h-6 w-px bg-border shrink-0 mx-2" />
-          <div className="flex flex-col text-right min-w-0">
-            <span className="text-caption text-muted-foreground">
-              Total Credits
-            </span>
-            <span className="tabular-nums font-semibold text-foreground truncate">
-              {formatInr(
-                credits.greaterThan(0) ? credits.toFixed(2) : totalAmount,
-              )}
-            </span>
-          </div>
-        </div>
-
-        {onExpandBooks && (
-          <div className="pt-3 mt-2 border-t border-border/70">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onExpandBooks}
-              className="w-full h-8 text-xs gap-1.5 font-medium"
-            >
-              <ViewIcon className="size-3.5" />
-              <span>Expand Journal &amp; Ledger Story</span>
-            </Button>
-          </div>
-        )}
-      </section>
+        </section>
       )}
 
       {/* 2. Live Ledger Lines Preview */}
-      {(!isFounderSimple || showRawJournal) && preview && preview.lines.length > 0 && (
-        <section
-          aria-label="Double-entry journal lines"
-          className="rounded-xl bg-card p-4 shadow-2xs space-y-2"
-        >
-          <div className="flex items-center justify-between pb-1 border-b border-border/60">
-            <h3 className="text-xs font-semibold text-foreground truncate">
-              Journal Ledger Postings
-            </h3>
-            <span className="text-caption text-muted-foreground">
-              {preview.lines.length} accounts
-            </span>
-          </div>
+      {(!isFounderSimple || showRawJournal) &&
+        preview &&
+        preview.lines.length > 0 && (
+          <section
+            aria-label="Double-entry journal lines"
+            className="rounded-xl bg-card p-4 shadow-2xs space-y-2"
+          >
+            <div className="flex items-center justify-between pb-1 border-b border-border/60">
+              <h3 className="text-xs font-semibold text-foreground truncate">
+                Journal Ledger Postings
+              </h3>
+              <span className="text-caption text-muted-foreground">
+                {preview.lines.length} accounts
+              </span>
+            </div>
 
-          <div className="space-y-1.5 pt-1">
-            {preview.lines.map((line, idx) => {
-              const dr = new Decimal(line.debit || "0");
-              const isDebit = dr.greaterThan(0);
-              const name =
-                line.ledgerName ||
-                (isDebit ? flowMeta.partyTitle : flowMeta.counterTitle);
-              const amt = isDebit ? line.debit : line.credit;
+            <div className="space-y-1.5 pt-1">
+              {preview.lines.map((line, idx) => {
+                const dr = new Decimal(line.debit || "0");
+                const isDebit = dr.greaterThan(0);
+                const name =
+                  line.ledgerName ||
+                  (isDebit ? flowMeta.partyTitle : flowMeta.counterTitle);
+                const amt = isDebit ? line.debit : line.credit;
 
-              return (
-                <div
-                  key={`${line.accountId}-${idx}`}
-                  className="flex items-center justify-between gap-2 text-xs py-1 px-1.5 rounded-md hover:bg-muted/30"
-                >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <Badge
-                      variant={isDebit ? "info-light" : "secondary"}
-                      className="text-caption py-0 px-1 shrink-0 font-medium"
-                    >
-                      {isDebit ? "Dr" : "Cr"}
-                    </Badge>
-                    <span
-                      className={cn(
-                        "truncate text-foreground",
-                        !isDebit && "pl-1 text-muted-foreground font-normal",
-                      )}
-                    >
-                      {!isDebit && "To "}
-                      {name}
+                return (
+                  <div
+                    key={`${line.accountId}-${idx}`}
+                    className="flex items-center justify-between gap-2 text-xs py-1 px-1.5 rounded-md hover:bg-muted/30"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Badge
+                        variant={isDebit ? "info-light" : "secondary"}
+                        className="text-caption py-0 px-1 shrink-0 font-medium"
+                      >
+                        {isDebit ? "Dr" : "Cr"}
+                      </Badge>
+                      <span
+                        className={cn(
+                          "truncate text-foreground",
+                          !isDebit && "pl-1 text-muted-foreground font-normal",
+                        )}
+                      >
+                        {!isDebit && "To "}
+                        {name}
+                      </span>
+                    </div>
+                    <span className="tabular-nums font-semibold text-foreground shrink-0 text-right">
+                      {formatInr(amt)}
                     </span>
                   </div>
-                  <span className="tabular-nums font-semibold text-foreground shrink-0 text-right">
-                    {formatInr(amt)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+                );
+              })}
+            </div>
+          </section>
+        )}
 
       {/* 3. Plain-English Ledger Effect Cards */}
       <section

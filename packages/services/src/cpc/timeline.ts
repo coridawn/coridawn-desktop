@@ -47,11 +47,7 @@ export const CAUSAL_EVENT_SEQ = {
 export type CausalEventType = keyof typeof CAUSAL_EVENT_SEQ;
 
 export type CpcTimelineCategory =
-  | "transaction"
-  | "allocation"
-  | "governance"
-  | "budget"
-  | "intelligence";
+  "transaction" | "allocation" | "governance" | "budget" | "intelligence";
 
 export type CpcTimelineActorType = "user" | "system" | "ai";
 
@@ -136,12 +132,9 @@ function toIsoTimestamp(val: Date | string | null | undefined): string {
     // PostgreSQL `timestamp` (without tz) serializes via `::text` as `YYYY-MM-DD HH:MM:SS[.us]`
     // in UTC inside container/DB without a trailing Z. Normalize bare SQL timestamps as UTC
     // so Node's Date.parse never applies local OS timezone offset (e.g. +05:30).
-    const bareSqlMatch = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(
-      trimmed,
-    );
-    const normalized = bareSqlMatch
-      ? `${trimmed.replace(" ", "T")}Z`
-      : trimmed;
+    const bareSqlMatch =
+      /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(trimmed);
+    const normalized = bareSqlMatch ? `${trimmed.replace(" ", "T")}Z` : trimmed;
     const parsed = Date.parse(normalized);
     if (!Number.isNaN(parsed)) return new Date(parsed).toISOString();
     return trimmed;
@@ -176,7 +169,9 @@ function formatInrFromDecimalValue(
   return `${neg ? "-" : ""}₹${rest},${lastThree}.${decPart}`;
 }
 
-function formatInrFromPaise(paise: number | string | null | undefined): string | null {
+function formatInrFromPaise(
+  paise: number | string | null | undefined,
+): string | null {
   if (paise === null || paise === undefined || paise === "") return null;
   ensureMoneyDecimalConfig();
   const dec = D(toInt(paise)).div(100);
@@ -280,10 +275,7 @@ function normalizeCategory(
   return "transaction";
 }
 
-const EVENT_METADATA: Record<
-  string,
-  { title: string; badgeLabel: string }
-> = {
+const EVENT_METADATA: Record<string, { title: string; badgeLabel: string }> = {
   VOUCHER_DRAFT_CREATED: {
     title: "Draft Voucher Created",
     badgeLabel: "Draft",
@@ -476,15 +468,23 @@ async function loadLookupMapsInTx(
   companyId: string,
   caps: CpcSchemaCapabilities,
 ): Promise<LookupMaps> {
-  const [ccRows, pcRows, userRows, accRows, grpRows, cycleRows, budgetRows, ioRows] =
-    await Promise.all([
-      tx.execute<{ id: string; name: string; code: string | null }>(sql`
+  const [
+    ccRows,
+    pcRows,
+    userRows,
+    accRows,
+    grpRows,
+    cycleRows,
+    budgetRows,
+    ioRows,
+  ] = await Promise.all([
+    tx.execute<{ id: string; name: string; code: string | null }>(sql`
         SELECT id::text, name, code FROM cost_centre WHERE company_id = ${companyId}::uuid
       `),
-      tx.execute<{ id: string; name: string; code: string | null }>(sql`
+    tx.execute<{ id: string; name: string; code: string | null }>(sql`
         SELECT id::text, name, code FROM profit_centre WHERE company_id = ${companyId}::uuid
       `),
-      tx.execute<{ id: string; name: string | null; email: string }>(sql`
+    tx.execute<{ id: string; name: string | null; email: string }>(sql`
         SELECT u.id, u.name, u.email
         FROM "user" u
         WHERE u.id IN (
@@ -493,27 +493,32 @@ async function loadLookupMapsInTx(
           SELECT c.owner_user_id FROM company c WHERE c.id = ${companyId}::uuid
         )
       `),
-      tx.execute<{ id: string; name: string }>(sql`
+    tx.execute<{ id: string; name: string }>(sql`
         SELECT id::text, name FROM account WHERE company_id = ${companyId}::uuid
       `),
-      tx.execute<{ id: string; name: string }>(sql`
+    tx.execute<{ id: string; name: string }>(sql`
         SELECT id::text, name FROM account_group WHERE company_id = ${companyId}::uuid
       `),
-      tx.execute<{ id: string; name: string }>(sql`
+    tx.execute<{ id: string; name: string }>(sql`
         SELECT id::text, name FROM allocation_cycle WHERE company_id = ${companyId}::uuid
       `),
-      tx.execute<{ id: string; name: string }>(sql`
+    tx.execute<{ id: string; name: string }>(sql`
         SELECT id::text, name FROM budget WHERE company_id = ${companyId}::uuid
       `),
-      caps.hasInternalOrderTable
-        ? tx.execute<{ id: string; code: string; name: string }>(sql`
+    caps.hasInternalOrderTable
+      ? tx.execute<{ id: string; code: string; name: string }>(sql`
             SELECT id::text, code, name FROM cpc_internal_order WHERE company_id = ${companyId}::uuid
           `)
-        : Promise.resolve([] as Array<{ id: string; code: string; name: string }>),
-    ]);
+      : Promise.resolve(
+          [] as Array<{ id: string; code: string; name: string }>,
+        ),
+  ]);
 
   const costCentres = new Map<string, { name: string; code: string | null }>();
-  const profitCentres = new Map<string, { name: string; code: string | null }>();
+  const profitCentres = new Map<
+    string,
+    { name: string; code: string | null }
+  >();
   const users = new Map<string, string>();
   const accounts = new Map<string, string>();
   const accountGroups = new Map<string, string>();
@@ -589,9 +594,17 @@ function finalizeEventDto(
 
   return {
     ...draft,
-    title: sanitizeHumanText(draft.title, lookups.entityNames, "Controlling Event"),
+    title: sanitizeHumanText(
+      draft.title,
+      lookups.entityNames,
+      "Controlling Event",
+    ),
     summary: sanitizeHumanText(draft.summary, lookups.entityNames, "Record"),
-    badgeLabel: sanitizeHumanText(draft.badgeLabel, lookups.entityNames, "Event"),
+    badgeLabel: sanitizeHumanText(
+      draft.badgeLabel,
+      lookups.entityNames,
+      "Event",
+    ),
     linkLabel: sanitizeHumanText(
       draft.linkLabel || fallbackLinkLabel,
       lookups.entityNames,
@@ -689,10 +702,7 @@ function buildDedupeKey(ev: CpcTimelineEventDto): string {
   if (ev.eventType === "RULE_CREATED_OR_PROMOTED") {
     return `${ev.eventType}:${ev.linkLabel}:${dateKey}`;
   }
-  if (
-    ev.eventType === "PO_CREATED" ||
-    ev.eventType === "GRN_RECEIVED"
-  ) {
+  if (ev.eventType === "PO_CREATED" || ev.eventType === "GRN_RECEIVED") {
     return `${ev.eventType}:${ev.linkLabel}:${dateKey}`;
   }
   if (ev.voucherId) {
@@ -886,7 +896,10 @@ function mapPersistedRowToDto(
   }
 
   let amountFormatted: string | null = null;
-  if (typeof refs.amountPaise === "number" || typeof refs.amountPaise === "string") {
+  if (
+    typeof refs.amountPaise === "number" ||
+    typeof refs.amountPaise === "string"
+  ) {
     amountFormatted = formatInrFromPaise(refs.amountPaise);
   } else if (typeof refs.amount === "string" && refs.amount.trim().length > 0) {
     amountFormatted = formatInrFromDecimalValue(refs.amount);
@@ -927,7 +940,11 @@ function mapPersistedRowToDto(
     badgeLabel,
     pnlImpactStatus: r.pnl_impact_status,
     linkLabel:
-      links[0]?.label ?? r.voucher_number ?? ccName ?? pcName ?? meta.badgeLabel,
+      links[0]?.label ??
+      r.voucher_number ??
+      ccName ??
+      pcName ??
+      meta.badgeLabel,
     links,
     diffSummary: formatDiffSummary(r.diff_json, lookups),
     actorName: resolveActorName(
@@ -1254,9 +1271,15 @@ export async function getVoucherCausalTimeline(
       updated_at: string;
     };
 
-    const [voucherRows, poRows, grnRows, reclassRows, auditRows, persistedRows] =
-      await Promise.all([
-        tx.execute<VoucherRow>(sql`
+    const [
+      voucherRows,
+      poRows,
+      grnRows,
+      reclassRows,
+      auditRows,
+      persistedRows,
+    ] = await Promise.all([
+      tx.execute<VoucherRow>(sql`
           SELECT
             id::text,
             voucher_type,
@@ -1284,19 +1307,19 @@ export async function getVoucherCausalTimeline(
           WHERE company_id = ${scope.companyId}::uuid
             AND id IN (${voucherIdsSql})
         `),
-        poIds.size > 0
-          ? tx.execute<{
-              id: string;
-              po_number: string;
-              po_date: string;
-              supplier_name: string;
-              cost_centre_id: string | null;
-              profit_centre_id: string | null;
-              status: string;
-              total_amount: string;
-              created_by: string;
-              created_at: string;
-            }>(sql`
+      poIds.size > 0
+        ? tx.execute<{
+            id: string;
+            po_number: string;
+            po_date: string;
+            supplier_name: string;
+            cost_centre_id: string | null;
+            profit_centre_id: string | null;
+            status: string;
+            total_amount: string;
+            created_by: string;
+            created_at: string;
+          }>(sql`
               SELECT
                 id::text,
                 po_number,
@@ -1315,21 +1338,21 @@ export async function getVoucherCausalTimeline(
                   sql`, `,
                 )})
             `)
-          : Promise.resolve([]),
-        grnIds.size > 0
-          ? tx.execute<{
-              id: string;
-              grn_number: string;
-              grn_date: string;
-              purchase_order_id: string | null;
-              supplier_name: string;
-              cost_centre_id: string | null;
-              profit_centre_id: string | null;
-              status: string;
-              subtotal: string;
-              created_by: string;
-              created_at: string;
-            }>(sql`
+        : Promise.resolve([]),
+      grnIds.size > 0
+        ? tx.execute<{
+            id: string;
+            grn_number: string;
+            grn_date: string;
+            purchase_order_id: string | null;
+            supplier_name: string;
+            cost_centre_id: string | null;
+            profit_centre_id: string | null;
+            status: string;
+            subtotal: string;
+            created_by: string;
+            created_at: string;
+          }>(sql`
               SELECT
                 id::text,
                 grn_number,
@@ -1349,18 +1372,18 @@ export async function getVoucherCausalTimeline(
                   sql`, `,
                 )})
             `)
-          : Promise.resolve([]),
-        tx.execute<{
-          id: string;
-          voucher_id: string;
-          cost_centre_id: string | null;
-          cost_centre_name: string | null;
-          amount_paise: number;
-          version: number;
-          reclassify_reason: string | null;
-          created_by: string | null;
-          created_at: string;
-        }>(sql`
+        : Promise.resolve([]),
+      tx.execute<{
+        id: string;
+        voucher_id: string;
+        cost_centre_id: string | null;
+        cost_centre_name: string | null;
+        amount_paise: number;
+        version: number;
+        reclassify_reason: string | null;
+        created_by: string | null;
+        created_at: string;
+      }>(sql`
           SELECT
             id::text,
             voucher_id::text,
@@ -1377,15 +1400,15 @@ export async function getVoucherCausalTimeline(
             AND version > 1
           ORDER BY created_at ASC
         `),
-        tx.execute<{
-          id: string;
-          user_id: string;
-          action: string;
-          entity_id: string;
-          changes: Record<string, unknown> | null;
-          reason: string | null;
-          created_at: string;
-        }>(sql`
+      tx.execute<{
+        id: string;
+        user_id: string;
+        action: string;
+        entity_id: string;
+        changes: Record<string, unknown> | null;
+        reason: string | null;
+        created_at: string;
+      }>(sql`
           SELECT
             id::text,
             user_id,
@@ -1403,8 +1426,8 @@ export async function getVoucherCausalTimeline(
             )})
           ORDER BY created_at ASC
         `),
-        caps.hasTimelineEventTable
-          ? tx.execute<PersistedTimelineRow>(sql`
+      caps.hasTimelineEventTable
+        ? tx.execute<PersistedTimelineRow>(sql`
               SELECT
                 te.id::text,
                 te.correlation_id,
@@ -1439,8 +1462,8 @@ export async function getVoucherCausalTimeline(
                 )
               ORDER BY te.event_date ASC NULLS LAST, te.event_at ASC, te.causal_seq ASC
             `)
-          : Promise.resolve([] as PersistedTimelineRow[]),
-      ]);
+        : Promise.resolve([] as PersistedTimelineRow[]),
+    ]);
 
     const voucherMap = new Map<string, VoucherRow>();
     for (const v of voucherRows) {
@@ -1466,7 +1489,9 @@ export async function getVoucherCausalTimeline(
     );
 
     const rootVoucher =
-      voucherMap.get(seed.reference_id ?? "") ?? voucherMap.get(seed.id) ?? seed;
+      voucherMap.get(seed.reference_id ?? "") ??
+      voucherMap.get(seed.id) ??
+      seed;
     const correlationId =
       persistedRows[0]?.correlation_id ??
       (poRows[0]?.id ? `po:${poRows[0].id}` : `voucher:${rootVoucher.id}`);
@@ -1913,7 +1938,9 @@ export async function getVoucherCausalTimeline(
       }
 
       if (
-        (v.status === "reversed" || v.status === "cancelled" || v.is_cancelled) &&
+        (v.status === "reversed" ||
+          v.status === "cancelled" ||
+          v.is_cancelled) &&
         !voucherRows.some(
           (other) =>
             other.reference_id === v.id && other.voucher_subtype === "reversal",
@@ -2054,7 +2081,8 @@ export async function getVoucherCausalTimeline(
             : `AI CPC suggestion accepted on ${v?.voucher_number ?? "voucher"}`),
         badgeLabel: isBudget ? "Budget Alert" : "AI Applied",
         pnlImpactStatus: null,
-        linkLabel: v?.voucher_number ?? (isBudget ? "Budget Alert" : "AI Applied"),
+        linkLabel:
+          v?.voucher_number ?? (isBudget ? "Budget Alert" : "AI Applied"),
         links: v
           ? [
               {
@@ -3405,9 +3433,7 @@ export async function getGlobalControllingTimeline(
           ? "INTERNAL_ORDER_SETTLEMENT_REVERSED"
           : "INTERNAL_ORDER_SETTLED";
         const meta = getTitleAndBadge(eventType);
-        const eventAtIso = toIsoTimestamp(
-          isRev ? s.reversed_at : s.created_at,
-        );
+        const eventAtIso = toIsoTimestamp(isRev ? s.reversed_at : s.created_at);
         const amt = formatInrFromPaise(s.total_settled_paise);
         synthesized.push({
           id: `global-io:${s.id}`,

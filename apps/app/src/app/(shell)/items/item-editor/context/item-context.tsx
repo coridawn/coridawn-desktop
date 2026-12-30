@@ -284,7 +284,9 @@ export function ItemContextProvider({
         "alias",
       ]);
       for (const [rawKey, rawVal] of Object.entries(patch)) {
-        const key = (rawKey === "title" ? "name" : rawKey) as keyof ItemFormData;
+        const key = (
+          rawKey === "title" ? "name" : rawKey
+        ) as keyof ItemFormData;
         if (!allowedKeys.has(key) || rawVal === undefined || rawVal === null) {
           continue;
         }
@@ -319,7 +321,10 @@ export function ItemContextProvider({
           });
         }
       }
-      if (typeof patch.stockGroupName === "string" && patch.stockGroupName.trim()) {
+      if (
+        typeof patch.stockGroupName === "string" &&
+        patch.stockGroupName.trim()
+      ) {
         const needle = patch.stockGroupName.trim().toLowerCase();
         const foundGrp = bundle.groups.find(
           (g) => g.name.toLowerCase() === needle,

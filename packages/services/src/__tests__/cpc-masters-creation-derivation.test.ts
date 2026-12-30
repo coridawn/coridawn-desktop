@@ -129,7 +129,9 @@ beforeAll(async () => {
     .ledgers[0]!.id;
   const purGrp = groups.find((g) => g.reservedKey === "purchase_accounts")!;
   purchaseLedgerId = purGrp.ledgers[0]!.id;
-  indirectExpGrpId = groups.find((g) => g.reservedKey === "indirect_expenses")!.id;
+  indirectExpGrpId = groups.find(
+    (g) => g.reservedKey === "indirect_expenses",
+  )!.id;
   cogsLedgerId = (
     await createLedger(scope, {
       name: "Direct COGS Custom",

@@ -5924,282 +5924,179 @@
     "stickyOrPinOrResizeFiles": [
       {
         "file": "packages/ui/src/components/patterns/entry-layout.tsx",
-        "signals": [
-          "sticky"
-        ]
+        "signals": ["sticky"]
       },
       {
         "file": "packages/ui/src/components/ui/data-grid.tsx",
-        "signals": [
-          "resize",
-          "sticky",
-          "tanstack-table"
-        ]
+        "signals": ["resize", "sticky", "tanstack-table"]
       },
       {
         "file": "apps/app/src/app/(shell)/home-view.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/components/import/import-review-grid.tsx",
-        "signals": [
-          "resize",
-          "sticky",
-          "tanstack-table"
-        ]
+        "signals": ["resize", "sticky", "tanstack-table"]
       },
       {
         "file": "apps/app/src/components/patterns/column-manager.tsx",
-        "signals": [
-          "pinning"
-        ]
+        "signals": ["pinning"]
       },
       {
         "file": "apps/app/src/components/patterns/record-data-grid.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/accounts/flat-ledger-grid.tsx",
-        "signals": [
-          "pinning",
-          "sticky",
-          "tanstack-table"
-        ]
+        "signals": ["pinning", "sticky", "tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/accounts/ledger-vouchers-sheet.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/ai/answer-card.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/automation/automation-screen.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/bank/bank-screen.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/cpc/centres-workspace.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/gst/compliance-screen.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/gst/gst-workspace.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/gst/invoice-queue.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/gst/rates-screen.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/parties/parties-screen.tsx",
-        "signals": [
-          "pinning",
-          "tanstack-table"
-        ]
+        "signals": ["pinning", "tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/parties/party-profile.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/procurement/grn-editor.tsx",
-        "signals": [
-          "sticky"
-        ]
+        "signals": ["sticky"]
       },
       {
         "file": "apps/app/src/modules/procurement/grns-grid.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/procurement/procurement-source-picker-dialog.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/procurement/purchase-order-editor.tsx",
-        "signals": [
-          "sticky"
-        ]
+        "signals": ["sticky"]
       },
       {
         "file": "apps/app/src/modules/procurement/purchase-orders-grid.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/reports/ledger-report-view.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/reports/report-view.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/settings/company-settings-panels.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/settings/fiscal-year-settings.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/stock/items-screen.tsx",
-        "signals": [
-          "pinning",
-          "tanstack-table"
-        ]
+        "signals": ["pinning", "tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/stock/masters-workspace.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/stock/stock-screen.tsx",
-        "signals": [
-          "pinning",
-          "tanstack-table"
-        ]
+        "signals": ["pinning", "tanstack-table"]
       },
       {
         "file": "apps/app/src/modules/transactions/entries-grid.tsx",
-        "signals": [
-          "pinning",
-          "tanstack-table"
-        ]
+        "signals": ["pinning", "tanstack-table"]
       },
       {
         "file": "packages/ui/src/components/reui/data-grid/data-grid-column-header.tsx",
-        "signals": [
-          "resize",
-          "pinning"
-        ]
+        "signals": ["resize", "pinning"]
       },
       {
         "file": "packages/ui/src/components/reui/data-grid/data-grid-table.tsx",
-        "signals": [
-          "resize",
-          "pinning",
-          "sticky"
-        ]
+        "signals": ["resize", "pinning", "sticky"]
       },
       {
         "file": "packages/ui/src/components/reui/data-grid/data-grid.tsx",
-        "signals": [
-          "resize",
-          "pinning",
-          "tanstack-table"
-        ]
+        "signals": ["resize", "pinning", "tanstack-table"]
       },
       {
         "file": "apps/app/src/app/(shell)/activity/activity-grid.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/app/(shell)/billing/billing-client.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/app/(shell)/items/item-detail-grids.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/app/dev/ui/gallery.tsx",
-        "signals": [
-          "sticky"
-        ]
+        "signals": ["sticky"]
       },
       {
         "file": "apps/app/src/app/(shell)/billing/plans/plans-client.tsx",
-        "signals": [
-          "sticky"
-        ]
+        "signals": ["sticky"]
       },
       {
         "file": "apps/app/src/app/(shell)/import/[jobId]/import-centre-view.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/app/dev/ui/sections/workbench-grids.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/app/dev/ui/sections/workbench-modals.tsx",
-        "signals": [
-          "tanstack-table"
-        ]
+        "signals": ["tanstack-table"]
       },
       {
         "file": "apps/app/src/app/(shell)/items/item-editor/components/editor-header.tsx",
-        "signals": [
-          "sticky"
-        ]
+        "signals": ["sticky"]
       },
       {
         "file": "apps/app/src/modules/transactions/components/entry-flow/v3/inspector/ShopifyInspector.tsx",
-        "signals": [
-          "sticky"
-        ]
+        "signals": ["sticky"]
       }
     ]
   },

@@ -166,7 +166,9 @@ function StudioNodeCard({ data, selected }: NodeProps<FlowStudioNode>) {
       {data.liveAmount && (
         <div className="flex items-center justify-between rounded bg-surface-secondary px-1.5 py-0.5 text-xs tabular-nums">
           <span className="text-muted-foreground">Live</span>
-          <span className="font-semibold text-foreground">{data.liveAmount}</span>
+          <span className="font-semibold text-foreground">
+            {data.liveAmount}
+          </span>
         </div>
       )}
 
@@ -1073,9 +1075,7 @@ function AccountingNodeBoardInner({
                               accountBinding: {
                                 ...(selectedNode.data.accountBinding ?? {}),
                                 source: v as
-                                  | "fixed"
-                                  | "field"
-                                  | "party_control",
+                                  "fixed" | "field" | "party_control",
                               },
                             });
                           }

@@ -53,7 +53,12 @@ export const TIMELINE_CATEGORY_FILTERS: Array<{
 
 function badgeVariantForEvent(
   ev: CpcTimelineEventDto,
-): "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary" {
+):
+  | "success-light"
+  | "warning-light"
+  | "info-light"
+  | "destructive-light"
+  | "secondary" {
   if (
     ev.eventType === "VOUCHER_REVERSED" ||
     ev.eventType === "ALLOCATION_CYCLE_REVERSED" ||
@@ -161,7 +166,11 @@ export function CpcTimelineFeed({
                 {ev.amountFormatted}
               </span>
             )}
-            <span>{ev.eventDate ? formatDate(ev.eventDate) : ev.eventAt.slice(0, 10)}</span>
+            <span>
+              {ev.eventDate
+                ? formatDate(ev.eventDate)
+                : ev.eventAt.slice(0, 10)}
+            </span>
           </div>
         ),
         description: (

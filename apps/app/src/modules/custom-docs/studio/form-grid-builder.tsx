@@ -63,13 +63,38 @@ const FIELD_META: Record<
     group: "Basic" | "Accounting & Tax" | "Structure";
   }
 > = {
-  text: { label: "Short Text", shortType: "Text", defaultSpan: 6, group: "Basic" },
-  textarea: { label: "Long Text", shortType: "Notes", defaultSpan: 12, group: "Basic" },
-  currency: { label: "Currency (₹)", shortType: "₹", defaultSpan: 4, group: "Basic" },
+  text: {
+    label: "Short Text",
+    shortType: "Text",
+    defaultSpan: 6,
+    group: "Basic",
+  },
+  textarea: {
+    label: "Long Text",
+    shortType: "Notes",
+    defaultSpan: 12,
+    group: "Basic",
+  },
+  currency: {
+    label: "Currency (₹)",
+    shortType: "₹",
+    defaultSpan: 4,
+    group: "Basic",
+  },
   number: { label: "Number", shortType: "Num", defaultSpan: 4, group: "Basic" },
   date: { label: "Date", shortType: "Date", defaultSpan: 4, group: "Basic" },
-  select: { label: "Dropdown", shortType: "Select", defaultSpan: 6, group: "Basic" },
-  checkbox: { label: "Checkbox", shortType: "Check", defaultSpan: 6, group: "Basic" },
+  select: {
+    label: "Dropdown",
+    shortType: "Select",
+    defaultSpan: 6,
+    group: "Basic",
+  },
+  checkbox: {
+    label: "Checkbox",
+    shortType: "Check",
+    defaultSpan: 6,
+    group: "Basic",
+  },
   party_picker: {
     label: "Party Picker",
     shortType: "Party",
@@ -425,10 +450,20 @@ export function FormGridBuilder({
       columns:
         type === "item_table"
           ? [
-              { key: "item_name", label: "Item", type: "item_picker", width: "lg" },
+              {
+                key: "item_name",
+                label: "Item",
+                type: "item_picker",
+                width: "lg",
+              },
               { key: "qty", label: "Qty", type: "qty", width: "sm" },
               { key: "rate", label: "Rate (₹)", type: "currency", width: "sm" },
-              { key: "amount", label: "Amount (₹)", type: "computed", width: "md" },
+              {
+                key: "amount",
+                label: "Amount (₹)",
+                type: "computed",
+                width: "md",
+              },
             ]
           : undefined,
       order: fields.length,
@@ -661,7 +696,9 @@ export function FormGridBuilder({
           </div>
         ) : activePaletteType ? (
           <div className="flex w-44 items-center justify-between rounded-lg bg-surface px-3 py-2 text-xs font-semibold text-foreground shadow-popover">
-            <span className="truncate">{FIELD_META[activePaletteType].label}</span>
+            <span className="truncate">
+              {FIELD_META[activePaletteType].label}
+            </span>
             <PlusIcon aria-hidden="true" className="size-3.5 text-primary" />
           </div>
         ) : null}

@@ -172,9 +172,22 @@ export async function seedDenseFeatureLayers(params: {
       groupsByKey.get("indirect_expenses") ?? debtorsGroupId;
 
     // 1. Rich Parties with valid Mod-36 GSTINs, MSME Udyam, credit limits, remarks & ROOFTOP geocodes
-    const partyAccountByKey = new Map<string, { id: string; name: string; gstin: string | null; stateCode: string }>();
-    const customerIds: Array<{ id: string; name: string; stateCode: string; gstin: string | null }> = [];
-    const supplierIds: Array<{ id: string; name: string; stateCode: string; gstin: string | null }> = [];
+    const partyAccountByKey = new Map<
+      string,
+      { id: string; name: string; gstin: string | null; stateCode: string }
+    >();
+    const customerIds: Array<{
+      id: string;
+      name: string;
+      stateCode: string;
+      gstin: string | null;
+    }> = [];
+    const supplierIds: Array<{
+      id: string;
+      name: string;
+      stateCode: string;
+      gstin: string | null;
+    }> = [];
 
     for (const p of catalog.parties) {
       const coord = INDIA_ROOFTOP_COORDS[p.cityKey]!;
@@ -240,17 +253,31 @@ export async function seedDenseFeatureLayers(params: {
         stateCode: coord.stateCode,
       });
       if (p.role === "customer" || p.role === "both") {
-        customerIds.push({ id: accId, name: p.name, stateCode: coord.stateCode, gstin });
+        customerIds.push({
+          id: accId,
+          name: p.name,
+          stateCode: coord.stateCode,
+          gstin,
+        });
       }
       if (p.role === "supplier" || p.role === "both") {
-        supplierIds.push({ id: accId, name: p.name, stateCode: coord.stateCode, gstin });
+        supplierIds.push({
+          id: accId,
+          name: p.name,
+          stateCode: coord.stateCode,
+          gstin,
+        });
       }
       counts.parties += 1;
     }
 
     // 2. Units, Stock Groups, Categories, Stock Items, Alt Unit Conversions, BOMs & Batches
     const unitBySymbol = new Map<string, string>();
-    const existingUnits = await tx.execute<{ id: string; symbol: string | null; name: string }>(sql`
+    const existingUnits = await tx.execute<{
+      id: string;
+      symbol: string | null;
+      name: string;
+    }>(sql`
       SELECT id::text, symbol, name FROM unit WHERE company_id = ${companyId}::uuid
     `);
     for (const u of existingUnits) {
@@ -258,7 +285,11 @@ export async function seedDenseFeatureLayers(params: {
       unitBySymbol.set(u.name.toUpperCase(), u.id);
     }
 
-    const ensureUnit = async (symbol: string, name: string, uqc: string): Promise<string> => {
+    const ensureUnit = async (
+      symbol: string,
+      name: string,
+      uqc: string,
+    ): Promise<string> => {
       const key = symbol.toUpperCase();
       const found = unitBySymbol.get(key);
       if (found) return found;
@@ -321,8 +352,22 @@ export async function seedDenseFeatureLayers(params: {
       counts.stockCategories += 1;
     }
 
-    const itemBySku = new Map<string, { id: string; name: string; hsnSac: string; gstRate: string; unit: string; buyingPrice: string; sellingPrice: string }>();
-    const existingItemRows = await tx.execute<{ id: string; sku: string | null }>(sql`
+    const itemBySku = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        hsnSac: string;
+        gstRate: string;
+        unit: string;
+        buyingPrice: string;
+        sellingPrice: string;
+      }
+    >();
+    const existingItemRows = await tx.execute<{
+      id: string;
+      sku: string | null;
+    }>(sql`
       SELECT id::text, sku FROM stock_item WHERE company_id = ${companyId}::uuid AND sku IS NOT NULL
     `);
     const existingSkuMap = new Map<string, string>();
@@ -331,7 +376,11 @@ export async function seedDenseFeatureLayers(params: {
     }
 
     for (const it of catalog.items) {
-      const baseUnitId = await ensureUnit(it.baseUnit, it.baseUnit, it.baseUnit.slice(0, 3));
+      const baseUnitId = await ensureUnit(
+        it.baseUnit,
+        it.baseUnit,
+        it.baseUnit.slice(0, 3),
+      );
       const altUnitId = it.altUnit
         ? await ensureUnit(it.altUnit.symbol, it.altUnit.name, it.altUnit.uqc)
         : null;
@@ -427,7 +476,8 @@ export async function seedDenseFeatureLayers(params: {
           note: string;
         }> = [];
         if (it.trackExpiry && dataset.key === "fmcg_distributor") {
-          const isJuiceOrCoffee = it.sku === "FMCG-JUC-1L" || it.sku === "FMCG-COF-200";
+          const isJuiceOrCoffee =
+            it.sku === "FMCG-JUC-1L" || it.sku === "FMCG-COF-200";
           const halfQty = openQty.div("2").toFixed(0);
           const remQty = openQty.minus(halfQty).toFixed(0);
           if (isJuiceOrCoffee) {
@@ -481,7 +531,9 @@ export async function seedDenseFeatureLayers(params: {
           }
         } else {
           movements.push({
-            batchName: it.isBatchWise ? `${it.sku.slice(-3)}-LOT-01` : "PRIMARY",
+            batchName: it.isBatchWise
+              ? `${it.sku.slice(-3)}-LOT-01`
+              : "PRIMARY",
             qty: it.openingQty,
             godownId: primaryGodownId,
             mfg: it.trackExpiry ? addDaysIso(asOfIso, -30) : undefined,
@@ -663,7 +715,9 @@ export async function seedDenseFeatureLayers(params: {
         m10Paise: mPaise,
         m11Paise: mPaise,
         m12Paise: mPaise,
-        totalPaise: toPaiseInt(new MoneyDecimal(monthlyStr).times("12").toFixed(2)),
+        totalPaise: toPaiseInt(
+          new MoneyDecimal(monthlyStr).times("12").toFixed(2),
+        ),
         notes: "Annual revenue target across 12 Indian fiscal months",
         createdAt: nowDate,
         updatedAt: nowDate,
@@ -730,7 +784,11 @@ export async function seedDenseFeatureLayers(params: {
         counts.salesQuotations += 1;
       }
 
-      const soStatuses = ["confirmed", "partially_delivered", "fulfilled"] as const;
+      const soStatuses = [
+        "confirmed",
+        "partially_delivered",
+        "fulfilled",
+      ] as const;
       for (let i = 0; i < soStatuses.length; i += 1) {
         const cust = customerIds[i % customerIds.length] ?? secondCust!;
         const item = stockItemList[i % stockItemList.length] ?? secondItem!;
@@ -742,7 +800,14 @@ export async function seedDenseFeatureLayers(params: {
               ? qty.div("2").floor()
               : new MoneyDecimal("0");
         const rate = new MoneyDecimal(item.sellingPrice);
-        const total = qty.times(rate).times(new MoneyDecimal("1").plus(new MoneyDecimal(item.gstRate).div("100"))).toFixed(2);
+        const total = qty
+          .times(rate)
+          .times(
+            new MoneyDecimal("1").plus(
+              new MoneyDecimal(item.gstRate).div("100"),
+            ),
+          )
+          .toFixed(2);
         const [so] = await tx
           .insert(schema.salesOrder)
           .values({
@@ -774,7 +839,8 @@ export async function seedDenseFeatureLayers(params: {
             hsnCode: item.hsnSac,
             orderedQty: qty.toFixed(6),
             deliveredQty: delivered.toFixed(6),
-            invoicedQty: soStatuses[i] === "fulfilled" ? qty.toFixed(6) : "0.000000",
+            invoicedQty:
+              soStatuses[i] === "fulfilled" ? qty.toFixed(6) : "0.000000",
             unitName: item.unit,
             rate: rate.toFixed(6),
             gstRate: item.gstRate,
@@ -811,7 +877,8 @@ export async function seedDenseFeatureLayers(params: {
             stockItemId: item.id,
             godownId: primaryGodownId,
             quantity: delivered.toFixed(6),
-            invoicedQty: soStatuses[i] === "fulfilled" ? delivered.toFixed(6) : "0.000000",
+            invoicedQty:
+              soStatuses[i] === "fulfilled" ? delivered.toFixed(6) : "0.000000",
             rate: rate.toFixed(6),
           });
           await tx.insert(schema.documentLinks).values({
@@ -867,13 +934,22 @@ export async function seedDenseFeatureLayers(params: {
             deliveryGodownId: primaryGodownId,
             status: poStates[i]!,
             approvalRequired: poStates[i] === "pending_approval",
-            approvedBy: ["approved", "partially_received", "fully_received"].includes(poStates[i]!)
+            approvedBy: [
+              "approved",
+              "partially_received",
+              "fully_received",
+            ].includes(poStates[i]!)
               ? ownerUserId
               : null,
-            approvedAt: ["approved", "partially_received", "fully_received"].includes(poStates[i]!)
+            approvedAt: [
+              "approved",
+              "partially_received",
+              "fully_received",
+            ].includes(poStates[i]!)
               ? nowDate
               : null,
-            cancelReason: poStates[i] === "cancelled" ? "Vendor lead time exceeded" : null,
+            cancelReason:
+              poStates[i] === "cancelled" ? "Vendor lead time exceeded" : null,
             subtotal: subtotal.toFixed(2),
             taxTotal: tax.toFixed(2),
             totalAmount: total.toFixed(2),
@@ -897,7 +973,10 @@ export async function seedDenseFeatureLayers(params: {
             unitSymbol: item.unit,
             orderedQty: qty.toFixed(6),
             receivedQty: recvQty.toFixed(6),
-            billedQty: poStates[i] === "fully_received" ? recvQty.toFixed(6) : "0.000000",
+            billedQty:
+              poStates[i] === "fully_received"
+                ? recvQty.toFixed(6)
+                : "0.000000",
             rate: rate.toFixed(6),
             gstRate: item.gstRate,
             taxAmount: tax.toFixed(2),
@@ -938,9 +1017,16 @@ export async function seedDenseFeatureLayers(params: {
             unitSymbol: item.unit,
             godownId: primaryGodownId,
             receivedQty: recvQty.toFixed(6),
-            acceptedQty: poStates[i] === "partially_received" ? recvQty.minus("1").toFixed(6) : recvQty.toFixed(6),
-            rejectedQty: poStates[i] === "partially_received" ? "1.000000" : "0.000000",
-            rejectionReason: poStates[i] === "partially_received" ? "Transit packaging damage" : null,
+            acceptedQty:
+              poStates[i] === "partially_received"
+                ? recvQty.minus("1").toFixed(6)
+                : recvQty.toFixed(6),
+            rejectedQty:
+              poStates[i] === "partially_received" ? "1.000000" : "0.000000",
+            rejectionReason:
+              poStates[i] === "partially_received"
+                ? "Transit packaging damage"
+                : null,
             rate: rate.toFixed(6),
           });
           counts.grns += 1;
@@ -989,12 +1075,54 @@ export async function seedDenseFeatureLayers(params: {
 
         let running = new MoneyDecimal(b.openingBalance);
         const stmtSamples = [
-          { desc: `NEFT CR ${customerIds[0]?.name ?? "CUSTOMER"} INV-COLLECTION`, ref: `NEFT${b.last4}01`, dr: "0.00", cr: "125000.00", status: "matched", days: -18 },
-          { desc: `RTGS DR ${supplierIds[0]?.name ?? "SUPPLIER"} BILL-PMT`, ref: `RTGS${b.last4}02`, dr: "84000.00", cr: "0.00", status: "matched", days: -14 },
-          { desc: `UPI CR RETAIL COUNTER BATCH`, ref: `UPI${b.last4}03`, dr: "0.00", cr: "32450.00", status: "unmatched", days: -9 },
-          { desc: `NEFT CR ${customerIds[1]?.name ?? "DEALER"} PART-SETTLE`, ref: `NEFT${b.last4}04`, dr: "0.00", cr: "68500.00", status: "unmatched", days: -6 },
-          { desc: `IMPS DR FREIGHT & LOGISTICS CHARGES`, ref: `IMPS${b.last4}05`, dr: "14800.00", cr: "0.00", status: "unmatched", days: -4 },
-          { desc: `ACH DR OFFICE LEASE / UTILITY`, ref: `ACH${b.last4}06`, dr: "42000.00", cr: "0.00", status: "unmatched", days: -2 },
+          {
+            desc: `NEFT CR ${customerIds[0]?.name ?? "CUSTOMER"} INV-COLLECTION`,
+            ref: `NEFT${b.last4}01`,
+            dr: "0.00",
+            cr: "125000.00",
+            status: "matched",
+            days: -18,
+          },
+          {
+            desc: `RTGS DR ${supplierIds[0]?.name ?? "SUPPLIER"} BILL-PMT`,
+            ref: `RTGS${b.last4}02`,
+            dr: "84000.00",
+            cr: "0.00",
+            status: "matched",
+            days: -14,
+          },
+          {
+            desc: `UPI CR RETAIL COUNTER BATCH`,
+            ref: `UPI${b.last4}03`,
+            dr: "0.00",
+            cr: "32450.00",
+            status: "unmatched",
+            days: -9,
+          },
+          {
+            desc: `NEFT CR ${customerIds[1]?.name ?? "DEALER"} PART-SETTLE`,
+            ref: `NEFT${b.last4}04`,
+            dr: "0.00",
+            cr: "68500.00",
+            status: "unmatched",
+            days: -6,
+          },
+          {
+            desc: `IMPS DR FREIGHT & LOGISTICS CHARGES`,
+            ref: `IMPS${b.last4}05`,
+            dr: "14800.00",
+            cr: "0.00",
+            status: "unmatched",
+            days: -4,
+          },
+          {
+            desc: `ACH DR OFFICE LEASE / UTILITY`,
+            ref: `ACH${b.last4}06`,
+            dr: "42000.00",
+            cr: "0.00",
+            status: "unmatched",
+            days: -2,
+          },
         ];
         for (const row of stmtSamples) {
           running = running.plus(row.cr).minus(row.dr);
@@ -1036,7 +1164,12 @@ export async function seedDenseFeatureLayers(params: {
     }
 
     // 7. Tax & GST: e-Invoice IRN, e-Way Bills & GSTR-2B Reconciliation Runs/Lines
-    const postedSales = await tx.execute<{ id: string; voucher_number: string; date: string; total_amount: string }>(sql`
+    const postedSales = await tx.execute<{
+      id: string;
+      voucher_number: string;
+      date: string;
+      total_amount: string;
+    }>(sql`
       SELECT id::text, voucher_number, date::text, total_amount::text
       FROM voucher
       WHERE company_id = ${companyId}::uuid AND voucher_type = 'sales' AND status = 'posted'
@@ -1073,7 +1206,12 @@ export async function seedDenseFeatureLayers(params: {
             ewbNo: `24126${String(890120 + i)}`,
             validUntil: addDaysIso(v.date, 3),
             transporterName: "SafeExpress Logistics",
-            vehicleNumber: dataset.stateCode === "24" ? "GJ-03-BT-7120" : dataset.stateCode === "07" ? "DL-01-GC-4490" : "MH-04-JK-8821",
+            vehicleNumber:
+              dataset.stateCode === "24"
+                ? "GJ-03-BT-7120"
+                : dataset.stateCode === "07"
+                  ? "DL-01-GC-4490"
+                  : "MH-04-JK-8821",
             createdAt: nowDate,
             updatedAt: nowDate,
           })
@@ -1102,14 +1240,86 @@ export async function seedDenseFeatureLayers(params: {
       .returning({ id: schema.gstr2bReconciliationRun.id });
 
     const gstrLines = [
-      { inv: "SUP-26-101", status: "matched", taxable: "120000.00", igst: "0.00", cgst: "10800.00", sgst: "10800.00", booksTax: "21600.00", diff: "0.00" },
-      { inv: "SUP-26-102", status: "matched", taxable: "185000.00", igst: "33300.00", cgst: "0.00", sgst: "0.00", booksTax: "33300.00", diff: "0.00" },
-      { inv: "SUP-26-103", status: "matched", taxable: "165000.00", igst: "29700.00", cgst: "0.00", sgst: "0.00", booksTax: "29700.00", diff: "0.00" },
-      { inv: "MIS-2B-201", status: "value_mismatch", taxable: "74000.00", igst: "0.00", cgst: "6660.00", sgst: "6660.00", booksTax: "16200.00", diff: "2880.00" },
-      { inv: "MIS-2B-202", status: "value_mismatch", taxable: "48000.00", igst: "8640.00", cgst: "0.00", sgst: "0.00", booksTax: "5760.00", diff: "2880.00" },
-      { inv: "NBK-2B-301", status: "missing_in_books", taxable: "52000.00", igst: "9360.00", cgst: "0.00", sgst: "0.00", booksTax: null, diff: "9360.00" },
-      { inv: "NBK-2B-302", status: "missing_in_books", taxable: "31000.00", igst: "0.00", cgst: "2790.00", sgst: "2790.00", booksTax: null, diff: "5580.00" },
-      { inv: "N2B-BK-401", status: "missing_in_2b", taxable: "58500.00", igst: "0.00", cgst: "5265.00", sgst: "5265.00", booksTax: "10530.00", diff: "10530.00" },
+      {
+        inv: "SUP-26-101",
+        status: "matched",
+        taxable: "120000.00",
+        igst: "0.00",
+        cgst: "10800.00",
+        sgst: "10800.00",
+        booksTax: "21600.00",
+        diff: "0.00",
+      },
+      {
+        inv: "SUP-26-102",
+        status: "matched",
+        taxable: "185000.00",
+        igst: "33300.00",
+        cgst: "0.00",
+        sgst: "0.00",
+        booksTax: "33300.00",
+        diff: "0.00",
+      },
+      {
+        inv: "SUP-26-103",
+        status: "matched",
+        taxable: "165000.00",
+        igst: "29700.00",
+        cgst: "0.00",
+        sgst: "0.00",
+        booksTax: "29700.00",
+        diff: "0.00",
+      },
+      {
+        inv: "MIS-2B-201",
+        status: "value_mismatch",
+        taxable: "74000.00",
+        igst: "0.00",
+        cgst: "6660.00",
+        sgst: "6660.00",
+        booksTax: "16200.00",
+        diff: "2880.00",
+      },
+      {
+        inv: "MIS-2B-202",
+        status: "value_mismatch",
+        taxable: "48000.00",
+        igst: "8640.00",
+        cgst: "0.00",
+        sgst: "0.00",
+        booksTax: "5760.00",
+        diff: "2880.00",
+      },
+      {
+        inv: "NBK-2B-301",
+        status: "missing_in_books",
+        taxable: "52000.00",
+        igst: "9360.00",
+        cgst: "0.00",
+        sgst: "0.00",
+        booksTax: null,
+        diff: "9360.00",
+      },
+      {
+        inv: "NBK-2B-302",
+        status: "missing_in_books",
+        taxable: "31000.00",
+        igst: "0.00",
+        cgst: "2790.00",
+        sgst: "2790.00",
+        booksTax: null,
+        diff: "5580.00",
+      },
+      {
+        inv: "N2B-BK-401",
+        status: "missing_in_2b",
+        taxable: "58500.00",
+        igst: "0.00",
+        cgst: "5265.00",
+        sgst: "5265.00",
+        booksTax: "10530.00",
+        diff: "10530.00",
+      },
     ];
     for (let i = 0; i < gstrLines.length; i += 1) {
       const l = gstrLines[i]!;
@@ -1307,8 +1517,11 @@ export async function seedDenseFeatureLayers(params: {
           layoutJson: { columns: 12, fields: dt.fields },
           postingRulesJson: {
             mode: "double_entry",
-            defaultDebitAccountId: Array.from(accountsByKey.values())[0] ?? null,
-            defaultCreditAccountId: expenseGroupId ? Array.from(accountsByKey.values())[1] ?? null : null,
+            defaultDebitAccountId:
+              Array.from(accountsByKey.values())[0] ?? null,
+            defaultCreditAccountId: expenseGroupId
+              ? (Array.from(accountsByKey.values())[1] ?? null)
+              : null,
             allowAccountOverride: true,
             amountFieldKey: "amount",
           },
@@ -1363,7 +1576,9 @@ export async function seedDenseFeatureLayers(params: {
         createdAt: nowDate,
       });
 
-      const assistantParts: unknown[] = [{ type: "text", text: chat.assistantReply }];
+      const assistantParts: unknown[] = [
+        { type: "text", text: chat.assistantReply },
+      ];
       if (chat.todoItems?.length) {
         assistantParts.push({
           type: "data-scout-todo",
@@ -1435,10 +1650,26 @@ export async function seedDenseFeatureLayers(params: {
 
     // 13. Human-readable MCA Audit Trail (zero raw UUID leaks)
     const auditEvents = [
-      { action: "create", entityType: "sales_invoice", note: `Generated B2B e-Invoice IRN batch for ${dataset.tradeName}` },
-      { action: "reconcile", entityType: "gstr2b_run", note: `Imported GSTR-2B return ${currentReturnPeriod(asOfIso)} and flagged ITC mismatches` },
-      { action: "import", entityType: "bank_statement", note: `Imported bank statement feed with matched & pending reconciliation lines` },
-      { action: "stage", entityType: "ai_draft", note: `Scout prepared ${catalog.stagedDrafts.length} draft entries awaiting human review` },
+      {
+        action: "create",
+        entityType: "sales_invoice",
+        note: `Generated B2B e-Invoice IRN batch for ${dataset.tradeName}`,
+      },
+      {
+        action: "reconcile",
+        entityType: "gstr2b_run",
+        note: `Imported GSTR-2B return ${currentReturnPeriod(asOfIso)} and flagged ITC mismatches`,
+      },
+      {
+        action: "import",
+        entityType: "bank_statement",
+        note: `Imported bank statement feed with matched & pending reconciliation lines`,
+      },
+      {
+        action: "stage",
+        entityType: "ai_draft",
+        note: `Scout prepared ${catalog.stagedDrafts.length} draft entries awaiting human review`,
+      },
     ];
     for (const ev of auditEvents) {
       await recordAuditLogInTx(tx, {

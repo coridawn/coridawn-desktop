@@ -29,7 +29,8 @@ export const indiaTaxProvider: CountryTaxProvider = {
     return base.map((s) => ({
       code: s.code,
       name: s.name,
-      isActiveForRegistration: s.code !== "25" && s.code !== "28" && s.code !== "99",
+      isActiveForRegistration:
+        s.code !== "25" && s.code !== "28" && s.code !== "99",
     }));
   },
   parseTaxQr(rawQr: string) {

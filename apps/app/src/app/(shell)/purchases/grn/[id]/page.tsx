@@ -33,7 +33,13 @@ export default async function GrnDetailPage({
         <EmptyState
           icon={PackageIcon}
           title="Could not load goods receipt note"
-          description={!grnRes.ok ? grnRes.error : !mastersRes.ok ? mastersRes.error : "Please try again."}
+          description={
+            !grnRes.ok
+              ? grnRes.error
+              : !mastersRes.ok
+                ? mastersRes.error
+                : "Please try again."
+          }
         />
       </main>
     );

@@ -4,7 +4,18 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      rounded: [{ rounded: ["control", "card", "frame", "popover", "modal"] }],
+      rounded: [
+        {
+          rounded: [
+            "control",
+            "card",
+            "frame",
+            "popover",
+            "modal",
+            "rail-tile",
+          ],
+        },
+      ],
       shadow: [
         {
           shadow: [
@@ -86,6 +97,10 @@ const twMerge = extendTailwindMerge({
           text: [
             "3xs",
             "2xs",
+            "kbd",
+            "rail-label",
+            "home-pill",
+            "micro",
             "nav",
             "caption",
             "label",

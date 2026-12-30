@@ -235,13 +235,7 @@ export type FilterOperator =
  * Aggregate functions for footer/group totals.
  */
 export type AggregateFunction =
-  | "sum"
-  | "average"
-  | "count"
-  | "min"
-  | "max"
-  | "distinct"
-  | "none";
+  "sum" | "average" | "count" | "min" | "max" | "distinct" | "none";
 
 /**
  * Group configuration.
@@ -268,12 +262,7 @@ export interface FilterClause {
  * Date range preset for quick date filtering.
  */
 export type DatePreset =
-  | "today"
-  | "thisWeek"
-  | "thisMonth"
-  | "thisFinancialYear"
-  | "custom"
-  | null;
+  "today" | "thisWeek" | "thisMonth" | "thisFinancialYear" | "custom" | null;
 
 /**
  * Table density presets.
@@ -292,7 +281,9 @@ export type BadgeStatusVariant =
   | "info-light"
   | "outline";
 
-export interface UnifiedColumnMeta<TData extends RowData = Record<string, unknown>> {
+export interface UnifiedColumnMeta<
+  TData extends RowData = Record<string, unknown>,
+> {
   label?: string;
   headerTitle?: string;
   headerClassName?: string;
@@ -356,38 +347,38 @@ export type DataGridColumnDef<TData extends RowData = Record<string, unknown>> =
     accessorKey?: string;
     accessorFn?: (originalRow: TData, index: number) => unknown;
     dataType?: ColumnDataType;
-  rightAlign?: boolean;
-  tabularNums?: boolean;
-  hiddenByDefault?: boolean;
-  filterable?: boolean;
-  sortable?: boolean;
-  pinnable?: boolean;
-  resizable?: boolean;
-  reorderable?: boolean;
-  groupable?: boolean;
-  minSize?: number;
-  maxSize?: number;
-  defaultSize?: number;
-  pin?: "left" | "right" | false;
-  filterOperators?: FilterOperator[];
-  reference?: ColumnReferenceConfig<TData>;
-  enumValues?: Array<{ value: string; label: string }>;
-  statusVariants?: Record<string, BadgeStatusVariant>;
-  currencySymbol?: string;
-  stickyOnMobile?: boolean;
-  isRowNumber?: boolean;
-  isExpand?: boolean;
-  cellType?: CellType;
-  cellTypeConfig?: CellTypeConfig;
-  cellRenderer?: (props: CellRendererProps<TData>) => React.ReactNode;
-  cellEditor?: (props: CellEditorProps<TData>) => React.ReactNode;
-  editable?: boolean | ((row: TData) => boolean);
-  validateEdit?: (value: unknown, row: TData) => string | null;
-  aggregate?: AggregateFunction;
-  aggregateValue?: (row: TData) => number | string | null | undefined;
-  group?: GroupConfig;
-  meta?: UnifiedColumnMeta<TData>;
-};
+    rightAlign?: boolean;
+    tabularNums?: boolean;
+    hiddenByDefault?: boolean;
+    filterable?: boolean;
+    sortable?: boolean;
+    pinnable?: boolean;
+    resizable?: boolean;
+    reorderable?: boolean;
+    groupable?: boolean;
+    minSize?: number;
+    maxSize?: number;
+    defaultSize?: number;
+    pin?: "left" | "right" | false;
+    filterOperators?: FilterOperator[];
+    reference?: ColumnReferenceConfig<TData>;
+    enumValues?: Array<{ value: string; label: string }>;
+    statusVariants?: Record<string, BadgeStatusVariant>;
+    currencySymbol?: string;
+    stickyOnMobile?: boolean;
+    isRowNumber?: boolean;
+    isExpand?: boolean;
+    cellType?: CellType;
+    cellTypeConfig?: CellTypeConfig;
+    cellRenderer?: (props: CellRendererProps<TData>) => React.ReactNode;
+    cellEditor?: (props: CellEditorProps<TData>) => React.ReactNode;
+    editable?: boolean | ((row: TData) => boolean);
+    validateEdit?: (value: unknown, row: TData) => string | null;
+    aggregate?: AggregateFunction;
+    aggregateValue?: (row: TData) => number | string | null | undefined;
+    group?: GroupConfig;
+    meta?: UnifiedColumnMeta<TData>;
+  };
 
 /**
  * Props passed to cell renderer.
@@ -572,7 +563,9 @@ export interface DataGridRef<TData = Record<string, unknown>> {
 /**
  * Props for the unified DataGrid component.
  */
-export interface DataGridProps<TData extends RowData = Record<string, unknown>> {
+export interface DataGridProps<
+  TData extends RowData = Record<string, unknown>,
+> {
   data?: TData[];
   columns: DataGridColumnDef<TData>[];
   /** Unified declarative feature switches */
@@ -932,15 +925,36 @@ export const FILTER_OPERATORS_BY_TYPE: Record<
     "isNotEmpty",
   ],
   tax: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
-  datetime: ["isOn", "isBefore", "isAfter", "isBetween", "isEmpty", "isNotEmpty"],
+  datetime: [
+    "isOn",
+    "isBefore",
+    "isAfter",
+    "isBetween",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   select: ["equals", "notEquals"],
   relation: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
   stock: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
   inventory: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
   person: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
   media: ["isEmpty", "isNotEmpty"],
-  formula: ["equals", "notEquals", "greaterThan", "lessThan", "isEmpty", "isNotEmpty"],
-  computed: ["equals", "notEquals", "greaterThan", "lessThan", "isEmpty", "isNotEmpty"],
+  formula: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  computed: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   ai: ["contains", "equals", "isEmpty", "isNotEmpty"],
 };
 

@@ -18,7 +18,11 @@ import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import type { Tenant } from "@/lib/tenant-context";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Input } from "@coridawn/ui/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@coridawn/ui/components/ui/input-group";
 import {
   ChevronLeftIcon,
   SearchIcon,
@@ -28,7 +32,6 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { getNavIcon } from "./nav-icons";
 import { useShell } from "./shell-context";
 import { CompanySwitcherPopover } from "./popovers/company-switcher-popover";
-import { UserMenuPopover } from "./popovers/user-menu-popover";
 import { SecondarySidebarShell } from "./secondary-sidebar-shell";
 
 export function SettingsSidebar({
@@ -110,10 +113,7 @@ export function SettingsSidebar({
       enableSlidingIndicators={isOpen}
       staggerKey={isOpen ? "settings-open" : "settings-closed"}
       transparentCanvas={transparentCanvas}
-      className={cn(
-        "border-r border-shell-border",
-        widthClassName === "w-nav" ? "border-l-0" : "border-l",
-      )}
+      className="border-0"
       header={
         <>
           {/* Back header */}
@@ -123,7 +123,7 @@ export function SettingsSidebar({
             size="sm"
             onClick={leaveSettings}
             aria-label="Settings — Back to app"
-            className="group h-8 w-fit justify-start gap-2 rounded-lg px-1.5 pr-3 text-sm font-semibold text-chrome-fg bg-transparent! hover:bg-transparent! hover:text-chrome-fg focus-visible:ring-2 focus-visible:ring-chrome-ring"
+            className="group h-8 w-fit justify-start gap-2 rounded-lg px-1.5 pr-3 text-sm font-semibold text-chrome-fg bg-transparent! hover:bg-transparent! hover:text-chrome-fg active:bg-transparent! data-pressed:bg-transparent!"
           >
             <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
             <span
@@ -136,16 +136,20 @@ export function SettingsSidebar({
           </Button>
 
           {/* Real Controlled Settings Search Input (defect 7.1 fix) */}
-          <div className="relative flex w-full items-center">
-            <SearchIcon
-              className="pointer-events-none absolute left-2.5 size-3.5 shrink-0 text-shell-text-muted z-10"
-              aria-hidden="true"
-            />
-            <Input
+          <InputGroup
+            size="sm"
+            variant="default"
+            className="w-full rounded-nav bg-card shadow-input-strong focus-within:shadow-none"
+          >
+            <InputGroupAddon align="inline-start">
+              <SearchIcon
+                className="size-3.5 text-shell-text-muted"
+                aria-hidden="true"
+              />
+            </InputGroupAddon>
+            <InputGroupInput
               ref={searchInputRef}
               type="text"
-              size="sm"
-              variant="ghost"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -153,21 +157,23 @@ export function SettingsSidebar({
               }}
               placeholder="Search settings"
               aria-label="Search settings"
-              className="shell-search-pill h-8 w-full rounded-nav border border-shell-border bg-shell-search-bg pl-8 pr-7 text-label font-normal text-shell-hover-text placeholder:text-shell-text-muted hover:bg-shell-search-hover-bg focus-within:ring-2 focus-within:ring-chrome-ring"
+              className="text-label font-normal text-foreground placeholder:text-shell-text-muted"
             />
             {query && (
-              <Button
-                type="button"
-                variant="tertiary"
-                size="icon"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-                className="absolute right-1.5 size-6 rounded-full p-0 text-shell-text-muted hover:bg-transparent hover:text-chrome-fg z-10"
-              >
-                <XIcon className="size-3" aria-hidden="true" />
-              </Button>
+              <InputGroupAddon align="inline-end">
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="icon-sm"
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="size-5 rounded-full text-shell-text-muted hover:bg-transparent hover:text-chrome-fg active:bg-transparent data-pressed:bg-transparent"
+                >
+                  <XIcon className="size-3" aria-hidden="true" />
+                </Button>
+              </InputGroupAddon>
             )}
-          </div>
+          </InputGroup>
 
           {/* Company identity card */}
           <CompanySwitcherPopover
@@ -177,7 +183,6 @@ export function SettingsSidebar({
           />
         </>
       }
-      footer={<UserMenuPopover />}
     >
       {filtered.length === 0 ? (
         <p className="px-2.5 py-4 text-xs text-shell-text-muted">
@@ -219,16 +224,18 @@ export function SettingsSidebar({
                             data-nav-row="true"
                             aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "shell-nav-row-inner relative z-10 flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
+                              "shell-nav-row-inner relative z-10 flex h-nav-row items-center gap-2.5 rounded-full px-3 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
                               isActive
-                                ? "shell-nav-active font-semibold text-chrome-fg"
+                                ? "shell-nav-active font-semibold text-primary-subtle-foreground"
                                 : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                             )}
                           >
                             <Icon
                               className={cn(
                                 "shell-nav-icon size-4 shrink-0",
-                                isActive ? "text-chrome-fg" : "text-shell-text-muted",
+                                isActive
+                                  ? "text-primary-subtle-foreground"
+                                  : "text-shell-text-muted",
                               )}
                               aria-hidden={true}
                             />
@@ -255,16 +262,18 @@ export function SettingsSidebar({
                 data-nav-row="true"
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "shell-nav-row-inner relative z-10 flex h-nav-row items-center gap-2 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring",
+                  "shell-nav-row-inner relative z-10 flex h-nav-row items-center gap-2.5 rounded-full px-3 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
                   isActive
-                    ? "shell-nav-active font-semibold text-chrome-fg"
+                    ? "shell-nav-active font-semibold text-primary-subtle-foreground"
                     : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
                 )}
               >
                 <Icon
                   className={cn(
                     "shell-nav-icon size-4 shrink-0",
-                    isActive ? "text-chrome-fg" : "text-shell-text-muted",
+                    isActive
+                      ? "text-primary-subtle-foreground"
+                      : "text-shell-text-muted",
                   )}
                   aria-hidden={true}
                 />

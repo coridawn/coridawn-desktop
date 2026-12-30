@@ -396,7 +396,9 @@ describe("CPC Phase 4: Unified 10 Reports, GL Reconciliation & Dashboard Widgets
     );
     expect(restrictedBreakup.restrictedScope).toBe(true);
     expect(
-      restrictedBreakup.rows.every((r) => r.cells.profitCentre?.text !== "Unallocated"),
+      restrictedBreakup.rows.every(
+        (r) => r.cells.profitCentre?.text !== "Unallocated",
+      ),
     ).toBe(true);
 
     const restrictedMom = await runCpcReport(

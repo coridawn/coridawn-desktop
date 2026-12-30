@@ -1572,10 +1572,8 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
   const godownMap = new Map(godowns.map((g) => [normaliseKey(g.name), g.id]));
 
   let unknownCostPolicy:
-    | "provisional"
-    | "block"
-    | "last_purchase_cost"
-    | "standard_cost" = "provisional";
+    "provisional" | "block" | "last_purchase_cost" | "standard_cost" =
+    "provisional";
   try {
     const cfgRows = (await tx.execute(sql`
       SELECT unknown_cost_policy FROM stock_config
@@ -1724,7 +1722,10 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       payload.openings?.some(
         (op) =>
           D(op.quantity ?? "0").gt(0) &&
-          (D(op.rate ?? "0").gt(0) || D(op.value ?? "0").abs().gt(0)),
+          (D(op.rate ?? "0").gt(0) ||
+            D(op.value ?? "0")
+              .abs()
+              .gt(0)),
       ),
     );
     if (
@@ -2040,7 +2041,9 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
         AND quantity > 0
     `)) as Array<{ total_val: string; cutover_date: string }>;
     const subledgerOpening = new Decimal(openingTotalRows[0]?.total_val ?? "0");
-    const cutoverDate = openingTotalRows[0]?.cutover_date ?? new Date().toISOString().slice(0, 10);
+    const cutoverDate =
+      openingTotalRows[0]?.cutover_date ??
+      new Date().toISOString().slice(0, 10);
 
     if (subledgerOpening.gt(0)) {
       const findOrProvisionLedger = async (
@@ -2071,10 +2074,20 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
 
       const stockAccountId =
         cfgRows[0]?.stock_account_id ??
-        (await findOrProvisionLedger("Stock-in-hand", "stock_in_hand", "STOCK_HAND", "Dr"));
+        (await findOrProvisionLedger(
+          "Stock-in-hand",
+          "stock_in_hand",
+          "STOCK_HAND",
+          "Dr",
+        ));
       const stockOpeningId =
         cfgRows[0]?.opening_account_id ??
-        (await findOrProvisionLedger("Stock opening", "capital_account", "STOCK_OPEN", "Cr"));
+        (await findOrProvisionLedger(
+          "Stock opening",
+          "capital_account",
+          "STOCK_OPEN",
+          "Cr",
+        ));
 
       const glOpeningRows = (await tx.execute(sql`
         SELECT
@@ -2102,14 +2115,19 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
         WHERE a.company_id = ${ctx.companyId}::uuid
           AND (g.reserved_key = 'stock_in_hand' OR a.id = ${stockAccountId ?? null}::uuid)
       `)) as Array<{ gl_opening_only: string; gl_posted_cutover: string }>;
-      const glOpeningOnly = new Decimal(glOpeningRows[0]?.gl_opening_only ?? "0");
-      const glPostedCutover = new Decimal(glOpeningRows[0]?.gl_posted_cutover ?? "0");
+      const glOpeningOnly = new Decimal(
+        glOpeningRows[0]?.gl_opening_only ?? "0",
+      );
+      const glPostedCutover = new Decimal(
+        glOpeningRows[0]?.gl_posted_cutover ?? "0",
+      );
       const existingGl = glOpeningOnly.plus(glPostedCutover);
       const postAmount = subledgerOpening.minus(existingGl);
       const glOpening = glOpeningOnly;
 
       if (stockAccountId && !postAmount.isZero()) {
-        const useRevalDiff = !glOpeningOnly.isZero() && glPostedCutover.isZero();
+        const useRevalDiff =
+          !glOpeningOnly.isZero() && glPostedCutover.isZero();
         const counterAccountId = useRevalDiff
           ? await findOrProvisionLedger(
               "Opening Stock Revaluation Difference",
@@ -2147,9 +2165,11 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
               'journal',
               ${vNum},
               ${cutoverDate}::date,
-              ${glOpening.isZero()
-                ? "Opening stock cutover posted to Stock-in-hand (DEC-02)"
-                : "Opening stock revaluation difference vs imported ledger balance (DEC-02)"},
+              ${
+                glOpening.isZero()
+                  ? "Opening stock cutover posted to Stock-in-hand (DEC-02)"
+                  : "Opening stock revaluation difference vs imported ledger balance (DEC-02)"
+              },
               'draft',
               ${absPost}::numeric(18, 2),
               ${ctx.userId}

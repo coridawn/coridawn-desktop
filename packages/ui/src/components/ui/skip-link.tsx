@@ -1,8 +1,7 @@
 import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 
-export interface SkipLinkProps
-  extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+export interface SkipLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   label?: string;
 }
 

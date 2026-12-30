@@ -89,7 +89,9 @@ export function buildConsolidatedStatements(
   >();
 
   for (const entity of entities) {
-    const ownershipFactor = toDecimal(entity.ownershipPct ?? "100").div(HUNDRED);
+    const ownershipFactor = toDecimal(entity.ownershipPct ?? "100").div(
+      HUNDRED,
+    );
     for (const line of entity.lines) {
       const dr = toDecimal(line.debitBalance);
       const cr = toDecimal(line.creditBalance);

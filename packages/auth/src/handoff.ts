@@ -129,9 +129,14 @@ export function resolveCrossSubdomainHandoff(
   const relativeBase = options?.relativeBaseUrl ?? resolved.appUrl;
   const fallback =
     options?.fallbackUrl ?? new URL("/", resolved.appUrl).toString();
-  const allowedOrigins = options?.allowedOrigins ?? getHandoffAllowedOrigins(env);
+  const allowedOrigins =
+    options?.allowedOrigins ?? getHandoffAllowedOrigins(env);
 
-  if (candidate === null || candidate === undefined || candidate.trim() === "") {
+  if (
+    candidate === null ||
+    candidate === undefined ||
+    candidate.trim() === ""
+  ) {
     return { ok: true, url: fallback };
   }
 

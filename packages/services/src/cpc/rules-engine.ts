@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import { createSql, withTenantTx } from "@coridawn/db";
 import { getAiProviderRouter } from "@coridawn/ai";
 import type { ReportScope } from "@coridawn/contracts";
@@ -320,7 +324,8 @@ async function loadRulesAndLabelsInTx(
     const conds = Array.isArray(r.conditions_json) ? r.conditions_json : [];
     const actions = r.actions_json ?? {};
     if (actions.setCostCentreId) costCentreIds.push(actions.setCostCentreId);
-    if (actions.setProfitCentreId) profitCentreIds.push(actions.setProfitCentreId);
+    if (actions.setProfitCentreId)
+      profitCentreIds.push(actions.setProfitCentreId);
     if (actions.message) {
       const embeddedUuids = actions.message.match(
         new RegExp(UUID_REGEX.source, "gi"),
@@ -333,9 +338,11 @@ async function loadRulesAndLabelsInTx(
     }
     for (const c of conds) {
       if (c.field === "accountId") pushCondValues(accountIds, c.value);
-      else if (c.field === "accountGroupId") pushCondValues(accountGroupIds, c.value);
+      else if (c.field === "accountGroupId")
+        pushCondValues(accountGroupIds, c.value);
       else if (c.field === "partyAccountId") pushCondValues(partyIds, c.value);
-      else if (c.field === "stockGroupId") pushCondValues(stockGroupIds, c.value);
+      else if (c.field === "stockGroupId")
+        pushCondValues(stockGroupIds, c.value);
     }
   }
 
@@ -349,14 +356,17 @@ async function loadRulesAndLabelsInTx(
   });
 
   const rules: CpcRuleDto[] = rows.map((r) => {
-    const ruleKind = r.rule_kind === "validation" ? "validation" : "substitution";
+    const ruleKind =
+      r.rule_kind === "validation" ? "validation" : "substitution";
     const severity =
       r.severity === "block"
         ? "block"
         : r.severity === "require_reason"
           ? "require_reason"
           : "warn";
-    const conditions = Array.isArray(r.conditions_json) ? r.conditions_json : [];
+    const conditions = Array.isArray(r.conditions_json)
+      ? r.conditions_json
+      : [];
     const actions = r.actions_json ?? {};
     return {
       id: r.id,
@@ -460,10 +470,16 @@ export async function evaluateCpcRules(
         if (options?.throwOnBlock) {
           throw new CpcValidationError(msg, "CPC_RULE_BLOCKED");
         }
-      } else if (r.severity === "require_reason" && !ctx.overrideReason?.trim()) {
+      } else if (
+        r.severity === "require_reason" &&
+        !ctx.overrideReason?.trim()
+      ) {
         blockedReason = `${msg} (Override reason required)`;
         if (options?.throwOnBlock) {
-          throw new CpcValidationError(blockedReason, "CPC_RULE_REASON_REQUIRED");
+          throw new CpcValidationError(
+            blockedReason,
+            "CPC_RULE_REASON_REQUIRED",
+          );
         }
       } else {
         warnings.push(msg);

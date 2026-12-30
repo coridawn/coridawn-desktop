@@ -184,7 +184,9 @@ export async function resolveBatchLineConversionSnapshotsInTx(
   const ctxMap = await loadItemConversionContextsInTx(tx, companyId, itemIds);
 
   return lines.map((line) => {
-    const item = line.stockItemId ? (ctxMap.get(line.stockItemId) ?? null) : null;
+    const item = line.stockItemId
+      ? (ctxMap.get(line.stockItemId) ?? null)
+      : null;
     const snap = resolveLineConversionSnapshot({
       enteredQty: line.enteredQty,
       enteredUnitId: line.enteredUnitId,
@@ -197,7 +199,8 @@ export async function resolveBatchLineConversionSnapshotsInTx(
       ...snap,
       itemType: item?.itemType ?? null,
       baseUnitId: item?.unitId ?? null,
-      baseUnitSymbol: item?.unitSymbol ?? item?.baseUnit ?? item?.unitName ?? null,
+      baseUnitSymbol:
+        item?.unitSymbol ?? item?.baseUnit ?? item?.unitName ?? null,
     };
   });
 }
@@ -210,7 +213,11 @@ export async function loadConversionsByItemMapInTx(
   companyId: string,
   stockItemIds?: ReadonlyArray<string>,
 ): Promise<Map<string, UnitConversionInputRow[]>> {
-  const ctxMap = await loadItemConversionContextsInTx(tx, companyId, stockItemIds);
+  const ctxMap = await loadItemConversionContextsInTx(
+    tx,
+    companyId,
+    stockItemIds,
+  );
   const out = new Map<string, UnitConversionInputRow[]>();
   for (const [itemId, ctx] of ctxMap.entries()) {
     if (ctx.conversions.length > 0) {

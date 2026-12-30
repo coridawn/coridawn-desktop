@@ -1343,7 +1343,7 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
                             }
                           }}
                           placeholder="e.g. 27AAACP2997H1Z3"
-                          className="uppercase tracking-wider font-medium tabular-nums"
+                          className="uppercase font-medium tabular-nums"
                         />
                         {gstinLookupError && (
                           <Button

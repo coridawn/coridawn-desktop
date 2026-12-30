@@ -66,7 +66,9 @@ test.describe("Document Studio Redesign — Catalog, Split-Screen Studio, @xyflo
     await page.getByLabel("Search document types").fill("");
 
     // Open Live Test Preview modal from card
-    await page.getByRole("button", { name: /Test preview Sales Invoice/i }).click();
+    await page
+      .getByRole("button", { name: /Test preview Sales Invoice/i })
+      .click();
     await expect(
       page.getByText(/Sales Invoice — Live Test Preview/i),
     ).toBeVisible();
@@ -77,9 +79,12 @@ test.describe("Document Studio Redesign — Catalog, Split-Screen Studio, @xyflo
     });
 
     // 2. Open Full-Bleed Split-Screen Document Studio (/settings/document-types/new)
-    await page.goto(`${app}/settings/document-types/new?template=petty-cash-voucher`, {
-      waitUntil: "domcontentloaded",
-    });
+    await page.goto(
+      `${app}/settings/document-types/new?template=petty-cash-voucher`,
+      {
+        waitUntil: "domcontentloaded",
+      },
+    );
     await expect(page.getByTestId("studio-grid-canvas")).toBeVisible({
       timeout: 20_000,
     });
@@ -88,7 +93,9 @@ test.describe("Document Studio Redesign — Catalog, Split-Screen Studio, @xyflo
 
     // Resize field width to 8 columns
     await page
-      .getByRole("button", { name: /Set Payee \/ Handed To width to 8 columns/i })
+      .getByRole("button", {
+        name: /Set Payee \/ Handed To width to 8 columns/i,
+      })
       .click();
 
     await page.screenshot({
@@ -102,7 +109,9 @@ test.describe("Document Studio Redesign — Catalog, Split-Screen Studio, @xyflo
 
     // 4. Switch to Visual Accounting & Logic Board (@xyflow/react)
     await page.getByRole("tab", { name: /Accounting & Logic Board/i }).click();
-    await expect(page.getByRole("button", { name: "CA Pro Board" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "CA Pro Board" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "CA Pro Board" }).click();
     await expect(page.locator(".react-flow")).toBeVisible({ timeout: 10_000 });
 
@@ -112,13 +121,17 @@ test.describe("Document Studio Redesign — Catalog, Split-Screen Studio, @xyflo
 
     // 5. Switch to Founder Mode & test 1-click Auto-Wire preset
     await page.getByRole("button", { name: "Founder Mode" }).click();
-    await expect(page.getByText(/One-Click Auto-Wire Accounting/i)).toBeVisible();
+    await expect(
+      page.getByText(/One-Click Auto-Wire Accounting/i),
+    ).toBeVisible();
     await page.getByText("Sales + GST").click();
     await expect(page.getByText(/Balanced \(Dr = Cr\)/i).first()).toBeVisible();
 
     // 6. Test AI Architect Bar refinement + Undo banner
     const aiInput = page.getByLabel("AI Document Architect prompt");
-    await aiInput.fill("Add an approver signature field and make remarks optional");
+    await aiInput.fill(
+      "Add an approver signature field and make remarks optional",
+    );
     await aiInput.press("Enter");
     await expect(page.getByText(/Undo AI/i)).toBeVisible({ timeout: 30_000 });
 

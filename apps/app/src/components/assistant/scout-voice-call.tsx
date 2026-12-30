@@ -206,9 +206,9 @@ export function ScoutVoiceCall({
     null,
   );
   const voiceModeRef = React.useRef<"live" | "fallback" | null>(null);
-  const startFallbackRef = React.useRef<((deviceId: string) => Promise<void>) | null>(
-    null,
-  );
+  const startFallbackRef = React.useRef<
+    ((deviceId: string) => Promise<void>) | null
+  >(null);
   const onCommitVoiceTurnRef = React.useRef(onCommitVoiceTurn);
   onCommitVoiceTurnRef.current = onCommitVoiceTurn;
   const onStagedChangeRef = React.useRef(onStagedChangeFromVoice);
@@ -1266,36 +1266,44 @@ export function ScoutVoiceCall({
             <span>{statusText[effectiveState]}</span>
           </div>
 
-          {isLiveActive && live.activeTool && live.activeTool.status === "done" && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              shape="pill"
-              data-testid="scout-voice-action-pill"
-              onClick={() => {
-                if (
-                  live.activeTool?.actionType === "stage_draft" &&
-                  live.activeTool.stagedPayload
-                ) {
-                  onStagedChangeRef.current?.(live.activeTool.stagedPayload);
-                } else if (live.activeTool?.href) {
-                  onNavigateRef.current?.(live.activeTool.href);
-                }
-              }}
-              className="gap-1.5 bg-badge-success text-badge-success-foreground hover:bg-badge-success/90"
-            >
-              <CheckCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{live.activeTool.label}</span>
-              {(live.activeTool.href ||
-                live.activeTool.actionType === "stage_draft") && (
-                <>
-                  <span>· Open</span>
-                  <ArrowUpRightIcon className="size-3 shrink-0" aria-hidden="true" />
-                </>
-              )}
-            </Button>
-          )}
+          {isLiveActive &&
+            live.activeTool &&
+            live.activeTool.status === "done" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                shape="pill"
+                data-testid="scout-voice-action-pill"
+                onClick={() => {
+                  if (
+                    live.activeTool?.actionType === "stage_draft" &&
+                    live.activeTool.stagedPayload
+                  ) {
+                    onStagedChangeRef.current?.(live.activeTool.stagedPayload);
+                  } else if (live.activeTool?.href) {
+                    onNavigateRef.current?.(live.activeTool.href);
+                  }
+                }}
+                className="gap-1.5 bg-badge-success text-badge-success-foreground hover:bg-badge-success/90"
+              >
+                <CheckCircleIcon
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{live.activeTool.label}</span>
+                {(live.activeTool.href ||
+                  live.activeTool.actionType === "stage_draft") && (
+                  <>
+                    <span>· Open</span>
+                    <ArrowUpRightIcon
+                      className="size-3 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
+              </Button>
+            )}
 
           {voiceMode === "fallback" && !effectiveError && (
             <span className="text-xs text-muted-foreground">
@@ -1406,7 +1414,9 @@ export function ScoutVoiceCall({
                   return (
                     <div
                       key={preset.id}
-                      onClick={() => updateVoicePrefs({ voicePreset: preset.id })}
+                      onClick={() =>
+                        updateVoicePrefs({ voicePreset: preset.id })
+                      }
                       className={cn(
                         "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 transition-colors",
                         selected
@@ -1433,7 +1443,9 @@ export function ScoutVoiceCall({
                         }}
                         className="h-6 shrink-0 px-2 text-xs"
                       >
-                        {previewingPreset === preset.id ? "Playing…" : "Preview"}
+                        {previewingPreset === preset.id
+                          ? "Playing…"
+                          : "Preview"}
                       </Button>
                     </div>
                   );
@@ -1511,7 +1523,9 @@ export function ScoutVoiceCall({
                         ? "secondary"
                         : "tertiary"
                     }
-                    onClick={() => updateVoicePrefs({ noiseElimination: opt.id })}
+                    onClick={() =>
+                      updateVoicePrefs({ noiseElimination: opt.id })
+                    }
                     className="h-7 px-1 text-xs"
                   >
                     {opt.label}
@@ -1754,7 +1768,9 @@ export function ScoutVoiceCall({
             size="icon"
             variant={effectiveMuted ? "primary" : "secondary"}
             tone={effectiveMuted ? "critical" : "auto"}
-            aria-label={effectiveMuted ? "Unmute microphone" : "Mute microphone"}
+            aria-label={
+              effectiveMuted ? "Unmute microphone" : "Mute microphone"
+            }
             data-testid="scout-voice-mute-btn"
             onClick={handleToggleMute}
             className="size-12 rounded-full"

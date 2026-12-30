@@ -55,6 +55,8 @@ export interface TaxQrDecodeResult<TRaw = unknown> {
 export interface CountryTaxProvider {
   readonly countryCode: CountryCode;
   validateTaxRegistrationId(rawId: string): TaxRegistrationCheck;
-  listJurisdictions(options?: { includeForeign?: boolean }): readonly TaxJurisdiction[];
+  listJurisdictions(options?: {
+    includeForeign?: boolean;
+  }): readonly TaxJurisdiction[];
   parseTaxQr(rawQr: string): TaxQrDecodeResult;
 }

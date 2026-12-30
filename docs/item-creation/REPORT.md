@@ -51,7 +51,7 @@ The Item Creation page has been completely rebuilt from the ground up to achieve
 
 ## 2. Side-by-Side Comparison: Shopify Reference Alignment
 
-| Dimension        | Reference Screenshot (`d48f2c4e...`)                         | Rebuilt Coridawn Implementation                                                                                               |
+| Dimension        | Reference Screenshot (`d48f2c4e...`)                         | Rebuilt Coridawn Implementation                                                                                                  |
 | :--------------- | :----------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
 | **Header**       | Circular back button, breadcrumb, centered dark unsaved pill | Circular back button, `Items / Add item` breadcrumb, centered sticky dark pill (`"Unsaved item" · Discard · Save`)               |
 | **Title Input**  | Borderless heading directly on page background               | Borderless `Input` styled with `text-2xl sm:text-3xl font-bold tracking-tight border-0 shadow-none focus-visible:ring-0`         |
@@ -137,13 +137,13 @@ To measure user speed improvements, we measured the interaction cost for the mos
 
 All quality gates mandated in Phase 8 were executed and verified:
 
-| Quality Gate                   | Command                                                                                | Result                                                                               |
-| :----------------------------- | :------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| Quality Gate                   | Command                                                                             | Result                                                                               |
+| :----------------------------- | :---------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
 | **App Typecheck**              | `pnpm --filter @coridawn/app typecheck`                                             | **PASS** (0 errors)                                                                  |
 | **Services Typecheck**         | `pnpm --filter @coridawn/services typecheck`                                        | **PASS** (0 errors)                                                                  |
 | **DB Package Typecheck**       | `pnpm --filter @coridawn/db typecheck`                                              | **PASS** (0 errors)                                                                  |
-| **Codebase Lint**              | `pnpm exec eslint 'apps/app/src/app/(shell)/items/'`                                   | **PASS** (0 errors, 0 warnings)                                                      |
-| **E2E Spec Lint**              | `pnpm exec eslint apps/app/e2e/item-creation.spec.ts`                                  | **PASS** (0 errors, 0 warnings)                                                      |
+| **Codebase Lint**              | `pnpm exec eslint 'apps/app/src/app/(shell)/items/'`                                | **PASS** (0 errors, 0 warnings)                                                      |
+| **E2E Spec Lint**              | `pnpm exec eslint apps/app/e2e/item-creation.spec.ts`                               | **PASS** (0 errors, 0 warnings)                                                      |
 | **HSN Suggestions Unit Tests** | `pnpm --filter @coridawn/services vitest run src/__tests__/hsn-suggestions.test.ts` | **PASS** (5/5 tests passed)                                                          |
 | **Database & Tenancy Tests**   | `pnpm --filter @coridawn/db test`                                                   | **PASS** (18/18 tests passed, including RLS and 50 parallel transaction concurrency) |
 | **Playwright Test Discovery**  | `pnpm --filter @coridawn/app exec playwright test e2e/item-creation.spec.ts --list` | **PASS** (5 tests discovered)                                                        |

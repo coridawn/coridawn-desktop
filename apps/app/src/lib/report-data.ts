@@ -623,7 +623,8 @@ async function build(
             } catch {
               factorDec = new Decimal(1);
             }
-            const baseSym = row.baseUnitSymbol ?? row.enteredUnitSymbol ?? "Nos";
+            const baseSym =
+              row.baseUnitSymbol ?? row.enteredUnitSymbol ?? "Nos";
             const enteredSym = row.enteredUnitSymbol ?? baseSym;
             const enteredVal = row.enteredQty ?? row.quantity;
             const isAlt =
@@ -655,7 +656,9 @@ async function build(
                 {
                   text: txnText,
                   value: enteredVal,
-                  meta: isAlt ? `1 ${enteredSym} = ${factorClean} ${baseSym}` : undefined,
+                  meta: isAlt
+                    ? `1 ${enteredSym} = ${factorClean} ${baseSym}`
+                    : undefined,
                 },
                 { text: baseText, value: row.quantity },
                 rateCell,

@@ -112,7 +112,9 @@ describe("Scout Hydrogen Ceiling, Per-Step Mid-Stream 429 Failover & Tool Dedupe
         if (init?.body && typeof init.body === "string") {
           try {
             const parsed = JSON.parse(init.body) as {
-              generationConfig?: { thinkingConfig?: { thinkingLevel?: string } };
+              generationConfig?: {
+                thinkingConfig?: { thinkingLevel?: string };
+              };
             };
             hydrogenThinkingLevels.push(
               parsed.generationConfig?.thinkingConfig?.thinkingLevel,
@@ -225,7 +227,9 @@ describe("Scout Hydrogen Ceiling, Per-Step Mid-Stream 429 Failover & Tool Dedupe
             {
               id: "u1",
               role: "user",
-              parts: [{ type: "text", text: "Make a new stock item MacBook Air M3" }],
+              parts: [
+                { type: "text", text: "Make a new stock item MacBook Air M3" },
+              ],
             },
           ],
           system: STATIC_SCOUT_SYSTEM_PREFIX,
@@ -291,13 +295,22 @@ describe("Scout Hydrogen Ceiling, Per-Step Mid-Stream 429 Failover & Tool Dedupe
       start(controller) {
         controller.enqueue({ type: "stream-start", warnings: [] });
         controller.enqueue({ type: "text-start", id: "t1" });
-        controller.enqueue({ type: "text-delta", id: "t1", delta: "Step 1 ok" });
+        controller.enqueue({
+          type: "text-delta",
+          id: "t1",
+          delta: "Step 1 ok",
+        });
         controller.enqueue({ type: "text-end", id: "t1" });
         controller.enqueue({
           type: "finish",
           finishReason: "stop",
           usage: {
-            inputTokens: { total: 500, noCache: 200, cacheRead: 300, cacheWrite: 0 },
+            inputTokens: {
+              total: 500,
+              noCache: 200,
+              cacheRead: 300,
+              cacheWrite: 0,
+            },
             outputTokens: { total: 40, text: 40, reasoning: 0 },
           },
         });
@@ -364,9 +377,9 @@ describe("Scout Hydrogen Ceiling, Per-Step Mid-Stream 429 Failover & Tool Dedupe
 
   it("hits the per-turn dedupe cache for identical read-only tool calls regardless of key order", () => {
     const cache = createTurnToolDedupeCache();
-    expect(
-      stableStringify({ b: 2, a: 1, nested: { z: true, y: false } }),
-    ).toBe(stableStringify({ a: 1, nested: { y: false, z: true }, b: 2 }));
+    expect(stableStringify({ b: 2, a: 1, nested: { z: true, y: false } })).toBe(
+      stableStringify({ a: 1, nested: { y: false, z: true }, b: 2 }),
+    );
 
     const args1 = { title: "MacBook Air", unitHint: "Nos" };
     const args2 = { unitHint: "Nos", title: "MacBook Air" };

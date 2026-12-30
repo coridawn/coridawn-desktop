@@ -27,7 +27,11 @@ export function downsampleTo16k(
   inputSampleRate: number,
 ): Int16Array {
   const targetRate = 16000;
-  if (input.length === 0 || !Number.isFinite(inputSampleRate) || inputSampleRate <= 0) {
+  if (
+    input.length === 0 ||
+    !Number.isFinite(inputSampleRate) ||
+    inputSampleRate <= 0
+  ) {
     return new Int16Array(0);
   }
 

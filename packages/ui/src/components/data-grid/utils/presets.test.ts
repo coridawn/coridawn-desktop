@@ -30,12 +30,8 @@ test("mergeSavedGridViews merges team presets with personal overrides", () => {
 
   const merged = mergeSavedGridViews(teamPresets, personalViews);
   assert.equal(merged.length, 3);
-  assert.equal(
-    merged.find((v) => v.id === "founder")?.name,
-    "My Founder View",
-  );
-  assert.deepEqual(
-    merged.find((v) => v.id === "gst-audit")?.grouping,
-    ["partyName"],
-  );
+  assert.equal(merged.find((v) => v.id === "founder")?.name, "My Founder View");
+  assert.deepEqual(merged.find((v) => v.id === "gst-audit")?.grouping, [
+    "partyName",
+  ]);
 });

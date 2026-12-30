@@ -113,7 +113,9 @@ export function stashScoutDraft(params: {
   return entry;
 }
 
-export function getScoutDraft(id: string | null | undefined): StashedScoutDraft | null {
+export function getScoutDraft(
+  id: string | null | undefined,
+): StashedScoutDraft | null {
   if (!id) return null;
   const mem = memoryDrafts.get(id);
   if (mem) return mem;

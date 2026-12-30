@@ -4,10 +4,7 @@
  */
 
 // Main component
-export {
-  default as DataGrid,
-  getPinnedColumnStyles,
-} from "../ui/data-grid";
+export { default as DataGrid, getPinnedColumnStyles } from "../ui/data-grid";
 
 // TanStack v9 Feature Bundle
 export {

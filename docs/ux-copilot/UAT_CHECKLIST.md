@@ -25,6 +25,7 @@
 ## 2. Track 2 — Non-Blocking Optional Field Warnings & Home Quick-Fix Card
 
 ### A. Inline Non-Blocking Save Verification
+
 1. Open **Parties -> New Party** (Customer or Supplier):
    - Enter ONLY the mandatory **Name** (leave GSTIN, PAN, State, Phone, and Email completely blank).
    - Verify a calm blue/info **Recommended (optional — never blocks saving)** nudge appears (no red error borders).
@@ -36,6 +37,7 @@
 3. Check **Settings -> Business profile**, **Purchases -> New GRN**, and **Sales/Purchase Voucher Entry** for calm non-blocking optional nudges that never block Save or Post.
 
 ### B. Home Page "Quick-Fix" Card
+
 1. Navigate to **Home (`/`)**.
 2. Locate the **Quick-Fix** card (`data-testid="home-quick-fix-card"`).
 3. Filter across groups (`All`, `Business profile`, `Customers & Suppliers`, `Items & Services`, `Draft vouchers`) and inspect missing optional counts.

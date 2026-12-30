@@ -116,11 +116,7 @@ function QuotaColumn({
   const safeMax = Math.max(1, max);
   const ratio = Math.min(100, Math.round((used / safeMax) * 100));
   const barTone =
-    ratio >= 100
-      ? "bg-destructive"
-      : ratio >= 80
-        ? "bg-warning"
-        : "bg-primary";
+    ratio >= 100 ? "bg-destructive" : ratio >= 80 ? "bg-warning" : "bg-primary";
 
   return (
     <div className={className}>
@@ -819,10 +815,7 @@ export function BillingClient({
                   <Label htmlFor="bp-gstin">GSTIN (optional)</Label>
                   {isGstinValid && (
                     <Badge variant="success-light" className="gap-1">
-                      <CheckCircle2Icon
-                        className="size-3"
-                        aria-hidden="true"
-                      />
+                      <CheckCircle2Icon className="size-3" aria-hidden="true" />
                       <span>18% ITC enabled</span>
                     </Badge>
                   )}
@@ -898,9 +891,7 @@ export function BillingClient({
                     maxLength={6}
                     value={pincode}
                     onChange={(e) =>
-                      setPincode(
-                        e.target.value.replace(/\D/g, "").slice(0, 6),
-                      )
+                      setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))
                     }
                     placeholder="411014"
                     className="tabular-nums"

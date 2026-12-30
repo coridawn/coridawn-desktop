@@ -20,7 +20,9 @@ export function computeNextHourlyResetIso(now = new Date()): string {
   return next.toISOString();
 }
 
-export function isDemoSandboxAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isDemoSandboxAllowed(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   const explicitFlag = (env.ENABLE_LIVE_DEMO ?? "").trim().toLowerCase();
   if (explicitFlag === "false" || explicitFlag === "0") return false;
   if (explicitFlag === "true" || explicitFlag === "1") return true;
@@ -43,7 +45,10 @@ export function createDemoSandboxSession(params?: {
 
   const sessionId = `demo_${randomBytes(12).toString("hex")}`;
   const rawToken = randomBytes(24).toString("base64url");
-  const shortHash = createHash("sha256").update(sessionId).digest("hex").slice(0, 8);
+  const shortHash = createHash("sha256")
+    .update(sessionId)
+    .digest("hex")
+    .slice(0, 8);
   const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
 
   return {

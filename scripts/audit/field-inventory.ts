@@ -103,7 +103,10 @@ function findEnclosingComponentOrFn(node: Node): string {
       (Node.isArrowFunction(cur) || Node.isFunctionExpression(cur)) &&
       Node.isVariableDeclaration(cur.getParent())
     ) {
-      const name = cur.getParentOrThrow().asKindOrThrow(SyntaxKind.VariableDeclaration).getName();
+      const name = cur
+        .getParentOrThrow()
+        .asKindOrThrow(SyntaxKind.VariableDeclaration)
+        .getName();
       if (/^[A-Z]/.test(name) || /Action$|Handler$|^use[A-Z]/.test(name)) {
         return name;
       }
@@ -121,7 +124,9 @@ function findEnclosingFunctionNode(node: Node): Node | undefined {
       (Node.isArrowFunction(cur) || Node.isFunctionExpression(cur)) &&
       Node.isVariableDeclaration(cur.getParent())
     ) {
-      const decl = cur.getParentOrThrow().asKindOrThrow(SyntaxKind.VariableDeclaration);
+      const decl = cur
+        .getParentOrThrow()
+        .asKindOrThrow(SyntaxKind.VariableDeclaration);
       if (/^[A-Z]/.test(decl.getName()) || /Action$/.test(decl.getName())) {
         return cur;
       }
@@ -168,22 +173,36 @@ function extractExprFieldName(expr: Node): string | null {
     const raw = expr.getText();
     // Strip common form state container prefixes while keeping meaningful subpaths
     const cleaned = raw
-      .replace(/^(?:values|form|formData|draft|data|state\.data|flow|line|item|party|ledger|group|category|unit|godown|charge|alloc|split)\./, "")
+      .replace(
+        /^(?:values|form|formData|draft|data|state\.data|flow|line|item|party|ledger|group|category|unit|godown|charge|alloc|split)\./,
+        "",
+      )
       .replace(/\?\./g, ".");
     const parts = cleaned.split(".").filter(Boolean);
     if (parts.length === 0) return null;
     // Prefer tail for deeply nested state holders like `props.values.foo` -> `foo`
-    if (parts.length >= 2 && /^(?:values|form|draft|data|state|props|initial|record|row|candidate)$/.test(parts[0]!)) {
+    if (
+      parts.length >= 2 &&
+      /^(?:values|form|draft|data|state|props|initial|record|row|candidate)$/.test(
+        parts[0]!,
+      )
+    ) {
       return parts.slice(1).join(".");
     }
     return parts.join(".");
   }
   if (Node.isCallExpression(expr) || Node.isBinaryExpression(expr)) {
     // Handles patterns like `values.foo ?? ""` or `String(values.foo ?? "")`
-    const prop = expr.getFirstDescendantByKind(SyntaxKind.PropertyAccessExpression);
+    const prop = expr.getFirstDescendantByKind(
+      SyntaxKind.PropertyAccessExpression,
+    );
     if (prop) {
       const candidate = extractExprFieldName(prop);
-      if (candidate && !candidate.endsWith(".length") && !candidate.endsWith(".id")) {
+      if (
+        candidate &&
+        !candidate.endsWith(".length") &&
+        !candidate.endsWith(".id")
+      ) {
         return candidate;
       }
     }
@@ -211,7 +230,11 @@ function extractFieldFromHandler(
     // Look for `update("fieldName", ...)`, `setField("fieldName", ...)`, `dispatch({ type: "SET_FIELD", field: "..." })`
     for (const call of expr.getDescendantsOfKind(SyntaxKind.CallExpression)) {
       const callee = call.getExpression().getText();
-      if (/^(?:update|setField|updateField|handleFieldChange|onFieldChange)$/.test(callee)) {
+      if (
+        /^(?:update|setField|updateField|handleFieldChange|onFieldChange)$/.test(
+          callee,
+        )
+      ) {
         const firstArg = call.getArguments()[0];
         if (firstArg && Node.isStringLiteral(firstArg)) {
           return firstArg.getLiteralValue();
@@ -238,11 +261,20 @@ function extractFieldFromHandler(
   return null;
 }
 
-function extractFieldName(el: JsxOpeningElement | JsxSelfClosingElement): string {
-  const explicitName = getAttrStringLiteral(el, "name") ?? getAttrStringLiteral(el, "field");
+function extractFieldName(
+  el: JsxOpeningElement | JsxSelfClosingElement,
+): string {
+  const explicitName =
+    getAttrStringLiteral(el, "name") ?? getAttrStringLiteral(el, "field");
   if (explicitName) return explicitName;
 
-  for (const valAttr of ["value", "checked", "selectedValue", "allocations", "date"]) {
+  for (const valAttr of [
+    "value",
+    "checked",
+    "selectedValue",
+    "allocations",
+    "date",
+  ]) {
     const attr = getAttr(el, valAttr);
     if (attr && Node.isJsxAttribute(attr)) {
       const init = attr.getInitializer();
@@ -268,13 +300,17 @@ function isPureSearchOrFilterInput(
   const typeAttr = getAttrStringLiteral(el, "type") ?? "";
   if (typeAttr === "search") return true;
   if (
-    /^(?:search|searchQuery|query|filterQuery|tableSearch|findText)$/i.test(fieldName) &&
+    /^(?:search|searchQuery|query|filterQuery|tableSearch|findText)$/i.test(
+      fieldName,
+    ) &&
     !/search/i.test(placeholder) === false
   ) {
     return true;
   }
   if (/^Search\b/i.test(placeholder) || /^Search\b/i.test(ariaLabel)) {
-    return /^(?:UNRESOLVED|search|searchQuery|query|filter.*|keyword)$/i.test(fieldName);
+    return /^(?:UNRESOLVED|search|searchQuery|query|filter.*|keyword)$/i.test(
+      fieldName,
+    );
   }
   return false;
 }
@@ -285,7 +321,10 @@ interface FileStaticIndex {
   routeApiUrl: string | null;
 }
 
-function buildFileStaticIndex(sf: SourceFile, relPath: string): FileStaticIndex {
+function buildFileStaticIndex(
+  sf: SourceFile,
+  relPath: string,
+): FileStaticIndex {
   const zodImports = new Map<string, string>();
   const actionImports = new Map<string, string>();
 
@@ -315,9 +354,8 @@ function buildFileStaticIndex(sf: SourceFile, relPath: string): FileStaticIndex 
   }
 
   let routeApiUrl: string | null = null;
-  const routeMatch = /^(apps\/(?:app|accounts))\/src\/app(\/api\/.+)\/route\.ts$/.exec(
-    relPath,
-  );
+  const routeMatch =
+    /^(apps\/(?:app|accounts))\/src\/app(\/api\/.+)\/route\.ts$/.exec(relPath);
   if (routeMatch?.[2]) {
     routeApiUrl = routeMatch[2];
   }
@@ -342,7 +380,12 @@ function resolveZodRefForScope(
     }
     if (Node.isPropertyAccessExpression(callee)) {
       const prop = callee.getName();
-      if (prop === "safeParse" || prop === "parse" || prop === "safeParseAsync" || prop === "parseAsync") {
+      if (
+        prop === "safeParse" ||
+        prop === "parse" ||
+        prop === "safeParseAsync" ||
+        prop === "parseAsync"
+      ) {
         const target = callee.getExpression().getText();
         return idx.zodImports.get(target) ?? target;
       }
@@ -367,11 +410,16 @@ function resolveApiOrActionForScope(
   const searchIn = scopeNode ?? sf;
 
   // Check <form action={...}>
-  for (const jsx of searchIn.getDescendantsOfKind(SyntaxKind.JsxOpeningElement)) {
+  for (const jsx of searchIn.getDescendantsOfKind(
+    SyntaxKind.JsxOpeningElement,
+  )) {
     if (jsx.getTagNameNode().getText() === "form") {
       const actionAttr = getAttr(jsx, "action");
       if (actionAttr && Node.isJsxAttribute(actionAttr)) {
-        const expr = actionAttr.getInitializer()?.asKind(SyntaxKind.JsxExpression)?.getExpression();
+        const expr = actionAttr
+          .getInitializer()
+          ?.asKind(SyntaxKind.JsxExpression)
+          ?.getExpression();
         if (expr) {
           const text = expr.getText();
           return idx.actionImports.get(text) ?? `${relPath}#${text}`;
@@ -389,9 +437,17 @@ function resolveApiOrActionForScope(
     }
     if (calleeText === "fetch") {
       const first = call.getArguments()[0];
-      if (first && Node.isStringLiteral(first) && first.getLiteralValue().startsWith("/api/")) {
+      if (
+        first &&
+        Node.isStringLiteral(first) &&
+        first.getLiteralValue().startsWith("/api/")
+      ) {
         matched.add(first.getLiteralValue());
-      } else if (first && Node.isNoSubstitutionTemplateLiteral(first) && first.getLiteralValue().startsWith("/api/")) {
+      } else if (
+        first &&
+        Node.isNoSubstitutionTemplateLiteral(first) &&
+        first.getLiteralValue().startsWith("/api/")
+      ) {
         matched.add(first.getLiteralValue());
       }
     }
@@ -411,7 +467,8 @@ function guessEntity(params: {
   apiRouteOrAction: string;
 }): string {
   const pathLower = params.relPath.toLowerCase();
-  const ctx = `${params.relPath} ${params.formComponent} ${params.zodSchemaRef} ${params.apiRouteOrAction}`.toLowerCase();
+  const ctx =
+    `${params.relPath} ${params.formComponent} ${params.zodSchemaRef} ${params.apiRouteOrAction}`.toLowerCase();
   const field = params.fieldName.toLowerCase();
 
   // Check item editor & item dialogs before charge/tax heuristics
@@ -451,16 +508,25 @@ function guessEntity(params: {
   ) {
     return "cost_centre";
   }
-  if (pathLower.includes("centres-workspace") || pathLower.includes("cpc-actions")) {
+  if (
+    pathLower.includes("centres-workspace") ||
+    pathLower.includes("cpc-actions")
+  ) {
     if (ctx.includes("settings")) return "settings";
     return "cost_centre";
   }
   if (field.includes("costcentre")) {
-    return pathLower.includes("entry-flow") || pathLower.includes("vouchers") ? "cpc_split" : "cost_centre";
+    return pathLower.includes("entry-flow") || pathLower.includes("vouchers")
+      ? "cpc_split"
+      : "cost_centre";
   }
 
   // Additional charges & bill allocations
-  if (pathLower.includes("charges/") || field.includes("charges") || (pathLower.includes("entry-flow") && field.includes("charge"))) {
+  if (
+    pathLower.includes("charges/") ||
+    field.includes("charges") ||
+    (pathLower.includes("entry-flow") && field.includes("charge"))
+  ) {
     return "additional_charge";
   }
   if (
@@ -474,7 +540,12 @@ function guessEntity(params: {
   }
 
   // Voucher lines vs header
-  if (ctx.includes("linetable") || ctx.includes("items-section") || ctx.includes("flowline") || /^lines?\./.test(field)) {
+  if (
+    ctx.includes("linetable") ||
+    ctx.includes("items-section") ||
+    ctx.includes("flowline") ||
+    /^lines?\./.test(field)
+  ) {
     return "voucher_line";
   }
   if (
@@ -491,13 +562,20 @@ function guessEntity(params: {
   }
 
   // Stock & inventory masters
-  if (ctx.includes("stock-group") || ctx.includes("stockgroup")) return "stock_group";
-  if (ctx.includes("stock-category") || ctx.includes("stockcategory")) return "stock_category";
-  if (ctx.includes("stock-unit") || ctx.includes("stockunit") || pathLower.includes("/units/")) {
+  if (ctx.includes("stock-group") || ctx.includes("stockgroup"))
+    return "stock_group";
+  if (ctx.includes("stock-category") || ctx.includes("stockcategory"))
+    return "stock_category";
+  if (
+    ctx.includes("stock-unit") ||
+    ctx.includes("stockunit") ||
+    pathLower.includes("/units/")
+  ) {
     return "unit";
   }
   if (ctx.includes("godown")) return "godown";
-  if (pathLower.includes("/items/") || pathLower.includes("/stock/actions")) return "item";
+  if (pathLower.includes("/items/") || pathLower.includes("/stock/actions"))
+    return "item";
 
   // Parties & accounting ledgers (exclude apps/accounts/* user auth/onboarding app)
   if (ctx.includes("parties") || pathLower.includes("/party")) return "party";
@@ -544,11 +622,17 @@ function guessEntity(params: {
     return "settings";
   }
 
-  if (pathLower.includes("auth/") || pathLower.includes("sign-in") || pathLower.startsWith("apps/accounts/src/app/account") || pathLower.startsWith("apps/accounts/src/app/api/account")) {
+  if (
+    pathLower.includes("auth/") ||
+    pathLower.includes("sign-in") ||
+    pathLower.startsWith("apps/accounts/src/app/account") ||
+    pathLower.startsWith("apps/accounts/src/app/api/account")
+  ) {
     return "auth_account";
   }
   if (pathLower.includes("capture/")) return "capture";
-  if (pathLower.includes("bridge/") || pathLower.includes("/import")) return "bridge";
+  if (pathLower.includes("bridge/") || pathLower.includes("/import"))
+    return "bridge";
 
   return "UNRESOLVED";
 }
@@ -583,7 +667,12 @@ function scanSourceFile(sf: SourceFile): FieldInventoryRecord[] {
       const formComponent = findEnclosingComponentOrFn(el);
       const scopeNode = findEnclosingFunctionNode(el);
       const zodSchemaRef = resolveZodRefForScope(scopeNode, sf, idx);
-      const apiRouteOrAction = resolveApiOrActionForScope(scopeNode, sf, relPath, idx);
+      const apiRouteOrAction = resolveApiOrActionForScope(
+        scopeNode,
+        sf,
+        relPath,
+        idx,
+      );
       const entityGuess = guessEntity({
         relPath,
         formComponent,
@@ -613,12 +702,19 @@ function scanSourceFile(sf: SourceFile): FieldInventoryRecord[] {
     if (!arg || !Node.isObjectLiteralExpression(arg)) continue;
 
     let schemaVar = "UNRESOLVED";
-    const parentVar = call.getFirstAncestorByKind(SyntaxKind.VariableDeclaration);
+    const parentVar = call.getFirstAncestorByKind(
+      SyntaxKind.VariableDeclaration,
+    );
     if (parentVar) schemaVar = `${relPath}#${parentVar.getName()}`;
 
     const enclosingFn = findEnclosingComponentOrFn(call);
     const scopeNode = findEnclosingFunctionNode(call);
-    const apiRouteOrAction = resolveApiOrActionForScope(scopeNode, sf, relPath, idx);
+    const apiRouteOrAction = resolveApiOrActionForScope(
+      scopeNode,
+      sf,
+      relPath,
+      idx,
+    );
 
     for (const prop of arg.getProperties()) {
       const fieldName = Node.isPropertyAssignment(prop)
@@ -650,10 +746,18 @@ function scanSourceFile(sf: SourceFile): FieldInventoryRecord[] {
   for (const call of sf.getDescendantsOfKind(SyntaxKind.CallExpression)) {
     const callee = call.getExpression().getText();
     if (callee.endsWith(".get") || callee.endsWith(".getAll")) {
-      const receiver = call.getExpression().asKind(SyntaxKind.PropertyAccessExpression)?.getExpression().getText() ?? "";
+      const receiver =
+        call
+          .getExpression()
+          .asKind(SyntaxKind.PropertyAccessExpression)
+          ?.getExpression()
+          .getText() ?? "";
       if (/formData|fd/i.test(receiver)) {
         const arg0 = call.getArguments()[0];
-        const fieldName = arg0 && Node.isStringLiteral(arg0) ? arg0.getLiteralValue() : "UNRESOLVED";
+        const fieldName =
+          arg0 && Node.isStringLiteral(arg0)
+            ? arg0.getLiteralValue()
+            : "UNRESOLVED";
         const enclosingFn = findEnclosingComponentOrFn(call);
         const scopeNode = findEnclosingFunctionNode(call);
         const zodSchemaRef = resolveZodRefForScope(scopeNode, sf, idx);
@@ -734,10 +838,18 @@ function main(): void {
     entityCounts[r.entityGuess] = (entityCounts[r.entityGuess] ?? 0) + 1;
   }
 
-  const unresolvedFields = allRecords.filter((r) => r.fieldName === "UNRESOLVED");
-  const unresolvedEntity = allRecords.filter((r) => r.entityGuess === "UNRESOLVED");
-  const unresolvedZod = allRecords.filter((r) => r.zodSchemaRef === "UNRESOLVED");
-  const unresolvedApi = allRecords.filter((r) => r.apiRouteOrAction === "UNRESOLVED");
+  const unresolvedFields = allRecords.filter(
+    (r) => r.fieldName === "UNRESOLVED",
+  );
+  const unresolvedEntity = allRecords.filter(
+    (r) => r.entityGuess === "UNRESOLVED",
+  );
+  const unresolvedZod = allRecords.filter(
+    (r) => r.zodSchemaRef === "UNRESOLVED",
+  );
+  const unresolvedApi = allRecords.filter(
+    (r) => r.apiRouteOrAction === "UNRESOLVED",
+  );
 
   const jsonOut = {
     generatedAt: new Date().toISOString(),
@@ -757,7 +869,11 @@ function main(): void {
   const outJsonPath = path.join(REPO_ROOT, "docs/audit/field-inventory.json");
   const outMdPath = path.join(REPO_ROOT, "docs/audit/field-inventory.md");
   fs.mkdirSync(path.dirname(outJsonPath), { recursive: true });
-  fs.writeFileSync(outJsonPath, `${JSON.stringify(jsonOut, null, 2)}\n`, "utf8");
+  fs.writeFileSync(
+    outJsonPath,
+    `${JSON.stringify(jsonOut, null, 2)}\n`,
+    "utf8",
+  );
 
   const mdLines: string[] = [
     "# Form Field Inventory (`apps/app/src` + `apps/accounts/src`)",
@@ -772,12 +888,16 @@ function main(): void {
     "| --- | ---: | ---: | --- |",
   ];
 
-  const sortedEntities = Object.entries(entityCounts).sort((a, b) => b[1] - a[1]);
+  const sortedEntities = Object.entries(entityCounts).sort(
+    (a, b) => b[1] - a[1],
+  );
   for (const [entity, count] of sortedEntities) {
     const distinctFiles = new Set(
       allRecords.filter((r) => r.entityGuess === entity).map((r) => r.file),
     ).size;
-    const isTarget = (TARGET_ENTITIES_TO_CONFIRM as readonly string[]).includes(entity)
+    const isTarget = (TARGET_ENTITIES_TO_CONFIRM as readonly string[]).includes(
+      entity,
+    )
       ? "Required entity"
       : "Module / auxiliary";
     mdLines.push(
@@ -807,7 +927,7 @@ function main(): void {
     "",
     "## `UNRESOLVED` Field Bindings",
     "",
-    "### `fieldName === \"UNRESOLVED\"`",
+    '### `fieldName === "UNRESOLVED"`',
     "",
   );
   if (unresolvedFields.length === 0) {
@@ -819,11 +939,13 @@ function main(): void {
       );
     }
     if (unresolvedFields.length > 100) {
-      mdLines.push(`- ... and ${String(unresolvedFields.length - 100)} more in \`field-inventory.json\``);
+      mdLines.push(
+        `- ... and ${String(unresolvedFields.length - 100)} more in \`field-inventory.json\``,
+      );
     }
   }
 
-  mdLines.push("", "### `entityGuess === \"UNRESOLVED\"`", "");
+  mdLines.push("", '### `entityGuess === "UNRESOLVED"`', "");
   if (unresolvedEntity.length === 0) {
     mdLines.push("_None._");
   } else {
@@ -833,7 +955,9 @@ function main(): void {
       );
     }
     if (unresolvedEntity.length > 100) {
-      mdLines.push(`- ... and ${String(unresolvedEntity.length - 100)} more in \`field-inventory.json\``);
+      mdLines.push(
+        `- ... and ${String(unresolvedEntity.length - 100)} more in \`field-inventory.json\``,
+      );
     }
   }
 

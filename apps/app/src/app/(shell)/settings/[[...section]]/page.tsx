@@ -300,7 +300,10 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-badge-success text-badge-success-foreground">
-                      <MessageSquareIcon className="size-4" aria-hidden="true" />
+                      <MessageSquareIcon
+                        className="size-4"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="flex flex-col gap-0.5">
                       <h3 className="text-sm font-semibold text-foreground">
@@ -378,7 +381,10 @@ export default async function SettingsPage({
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
                         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-badge-info text-badge-info-foreground">
-                          <CreditCardIcon className="size-4" aria-hidden="true" />
+                          <CreditCardIcon
+                            className="size-4"
+                            aria-hidden="true"
+                          />
                         </div>
                         <div className="flex flex-col gap-0.5">
                           <h3 className="text-sm font-semibold text-foreground">
@@ -418,7 +424,10 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-badge-success text-badge-success-foreground">
-                      <MessageSquareIcon className="size-4" aria-hidden="true" />
+                      <MessageSquareIcon
+                        className="size-4"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="flex flex-col gap-0.5">
                       <h3 className="text-sm font-semibold text-foreground">
@@ -448,7 +457,10 @@ export default async function SettingsPage({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-subdued text-muted-foreground">
-                      <MessageSquareIcon className="size-4" aria-hidden="true" />
+                      <MessageSquareIcon
+                        className="size-4"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="flex flex-col gap-0.5">
                       <h3 className="text-sm font-semibold text-foreground">

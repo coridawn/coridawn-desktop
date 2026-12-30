@@ -155,7 +155,11 @@ beforeAll(async () => {
       name: "Plant Refit & Upkeep",
       orderType: "overhaul",
       settlementRules: [
-        { receiverType: "profit_centre", receiverId: pcIndustrialId, percent: "100" },
+        {
+          receiverType: "profit_centre",
+          receiverId: pcIndustrialId,
+          percent: "100",
+        },
       ],
     })
   ).id;
@@ -448,7 +452,9 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     }>;
     expect(saleLines).toHaveLength(2);
     const officeLine = saleLines.find((l) => l.profit_centre_id === pcOfficeId);
-    const indLine = saleLines.find((l) => l.profit_centre_id === pcIndustrialId);
+    const indLine = saleLines.find(
+      (l) => l.profit_centre_id === pcIndustrialId,
+    );
     expect(officeLine).toBeDefined();
     expect(officeLine?.godown_id).toBe(whPaharganjId);
     expect(indLine).toBeDefined();
@@ -473,13 +479,17 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     }>;
     expect(cogsAllocs).toHaveLength(3);
     const indCogs = cogsAllocs.find(
-      (a) => a.profit_centre_id === pcIndustrialId && a.cost_centre_id === ccSalesBId,
+      (a) =>
+        a.profit_centre_id === pcIndustrialId &&
+        a.cost_centre_id === ccSalesBId,
     );
     const offCogsA = cogsAllocs.find(
-      (a) => a.profit_centre_id === pcOfficeId && a.cost_centre_id === ccSalesAId,
+      (a) =>
+        a.profit_centre_id === pcOfficeId && a.cost_centre_id === ccSalesAId,
     );
     const offCogsB = cogsAllocs.find(
-      (a) => a.profit_centre_id === pcOfficeId && a.cost_centre_id === ccSalesBId,
+      (a) =>
+        a.profit_centre_id === pcOfficeId && a.cost_centre_id === ccSalesBId,
     );
     expect(indCogs?.amount_paise).toBe(200000); // 5 * 400 = ₹2,000.00
     expect(offCogsA?.amount_paise).toBe(108000); // 60% of 10 * 180 = ₹1,080.00
@@ -500,10 +510,13 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     ).toBe(whOkhlaId);
 
     // 4. Verify Profit Centre split ratios match 50/50 (300000 : 300000)
-    const ratios = await getInvoiceProfitCentreRatios(scope, mixedSaleVoucherId);
-    expect(ratios.find((r) => r.profitCentreId === pcOfficeId)?.weightPaise).toBe(
-      300000,
+    const ratios = await getInvoiceProfitCentreRatios(
+      scope,
+      mixedSaleVoucherId,
     );
+    expect(
+      ratios.find((r) => r.profitCentreId === pcOfficeId)?.weightPaise,
+    ).toBe(300000);
     expect(
       ratios.find((r) => r.profitCentreId === pcIndustrialId)?.weightPaise,
     ).toBe(300000);
@@ -691,13 +704,19 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     const ccSummary = await getCostCentreSummaryReport(scope);
     const adminRow = ccSummary.rows.find((r) => r.id === ccAdminId);
     expect(adminRow).toBeDefined();
-    expect(D(adminRow!.cells.expense?.value ?? "0").equals(D("50000.00"))).toBe(true);
+    expect(D(adminRow!.cells.expense?.value ?? "0").equals(D("50000.00"))).toBe(
+      true,
+    );
 
     const pcPnl = await getProfitCentrePnlReport(scope);
     const offRow = pcPnl.rows.find((r) => r.id === pcOfficeId);
     const indRow = pcPnl.rows.find((r) => r.id === pcIndustrialId);
-    expect(D(offRow?.cells.revenue?.value ?? "0").equals(D("3000.00"))).toBe(true);
-    expect(D(indRow?.cells.revenue?.value ?? "0").equals(D("3000.00"))).toBe(true);
+    expect(D(offRow?.cells.revenue?.value ?? "0").equals(D("3000.00"))).toBe(
+      true,
+    );
+    expect(D(indRow?.cells.revenue?.value ?? "0").equals(D("3000.00"))).toBe(
+      true,
+    );
   });
 
   it("persists per-line warehouse, IO, ITC eligibility, and mixed PC/CC splits on Adjustment Journals without flattening", async () => {
@@ -767,7 +786,9 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
       itc_eligibility: string | null;
     }>;
 
-    const expLine = jrnLines.find((l) => l.account_id === repairExpenseLedgerId);
+    const expLine = jrnLines.find(
+      (l) => l.account_id === repairExpenseLedgerId,
+    );
     expect(expLine?.profit_centre_id).toBe(pcOfficeId);
     expect(expLine?.godown_id).toBe(whPaharganjId);
     expect(expLine?.internal_order_id).toBe(ioExpoId);
@@ -782,7 +803,8 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
       toAccountId: "",
       date: "2026-12-13",
       reference: "PUR-ROUNDTRIP-01",
-      narration: "Draft round-trip check across resale + service + split freight",
+      narration:
+        "Draft round-trip check across resale + service + split freight",
       dueDate: null,
       creditPeriodDays: 30,
       defaultProfitCentreId: null,
@@ -916,7 +938,9 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     expect(dResale.cc_real_paise).toBe("0");
 
     const dService = draftLines.find(
-      (r) => r.account_id === repairExpenseLedgerId && D(r.debit).equals(D("10000.00")),
+      (r) =>
+        r.account_id === repairExpenseLedgerId &&
+        D(r.debit).equals(D("10000.00")),
     )!;
     expect(dService.profit_centre_id).toBe(pcIndustrialId);
     expect(dService.godown_id).toBe(whOkhlaId);
@@ -926,7 +950,9 @@ describe("Phase 4 — Line-Item Granularity Golden Suite", () => {
     expect(dService.cc_real_paise).toBe("1000000");
 
     const dManual = draftLines.find(
-      (r) => r.account_id === repairExpenseLedgerId && D(r.debit).equals(D("3000.00")),
+      (r) =>
+        r.account_id === repairExpenseLedgerId &&
+        D(r.debit).equals(D("3000.00")),
     )!;
     expect(dManual.profit_centre_id).toBe(pcOfficeId);
     expect(dManual.godown_id).toBe(whPaharganjId);

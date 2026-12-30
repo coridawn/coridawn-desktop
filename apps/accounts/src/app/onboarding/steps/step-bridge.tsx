@@ -244,7 +244,7 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-5">
           <div>
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-medium text-muted-foreground">
               Pairing Code
             </span>
             <div className="mt-1 flex items-center gap-3">
@@ -296,7 +296,7 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
         {/* Instructions */}
         {!(status === "companies_ready" || status === "fetching_profile") && (
           <div className="pt-4 text-xs text-foreground">
-            <span className="font-medium text-muted-foreground uppercase tracking-wider text-xs">
+            <span className="font-medium text-muted-foreground text-xs">
               Tally Prime Configuration:
             </span>
             <ol className="mt-2.5 flex flex-col gap-2 list-decimal list-inside text-muted-foreground">

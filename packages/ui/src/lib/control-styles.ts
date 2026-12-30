@@ -87,18 +87,17 @@ export function controlAriaDataProps(options: {
  */
 export const controlSurfaceVariants = cva(
   [
-    "relative inline-flex min-w-0 items-center border-0 rounded-control text-foreground outline-none transition-shadow duration-fast",
-    "focus-visible:outline-none",
+    "relative inline-flex min-w-0 items-center border-0 rounded-control text-foreground outline-none transition-[background-color,box-shadow] duration-fast",
     // Disabled
     "has-disabled:bg-surface-subdued has-disabled:text-text-disabled has-disabled:shadow-input-disabled has-disabled:cursor-not-allowed",
     "data-disabled:pointer-events-none data-disabled:bg-surface-subdued data-disabled:text-text-disabled data-disabled:shadow-input-disabled",
     // Invalid
-    "aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-input-critical-focus",
-    "has-aria-invalid:shadow-input-critical has-aria-invalid:has-focus:shadow-input-critical-focus has-aria-invalid:focus-within:shadow-input-critical-focus",
+    "aria-invalid:shadow-input-critical aria-invalid:focus-visible:shadow-none aria-invalid:focus-visible:outline-solid aria-invalid:focus-visible:outline-2 aria-invalid:focus-visible:outline-destructive aria-invalid:focus-visible:-outline-offset-1",
+    "has-aria-invalid:shadow-input-critical has-aria-invalid:has-focus:shadow-none has-aria-invalid:has-focus:outline-solid has-aria-invalid:has-focus:outline-2 has-aria-invalid:has-focus:outline-destructive has-aria-invalid:has-focus:-outline-offset-1 has-aria-invalid:focus-within:shadow-none has-aria-invalid:focus-within:outline-solid has-aria-invalid:focus-within:outline-2 has-aria-invalid:focus-within:outline-destructive has-aria-invalid:focus-within:-outline-offset-1",
     // AI-assisted
     "data-[ai=true]:bg-ai-field-bg has-[[data-ai=true]]:bg-ai-field-bg",
     "data-[ai=true]:shadow-input-ai has-[[data-ai=true]]:shadow-input-ai",
-    "data-[ai=true]:focus-visible:shadow-input-ai-focus data-[ai=true]:has-focus:shadow-input-ai-focus has-[[data-ai=true]]:focus-within:shadow-input-ai-focus",
+    "data-[ai=true]:focus-visible:shadow-none data-[ai=true]:focus-visible:outline-solid data-[ai=true]:focus-visible:outline-2 data-[ai=true]:focus-visible:outline-ai data-[ai=true]:focus-visible:-outline-offset-1 data-[ai=true]:has-focus:shadow-none data-[ai=true]:has-focus:outline-solid data-[ai=true]:has-focus:outline-2 data-[ai=true]:has-focus:outline-ai data-[ai=true]:has-focus:-outline-offset-1 has-[[data-ai=true]]:focus-within:shadow-none has-[[data-ai=true]]:focus-within:outline-solid has-[[data-ai=true]]:focus-within:outline-2 has-[[data-ai=true]]:focus-within:outline-ai has-[[data-ai=true]]:focus-within:-outline-offset-1",
     // Icons
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
   ],
@@ -111,32 +110,32 @@ export const controlSurfaceVariants = cva(
         default: [
           "w-full bg-surface shadow-input",
           "hover:shadow-input-strong",
-          "focus-visible:shadow-input-focus has-focus:shadow-input-focus focus-within:shadow-input-focus data-popup-open:shadow-input-focus",
+          "focus-visible:shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1 has-focus:shadow-none has-focus:outline-solid has-focus:outline-2 has-focus:outline-ring has-focus:-outline-offset-1 focus-within:shadow-none focus-within:outline-solid focus-within:outline-2 focus-within:outline-ring focus-within:-outline-offset-1 data-popup-open:shadow-none data-popup-open:outline-solid data-popup-open:outline-2 data-popup-open:outline-ring data-popup-open:-outline-offset-1",
         ],
         inline: [
           "w-auto bg-transparent shadow-none border-b border-dashed border-transparent rounded-control",
           "hover:border-border-strong hover:bg-surface-hover/50",
-          "focus-visible:border-transparent focus-visible:bg-surface focus-visible:shadow-input-focus",
-          "has-focus:border-transparent has-focus:bg-surface has-focus:shadow-input-focus",
-          "focus-within:border-transparent focus-within:bg-surface focus-within:shadow-input-focus",
-          "data-popup-open:border-transparent data-popup-open:bg-surface data-popup-open:shadow-input-focus",
+          "focus-visible:border-transparent focus-visible:bg-surface focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
+          "has-focus:border-transparent has-focus:bg-surface has-focus:outline-solid has-focus:outline-2 has-focus:outline-ring has-focus:-outline-offset-1",
+          "focus-within:border-transparent focus-within:bg-surface focus-within:outline-solid focus-within:outline-2 focus-within:outline-ring focus-within:-outline-offset-1",
+          "data-popup-open:border-transparent data-popup-open:bg-surface data-popup-open:outline-solid data-popup-open:outline-2 data-popup-open:outline-ring data-popup-open:-outline-offset-1",
         ],
         pill: [
           "w-auto rounded-full bg-fill-secondary shadow-none",
           "hover:bg-fill-secondary-hover",
           "active:bg-fill-secondary-active",
-          "focus-visible:bg-surface focus-visible:shadow-input-focus",
-          "has-focus:bg-surface has-focus:shadow-input-focus",
-          "focus-within:bg-surface focus-within:shadow-input-focus",
-          "data-popup-open:bg-surface data-popup-open:shadow-input-focus",
+          "focus-visible:bg-surface focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
+          "has-focus:bg-surface has-focus:outline-solid has-focus:outline-2 has-focus:outline-ring has-focus:-outline-offset-1",
+          "focus-within:bg-surface focus-within:outline-solid focus-within:outline-2 focus-within:outline-ring focus-within:-outline-offset-1",
+          "data-popup-open:bg-surface data-popup-open:outline-solid data-popup-open:outline-2 data-popup-open:outline-ring data-popup-open:-outline-offset-1",
         ],
         ghost: [
           "w-auto bg-transparent shadow-none",
           "hover:bg-fill-secondary-hover",
-          "focus-visible:bg-surface focus-visible:shadow-input-focus",
-          "has-focus:bg-surface has-focus:shadow-input-focus",
-          "focus-within:bg-surface focus-within:shadow-input-focus",
-          "data-popup-open:bg-surface data-popup-open:shadow-input-focus",
+          "focus-visible:bg-surface focus-visible:shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
+          "has-focus:bg-surface has-focus:shadow-none has-focus:outline-solid has-focus:outline-2 has-focus:outline-ring has-focus:-outline-offset-1",
+          "focus-within:bg-surface focus-within:shadow-none focus-within:outline-solid focus-within:outline-2 focus-within:outline-ring focus-within:-outline-offset-1",
+          "data-popup-open:bg-surface data-popup-open:shadow-none data-popup-open:outline-solid data-popup-open:outline-2 data-popup-open:outline-ring data-popup-open:-outline-offset-1",
         ],
       },
     },

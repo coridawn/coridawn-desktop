@@ -48,7 +48,11 @@ const SHORTCUTS = [
   { keys: ["G", "I"], label: "Go to Items" },
 ];
 
-export function UserMenuPopover() {
+export function UserMenuPopover({
+  mode = "sidebar",
+}: {
+  mode?: "sidebar" | "topbar";
+} = {}) {
   const { ask } = useAiPanel();
   const [open, setOpen] = React.useState(false);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
@@ -117,14 +121,31 @@ export function UserMenuPopover() {
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            <Button
-              type="button"
-              variant="tertiary"
-              className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-chrome-ring"
-            />
+            mode === "topbar" ? (
+              <Button
+                type="button"
+                variant="tertiary"
+                size="icon"
+                aria-label={`Account menu (${displayName})`}
+                data-user-menu-trigger="topbar"
+                className="size-8 rounded-full p-0 transition-colors duration-fast hover:bg-surface-hover"
+              />
+            ) : (
+              <Button
+                type="button"
+                variant="tertiary"
+                className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg"
+              />
+            )
           }
         >
-          <Avatar className="size-7 shrink-0 rounded-full">
+          <Avatar
+            className={
+              mode === "topbar"
+                ? "size-7 rounded-full"
+                : "size-7 shrink-0 rounded-full"
+            }
+          >
             {user?.image && <AvatarImage src={user.image} alt="" />}
             <AvatarFallback
               aria-hidden="true"
@@ -133,26 +154,29 @@ export function UserMenuPopover() {
               {initials}
             </AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate capitalize text-xs font-semibold leading-tight text-chrome-fg">
-              {displayName}
-            </span>
-            {user?.email && (
-              <span className="truncate text-2xs leading-tight text-shell-text-muted">
-                {user.email}
+          {mode === "sidebar" && (
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate capitalize text-xs font-semibold leading-tight text-chrome-fg">
+                {displayName}
               </span>
-            )}
-          </div>
+              {user?.email && (
+                <span className="truncate text-2xs leading-tight text-shell-text-muted">
+                  {user.email}
+                </span>
+              )}
+            </div>
+          )}
         </PopoverTrigger>
 
         <PopoverContent
-          align="start"
-          side="top"
+          align={mode === "topbar" ? "end" : "start"}
+          side={mode === "topbar" ? "bottom" : "top"}
           sideOffset={8}
-          className="w-64 rounded-2xl bg-surface p-2 text-foreground shadow-dialog"
+          className="w-72 max-w-popover-mobile overflow-hidden rounded-2xl bg-surface p-0 text-foreground shadow-dialog"
         >
-          <div className="flex items-center gap-2.5 px-2.5 py-2">
-            <Avatar className="size-8 shrink-0 rounded-full">
+          {/* Header */}
+          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+            <Avatar className="size-9 shrink-0 rounded-full">
               {user?.image && (
                 <AvatarImage src={user.image} alt={displayName} />
               )}
@@ -160,126 +184,128 @@ export function UserMenuPopover() {
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate capitalize text-sm font-semibold text-foreground">
                 {displayName}
               </span>
               {user?.email && (
-                <span className="truncate text-2xs text-muted-foreground">
+                <span className="truncate text-xs text-muted-foreground">
                   {user.email}
                 </span>
               )}
             </div>
           </div>
 
-          <div className="my-1.5 h-px bg-border" />
-
-          <div className="flex flex-col gap-0.5">
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-              render={
-                <a
-                  href={`${accountsUrl}/account`}
-                  onClick={() => setOpen(false)}
+          {/* Menu list */}
+          <div className="max-h-80 overflow-y-auto p-1.5">
+            <div className="flex flex-col gap-0.5">
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted/60"
+                render={
+                  <a
+                    href={`${accountsUrl}/account`}
+                    onClick={() => setOpen(false)}
+                  />
+                }
+              >
+                <LockIcon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
                 />
-              }
-            >
-              <LockIcon
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>Account and security</span>
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-              render={
-                <Link
-                  href={hrefFor("/settings/profile")}
-                  onClick={() => setOpen(false)}
+                <span>Account and security</span>
+              </Button>
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted/60"
+                render={
+                  <Link
+                    href={hrefFor("/settings/profile")}
+                    onClick={() => setOpen(false)}
+                  />
+                }
+              >
+                <UserIcon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
                 />
-              }
-            >
-              <UserIcon
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>Profile</span>
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-              render={
-                <a
-                  href={`${accountsUrl}/sign-in`}
-                  onClick={() => setOpen(false)}
+                <span>Profile</span>
+              </Button>
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted/60"
+                render={
+                  <a
+                    href={`${accountsUrl}/sign-in`}
+                    onClick={() => setOpen(false)}
+                  />
+                }
+              >
+                <UsersIcon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
                 />
-              }
-            >
-              <UsersIcon
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>Switch account</span>
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              onClick={() => {
-                setOpen(false);
-                ask(
-                  "Help me get started with Coridawn accounting and GST workflows.",
-                );
-              }}
-              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-            >
-              <HelpCircleIcon
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>Help Center</span>
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              onClick={() => {
-                setOpen(false);
-                setShortcutsOpen(true);
-              }}
-              className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal"
-            >
-              <SlidersIcon
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>Keyboard shortcuts</span>
-            </Button>
+                <span>Switch account</span>
+              </Button>
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                onClick={() => {
+                  setOpen(false);
+                  ask(
+                    "Help me get started with Coridawn accounting and GST workflows.",
+                  );
+                }}
+                className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted/60"
+              >
+                <HelpCircleIcon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span>Help Center</span>
+              </Button>
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                onClick={() => {
+                  setOpen(false);
+                  setShortcutsOpen(true);
+                }}
+                className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 text-sm font-medium text-foreground hover:bg-muted/60"
+              >
+                <SlidersIcon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span>Keyboard shortcuts</span>
+              </Button>
+            </div>
           </div>
 
-          <div className="my-1.5 h-px bg-border" />
-
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={handleSignOut}
-            className="w-full justify-start gap-2.5 rounded-xl px-2.5 font-normal text-foreground"
-          >
-            <LogOutIcon
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <span>Log out</span>
-          </Button>
+          {/* Sticky footer */}
+          <div className="flex items-center justify-between border-t border-border px-4 py-2.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Signed in
+            </span>
+            <Button
+              type="button"
+              variant="tertiary"
+              size="sm"
+              onClick={handleSignOut}
+              className="h-auto gap-1.5 px-1.5 py-0.5 text-xs font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              <LogOutIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>Log out</span>
+            </Button>
+          </div>
         </PopoverContent>
       </Popover>
 

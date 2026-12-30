@@ -17,7 +17,9 @@ describe("Q4 ExcelJS Smart Workbooks, Data Validation, Prefill & Error Reports",
     });
 
     expect(generated.filename).toBe("coridawn-parties-smart-template.xlsx");
-    expect(generated.buffer.subarray(0, 4).toString("binary")).toBe("PK\x03\x04");
+    expect(generated.buffer.subarray(0, 4).toString("binary")).toBe(
+      "PK\x03\x04",
+    );
 
     // Inspect workbook internals via ExcelJS directly
     const wb = new ExcelJS.Workbook();

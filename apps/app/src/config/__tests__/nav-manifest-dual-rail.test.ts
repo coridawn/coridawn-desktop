@@ -36,8 +36,14 @@ describe("Workstream 4 — Dual-rail auto-collapse sidebar threshold & grouping"
         keywords: [],
       }));
 
-    assert.equal(resolvePresentation(parent, [parent, ...makeChildren(5)]), "inline");
-    assert.equal(resolvePresentation(parent, [parent, ...makeChildren(6)]), "secondary");
+    assert.equal(
+      resolvePresentation(parent, [parent, ...makeChildren(5)]),
+      "inline",
+    );
+    assert.equal(
+      resolvePresentation(parent, [parent, ...makeChildren(6)]),
+      "secondary",
+    );
   });
 
   it("opens secondary sidebar for Accounting and Reports with grouped concise sections", () => {
@@ -48,7 +54,10 @@ describe("Workstream 4 — Dual-rail auto-collapse sidebar threshold & grouping"
     assert.equal(resolvePresentation(accounting), "secondary");
     assert.equal(resolvePresentation(reports), "secondary");
 
-    const accNav = getSecondaryNav("accounting", { hideAdvanced: false, cpcEnabled: true });
+    const accNav = getSecondaryNav("accounting", {
+      hideAdvanced: false,
+      cpcEnabled: true,
+    });
     assert.ok(accNav);
     const accHeadings = accNav.groups.map((g) => g.heading).filter(Boolean);
     assert.ok(accHeadings.includes("Books"));
@@ -57,7 +66,10 @@ describe("Workstream 4 — Dual-rail auto-collapse sidebar threshold & grouping"
     assert.ok(accHeadings.includes("Assets & Ops"));
     assert.ok(accHeadings.includes("Data"));
 
-    const repNav = getSecondaryNav("reports", { hideAdvanced: false, cpcEnabled: true });
+    const repNav = getSecondaryNav("reports", {
+      hideAdvanced: false,
+      cpcEnabled: true,
+    });
     assert.ok(repNav);
     const repHeadings = repNav.groups.map((g) => g.heading).filter(Boolean);
     assert.ok(repHeadings.includes("Final Accounts"));
@@ -68,7 +80,9 @@ describe("Workstream 4 — Dual-rail auto-collapse sidebar threshold & grouping"
     assert.ok(repHeadings.includes("Custom & Audit"));
 
     // Verify no duplicate IDs among visible sidebar entries
-    const visibleIds = NAV_MANIFEST.filter((e) => !e.sidebarHidden).map((e) => e.id);
+    const visibleIds = NAV_MANIFEST.filter((e) => !e.sidebarHidden).map(
+      (e) => e.id,
+    );
     assert.equal(new Set(visibleIds).size, visibleIds.length);
   });
 });

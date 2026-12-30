@@ -22,7 +22,11 @@ const ACTION_VERBS = new Set([
 ]);
 
 function normalize(str: string): string {
-  return str.toLowerCase().replace(/[^a-z0-9\s/&-]/g, " ").replace(/\s+/g, " ").trim();
+  return str
+    .toLowerCase()
+    .replace(/[^a-z0-9\s/&-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function tokenize(str: string): string[] {
@@ -63,18 +67,25 @@ function scoreEntry(
     base = 650;
   } else if (
     tokens.length > 0 &&
-    tokens.every((t) =>
-      aliases.some((a) => a.split(" ").some((w) => w.startsWith(t))) ||
-      keywords.some((k) => k.split(" ").some((w) => w.startsWith(t))) ||
-      titleWords.some((w) => w.startsWith(t)),
+    tokens.every(
+      (t) =>
+        aliases.some((a) => a.split(" ").some((w) => w.startsWith(t))) ||
+        keywords.some((k) => k.split(" ").some((w) => w.startsWith(t))) ||
+        titleWords.some((w) => w.startsWith(t)),
     )
   ) {
     base = 600;
   } else if (title.includes(rawQuery)) {
     base = 400;
-  } else if (aliases.some((a) => a.includes(rawQuery)) || keywords.some((k) => k.includes(rawQuery))) {
+  } else if (
+    aliases.some((a) => a.includes(rawQuery)) ||
+    keywords.some((k) => k.includes(rawQuery))
+  ) {
     base = 300;
-  } else if (parentTitle && tokens.every((t) => `${parentTitle} ${title}`.includes(t))) {
+  } else if (
+    parentTitle &&
+    tokens.every((t) => `${parentTitle} ${title}`.includes(t))
+  ) {
     base = 220;
   } else if (rawQuery.length >= 3 && description.includes(rawQuery)) {
     base = 150;
@@ -105,7 +116,8 @@ export function searchLocalManifest(
   if (!normQuery) return [];
 
   const tokens = tokenize(normQuery);
-  const startsWithActionVerb = tokens.length > 0 && ACTION_VERBS.has(tokens[0]!);
+  const startsWithActionVerb =
+    tokens.length > 0 && ACTION_VERBS.has(tokens[0]!);
   const hideAdvanced = options?.hideAdvanced ?? false;
   const cpcEnabled = options?.cpcEnabled ?? false;
   const recentIndex = new Map<string, number>();

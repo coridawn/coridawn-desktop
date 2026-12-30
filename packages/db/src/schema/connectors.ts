@@ -31,7 +31,9 @@ export const connectorConnection = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [index("connector_connection_company_kind_idx").on(t.companyId, t.kind)],
+  (t) => [
+    index("connector_connection_company_kind_idx").on(t.companyId, t.kind),
+  ],
 );
 
 /** Idempotent inbound webhook log linking verified connector events to staged drafts. */

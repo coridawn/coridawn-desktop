@@ -310,7 +310,8 @@ export function WelcomeClient({
                   Import from TallyPrime
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Bring masters, ledgers, and opening balances from XML or Excel.
+                  Bring masters, ledgers, and opening balances from XML or
+                  Excel.
                 </p>
               </div>
             </div>
@@ -339,7 +340,8 @@ export function WelcomeClient({
                   Explore Sample Company
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Test live GST invoices, inventory, and reports in a safe sandbox.
+                  Test live GST invoices, inventory, and reports in a safe
+                  sandbox.
                 </p>
               </div>
             </div>

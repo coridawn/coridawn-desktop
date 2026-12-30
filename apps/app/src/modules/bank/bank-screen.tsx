@@ -803,77 +803,77 @@ export function BankScreen({
           </div>
         ) : (
           <DataGridContainer className="border-0 bg-transparent shadow-none">
-          <DataGrid
-            table={table}
-            recordCount={filteredRows.length}
-            emptyMessage={
-              Boolean(search.trim()) ||
-              activeFilters.length > 0 ||
-              activeTab !== "all" ? (
-                <div className="flex flex-col items-center justify-center gap-2">
-                  <p className="text-sm font-medium text-foreground">
-                    No statement lines match your active filters or search.
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setSearch("");
-                      setActiveFilters([]);
-                      setActiveTab("all");
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                </div>
-              ) : (
-                "No statement lines in this filter view."
-              )
-            }
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              dense: density === "compact",
-              columnsVisibility: true,
-              columnsResizable: true,
-              columnsPinnable: true,
-              columnsMovable: true,
-              cellSelection: true,
-            }}
-          >
-            <DataGridScrollArea>
-              <DataGridTable
-                footerContent={
-                  visibleRows.length > 0 ? (
-                    <DataGridTableFootRow>
-                      {table.getVisibleLeafColumns().map((column, index) => (
-                        <DataGridTableFootRowCell
-                          key={column.id}
-                          className={
-                            column.id === "credit" || column.id === "debit"
-                              ? "text-right tabular-nums"
-                              : undefined
-                          }
-                        >
-                          {column.id === "credit" ? (
-                            <Money value={creditTotal.toFixed(2)} />
-                          ) : column.id === "debit" ? (
-                            <Money value={debitTotal.toFixed(2)} />
-                          ) : index === 0 ? (
-                            `Total (${visibleRows.length} ${
-                              visibleRows.length === 1 ? "row" : "rows"
-                            })`
-                          ) : null}
-                        </DataGridTableFootRowCell>
-                      ))}
-                    </DataGridTableFootRow>
-                  ) : undefined
-                }
-              />
-            </DataGridScrollArea>
-          </DataGrid>
-        </DataGridContainer>
-      )}
+            <DataGrid
+              table={table}
+              recordCount={filteredRows.length}
+              emptyMessage={
+                Boolean(search.trim()) ||
+                activeFilters.length > 0 ||
+                activeTab !== "all" ? (
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <p className="text-sm font-medium text-foreground">
+                      No statement lines match your active filters or search.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setSearch("");
+                        setActiveFilters([]);
+                        setActiveTab("all");
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                ) : (
+                  "No statement lines in this filter view."
+                )
+              }
+              tableLayout={{
+                ...RECORD_TABLE_LAYOUT,
+                dense: density === "compact",
+                columnsVisibility: true,
+                columnsResizable: true,
+                columnsPinnable: true,
+                columnsMovable: true,
+                cellSelection: true,
+              }}
+            >
+              <DataGridScrollArea>
+                <DataGridTable
+                  footerContent={
+                    visibleRows.length > 0 ? (
+                      <DataGridTableFootRow>
+                        {table.getVisibleLeafColumns().map((column, index) => (
+                          <DataGridTableFootRowCell
+                            key={column.id}
+                            className={
+                              column.id === "credit" || column.id === "debit"
+                                ? "text-right tabular-nums"
+                                : undefined
+                            }
+                          >
+                            {column.id === "credit" ? (
+                              <Money value={creditTotal.toFixed(2)} />
+                            ) : column.id === "debit" ? (
+                              <Money value={debitTotal.toFixed(2)} />
+                            ) : index === 0 ? (
+                              `Total (${visibleRows.length} ${
+                                visibleRows.length === 1 ? "row" : "rows"
+                              })`
+                            ) : null}
+                          </DataGridTableFootRowCell>
+                        ))}
+                      </DataGridTableFootRow>
+                    ) : undefined
+                  }
+                />
+              </DataGridScrollArea>
+            </DataGrid>
+          </DataGridContainer>
+        )}
       </div>
 
       {/* Import Statement Dialog */}

@@ -50,7 +50,10 @@ export function InspectorSection({
   return (
     <section
       data-slot="inspector-section"
-      className={cn("flex flex-col gap-2.5 py-4 first:pt-0 last:pb-0", className)}
+      className={cn(
+        "flex flex-col gap-2.5 py-4 first:pt-0 last:pb-0",
+        className,
+      )}
     >
       {title || action ? (
         <div className="flex items-center justify-between gap-2">
@@ -105,11 +108,7 @@ export function SegmentHealthBar({
   className?: string;
 }): React.ReactElement {
   const activeTone =
-    level === 0
-      ? "bg-success"
-      : level === 1
-        ? "bg-warning"
-        : "bg-destructive";
+    level === 0 ? "bg-success" : level === 1 ? "bg-warning" : "bg-destructive";
 
   return (
     <div
@@ -163,9 +162,7 @@ export function InlineNoteCallout({
       )}
     >
       {label ? (
-        <span className="text-caption font-semibold uppercase tracking-wide opacity-80">
-          {label}
-        </span>
+        <span className="text-caption font-semibold opacity-80">{label}</span>
       ) : null}
       <div className="min-w-0 leading-relaxed">{children}</div>
     </div>

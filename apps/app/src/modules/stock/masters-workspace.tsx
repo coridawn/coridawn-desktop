@@ -479,7 +479,10 @@ export function MastersWorkspace({
         sortable: true,
         sortValue: (u) => u.name,
         cell: (u) => (
-          <span className="block min-w-0 truncate font-medium text-foreground" title={u.name}>
+          <span
+            className="block min-w-0 truncate font-medium text-foreground"
+            title={u.name}
+          >
             {u.name}
           </span>
         ),
@@ -587,7 +590,10 @@ export function MastersWorkspace({
         sortValue: (g) => g.name,
         cell: (g) => (
           <div className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate font-medium text-foreground" title={g.name}>
+            <span
+              className="min-w-0 truncate font-medium text-foreground"
+              title={g.name}
+            >
               {g.name}
             </span>
             {g.isPrimary && (
@@ -629,11 +635,17 @@ export function MastersWorkspace({
         sortValue: (g) => (g.shouldQuantitiesBeAdded ? "Yes" : "No"),
         cell: (g) =>
           g.shouldQuantitiesBeAdded ? (
-            <Badge variant="success-light" className="shrink-0 whitespace-nowrap">
+            <Badge
+              variant="success-light"
+              className="shrink-0 whitespace-nowrap"
+            >
               Summed
             </Badge>
           ) : (
-            <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+            <Badge
+              variant="warning-light"
+              className="shrink-0 whitespace-nowrap"
+            >
               Separate
             </Badge>
           ),
@@ -643,7 +655,8 @@ export function MastersWorkspace({
         header: "Default GST / HSN",
         dataType: "tax",
         sortable: true,
-        sortValue: (g) => resolveInheritedGroupDefaults(groups, g.id).gstRate ?? "",
+        sortValue: (g) =>
+          resolveInheritedGroupDefaults(groups, g.id).gstRate ?? "",
         cell: (g) => {
           const resolved = resolveInheritedGroupDefaults(groups, g.id);
           if (!resolved.gstRate && !resolved.hsnSac) {
@@ -652,7 +665,10 @@ export function MastersWorkspace({
           return (
             <div className="flex items-center gap-1.5">
               {resolved.gstRate && (
-                <Badge variant="info-light" className="shrink-0 whitespace-nowrap tabular-nums">
+                <Badge
+                  variant="info-light"
+                  className="shrink-0 whitespace-nowrap tabular-nums"
+                >
                   {resolved.gstRate}%
                 </Badge>
               )}
@@ -725,7 +741,10 @@ export function MastersWorkspace({
         sortable: true,
         sortValue: (c) => c.name,
         cell: (c) => (
-          <span className="block min-w-0 truncate font-medium text-foreground" title={c.name}>
+          <span
+            className="block min-w-0 truncate font-medium text-foreground"
+            title={c.name}
+          >
             {c.name}
           </span>
         ),
@@ -812,16 +831,25 @@ export function MastersWorkspace({
         sortValue: (g) => g.name,
         cell: (g) => (
           <div className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate font-medium text-foreground" title={g.name}>
+            <span
+              className="min-w-0 truncate font-medium text-foreground"
+              title={g.name}
+            >
               {g.name}
             </span>
             {g.isDefault && (
-              <Badge variant="success-light" className="shrink-0 whitespace-nowrap">
+              <Badge
+                variant="success-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Default
               </Badge>
             )}
             {!g.allowDirectStock && (
-              <Badge variant="info-light" className="shrink-0 whitespace-nowrap">
+              <Badge
+                variant="info-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Container
               </Badge>
             )}
@@ -855,12 +883,18 @@ export function MastersWorkspace({
               {g.godownType.replaceAll("_", " ")}
             </Badge>
             {!g.includeInStockReports && (
-              <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+              <Badge
+                variant="warning-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Excluded
               </Badge>
             )}
             {!g.includeInAvailableStock && (
-              <Badge variant="warning-light" className="shrink-0 whitespace-nowrap">
+              <Badge
+                variant="warning-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Not sellable
               </Badge>
             )}

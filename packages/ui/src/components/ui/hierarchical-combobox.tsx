@@ -26,7 +26,10 @@ import {
   type SelectDotProp,
   type SelectIconMode,
 } from "@coridawn/ui/components/ui/select";
-import type { ControlSize, ControlVariant } from "@coridawn/ui/lib/control-styles";
+import type {
+  ControlSize,
+  ControlVariant,
+} from "@coridawn/ui/lib/control-styles";
 import { cn } from "@coridawn/ui/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -412,7 +415,9 @@ const isDisabledRow = <T,>(row: Row<T>) =>
 const UUID_ONLY_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function sanitizeDisplayText(value: string | undefined | null): string | undefined {
+function sanitizeDisplayText(
+  value: string | undefined | null,
+): string | undefined {
   if (!value) return undefined;
   const trimmed = value.trim();
   if (!trimmed || UUID_ONLY_RE.test(trimmed)) return undefined;
@@ -1180,7 +1185,9 @@ export function HierarchicalCombobox<T = unknown>({
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1.5">
                         {row.badgeLabel && (
-                          <Badge variant={suggestionBadgeVariant(row.badgeLabel)}>
+                          <Badge
+                            variant={suggestionBadgeVariant(row.badgeLabel)}
+                          >
                             {row.badgeLabel}
                           </Badge>
                         )}

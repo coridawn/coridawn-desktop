@@ -193,7 +193,11 @@ beforeAll(async () => {
       name: "Annual Trade Expo Build",
       orderType: "expo",
       settlementRules: [
-        { receiverType: "profit_centre", receiverId: pcOfficeId, percent: "100" },
+        {
+          receiverType: "profit_centre",
+          receiverId: pcOfficeId,
+          percent: "100",
+        },
       ],
     })
   ).id;
@@ -204,7 +208,11 @@ beforeAll(async () => {
       name: "Industrial Line Refit",
       orderType: "overhaul",
       settlementRules: [
-        { receiverType: "profit_centre", receiverId: pcIndustrialId, percent: "100" },
+        {
+          receiverType: "profit_centre",
+          receiverId: pcIndustrialId,
+          percent: "100",
+        },
       ],
     })
   ).id;
@@ -369,8 +377,18 @@ describe("CPC Reference Pick-Up & Master Auto-Fetch", () => {
           profitCentreId: pcOfficeId,
           internalOrderId,
           allocationsJson: [
-            { costCentreId: ccSalesAId, costCentreName: "Delhi Sales Team A", percent: "60", shareBasis: "percent" },
-            { costCentreId: ccSalesBId, costCentreName: "Noida Sales Team B", percent: "40", shareBasis: "percent" },
+            {
+              costCentreId: ccSalesAId,
+              costCentreName: "Delhi Sales Team A",
+              percent: "60",
+              shareBasis: "percent",
+            },
+            {
+              costCentreId: ccSalesBId,
+              costCentreName: "Noida Sales Team B",
+              percent: "40",
+              shareBasis: "percent",
+            },
           ],
         },
       ],
@@ -402,7 +420,9 @@ describe("CPC Reference Pick-Up & Master Auto-Fetch", () => {
     expect(dn.salesperson).toBe("Riya Sharma");
     expect(dn.profitCentreId).toBe(pcOfficeId);
     expect(dn.lines[0]!.profitCentreId).toBe(pcOfficeId);
-    const dnScaled = dn.lines[0]!.allocationsJson as Array<{ amountPaise: number }>;
+    const dnScaled = dn.lines[0]!.allocationsJson as Array<{
+      amountPaise: number;
+    }>;
     expect(dnScaled.reduce((s, a) => s + a.amountPaise, 0)).toBe(4000000);
     expect(dnScaled[0]!.amountPaise).toBe(2400000);
     expect(dnScaled[1]!.amountPaise).toBe(1600000);
@@ -550,7 +570,8 @@ describe("CPC Reference Pick-Up & Master Auto-Fetch", () => {
         },
       ],
     });
-    if (poResale1.status !== "approved") await approvePurchaseOrder(scope, poResale1.id);
+    if (poResale1.status !== "approved")
+      await approvePurchaseOrder(scope, poResale1.id);
 
     const grn1 = await createGrn(scope, {
       grnDate: "2026-12-07",
@@ -592,7 +613,8 @@ describe("CPC Reference Pick-Up & Master Auto-Fetch", () => {
         },
       ],
     });
-    if (poResale2.status !== "approved") await approvePurchaseOrder(scope, poResale2.id);
+    if (poResale2.status !== "approved")
+      await approvePurchaseOrder(scope, poResale2.id);
 
     const grn2 = await createGrn(scope, {
       grnDate: "2026-12-07",
@@ -756,7 +778,8 @@ describe("CPC Reference Pick-Up & Master Auto-Fetch", () => {
         },
       ],
     });
-    if (poExpense.status !== "approved") await approvePurchaseOrder(scope, poExpense.id);
+    if (poExpense.status !== "approved")
+      await approvePurchaseOrder(scope, poExpense.id);
 
     const expenseBill = await txService.postFlow(scope, {
       flow: flowPurchase,
@@ -854,11 +877,15 @@ describe("CPC Reference Pick-Up & Master Auto-Fetch", () => {
     ]);
     expect(settleRatios.defaultProfitCentreId).toBe(pcOfficeId);
     expect(settleRatios.costCentreRatios).toHaveLength(2);
-    const byCc = new Map(settleRatios.costCentreRatios.map((r) => [r.costCentreId, r]));
+    const byCc = new Map(
+      settleRatios.costCentreRatios.map((r) => [r.costCentreId, r]),
+    );
     expect(byCc.get(ccSalesAId)?.amountPaise).toBe(1200000);
     expect(byCc.get(ccSalesBId)?.amountPaise).toBe(800000);
     expect(settleRatios.provenanceLabel).toContain(vList[0]!.voucher_number);
-    expect(settleRatios.provenanceLabel).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+    expect(settleRatios.provenanceLabel).not.toMatch(
+      /[0-9a-f]{8}-[0-9a-f]{4}-/i,
+    );
 
     // Clone date validity & lock warning returns human centre name with ZERO raw UUIDs
     const cloneCheck = await withTenantTx(client, companyId, userId, (tx) =>
@@ -878,7 +905,9 @@ describe("CPC Reference Pick-Up & Master Auto-Fetch", () => {
     expect(cloneCheck.validCostCentreIds.has(ccExpiredId)).toBe(false);
     expect(cloneCheck.warnings).toHaveLength(1);
     expect(cloneCheck.warnings[0]!.centreName).toBe("Retired Q1 Promotion");
-    expect(cloneCheck.warnings[0]!.reason).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+    expect(cloneCheck.warnings[0]!.reason).not.toMatch(
+      /[0-9a-f]{8}-[0-9a-f]{4}-/i,
+    );
 
     // Odd-paise rescale check
     const scaledOdd = rescaleCostCentreAllocations({

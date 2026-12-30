@@ -412,9 +412,10 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
   const ccById = new Map(salesSafeCc.map((c) => [c.id, c]));
   const pcById = new Map(validPc.map((p) => [p.id, p]));
 
-  const isPurchaseStockLedger = /\b(purchase|purchases|stock[-\s]?in[-\s]?trade|raw\s+material)\b/i.test(
-    input.ledger?.name ?? "",
-  );
+  const isPurchaseStockLedger =
+    /\b(purchase|purchases|stock[-\s]?in[-\s]?trade|raw\s+material)\b/i.test(
+      input.ledger?.name ?? "",
+    );
   const isInventoryPurchase =
     isPurchaseFlow &&
     (isPurchaseStockLedger ||
@@ -565,7 +566,9 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
         input.ledger?.name ?? input.lineDescription,
       );
       if (preferredType) {
-        const typedMatches = salesSafeCc.filter((c) => c.type === preferredType);
+        const typedMatches = salesSafeCc.filter(
+          (c) => c.type === preferredType,
+        );
         if (typedMatches.length === 1) {
           costCentre = buildSuggestion(
             typedMatches[0],
@@ -898,7 +901,7 @@ export function suggestLedgerForLineContext(input: {
     input.supplyType?.trim().toUpperCase() === "IMPORT_SERVICES" ||
     Boolean(
       input.supplierCountry &&
-        !["IN", "INDIA"].includes(input.supplierCountry.trim().toUpperCase()),
+      !["IN", "INDIA"].includes(input.supplierCountry.trim().toUpperCase()),
     ) ||
     Boolean(input.billOfEntryNumber?.trim());
 
@@ -921,7 +924,8 @@ export function suggestLedgerForLineContext(input: {
 
   if (preferredItemAccountId) {
     const hit = byId.get(preferredItemAccountId);
-    const blockedImportOnDomestic = !isSalesFlow && !isImport && hit && isImportAccount(hit);
+    const blockedImportOnDomestic =
+      !isSalesFlow && !isImport && hit && isImportAccount(hit);
     if (hit && !blockedImportOnDomestic) {
       return {
         id: hit.id,
@@ -985,7 +989,13 @@ export interface SmartUnitMaster {
 export interface SmartStockItemDefaultsResult {
   stockGroup: SmartSuggestion | null;
   profitCentre: SmartSuggestion | null;
-  uom: { id: string; name: string; symbol: string | null; confidenceLabel: string; reason: string } | null;
+  uom: {
+    id: string;
+    name: string;
+    symbol: string | null;
+    confidenceLabel: string;
+    reason: string;
+  } | null;
   /** Strictly inherited from matched Stock Group configured defaults; never invented. */
   hsnSac: string | null;
   gstRate: string | null;
@@ -1090,7 +1100,11 @@ export function suggestStockItemDefaultsForContext(input: {
   if (matchedGroup && input.existingItems) {
     const counts = new Map<string, number>();
     for (const it of input.existingItems) {
-      if (it.stockGroupId === matchedGroup.id && it.unitId && unitById.has(it.unitId)) {
+      if (
+        it.stockGroupId === matchedGroup.id &&
+        it.unitId &&
+        unitById.has(it.unitId)
+      ) {
         counts.set(it.unitId, (counts.get(it.unitId) ?? 0) + 1);
       }
     }
@@ -1115,9 +1129,13 @@ export function suggestStockItemDefaultsForContext(input: {
   }
   if (!uom) {
     const stdUnit =
-      input.units.find((u) => /^(nos|pcs|units?|each)$/i.test(u.symbol ?? u.name)) ??
+      input.units.find((u) =>
+        /^(nos|pcs|units?|each)$/i.test(u.symbol ?? u.name),
+      ) ??
       (input.itemType === "service"
-        ? input.units.find((u) => /^(hrs?|hours?|nos|service)$/i.test(u.symbol ?? u.name))
+        ? input.units.find((u) =>
+            /^(hrs?|hours?|nos|service)$/i.test(u.symbol ?? u.name),
+          )
         : undefined);
     if (stdUnit) {
       uom = {

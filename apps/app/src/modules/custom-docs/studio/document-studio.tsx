@@ -65,7 +65,9 @@ export function DocumentStudio({
   const [selectedFieldId, setSelectedFieldId] = React.useState<string | null>(
     initialBlueprint.fields[0]?.id ?? null,
   );
-  const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(
+    null,
+  );
   const [previewValues, setPreviewValues] = React.useState<
     Record<string, unknown>
   >(() => ({ ...(initialBlueprint.sampleValues ?? {}) }));
@@ -331,7 +333,9 @@ export function DocumentStudio({
         canRedo={history.future.length > 0}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onPatchBlueprint={(patch) => commitBlueprint({ ...blueprint, ...patch })}
+        onPatchBlueprint={(patch) =>
+          commitBlueprint({ ...blueprint, ...patch })
+        }
         onJumpToIssue={({ fieldKey, nodeId }) => {
           if (fieldKey) {
             const field = blueprint.fields.find((f) => f.key === fieldKey);
@@ -363,7 +367,10 @@ export function DocumentStudio({
           className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued bg-surface-secondary px-4 py-1.5 text-xs print:hidden"
         >
           <div className="flex items-center gap-2 text-foreground">
-            <SparklesIcon aria-hidden="true" className="size-3.5 text-primary" />
+            <SparklesIcon
+              aria-hidden="true"
+              className="size-3.5 text-primary"
+            />
             <span>{aiSummary}</span>
             {suggestedLedgers.length > 0 && (
               <Badge variant="warning-light">

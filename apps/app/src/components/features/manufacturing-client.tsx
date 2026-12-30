@@ -70,13 +70,19 @@ export function ManufacturingClient() {
         const perUnit = new Decimal(row.qtyPerUnit || "0");
         const scrap = new Decimal(row.scrapPct || "0").div(100);
         const rate = new Decimal(row.unitRate || "0");
-        const requiredQty = qty.times(perUnit).times(new Decimal(1).plus(scrap));
+        const requiredQty = qty
+          .times(perUnit)
+          .times(new Decimal(1).plus(scrap));
         const lineCost = requiredQty.times(rate);
         materialTotal = materialTotal.plus(lineCost);
         return {
           id: row.id,
-          requiredQty: requiredQty.toDecimalPlaces(3, Decimal.ROUND_HALF_UP).toString(),
-          lineCost: lineCost.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toString(),
+          requiredQty: requiredQty
+            .toDecimalPlaces(3, Decimal.ROUND_HALF_UP)
+            .toString(),
+          lineCost: lineCost
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+            .toString(),
         };
       } catch {
         return { id: row.id, requiredQty: "0", lineCost: "0.00" };
@@ -98,8 +104,12 @@ export function ManufacturingClient() {
 
     return {
       lines,
-      materialTotal: materialTotal.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toString(),
-      grandTotal: grandTotal.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toString(),
+      materialTotal: materialTotal
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        .toString(),
+      grandTotal: grandTotal
+        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+        .toString(),
       unitCost,
     };
   }, [outputQty, overheadCost, rows]);
@@ -154,7 +164,9 @@ export function ManufacturingClient() {
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription className="text-xs">Total Batch Cost</CardDescription>
+            <CardDescription className="text-xs">
+              Total Batch Cost
+            </CardDescription>
             <CardTitle className="text-lg font-semibold tabular-nums">
               ₹{summary.grandTotal}
             </CardTitle>
@@ -162,7 +174,9 @@ export function ManufacturingClient() {
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription className="text-xs">Finished Unit Cost</CardDescription>
+            <CardDescription className="text-xs">
+              Finished Unit Cost
+            </CardDescription>
             <CardTitle className="text-lg font-semibold tabular-nums">
               ₹{summary.unitCost}
             </CardTitle>
@@ -172,7 +186,9 @@ export function ManufacturingClient() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-semibold">Production Run</CardTitle>
+          <CardTitle className="text-sm font-semibold">
+            Production Run
+          </CardTitle>
           <CardDescription className="text-xs">
             Adjust output quantity and overhead allocation.
           </CardDescription>
@@ -200,7 +216,9 @@ export function ManufacturingClient() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold">BOM Components</CardTitle>
+            <CardTitle className="text-sm font-semibold">
+              BOM Components
+            </CardTitle>
             <CardDescription className="text-xs">
               Qty per unit + scrap % × output qty × rate.
             </CardDescription>

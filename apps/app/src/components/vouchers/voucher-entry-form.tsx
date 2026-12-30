@@ -192,8 +192,8 @@ export function VoucherEntryForm({
   const [showRefFields, setShowRefFields] = useState<boolean>(() =>
     Boolean(
       initialVoucher?.voucher?.referenceNo ||
-        initialVoucher?.voucher?.effectiveDate ||
-        initialVoucher?.voucher?.isPostDated,
+      initialVoucher?.voucher?.effectiveDate ||
+      initialVoucher?.voucher?.isPostDated,
     ),
   );
   const [showNarration, setShowNarration] = useState<boolean>(() =>
@@ -521,7 +521,7 @@ export function VoucherEntryForm({
       {/* Top Banner / Type Selector */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface p-4">
         <div className="flex items-center gap-3">
-          <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
+          <span className="text-xs font-boldr text-muted-foreground">
             Voucher details
           </span>
           <Select
@@ -580,16 +580,10 @@ export function VoucherEntryForm({
           </Select>
 
           {isOptional && (
-            <Badge variant="warning-light">
-              Optional Voucher
-            </Badge>
+            <Badge variant="warning-light">Optional Voucher</Badge>
           )}
 
-          {isPostDated && (
-            <Badge variant="info-light">
-              Post-Dated
-            </Badge>
-          )}
+          {isPostDated && <Badge variant="info-light">Post-Dated</Badge>}
         </div>
 
         <div className="flex items-center gap-3">
@@ -621,10 +615,7 @@ export function VoucherEntryForm({
 
       {/* Main Form Fields */}
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 mx-auto w-full max-w-4xl flex flex-col gap-5">
-        <FormWell
-          title="Document details"
-          cardClassName="gap-4"
-        >
+        <FormWell title="Document details" cardClassName="gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted-foreground">
@@ -717,7 +708,6 @@ export function VoucherEntryForm({
           description="Press Tab or Enter to navigate rows."
           cardClassName="p-0 overflow-hidden"
         >
-
           <Table className="w-full min-w-max text-xs border-collapse">
             <TableHeader>
               <TableRow className="border-b text-muted-foreground bg-muted/20 text-left">

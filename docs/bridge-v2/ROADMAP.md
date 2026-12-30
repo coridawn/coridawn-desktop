@@ -24,20 +24,21 @@ flowchart LR
     C2 --> H
 ```
 
-| Phase Group | Phases | Estimated Sessions | Milestone |
-|---|---|---|---|
-| **Bridge R1 (Tally -> Coridawn)** | `B0`, `B1`, `B2`, `B3`, `B4`, `B5` | **10–13 sessions** | Full initial + incremental TallyPrime sync, Approval Inbox, unified onboarding |
-| **Bridge R2 (Coridawn -> Tally)** | `B6` | **2–3 sessions** | Flagged outbound write-back with `ISP_` guard & owner test-company certification |
-| **Quick-Fix System** | `Q1`, `Q2` | **2–4 sessions** | Non-blocking 16-rule completeness engine, Home card, Bulk Undo, Tier 3 HSN fallback |
-| **Personalised Copilot** | `C1`, `C2` | **2–4 sessions** | Signals, `FORCE RLS` affinity store, Settings controls, decay ranker, offline eval |
-| **Hardening & Release** | `H` | **2 sessions** | 500k load, chaos tests, security audit, code signing, runbooks |
-| **Total** | **12 phases** | **18–26 sessions** | Production-ready private beta -> GA |
+| Phase Group                       | Phases                             | Estimated Sessions | Milestone                                                                           |
+| --------------------------------- | ---------------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| **Bridge R1 (Tally -> Coridawn)** | `B0`, `B1`, `B2`, `B3`, `B4`, `B5` | **10–13 sessions** | Full initial + incremental TallyPrime sync, Approval Inbox, unified onboarding      |
+| **Bridge R2 (Coridawn -> Tally)** | `B6`                               | **2–3 sessions**   | Flagged outbound write-back with `ISP_` guard & owner test-company certification    |
+| **Quick-Fix System**              | `Q1`, `Q2`                         | **2–4 sessions**   | Non-blocking 16-rule completeness engine, Home card, Bulk Undo, Tier 3 HSN fallback |
+| **Personalised Copilot**          | `C1`, `C2`                         | **2–4 sessions**   | Signals, `FORCE RLS` affinity store, Settings controls, decay ranker, offline eval  |
+| **Hardening & Release**           | `H`                                | **2 sessions**     | 500k load, chaos tests, security audit, code signing, runbooks                      |
+| **Total**                         | **12 phases**                      | **18–26 sessions** | Production-ready private beta -> GA                                                 |
 
 ---
 
 ## 2. Phase Specifications
 
 ### Phase `B0` — Tally Simulator, Golden Fixtures, Bugfixes & Protocol Verification
+
 - **Size:** M (`1–2` sessions) | **Depends on:** None
 - **Scope:**
   - Build Go TallyPrime HTTP simulator (`apps/tally-bridge/internal/simulator/`) supporting `Ping`, `ListCompanies`, `GetCompanyProfile`, 11 master collections, `Voucher`, `$ALTERID` filter + fault injection (closed Tally, `&#4; Primary`, UTF-16 LE, >25 MB response).
@@ -56,6 +57,7 @@ flowchart LR
 ---
 
 ### Phase `B1` — Agent Skeleton, Pairing, Ed25519/DPAPI Security & Tray/Heartbeat
+
 - **Size:** L (`2` sessions) | **Depends on:** `B0`
 - **Scope:**
   - Add additive migration for `bridge_device`, `bridge_pair_session`, `bridge_company_binding`, `bridge_request_nonce`, `bridge_event_log` (+ `FORCE RLS` + `GRANT ... TO app`).
@@ -73,6 +75,7 @@ flowchart LR
 ---
 
 ### Phase `B2` — Import Pipeline, Staging Area, Validation Gate & Atomic Commit/Undo
+
 - **Size:** L (`2–3` sessions) | **Depends on:** `B1`
 - **Scope:**
   - Add additive migration for `bridge_company_settings`, `bridge_sync_job`, `bridge_sync_batch`, `bridge_sync_item`, `bridge_entity_map`, `bridge_sync_artifact` (+ `FORCE RLS`).
@@ -90,6 +93,7 @@ flowchart LR
 ---
 
 ### Phase `B3` — Bridge UI, Bounded SSE, Approval Inbox, Settings & Notifications
+
 - **Size:** L (`2` sessions) | **Depends on:** `B2`
 - **Scope:**
   - Add `/settings/bridge` route + nav entry (`apps/app/src/components/shell/nav-manifest.ts`), `GET /api/bridge/v2/stream` (45s bounded SSE + 3s poll fallback), `GET /api/bridge/v2/status`, `GET/PUT /api/bridge/v2/settings`, `GET /api/bridge/v2/diagnostics`.
@@ -106,6 +110,7 @@ flowchart LR
 ---
 
 ### Phase `B4` — Incremental Sync (`$ALTERID` + Fallback), Conflict Handling & Delete Sweep
+
 - **Size:** L (`2–3` sessions) | **Depends on:** `B2`
 - **Scope:**
   - Implement incremental export in Go agent (`$ALTERID > cursor` with `B0`-verified fallback index diff) + local checkpoint resume (`job_<id>.ckpt`).
@@ -123,6 +128,7 @@ flowchart LR
 ---
 
 ### Phase `B5` — Single Code Path: Unify Onboarding Wizard & Import Hub + Deprecate Legacy Bridge
+
 - **Size:** M (`1–2` sessions) | **Depends on:** `B3`, `B4`
 - **Scope:**
   - Re-introduce Bridge v2 onboarding step inside `apps/accounts/src/app/onboarding/onboarding-wizard.tsx` (calling Bridge v2 pairing + staging into `BridgeSyncEngine`).
@@ -140,6 +146,7 @@ flowchart LR
 ---
 
 ### Phase `B6` — Release 2: Flagged Coridawn -> Tally Write-Back & `ISP_` Certification
+
 - **Size:** L (`2–3` sessions) | **Depends on:** `B4`
 - **Scope:**
   - Build outbound Tally XML generator (`ACTION="Create|Alter|Cancel"`) with `<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>` loop-prevention tag and strict `assertTallyOutboundRequestSafe` (`ISP_` guard in dev/test, explicit opt-in flag in prod).
@@ -157,6 +164,7 @@ flowchart LR
 ---
 
 ### Phase `Q1` — Quick-Fix Completeness Registry, Materialized Tables & Home Card
+
 - **Size:** M (`1–2` sessions) | **Depends on:** `B2` (can run in parallel after `B2`)
 - **Scope:**
   - Add additive migration for `entity_completeness_issue`, `quickfix_rule_suppression`, `company_completeness_summary`, `quickfix_apply_batch`, `quickfix_apply_item` (+ `FORCE RLS`).
@@ -174,6 +182,7 @@ flowchart LR
 ---
 
 ### Phase `Q2` — Quick-Fix Tier 2 Cached Lookups & Tier 3 Consent-Gated LLM HSN Fallback
+
 - **Size:** S (`1–2` sessions) | **Depends on:** `Q1`
 - **Scope:**
   - Wire Tier 2 (`gstin_lookup_cache` / `statutory_verification_cache`) enrichment into Quick-Fix suggesters.
@@ -183,13 +192,14 @@ flowchart LR
 - **Feature Flags:** Uses existing `ai_config.hosted_enabled` + `QUICKFIX_AI_SUGGEST_ENABLED=true`.
 - **Acceptance Tests:** Consent denial (`403` when `hosted_enabled=false`), PII masking test (zero GSTIN/party names in LLM prompt), mocked LLM response schema test.
 - **Exit Criteria:** Tier 1 resolves all deterministic matches at `$0`; Tier 3 runs only on explicit user click with consent and displays accountant caution.
-- **Demo Script:** Open Quick-Fix item missing HSN with no local match -> click *"Suggest HSN"* -> inspect medium-confidence badge -> apply manually.
+- **Demo Script:** Open Quick-Fix item missing HSN with no local match -> click _"Suggest HSN"_ -> inspect medium-confidence badge -> apply manually.
 - **Risks:** Unmasked item descriptions containing party names -> strip/neutralize before prompt.
 - **Context Pack:** `docs/bridge-v2/QUICKFIX_PLAN.md` (§3), `packages/services/src/ai/config.ts`, `packages/ai/src/masking.ts`.
 
 ---
 
 ### Phase `C1` — Copilot Learning Signals, `FORCE RLS` Storage, Consent Unification & Controls
+
 - **Size:** M (`1–2` sessions) | **Depends on:** `Q1`
 - **Scope:**
   - Add additive migration for `ai_learning_signal`, `ai_entity_affinity`, `ai_personalization_pref` (+ `FORCE RLS`).
@@ -208,6 +218,7 @@ flowchart LR
 ---
 
 ### Phase `C2` — Deterministic Decay Ranker, Safe Prompt Priors & Offline Evaluation Harness
+
 - **Size:** M (`1–2` sessions) | **Depends on:** `C1`
 - **Scope:**
   - Implement Tier 0 exponential-decay SQL ranker (`<= 15 ms`, `45d` half-life, Laplace smoothing, 3-reject suppression) and `POST /api/assistant/learning/suggest` powering voucher ledger/item/cost-centre/credit-days autocomplete.
@@ -225,6 +236,7 @@ flowchart LR
 ---
 
 ### Phase `H` — Hardening, Load Testing, Security Audit, Code Signing & Release Docs
+
 - **Size:** M (`2` sessions) | **Depends on:** `B5`, `Q2`, `C2`
 - **Scope:**
   - Execute 50k & 500k synthetic voucher load test (`agent RSS <= 120 MB`), chaos matrix (network drop, Tally kill, duplicate webhook/chunk, clock skew), and security penetration checklist (`STRIDE-lite`).

@@ -19,17 +19,10 @@ export type ApprovalVoucherType =
   | "cashfree_payment";
 
 export type ApprovalStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "changes_requested"
-  | "escalated";
+  "pending" | "approved" | "rejected" | "changes_requested" | "escalated";
 
 export type ApprovalAction =
-  | "approve"
-  | "reject"
-  | "request_changes"
-  | "escalate";
+  "approve" | "reject" | "request_changes" | "escalate";
 
 export interface ApprovalPolicyStep {
   level: number;
@@ -236,12 +229,18 @@ export function evaluateApprovalPolicies(
       }
     }
 
-    if (policy.requireOnCreditDebitNotes && isCreditOrDebitNote(candidate.voucherType)) {
+    if (
+      policy.requireOnCreditDebitNotes &&
+      isCreditOrDebitNote(candidate.voucherType)
+    ) {
       triggered = true;
       reasons.push(`credit_debit_note:${candidate.voucherType}`);
     }
 
-    if (policy.requireOnBankOrCashfreePayments && isBankOrCashfreePayment(candidate)) {
+    if (
+      policy.requireOnBankOrCashfreePayments &&
+      isBankOrCashfreePayment(candidate)
+    ) {
       triggered = true;
       reasons.push(
         `payment_rail:${candidate.paymentChannel ?? candidate.voucherType}`,
@@ -255,7 +254,12 @@ export function evaluateApprovalPolicies(
       Boolean(policy.requireOnCreditDebitNotes) ||
       Boolean(policy.requireOnBankOrCashfreePayments);
 
-    if (triggered || (!hasSpecificCondition && policy.voucherTypes && policy.voucherTypes.length > 0)) {
+    if (
+      triggered ||
+      (!hasSpecificCondition &&
+        policy.voucherTypes &&
+        policy.voucherTypes.length > 0)
+    ) {
       matchedRules.push({
         policyId: policy.id,
         policyName: policy.name,
@@ -297,7 +301,9 @@ export function canViewApprovalChain(role: string | null | undefined): boolean {
   return authorizeRole(role, "approval:view").allowed;
 }
 
-function buildAuditPayloadHash(payload: Omit<ApprovalActionLogEntry, "payloadHash">): string {
+function buildAuditPayloadHash(
+  payload: Omit<ApprovalActionLogEntry, "payloadHash">,
+): string {
   return crypto
     .createHash("sha256")
     .update(JSON.stringify(payload), "utf8")
@@ -327,7 +333,10 @@ export interface CreateApprovalRequestInput {
 export function createApprovalRequest(
   input: CreateApprovalRequestInput,
 ): ApprovalRequestRecord {
-  if (!input.evaluation.requiresApproval || input.evaluation.effectiveSteps.length === 0) {
+  if (
+    !input.evaluation.requiresApproval ||
+    input.evaluation.effectiveSteps.length === 0
+  ) {
     throw new ApprovalPolicyError(
       "INVALID_STATE_TRANSITION",
       400,
@@ -349,7 +358,9 @@ export function createApprovalRequest(
     makerUserId: input.candidate.makerUserId,
     status: "pending",
     currentLevel: input.evaluation.effectiveSteps[0]!.level,
-    steps: [...input.evaluation.effectiveSteps].sort((a, b) => a.level - b.level),
+    steps: [...input.evaluation.effectiveSteps].sort(
+      (a, b) => a.level - b.level,
+    ),
     matchedPolicyIds: input.evaluation.matchedRules.map((r) => r.policyId),
     reasons: input.evaluation.matchedRules.flatMap((r) => r.reasons),
     createdAt: now,

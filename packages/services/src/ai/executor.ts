@@ -2780,14 +2780,30 @@ async function runCompanyTool(
         const totals: Fact[] = hasItems
           ? [
               textFact("f_report", "Report", "Top Products & Customers"),
-              textFact("f_best_item", "Best Seller", topItems[0]!.stockItemName),
-              moneyFact("f_item_sales", "Top Product Sales", topItemTotal.toFixed(2)),
-              moneyFact("f_top_sales", "Top Customer Sales", topCustTotal.toFixed(2)),
+              textFact(
+                "f_best_item",
+                "Best Seller",
+                topItems[0]!.stockItemName,
+              ),
+              moneyFact(
+                "f_item_sales",
+                "Top Product Sales",
+                topItemTotal.toFixed(2),
+              ),
+              moneyFact(
+                "f_top_sales",
+                "Top Customer Sales",
+                topCustTotal.toFixed(2),
+              ),
               moneyFact("f_rec", "Total Receivables", rec.total),
             ]
           : [
               textFact("f_report", "Report", "Top Parties & Sales"),
-              moneyFact("f_top_sales", "Top Customer Sales", topCustTotal.toFixed(2)),
+              moneyFact(
+                "f_top_sales",
+                "Top Customer Sales",
+                topCustTotal.toFixed(2),
+              ),
               moneyFact("f_rec", "Total Receivables", rec.total),
               countFact("f_cust", "Active Customers", rankedCustomers.length),
             ];
@@ -2796,7 +2812,9 @@ async function runCompanyTool(
           blocks: [
             {
               kind: "report",
-              title: hasItems ? "Top Products & Customers" : "Top Customers & Sales",
+              title: hasItems
+                ? "Top Products & Customers"
+                : "Top Customers & Sales",
               summary: hasItems
                 ? "Net sales after credit notes"
                 : "Top customers by posted sales",
@@ -2829,10 +2847,12 @@ async function runCompanyTool(
                   ? {
                       type: "bar",
                       title: "Top Customers (INR)",
-                      points: rankedCustomers.slice(0, 6).map(([name, amt]) => ({
-                        label: name,
-                        value: amt.toFixed(2),
-                      })),
+                      points: rankedCustomers
+                        .slice(0, 6)
+                        .map(([name, amt]) => ({
+                          label: name,
+                          value: amt.toFixed(2),
+                        })),
                     }
                   : undefined,
             },

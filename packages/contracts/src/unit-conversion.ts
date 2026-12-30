@@ -21,7 +21,9 @@ function parsePositiveDecimal(raw: string, fallback = "1"): Decimal {
   if (!trimmed) return new Decimal(fallback);
   const d = new Decimal(trimmed);
   if (!d.isFinite() || d.lte(0)) {
-    throw new Error(`Conversion factor must be a positive number (got "${raw}").`);
+    throw new Error(
+      `Conversion factor must be a positive number (got "${raw}").`,
+    );
   }
   return d;
 }
@@ -94,7 +96,9 @@ export function validateItemUnitConversions(
       return;
     }
     if (baseUnitId && altId === baseUnitId) {
-      errors.push(`${label}: alternate unit cannot be the same as the base unit.`);
+      errors.push(
+        `${label}: alternate unit cannot be the same as the base unit.`,
+      );
     }
     if (seen.has(altId)) {
       errors.push(`${label}: duplicate alternate unit entry.`);
@@ -111,10 +115,14 @@ export function validateItemUnitConversions(
       if (!f.isFinite() || f.lte(0)) {
         errors.push(`${label}: conversion factor must be greater than zero.`);
       } else if (f.decimalPlaces() > 6) {
-        errors.push(`${label}: conversion factor supports up to 6 decimal places.`);
+        errors.push(
+          `${label}: conversion factor supports up to 6 decimal places.`,
+        );
       }
     } catch {
-      errors.push(`${label}: conversion factor must be a valid decimal number.`);
+      errors.push(
+        `${label}: conversion factor must be a valid decimal number.`,
+      );
     }
   });
 

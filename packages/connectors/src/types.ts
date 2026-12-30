@@ -16,10 +16,7 @@ export type ConnectorKind =
 export type ConnectorDirection = "pull" | "push" | "bidirectional";
 
 export type ConnectorStatus =
-  | "connected"
-  | "disconnected"
-  | "degraded"
-  | "requires_auth";
+  "connected" | "disconnected" | "degraded" | "requires_auth";
 
 export const decimalStringSchema = z
   .string()

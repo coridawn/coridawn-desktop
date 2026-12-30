@@ -147,10 +147,7 @@ export function FormPageHeader({
   return (
     <div
       data-slot="form-page-header"
-      className={cn(
-        "flex flex-col gap-1.5 pb-1",
-        className,
-      )}
+      className={cn("flex flex-col gap-1.5 pb-1", className)}
     >
       {canProject && backControl ? (
         <PageTopBarLeft>{backControl}</PageTopBarLeft>
@@ -223,7 +220,10 @@ export function FormPageMain({
   return (
     <div
       data-slot="form-page-main"
-      className={cn("flex min-w-0 flex-col gap-5 lg:col-span-12 xl:col-span-8", className)}
+      className={cn(
+        "flex min-w-0 flex-col gap-5 lg:col-span-12 xl:col-span-8",
+        className,
+      )}
     >
       {children}
     </div>

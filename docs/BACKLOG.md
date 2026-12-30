@@ -3,6 +3,7 @@
 > **Mission:** Build the definitive Indian-first, globally scalable Accounting + Billing + ERP platform—Blinkit-simple for non-accountants and frontline staff, yet deeper and faster than TallyPrime, Zoho Books, and SAP Business One for Chartered Accountants (CAs/CMAs) and multi-entity enterprises.
 >
 > **Non-Negotiable Engineering Laws (`AGENTS.md` Laws 1–11):**
+>
 > 1. **Money Law:** Zero JS `number`/float arithmetic (`parseFloat`, `toFixed`, `Math.round`) on money, tax, qty, or rate paths—use `Decimal.js` / integer minor units strictly.
 > 2. **DB & RLS Law:** Every tenant table must enforce `ENABLE` + `FORCE ROW LEVEL SECURITY` with strict tenant isolation verified under the non-`BYPASSRLS` app role. Never mutate applied historical migrations.
 > 3. **Kernel & Draft-First AI Law:** Every accounting/inventory mutation routes through `@coridawn/kernel` with zero-sum (`debit == credit`) invariants. AI and external connectors strictly stage drafts in `ai_staged_changes` (or explicit approval queues)—never blind auto-posting.

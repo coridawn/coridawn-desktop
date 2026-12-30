@@ -356,7 +356,9 @@ async function main() {
             let routePageErrors: string[] = [];
             let routeConsoleErrors: string[] = [];
             page.on("pageerror", (err) => {
-              routePageErrors.push(err instanceof Error ? err.message : String(err));
+              routePageErrors.push(
+                err instanceof Error ? err.message : String(err),
+              );
             });
             page.on("console", (msg) => {
               if (msg.type() === "error") {
@@ -408,7 +410,10 @@ async function main() {
                   target.action === "open-palette-search" ||
                   target.action === "open-palette-gstin"
                 ) {
-                  await page.locator("main").click({ position: { x: 10, y: 10 } }).catch(() => {});
+                  await page
+                    .locator("main")
+                    .click({ position: { x: 10, y: 10 } })
+                    .catch(() => {});
                   await page.keyboard.press("/");
                   const combobox = page.getByRole("combobox");
                   const appeared = await combobox
@@ -449,11 +454,18 @@ async function main() {
                 if (debugWidths) {
                   const widths = await page.evaluate(() => {
                     const table = document.querySelector("table");
-                    const scrollVp = table?.closest('[data-slot="scroll-area-viewport"]');
-                    const ths = Array.from(document.querySelectorAll("thead th"));
+                    const scrollVp = table?.closest(
+                      '[data-slot="scroll-area-viewport"]',
+                    );
+                    const ths = Array.from(
+                      document.querySelectorAll("thead th"),
+                    );
                     return {
                       scrollVp: scrollVp
-                        ? { client: scrollVp.clientWidth, scroll: scrollVp.scrollWidth }
+                        ? {
+                            client: scrollVp.clientWidth,
+                            scroll: scrollVp.scrollWidth,
+                          }
                         : null,
                       tableWidth: table?.getBoundingClientRect().width,
                       cols: ths.map((th) => ({
@@ -464,13 +476,18 @@ async function main() {
                       })),
                     };
                   });
-                  console.log(`[debug-widths:${target.slug}:${theme}:${vp.label}]`, JSON.stringify(widths));
+                  console.log(
+                    `[debug-widths:${target.slug}:${theme}:${vp.label}]`,
+                    JSON.stringify(widths),
+                  );
                 }
 
                 if (assertTableOverlap) {
                   const violations = await page.evaluate(() => {
                     const issues: string[] = [];
-                    const tables = Array.from(document.querySelectorAll("table"));
+                    const tables = Array.from(
+                      document.querySelectorAll("table"),
+                    );
                     for (const table of tables) {
                       const trs = Array.from(table.querySelectorAll("tr"));
                       for (let rIdx = 0; rIdx < trs.length; rIdx++) {
@@ -483,7 +500,9 @@ async function main() {
                         );
                         const scroller =
                           table.closest('[data-slot="scroll-area-viewport"]') ??
-                          table.closest('[data-slot="data-grid-table-viewport"]');
+                          table.closest(
+                            '[data-slot="data-grid-table-viewport"]',
+                          );
                         const tableScrolls =
                           !!scroller &&
                           scroller.scrollWidth > scroller.clientWidth + 2;
@@ -519,10 +538,14 @@ async function main() {
                             );
                           }
                           const interactive = Array.from(
-                            cell.querySelectorAll("a, button, [data-slot=badge]"),
+                            cell.querySelectorAll(
+                              "a, button, [data-slot=badge]",
+                            ),
                           );
                           for (const child of interactive) {
-                            const cr = (child as HTMLElement).getBoundingClientRect();
+                            const cr = (
+                              child as HTMLElement
+                            ).getBoundingClientRect();
                             if (cr.width === 0) continue;
                             if (
                               cr.left < cellRect.left - 2 ||

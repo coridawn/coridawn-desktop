@@ -110,9 +110,8 @@ export function LivePreviewPane({
 }) {
   const [activeTab, setActiveTab] = React.useState<PreviewTab>("form");
   const [viewport, setViewport] = React.useState<PreviewViewport>("desktop");
-  const [audience, setAudience] = React.useState<PreviewAudience>(
-    defaultAudience,
-  );
+  const [audience, setAudience] =
+    React.useState<PreviewAudience>(defaultAudience);
 
   const accountOptions = React.useMemo(
     () =>
@@ -248,7 +247,9 @@ export function LivePreviewPane({
         <div className="flex flex-col gap-1">
           <Label className="text-xs">
             {field.label}
-            {field.required && <span className="ml-0.5 text-destructive">*</span>}
+            {field.required && (
+              <span className="ml-0.5 text-destructive">*</span>
+            )}
           </Label>
           <div className="flex items-center gap-2 rounded-md border border-dashed border-border bg-surface-secondary px-3 py-2 text-xs text-muted-foreground">
             <UploadIcon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -268,11 +269,7 @@ export function LivePreviewPane({
       const rows = Array.isArray(val)
         ? (val as Array<Record<string, unknown>>)
         : [];
-      const updateRow = (
-        rowIndex: number,
-        colKey: string,
-        nextVal: string,
-      ) => {
+      const updateRow = (rowIndex: number, colKey: string, nextVal: string) => {
         const nextRows = rows.map((r, idx) => {
           if (idx !== rowIndex) return r;
           const updated = { ...r, [colKey]: nextVal };
@@ -288,7 +285,13 @@ export function LivePreviewPane({
       const addRow = () => {
         setValue(field.key, [
           ...rows,
-          { item_name: "New Item", qty: "1", rate: "0.00", gst_rate: "18", amount: "0.00" },
+          {
+            item_name: "New Item",
+            qty: "1",
+            rate: "0.00",
+            gst_rate: "18",
+            amount: "0.00",
+          },
         ]);
       };
       const removeRow = (rowIndex: number) => {
@@ -595,9 +598,7 @@ export function LivePreviewPane({
                   Live sandbox — type values to test formulas &amp; journal legs
                 </span>
               </div>
-              <Badge variant="outline">
-                {blueprint.prefix}-0001
-              </Badge>
+              <Badge variant="outline">{blueprint.prefix}-0001</Badge>
             </div>
 
             <div className="grid grid-cols-12 gap-3">
@@ -785,7 +786,9 @@ export function LivePreviewPane({
                 </span>
               </div>
               <Badge
-                variant={compiled.isBalanced ? "success-light" : "destructive-light"}
+                variant={
+                  compiled.isBalanced ? "success-light" : "destructive-light"
+                }
               >
                 {compiled.isBalanced
                   ? "Balanced (Dr = Cr)"
@@ -837,7 +840,9 @@ export function LivePreviewPane({
                           {line.side === "debit" ? formatInr(line.amount) : "—"}
                         </TableCell>
                         <TableCell className="text-right text-xs font-medium text-foreground tabular-nums">
-                          {line.side === "credit" ? formatInr(line.amount) : "—"}
+                          {line.side === "credit"
+                            ? formatInr(line.amount)
+                            : "—"}
                         </TableCell>
                       </TableRow>
                     ))
@@ -890,7 +895,9 @@ export function LivePreviewPane({
                 <div className="flex flex-col gap-0.5">
                   <span className="text-muted-foreground">ITC / RCM</span>
                   <span className="font-medium text-foreground">
-                    {compiled.taxSummary.itcEligible ? "Eligible" : "Ineligible"}
+                    {compiled.taxSummary.itcEligible
+                      ? "Eligible"
+                      : "Ineligible"}
                     {compiled.taxSummary.isReverseCharge ? " · RCM" : ""}
                   </span>
                 </div>
@@ -916,7 +923,9 @@ export function LivePreviewPane({
                   >
                     <span className="text-foreground">{ap.label}</span>
                     <Badge variant={ap.active ? "warning-light" : "outline"}>
-                      {ap.active ? `Triggered (${ap.approverRole})` : "Not triggered"}
+                      {ap.active
+                        ? `Triggered (${ap.approverRole})`
+                        : "Not triggered"}
                     </Badge>
                   </div>
                 ))}
@@ -1055,8 +1064,12 @@ export function LivePreviewPane({
                 {totalGstDec.gt(0) && (
                   <>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Taxable Base</span>
-                      <span className="text-foreground">{formatInr(taxableDec)}</span>
+                      <span className="text-muted-foreground">
+                        Taxable Base
+                      </span>
+                      <span className="text-foreground">
+                        {formatInr(taxableDec)}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
@@ -1064,14 +1077,18 @@ export function LivePreviewPane({
                         {formatInr(taxSummary.sgst)} / IGST{" "}
                         {formatInr(taxSummary.igst)})
                       </span>
-                      <span className="text-foreground">{formatInr(totalGstDec)}</span>
+                      <span className="text-foreground">
+                        {formatInr(totalGstDec)}
+                      </span>
                     </div>
                   </>
                 )}
                 {tdsDec.gt(0) && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">TDS Deducted</span>
-                    <span className="text-foreground">-{formatInr(tdsDec)}</span>
+                    <span className="text-foreground">
+                      -{formatInr(tdsDec)}
+                    </span>
                   </div>
                 )}
               </div>

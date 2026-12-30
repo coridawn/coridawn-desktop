@@ -72,7 +72,7 @@ export function TemplateEditorSheet({
 
         {/* 1. Layout Density & Table Style */}
         <div className="space-y-3.5">
-          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Typography & Spacing
           </span>
 
@@ -148,7 +148,7 @@ export function TemplateEditorSheet({
 
         {/* 2. Document Sections Visibility */}
         <div className="space-y-3 pt-3 border-t border-border/70">
-          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Document Sections
           </span>
 
@@ -222,7 +222,7 @@ export function TemplateEditorSheet({
 
         {/* 3. Columns Selection */}
         <div className="space-y-3 pt-3 border-t border-border/70">
-          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Visible Line Columns
           </span>
 

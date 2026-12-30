@@ -300,9 +300,7 @@ export function InvoiceQueue({
 
       <section className="rounded-lg border bg-card overflow-hidden">
         <div className="px-4 py-2.5 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
-            Sales invoices
-          </h2>
+          <h2 className="text-xs font-semibold">Sales invoices</h2>
         </div>
         {invoices.length === 0 ? (
           <EmptyState

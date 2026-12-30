@@ -1,7 +1,5 @@
 export type DemoWorkspaceKey =
-  | "fmcg_distributor"
-  | "manufacturing_sme"
-  | "services_agency";
+  "fmcg_distributor" | "manufacturing_sme" | "services_agency";
 
 export type DemoSemanticTone = "primary" | "info" | "success" | "warning";
 

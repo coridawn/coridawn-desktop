@@ -8,7 +8,10 @@ import {
   type PlanId,
 } from "@coridawn/config/plans";
 import { validateGstin, GST_STATE_MAP } from "@coridawn/tax";
-import type { BillingInvoiceRecord, SubscriptionRecord } from "../billing/types";
+import type {
+  BillingInvoiceRecord,
+  SubscriptionRecord,
+} from "../billing/types";
 
 const db = createDb();
 const pgClient = createSql();
@@ -59,12 +62,7 @@ export interface AccountBillingOverview {
 
 export const updatePersonalProfileSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120).optional(),
-  phone: z
-    .string()
-    .trim()
-    .max(20)
-    .optional()
-    .or(z.literal("")),
+  phone: z.string().trim().max(20).optional().or(z.literal("")),
   accountPersona: z.enum(["founder", "accountant"]).optional(),
   defaultMode: z.enum(["founder", "ca_pro"]).optional(),
 });
@@ -73,7 +71,12 @@ export const updateBillingProfileSchema = z.object({
   legalName: z.string().trim().max(200).optional().or(z.literal("")),
   gstin: z.string().trim().toUpperCase().max(15).optional().or(z.literal("")),
   stateCode: z.string().trim().max(2).optional().or(z.literal("")),
-  billingEmail: z.string().trim().email("Enter a valid billing email").optional().or(z.literal("")),
+  billingEmail: z
+    .string()
+    .trim()
+    .email("Enter a valid billing email")
+    .optional()
+    .or(z.literal("")),
   address: z.string().trim().max(300).optional().or(z.literal("")),
   city: z.string().trim().max(100).optional().or(z.literal("")),
   pincode: z.string().trim().max(10).optional().or(z.literal("")),

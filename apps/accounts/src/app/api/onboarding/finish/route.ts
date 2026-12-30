@@ -2,11 +2,7 @@ import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth, assertEntitlement, setActiveCompany } from "@coridawn/auth";
-import {
-  ACCOUNTS_URL,
-  appUrl,
-  isAllowedOrigin,
-} from "@coridawn/config/urls";
+import { ACCOUNTS_URL, appUrl, isAllowedOrigin } from "@coridawn/config/urls";
 import {
   clearUserOnboardingState,
   onboardCompanySchema,

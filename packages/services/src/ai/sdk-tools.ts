@@ -414,7 +414,13 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_sales", input, options.onTrace, turnDedupe),
+        runCachedReadTool(
+          scope,
+          "get_sales",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_expenses: tool({
@@ -422,7 +428,13 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_expenses", input, options.onTrace, turnDedupe),
+        runCachedReadTool(
+          scope,
+          "get_expenses",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_receivables: tool({
@@ -431,7 +443,13 @@ export function createScoutSdkTools(
       inputSchema: z.object({}),
       toModelOutput: toCompactModelOutput(),
       execute: async () =>
-        runCachedReadTool(scope, "get_receivables", {}, options.onTrace, turnDedupe),
+        runCachedReadTool(
+          scope,
+          "get_receivables",
+          {},
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_payables: tool({
@@ -439,7 +457,13 @@ export function createScoutSdkTools(
       inputSchema: z.object({}),
       toModelOutput: toCompactModelOutput(),
       execute: async () =>
-        runCachedReadTool(scope, "get_payables", {}, options.onTrace, turnDedupe),
+        runCachedReadTool(
+          scope,
+          "get_payables",
+          {},
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_gst_summary: tool({
@@ -448,7 +472,13 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_gst_summary", input, options.onTrace, turnDedupe),
+        runCachedReadTool(
+          scope,
+          "get_gst_summary",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_stock_position: tool({
@@ -457,7 +487,13 @@ export function createScoutSdkTools(
       inputSchema: z.object({ search: z.string().optional() }),
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_stock_position", input, options.onTrace, turnDedupe),
+        runCachedReadTool(
+          scope,
+          "get_stock_position",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_party_statement: tool({
@@ -470,7 +506,13 @@ export function createScoutSdkTools(
       }),
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_party_statement", input, options.onTrace, turnDedupe),
+        runCachedReadTool(
+          scope,
+          "get_party_statement",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     search_accounting_records: tool({
@@ -505,13 +547,7 @@ export function createScoutSdkTools(
       }),
       toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
       execute: async (input) =>
-        runCachedReadTool(
-          scope,
-          "top_n",
-          input,
-          options.onTrace,
-          turnDedupe,
-        ),
+        runCachedReadTool(scope, "top_n", input, options.onTrace, turnDedupe),
     }),
 
     describe_data_schema: tool({

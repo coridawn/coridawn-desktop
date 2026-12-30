@@ -6,8 +6,7 @@
  * before any tool result enters the LLM context or leaves the API route.
  */
 
-const UUID_REGEX =
-  /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
+const UUID_REGEX = /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
 
 const COMPACT_HEX32_REGEX = /\b[0-9a-f]{32}\b/gi;
 

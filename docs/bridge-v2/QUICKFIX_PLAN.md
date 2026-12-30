@@ -6,17 +6,18 @@
 
 ## 0. Decisions, Assumptions & Non-Goals
 
-| ID | Choice / Assumption | Rationale & Guardrail |
-|---|---|---|
-| `QF-DEC-01` | **Strictly `severity = 'LOW'` & non-blocking** | Must NEVER block voucher save, draft creation, posting (`packages/kernel`), or Bridge commit (`DEC-01`) |
-| `QF-DEC-02` | **Materialized `entity_completeness_issue` + `company_completeness_summary` tables** | Guarantees Home page loads in `< 20 ms` via indexed reads instead of scanning 50k+ rows |
-| `QF-DEC-03` | **Deterministic & cached rules first; LLM only as consent-gated fallback** | Zero hallucinated statutory tax rates (`CAS-012`); LLM HSN suggestions carry `"medium"`/`"low"` confidence + `"Check with your accountant"` and are NEVER pre-checked in bulk apply |
-| `QF-DEC-04` | **Atomic bulk apply with `quickfix_apply_batch` Undo** | Allows reversing a 50-row bulk update in 1 click without touching posted vouchers |
-| `QF-ASM-01` | Existing `gstin_lookup_cache` (`packages/db/src/schema/tax.ts:492-522`) & `hsn_sac_master` (`tax.ts:18-68`) have sufficient coverage for Tier 1/2 lookups | Validate hit-rate against `Nav Bharat Trading Corporation (900005)` items/parties during `Q1`/`Q2` |
+| ID          | Choice / Assumption                                                                                                                                       | Rationale & Guardrail                                                                                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `QF-DEC-01` | **Strictly `severity = 'LOW'` & non-blocking**                                                                                                            | Must NEVER block voucher save, draft creation, posting (`packages/kernel`), or Bridge commit (`DEC-01`)                                                                             |
+| `QF-DEC-02` | **Materialized `entity_completeness_issue` + `company_completeness_summary` tables**                                                                      | Guarantees Home page loads in `< 20 ms` via indexed reads instead of scanning 50k+ rows                                                                                             |
+| `QF-DEC-03` | **Deterministic & cached rules first; LLM only as consent-gated fallback**                                                                                | Zero hallucinated statutory tax rates (`CAS-012`); LLM HSN suggestions carry `"medium"`/`"low"` confidence + `"Check with your accountant"` and are NEVER pre-checked in bulk apply |
+| `QF-DEC-04` | **Atomic bulk apply with `quickfix_apply_batch` Undo**                                                                                                    | Allows reversing a 50-row bulk update in 1 click without touching posted vouchers                                                                                                   |
+| `QF-ASM-01` | Existing `gstin_lookup_cache` (`packages/db/src/schema/tax.ts:492-522`) & `hsn_sac_master` (`tax.ts:18-68`) have sufficient coverage for Tier 1/2 lookups | Validate hit-rate against `Nav Bharat Trading Corporation (900005)` items/parties during `Q1`/`Q2`                                                                                  |
 
 **What We Are NOT Building Now:**
+
 - Live GST portal captcha/API scraping without a configured provider (`gstin_lookup_cache` falls back gracefully when offline/sandboxed).
-- Auto-modifying posted historical vouchers (Quick-Fix applies only to master records and *draft* vouchers).
+- Auto-modifying posted historical vouchers (Quick-Fix applies only to master records and _draft_ vouchers).
 - Automatic tax rate selection without human confirmation (`CAS-012`, `docs/ca-signoff.md:247`).
 
 ---
@@ -25,24 +26,24 @@
 
 Every rule is `severity: "LOW"`, `blocking: false`, versioned, and evaluated deterministically against a single record.
 
-| Rule ID | Entity | Field(s) | Why It Matters | Who Benefits | Base Impact | Suggester Tier |
-|---|---|---|---|---|---|---|
-| `QF-CMP-01` | `company` | `gstin`, `state_code` | Enables GST invoices & state split (CGST/SGST vs IGST) | Owner, Accountant | 95 | Tier 1 (`CAS-001` derive `state_code`/`pan`) |
-| `QF-CMP-02` | `company` | `trade_name`, `address` | Required on tax invoice header (`CGST Rule 46`) | Sales, Customers | 75 | Tier 1 (copy `legal_name` / Tally address) |
-| `QF-CMP-03` | `company` | `upi_id` / bank details | Enables payment links & QR on invoices | Owner, Collections | 65 | None (prompt user input) |
-| `QF-ACC-01` | `account` (Party) | `state_code` | Required for Place of Supply (`IGST vs CGST+SGST`) | Accountant, GST | 92 | Tier 1 (`gstin.slice(0,2)` or `gstin_lookup_cache`) |
-| `QF-ACC-02` | `account` (Party) | `gstin` | Needed for B2B GSTR-1 & ITC claims (when `gst_registration_type` is `regular`/`composition`) | Accountant, Buyer | 90 | Tier 2 (`gstin_lookup_cache` / name+state check) |
-| `QF-ACC-03` | `account` (Party) | `pan` | Required for TDS 194C/194J/194Q & avoiding 20% 206AA deduction (`CAS-016`) | Accountant | 82 | Tier 1 (`derivePanFromGstin`, `packages/tax/src/gstin.ts:148`) |
-| `QF-ACC-04` | `account` (Party) | `gst_registration_type` | Distinguishes `regular` vs `unregistered_consumer` (`CAS-006`) | Accountant | 80 | Tier 1 (infer `regular` if valid 15-char GSTIN present) |
-| `QF-ACC-05` | `account` (Party) | `credit_period_days` | Drives receivables ageing & overdue reminders (`CAS-019` MSME 45d check) | Owner, Collections | 70 | Tier 1 (company median / Copilot party habit) |
-| `QF-ACC-06` | `account` (Party) | `email`, `phone` | Enables invoice sharing & payment reminders | Sales, Collections | 60 | Tier 1 (extract from `address`/notes if formatted) |
-| `QF-ACC-07` | `account` (Supplier) | `msme_number` | Tracks 45-day Sec. 43B(h) disallowance (`CAS-019`) | Accountant, CA | 58 | None (prompt input) |
-| `QF-ITM-01` | `stock_item` | `hsn_sac` | Mandatory 4/6-digit HSN on B2B invoices (`CAS-012`) | Accountant, Sales | 90 | Tier 1 (`hsn_sac_master` + `HSN_DIRECTORY`) -> Tier 3 LLM |
-| `QF-ITM-02` | `stock_item` | `gst_rate` / `taxability` | Prevents 0%-tax mistakes on taxable supplies | Sales, Accountant | 85 | Tier 1 (`hsn_sac_master` lookup, always `"Check with accountant"`) |
-| `QF-ITM-03` | `stock_item` | `unit_id` | Prevents unit-less inventory lines | Inventory, Sales | 78 | Tier 1 (dominant unit in `stock_group`) |
-| `QF-ITM-04` | `stock_item` | `reorder_level` | Powers Home Low-Stock alerts | Owner, Ops | 45 | Tier 1 (30-day average sales qty heuristic) |
-| `QF-UNT-01` | `unit` | `uqc` | Official GSTN UQC required for GSTR-1 Table 12 & e-Invoice (`CAS-007`) | Accountant | 84 | Tier 1 (`PCS->PCS-PIECES`, `KGS->KGS-KILOGRAMS`, etc.) |
-| `QF-VCH-01` | `voucher` (`draft`) | `place_of_supply` | Ensures correct CGST/SGST vs IGST on draft invoices | Accountant | 88 | Tier 1 (`party.state_code` or `party_gstin.slice(0,2)`) |
+| Rule ID     | Entity               | Field(s)                  | Why It Matters                                                                               | Who Benefits       | Base Impact | Suggester Tier                                                     |
+| ----------- | -------------------- | ------------------------- | -------------------------------------------------------------------------------------------- | ------------------ | ----------- | ------------------------------------------------------------------ |
+| `QF-CMP-01` | `company`            | `gstin`, `state_code`     | Enables GST invoices & state split (CGST/SGST vs IGST)                                       | Owner, Accountant  | 95          | Tier 1 (`CAS-001` derive `state_code`/`pan`)                       |
+| `QF-CMP-02` | `company`            | `trade_name`, `address`   | Required on tax invoice header (`CGST Rule 46`)                                              | Sales, Customers   | 75          | Tier 1 (copy `legal_name` / Tally address)                         |
+| `QF-CMP-03` | `company`            | `upi_id` / bank details   | Enables payment links & QR on invoices                                                       | Owner, Collections | 65          | None (prompt user input)                                           |
+| `QF-ACC-01` | `account` (Party)    | `state_code`              | Required for Place of Supply (`IGST vs CGST+SGST`)                                           | Accountant, GST    | 92          | Tier 1 (`gstin.slice(0,2)` or `gstin_lookup_cache`)                |
+| `QF-ACC-02` | `account` (Party)    | `gstin`                   | Needed for B2B GSTR-1 & ITC claims (when `gst_registration_type` is `regular`/`composition`) | Accountant, Buyer  | 90          | Tier 2 (`gstin_lookup_cache` / name+state check)                   |
+| `QF-ACC-03` | `account` (Party)    | `pan`                     | Required for TDS 194C/194J/194Q & avoiding 20% 206AA deduction (`CAS-016`)                   | Accountant         | 82          | Tier 1 (`derivePanFromGstin`, `packages/tax/src/gstin.ts:148`)     |
+| `QF-ACC-04` | `account` (Party)    | `gst_registration_type`   | Distinguishes `regular` vs `unregistered_consumer` (`CAS-006`)                               | Accountant         | 80          | Tier 1 (infer `regular` if valid 15-char GSTIN present)            |
+| `QF-ACC-05` | `account` (Party)    | `credit_period_days`      | Drives receivables ageing & overdue reminders (`CAS-019` MSME 45d check)                     | Owner, Collections | 70          | Tier 1 (company median / Copilot party habit)                      |
+| `QF-ACC-06` | `account` (Party)    | `email`, `phone`          | Enables invoice sharing & payment reminders                                                  | Sales, Collections | 60          | Tier 1 (extract from `address`/notes if formatted)                 |
+| `QF-ACC-07` | `account` (Supplier) | `msme_number`             | Tracks 45-day Sec. 43B(h) disallowance (`CAS-019`)                                           | Accountant, CA     | 58          | None (prompt input)                                                |
+| `QF-ITM-01` | `stock_item`         | `hsn_sac`                 | Mandatory 4/6-digit HSN on B2B invoices (`CAS-012`)                                          | Accountant, Sales  | 90          | Tier 1 (`hsn_sac_master` + `HSN_DIRECTORY`) -> Tier 3 LLM          |
+| `QF-ITM-02` | `stock_item`         | `gst_rate` / `taxability` | Prevents 0%-tax mistakes on taxable supplies                                                 | Sales, Accountant  | 85          | Tier 1 (`hsn_sac_master` lookup, always `"Check with accountant"`) |
+| `QF-ITM-03` | `stock_item`         | `unit_id`                 | Prevents unit-less inventory lines                                                           | Inventory, Sales   | 78          | Tier 1 (dominant unit in `stock_group`)                            |
+| `QF-ITM-04` | `stock_item`         | `reorder_level`           | Powers Home Low-Stock alerts                                                                 | Owner, Ops         | 45          | Tier 1 (30-day average sales qty heuristic)                        |
+| `QF-UNT-01` | `unit`               | `uqc`                     | Official GSTN UQC required for GSTR-1 Table 12 & e-Invoice (`CAS-007`)                       | Accountant         | 84          | Tier 1 (`PCS->PCS-PIECES`, `KGS->KGS-KILOGRAMS`, etc.)             |
+| `QF-VCH-01` | `voucher` (`draft`)  | `place_of_supply`         | Ensures correct CGST/SGST vs IGST on draft invoices                                          | Accountant         | 88          | Tier 1 (`party.state_code` or `party_gstin.slice(0,2)`)            |
 
 ---
 
@@ -125,6 +126,7 @@ CREATE TABLE quickfix_apply_item (
 ```
 
 ### How Incremental Evaluation Avoids Full Scans
+
 1. **Single-Record Write Hook:** Whenever a party (`account`), `stock_item`, `unit`, `company`, or draft `voucher` is created/updated, `evaluateEntityCompletenessInTx(tx, companyId, entityType, entityId, origin)` runs in the **same transaction** (`< 10 ms`), upserting/closing only that record's 1–7 rules and updating `company_completeness_summary`.
 2. **Bridge v2 Post-Commit Hook (`Q1` + `B2`):** After a `bridge_sync_batch` commits, a chunked post-commit step evaluates **only** the `committedIds` from that batch (`origin = 'tally_import'`), surfacing imported Tally gaps directly in the Home Quick-Fix card.
 3. **Snooze Wake-Up:** Querying `open` issues treats `(status = 'snoozed' AND snoozed_until <= NOW())` as active (or wakes them during `/api/internal/jobs/tick`).
@@ -133,11 +135,11 @@ CREATE TABLE quickfix_apply_item (
 
 ## 3. Suggestion Engine (Deterministic First, LLM Only as Fallback)
 
-| Tier | Source & Cost | Confidence | Behavior & Examples |
-|---|---|---|---|
-| **Tier 1 (Deterministic)** | Local TS rules + DB reference tables (`$0`, `< 5 ms`) | **`high`** | State from GSTIN chars 1–2 (`CAS-001`); PAN from GSTIN chars 3–12; `gst_registration_type = 'regular'` when GSTIN valid; UQC from Unit symbol (`CAS-007`: `PCS`->`PCS-PIECES`, `NOS`->`NOS-NUMBERS`, `KGS`->`KGS-KILOGRAMS`); `hsn_sac_master` exact/trigram name match; company median `credit_period_days`; draft voucher POS from party state |
-| **Tier 2 (Cached Lookup)** | `gstin_lookup_cache` / `statutory_verification_cache` (`tax.ts:465-522`) | **`high`** | Reuses cached GSTIN taxpayer profile (`legalName`, `tradeName`, `stateCode`, `taxpayerType`) without external calls |
-| **Tier 3 (LLM Fallback)** | Consent-gated `gemini-3.5-flash-lite` via `ai_config.reserveHostedCall` + `MaskingVault` | **`medium` / `low`** | Invoked ONLY when user clicks *"Suggest missing HSNs"* or opens Quick-Fix detail and Tier 1 returned no match. Prompt strictly redacted (`neutralizeUntrustedText`, item name + unit only — zero party PII). Always labelled `"AI suggestion — check with your accountant"`; **NEVER pre-selected in bulk apply** |
+| Tier                       | Source & Cost                                                                            | Confidence           | Behavior & Examples                                                                                                                                                                                                                                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Tier 1 (Deterministic)** | Local TS rules + DB reference tables (`$0`, `< 5 ms`)                                    | **`high`**           | State from GSTIN chars 1–2 (`CAS-001`); PAN from GSTIN chars 3–12; `gst_registration_type = 'regular'` when GSTIN valid; UQC from Unit symbol (`CAS-007`: `PCS`->`PCS-PIECES`, `NOS`->`NOS-NUMBERS`, `KGS`->`KGS-KILOGRAMS`); `hsn_sac_master` exact/trigram name match; company median `credit_period_days`; draft voucher POS from party state |
+| **Tier 2 (Cached Lookup)** | `gstin_lookup_cache` / `statutory_verification_cache` (`tax.ts:465-522`)                 | **`high`**           | Reuses cached GSTIN taxpayer profile (`legalName`, `tradeName`, `stateCode`, `taxpayerType`) without external calls                                                                                                                                                                                                                              |
+| **Tier 3 (LLM Fallback)**  | Consent-gated `gemini-3.5-flash-lite` via `ai_config.reserveHostedCall` + `MaskingVault` | **`medium` / `low`** | Invoked ONLY when user clicks _"Suggest missing HSNs"_ or opens Quick-Fix detail and Tier 1 returned no match. Prompt strictly redacted (`neutralizeUntrustedText`, item name + unit only — zero party PII). Always labelled `"AI suggestion — check with your accountant"`; **NEVER pre-selected in bulk apply**                                |
 
 ---
 
@@ -155,22 +157,22 @@ CREATE TABLE quickfix_apply_item (
   - Previews exact `Field`, `Current (Empty)`, `Proposed Value`, `Source / Explanation`, and checkbox per row.
   - Clicking **"Apply 24 fixes"** writes `quickfix_apply_batch` + `audit_log` (`QUICKFIX_APPLY`) and shows a persistent toast + History entry with **"Undo batch"** (reverts via `before_json` + writes `QUICKFIX_UNDO`).
 - **States:**
-  - *Empty:* `"Your books look complete — no recommended quick fixes right now."` + secondary link `"Review company completeness"`.
-  - *Loading:* 3-row `Skeleton` matching `FramePanel` height.
-  - *Error:* Inline `Alert` with `"Retry"`.
+  - _Empty:_ `"Your books look complete — no recommended quick fixes right now."` + secondary link `"Review company completeness"`.
+  - _Loading:_ 3-row `Skeleton` matching `FramePanel` height.
+  - _Error:_ Inline `Alert` with `"Retry"`.
 
 ---
 
 ## 5. API Contracts, Performance Budget & Test Plan
 
-| Endpoint | Auth & Gate | Request / Response |
-|---|---|---|
-| `GET /api/quickfix/summary` | `readGate("report:view")` | `{ overallPct, byEntity: [...], topIssues: [...], tallyImportIssuesCount }` (`< 20 ms` p95) |
-| `GET /api/quickfix/issues` | `readGate("report:view")` | `?entityType=&origin=&confidence=&limit=50&cursor=` -> paginated `entity_completeness_issue[]` |
-| `POST /api/quickfix/suggest-ai` | `writeGate("master:write")` + `ai_config.reserveHostedCall` | `{ issueIds: uuid[] (max 20) }` -> Tier 3 LLM HSN candidates (`medium`/`low` confidence, never auto-applied) |
-| `POST /api/quickfix/apply` | `writeGate("master:write")` + Origin check | `{ items: [{issueId, value}], idempotencyKey }` (max 50) -> `{ batchId, appliedCount, updatedSummary }` |
-| `POST /api/quickfix/batches/[batchId]/undo` | `writeGate("master:write")` + Origin check | `{}` -> `{ ok, revertedCount }` |
-| `POST /api/quickfix/issues/[id]/disposition` | `writeGate("master:write")` | `{ action: "snooze_7d"\|"snooze_30d"\|"dismiss"\|"never_show_rule" }` -> `{ ok }` |
+| Endpoint                                     | Auth & Gate                                                 | Request / Response                                                                                           |
+| -------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GET /api/quickfix/summary`                  | `readGate("report:view")`                                   | `{ overallPct, byEntity: [...], topIssues: [...], tallyImportIssuesCount }` (`< 20 ms` p95)                  |
+| `GET /api/quickfix/issues`                   | `readGate("report:view")`                                   | `?entityType=&origin=&confidence=&limit=50&cursor=` -> paginated `entity_completeness_issue[]`               |
+| `POST /api/quickfix/suggest-ai`              | `writeGate("master:write")` + `ai_config.reserveHostedCall` | `{ issueIds: uuid[] (max 20) }` -> Tier 3 LLM HSN candidates (`medium`/`low` confidence, never auto-applied) |
+| `POST /api/quickfix/apply`                   | `writeGate("master:write")` + Origin check                  | `{ items: [{issueId, value}], idempotencyKey }` (max 50) -> `{ batchId, appliedCount, updatedSummary }`      |
+| `POST /api/quickfix/batches/[batchId]/undo`  | `writeGate("master:write")` + Origin check                  | `{}` -> `{ ok, revertedCount }`                                                                              |
+| `POST /api/quickfix/issues/[id]/disposition` | `writeGate("master:write")`                                 | `{ action: "snooze_7d"\|"snooze_30d"\|"dismiss"\|"never_show_rule" }` -> `{ ok }`                            |
 
 - **Performance Budget:** Home card read `< 20 ms` p95; single-entity write hook `< 10 ms` p95; Bridge v2 1,000-master post-commit evaluation `< 500 ms`; Web Home bundle delta `<= 12 KB` gz.
 - **Test Plan:**

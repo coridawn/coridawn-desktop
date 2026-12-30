@@ -230,7 +230,7 @@ export function HeaderSection({
                   className="group flex size-full cursor-pointer flex-col items-center justify-center text-muted-foreground/60 hover:text-foreground transition-colors"
                 >
                   <ImageAdd02Icon className="size-5" />
-                  <span className="text-caption uppercase tracking-wider font-semibold opacity-70">
+                  <span className="text-caption font-semibold opacity-70">
                     Logo
                   </span>
                 </div>

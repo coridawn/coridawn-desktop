@@ -2,7 +2,10 @@
 
 import type React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
-import { BORDER_COLOR_MAP, type ColorKeyword } from "@coridawn/ui/lib/coridawn-layout";
+import {
+  BORDER_COLOR_MAP,
+  type ColorKeyword,
+} from "@coridawn/ui/lib/coridawn-layout";
 
 export interface DividerProps extends React.HTMLAttributes<HTMLDivElement> {
   color?: ColorKeyword;

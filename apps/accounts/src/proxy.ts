@@ -21,7 +21,9 @@ export async function proxy(request: NextRequest) {
 
   if (!isAllowedHost(hostHeader, "accounts", process.env)) {
     return withAccountsSecurityHeaders(
-      new NextResponse("Misdirected Request: unrecognized host.", { status: 421 }),
+      new NextResponse("Misdirected Request: unrecognized host.", {
+        status: 421,
+      }),
     );
   }
 

@@ -66,7 +66,9 @@ export function ItemDetailView({
   batches,
 }: ItemDetailViewProps) {
   const hrefFor = useCompanyHref();
-  const [stockDisplayMode, setStockDisplayMode] = useState<"base" | "pack">("base");
+  const [stockDisplayMode, setStockDisplayMode] = useState<"base" | "pack">(
+    "base",
+  );
   const [commentText, setCommentText] = useState("");
   const [localComments, setLocalComments] = useState<
     Array<{ text: string; time: string }>

@@ -11,7 +11,9 @@ const statsPath = resolve(nextDir, "diagnostics/route-bundle-stats.json");
 const manifestPath = resolve(nextDir, "build-manifest.json");
 
 if (!existsSync(statsPath) || !existsSync(manifestPath)) {
-  console.error("Missing Next.js production build diagnostics in apps/app/.next. Run pnpm --filter @coridawn/app build first.");
+  console.error(
+    "Missing Next.js production build diagnostics in apps/app/.next. Run pnpm --filter @coridawn/app build first.",
+  );
   process.exit(1);
 }
 
@@ -19,7 +21,10 @@ const stats = JSON.parse(readFileSync(statsPath, "utf8"));
 const buildManifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
 const normalizeChunk = (p) =>
-  p.replace(/\\/g, "/").replace(/^\.next\//, "").replace(/^\//, "");
+  p
+    .replace(/\\/g, "/")
+    .replace(/^\.next\//, "")
+    .replace(/^\//, "");
 
 const sharedSet = new Set(
   [
@@ -31,14 +36,19 @@ const sharedSet = new Set(
 // Check heavy dashboard dependencies never leaked into phone companion /s routes
 const FORBIDDEN_MARKERS = [
   { name: "recharts", pattern: /\brecharts\b/ },
-  { name: "@tanstack/react-table", pattern: /@tanstack\/react-table|useReactTable/ },
+  {
+    name: "@tanstack/react-table",
+    pattern: /@tanstack\/react-table|useReactTable/,
+  },
   { name: "@xyflow/react", pattern: /@xyflow\/react|ReactFlowProvider/ },
 ];
 
 // Baseline measured on feat/capture-w4 (253.46 KB gz route+root-layout JS vs 950.22 KB gz on /capture/inbox);
 // + 15% ceiling ensures lazy 1D fallback (`zxing-wasm` dynamically imported) never bloats /s first-load JS.
 const ROUTE_SPECIFIC_BASELINE_BYTES = Math.round(253.46 * 1024);
-const ROUTE_SPECIFIC_BUDGET_BYTES = Math.round(ROUTE_SPECIFIC_BASELINE_BYTES * 1.15);
+const ROUTE_SPECIFIC_BUDGET_BYTES = Math.round(
+  ROUTE_SPECIFIC_BASELINE_BYTES * 1.15,
+);
 
 function inspectRoute(routeName) {
   const entry = stats.find((r) => r.route === routeName);
@@ -82,11 +92,15 @@ function inspectRoute(routeName) {
 const targetRoutes = ["/s", "/s/[token]"];
 let failed = false;
 
-console.log("Capture /s Two-Part Bundle Budget Check (Next.js production build):");
+console.log(
+  "Capture /s Two-Part Bundle Budget Check (Next.js production build):",
+);
 for (const routeName of targetRoutes) {
   const res = inspectRoute(routeName);
   if (!res) {
-    console.error(`FAIL: Route ${routeName} missing from route-bundle-stats.json`);
+    console.error(
+      `FAIL: Route ${routeName} missing from route-bundle-stats.json`,
+    );
     failed = true;
     continue;
   }
@@ -100,7 +114,9 @@ for (const routeName of targetRoutes) {
   );
 
   if (res.heavyHits.length > 0) {
-    console.error(`FAIL: ${res.route} pulled forbidden heavy dashboard chunks: ${res.heavyHits.join(", ")}`);
+    console.error(
+      `FAIL: ${res.route} pulled forbidden heavy dashboard chunks: ${res.heavyHits.join(", ")}`,
+    );
     failed = true;
   }
   if (res.routeSpecificGz > ROUTE_SPECIFIC_BUDGET_BYTES) {
@@ -121,4 +137,6 @@ if (inboxInfo) {
 if (failed) {
   process.exit(1);
 }
-console.log("PASS: /s two-part bundle budget & heavy-chunk isolation verified.");
+console.log(
+  "PASS: /s two-part bundle budget & heavy-chunk isolation verified.",
+);

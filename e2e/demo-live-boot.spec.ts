@@ -47,8 +47,7 @@ test.describe("P4-03 Zero-Signup Live Demo Boot", () => {
     const cookies = await page.context().cookies(DEMO_E2E_APP_URL);
     const hasDemoCookie = cookies.some(
       (c) =>
-        c.name === "coridawn_demo_session" ||
-        c.name.includes("session_token"),
+        c.name === "coridawn_demo_session" || c.name.includes("session_token"),
     );
     expect(hasDemoCookie).toBe(true);
   });

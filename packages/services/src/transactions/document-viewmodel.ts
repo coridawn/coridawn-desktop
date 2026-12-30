@@ -723,7 +723,8 @@ export function buildVoucherDocumentViewModel(
         : new Decimal(0);
 
       const baseUnitSym = master?.baseUnit || null;
-      const effUnit = sl.enteredUnitSymbol || sl.unitSymbol || baseUnitSym || "Nos";
+      const effUnit =
+        sl.enteredUnitSymbol || sl.unitSymbol || baseUnitSym || "Nos";
       const factorStr = sl.conversionFactor || "1";
       const rawEnteredQty = sl.enteredQty || sl.quantity || "0";
       const rawBaseQty = sl.baseQty
@@ -1266,7 +1267,12 @@ export function renderVoucherPdfBuffer(
       item.unit.toLowerCase() !== item.baseUnit.toLowerCase()
     ) {
       y -= 11;
-      drawText(305, "F1", 7.5, `(= ${item.baseQty} ${item.baseUnit})`.slice(0, 20));
+      drawText(
+        305,
+        "F1",
+        7.5,
+        `(= ${item.baseQty} ${item.baseUnit})`.slice(0, 20),
+      );
     }
     y -= 15;
   }

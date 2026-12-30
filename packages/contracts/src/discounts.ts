@@ -178,7 +178,12 @@ export function evaluateInlineMathExpression(
   raw: string,
   decimals = 2,
 ): string | null {
-  const cleaned = raw.trim().replace(/^=/, "").replace(/,/g, "").replace(/₹/g, "").trim();
+  const cleaned = raw
+    .trim()
+    .replace(/^=/, "")
+    .replace(/,/g, "")
+    .replace(/₹/g, "")
+    .trim();
   if (!cleaned) return null;
 
   // Reject any unexpected characters early.
@@ -229,7 +234,10 @@ export function evaluateInlineMathExpression(
   function parseExpr(): Decimal | null {
     let left = parseTerm();
     if (left === null) return null;
-    while (pos < tokens.length && (tokens[pos] === "+" || tokens[pos] === "-")) {
+    while (
+      pos < tokens.length &&
+      (tokens[pos] === "+" || tokens[pos] === "-")
+    ) {
       const op = tokens[pos++]!;
       const right = parseTerm();
       if (right === null) return null;
@@ -241,7 +249,10 @@ export function evaluateInlineMathExpression(
   function parseTerm(): Decimal | null {
     let left = parseFactor();
     if (left === null) return null;
-    while (pos < tokens.length && (tokens[pos] === "*" || tokens[pos] === "/")) {
+    while (
+      pos < tokens.length &&
+      (tokens[pos] === "*" || tokens[pos] === "/")
+    ) {
       const op = tokens[pos++]!;
       const right = parseFactor();
       if (right === null) return null;
@@ -282,5 +293,7 @@ export function evaluateInlineMathExpression(
   if (result === null || pos !== tokens.length || !result.isFinite()) {
     return null;
   }
-  return result.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toFixed(decimals);
+  return result
+    .toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP)
+    .toFixed(decimals);
 }

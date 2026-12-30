@@ -17,10 +17,7 @@ import {
   type AccountGroupAnalysisNode,
   type LedgerAnalysisConfig,
 } from "./derivation";
-import {
-  ensureUnassignedPcInTx,
-  getCpcSettingsInTx,
-} from "./masters";
+import { ensureUnassignedPcInTx, getCpcSettingsInTx } from "./masters";
 import { paiseToMoney, splitAmountPaise } from "./split-rounding";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
 import { CAUSAL_EVENT_SEQ, recordCpcTimelineEventInTx } from "./timeline";
@@ -223,7 +220,8 @@ export async function inferLineCpcIntelligence(
       partyAccountId: input.partyAccountId ?? null,
       godownId: input.godownId ?? null,
       documentDefaultCostCentreId: input.documentDefaultCostCentreId ?? null,
-      documentDefaultProfitCentreId: input.documentDefaultProfitCentreId ?? null,
+      documentDefaultProfitCentreId:
+        input.documentDefaultProfitCentreId ?? null,
       allowAiFallback: input.allowAiFallback,
       lines: [
         {
@@ -258,7 +256,8 @@ export async function inferLineCpcIntelligence(
       suggestedSplitTemplate: null,
       suggestedLedger: line?.suggestedLedger ?? null,
       suggestedGodown: line?.suggestedGodown ?? null,
-      suggestedPaymentTermsDays: line?.suggestedPaymentTerms?.creditDays ?? null,
+      suggestedPaymentTermsDays:
+        line?.suggestedPaymentTerms?.creditDays ?? null,
       suggestedDueDate: line?.suggestedPaymentTerms?.dueDate ?? null,
     };
   }
@@ -607,10 +606,11 @@ export async function auditCpcIntegrity(
       if ((missingCc || missingPc) && !isExemptByDate) {
         unallocatedVolumePaise += amountPaise;
         if (unallocatedItems.length < limit) {
-          const sugCcId =
-            eff.inheritedDefaultCostCentreId ?? domCc?.id ?? null;
+          const sugCcId = eff.inheritedDefaultCostCentreId ?? domCc?.id ?? null;
           const sugPcId =
-            (r.top_cc_id ? ccMap.get(r.top_cc_id)?.default_profit_centre_id : null) ??
+            (r.top_cc_id
+              ? ccMap.get(r.top_cc_id)?.default_profit_centre_id
+              : null) ??
             (sugCcId ? ccMap.get(sugCcId)?.default_profit_centre_id : null) ??
             eff.inheritedDefaultProfitCentreId ??
             domPc?.id ??
@@ -977,7 +977,11 @@ export async function batchResolveUnallocatedWithAi(
               c.lifecycle_state.toUpperCase() === "ACTIVE" &&
               !c.lock_actual_primary_costs &&
               isCentreSelectableOnDate(
-                { status: c.status, validFrom: c.valid_from, validTo: c.valid_to },
+                {
+                  status: c.status,
+                  validFrom: c.valid_from,
+                  validTo: c.valid_to,
+                },
                 refDate,
               ).selectable,
           );
@@ -986,7 +990,11 @@ export async function batchResolveUnallocatedWithAi(
               p.lifecycle_state.toUpperCase() === "ACTIVE" &&
               !p.lock_actual_primary_costs &&
               isCentreSelectableOnDate(
-                { status: p.status, validFrom: p.valid_from, validTo: p.valid_to },
+                {
+                  status: p.status,
+                  validFrom: p.valid_from,
+                  validTo: p.valid_to,
+                },
                 refDate,
               ).selectable,
           );
@@ -1056,7 +1064,10 @@ export async function batchResolveUnallocatedWithAi(
                 aiUsed = true;
               }
               if (item.rationale) {
-                target.rationale = redactForAiPrompt(item.rationale).slice(0, 140);
+                target.rationale = redactForAiPrompt(item.rationale).slice(
+                  0,
+                  140,
+                );
               }
             }
           }
@@ -1091,7 +1102,12 @@ export interface PeriodEndAllocationDraftSuggestion {
   recommendedDriver: "revenue" | "direct_cost" | "equal";
   suggestedCycleName: string;
   periodMonth: string;
-  senderCentres: Array<{ id: string; name: string; poolAmount: Money; poolPaise: number }>;
+  senderCentres: Array<{
+    id: string;
+    name: string;
+    poolAmount: Money;
+    poolPaise: number;
+  }>;
   receivers: Array<{
     costCentreId: string;
     costCentreName: string;
@@ -1112,7 +1128,11 @@ export interface PeriodEndAllocationDraftSuggestion {
  */
 export async function suggestPeriodEndAllocationDraft(
   scope: ReportScope,
-  opts?: { fromDate?: IsoDate; toDate?: IsoDate; preferredDriver?: "revenue" | "direct_cost" | "equal" },
+  opts?: {
+    fromDate?: IsoDate;
+    toDate?: IsoDate;
+    preferredDriver?: "revenue" | "direct_cost" | "equal";
+  },
   customClient?: Sql,
 ): Promise<PeriodEndAllocationDraftSuggestion> {
   const client = customClient ?? pgClient;
@@ -1142,7 +1162,10 @@ export async function suggestPeriodEndAllocationDraft(
     const costPaise = r.cells.rolledNetCost?.paise ?? 0;
     const revPaise = r.cells.revenue?.paise ?? 0;
     const allocOutPaise = r.cells.allocatedOverheadsOut?.paise ?? 0;
-    return (diagIds.has(r.id) || (costPaise > 0 && revPaise === 0)) && allocOutPaise === 0;
+    return (
+      (diagIds.has(r.id) || (costPaise > 0 && revPaise === 0)) &&
+      allocOutPaise === 0
+    );
   });
 
   if (senderCandidates.length === 0) {
@@ -1153,7 +1176,8 @@ export async function suggestPeriodEndAllocationDraft(
       periodMonth,
       senderCentres: [],
       receivers: [],
-      rationale: "No unallocated shared overhead cost centres detected for this period.",
+      rationale:
+        "No unallocated shared overhead cost centres detected for this period.",
       aiUsed: false,
       isDraftOnly: true,
     };
@@ -1186,11 +1210,14 @@ export async function suggestPeriodEndAllocationDraft(
       senderCentres: senderCandidates.map((s) => ({
         id: s.id,
         name: s.cells.name?.text.trim() ?? "Shared CC",
-        poolAmount: paiseToMoney(Math.max(0, s.cells.rolledNetCost?.paise ?? 0)),
+        poolAmount: paiseToMoney(
+          Math.max(0, s.cells.rolledNetCost?.paise ?? 0),
+        ),
         poolPaise: Math.max(0, s.cells.rolledNetCost?.paise ?? 0),
       })),
       receivers: [],
-      rationale: "Shared overhead balance found, but no active receiving revenue/operating cost centres exist yet.",
+      rationale:
+        "Shared overhead balance found, but no active receiving revenue/operating cost centres exist yet.",
       aiUsed: false,
       isDraftOnly: true,
     };
@@ -1214,8 +1241,10 @@ export async function suggestPeriodEndAllocationDraft(
         : "equal");
 
   const weights = targetReceivers.map((r) => {
-    if (driver === "revenue") return D(Math.max(0, r.cells.revenue?.paise ?? 0));
-    if (driver === "direct_cost") return D(Math.max(0, r.cells.rolledNetCost?.paise ?? 0));
+    if (driver === "revenue")
+      return D(Math.max(0, r.cells.revenue?.paise ?? 0));
+    if (driver === "direct_cost")
+      return D(Math.max(0, r.cells.rolledNetCost?.paise ?? 0));
     return D(1);
   });
   const totalWeight = weights.reduce((acc, w) => acc.plus(w), D(0));
@@ -1267,7 +1296,10 @@ export async function suggestPeriodEndAllocationDraft(
     const router = getAiProviderRouter();
     if (router.getActiveModelMeta().isCloud) {
       const ctx = {
-        senders: senderCentres.map((s) => ({ name: s.name, amount: s.poolAmount })),
+        senders: senderCentres.map((s) => ({
+          name: s.name,
+          amount: s.poolAmount,
+        })),
         receivers: receivers.map((r) => ({
           name: r.costCentreName,
           sharePercent: r.sharePercent,
@@ -1351,11 +1383,11 @@ export async function generateGroundedCfoInsights(
       detail: d.detail,
       severity: "warning" as const,
     })),
-    ...(pcPnl.rows.slice(0, 2).map((r) => ({
+    ...pcPnl.rows.slice(0, 2).map((r) => ({
       title: `Profit Centre: ${r.cells.profitCentre?.text ?? "Vertical"}`,
       detail: `Revenue ${r.cells.revenue?.text ?? "₹0.00"} | Net Profit ${r.cells.netProfit?.text ?? "₹0.00"} (${r.cells.margin?.text ?? "0.0%"})`,
       severity: "info" as const,
-    }))),
+    })),
   ];
 
   try {
@@ -1397,7 +1429,7 @@ export async function generateGroundedCfoInsights(
             {
               role: "system",
               content:
-                "You are an Indian CFO/CMA advisor powered by Gemini 4 Hydrogen. Strictly cite ONLY numbers present in the JSON context. Never invent figures. Output strict JSON: {\"headline\": string, \"insights\": [{\"title\": string, \"detail\": string, \"severity\": \"info\"|\"positive\"|\"warning\"}]}",
+                'You are an Indian CFO/CMA advisor powered by Gemini 4 Hydrogen. Strictly cite ONLY numbers present in the JSON context. Never invent figures. Output strict JSON: {"headline": string, "insights": [{"title": string, "detail": string, "severity": "info"|"positive"|"warning"}]}',
             },
             { role: "user", content: JSON.stringify(groundedContext) },
           ],

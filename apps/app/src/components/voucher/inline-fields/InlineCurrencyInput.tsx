@@ -217,10 +217,8 @@ function InlineNumericBase({
           id={id}
           data-testid={dataTestId}
           aria-label={
-        ariaLabel
-          ? `${ariaLabel}: ${displayFormatted}`
-          : displayFormatted
-      }
+            ariaLabel ? `${ariaLabel}: ${displayFormatted}` : displayFormatted
+          }
           aria-invalid={hasError}
           type="text"
           inputMode="decimal"
@@ -268,9 +266,7 @@ function InlineNumericBase({
       variant="tertiary"
       data-testid={dataTestId}
       aria-label={
-        ariaLabel
-          ? `${ariaLabel}: ${displayFormatted}`
-          : displayFormatted
+        ariaLabel ? `${ariaLabel}: ${displayFormatted}` : displayFormatted
       }
       onClick={() => setIsEditing(true)}
       className={cn(

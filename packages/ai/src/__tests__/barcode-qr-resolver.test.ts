@@ -65,7 +65,9 @@ describe("P7-01 Barcode/QR Resolver (Tier 0, ₹0 LLM)", () => {
   });
 
   it("parses unverified JWT GST QR payload and warns signature not checked offline", () => {
-    const header = Buffer.from(JSON.stringify({ alg: "RS256" })).toString("base64url");
+    const header = Buffer.from(JSON.stringify({ alg: "RS256" })).toString(
+      "base64url",
+    );
     const payload = Buffer.from(
       JSON.stringify({
         data: JSON.stringify({
@@ -82,11 +84,15 @@ describe("P7-01 Barcode/QR Resolver (Tier 0, ₹0 LLM)", () => {
     expect(res.kind).toBe("gst_qr");
     expect(res.gstQr?.sourceFormat).toBe("jwt_unverified");
     expect(res.gstQr?.totalInvoiceValue).toBe("5900.00");
-    expect(res.warnings.some((w) => w.includes("not cryptographically verified"))).toBe(true);
+    expect(
+      res.warnings.some((w) => w.includes("not cryptographically verified")),
+    ).toBe(true);
   });
 
   it("parses pipe-delimited GST summary QR", () => {
-    const res = resolveBarcodeOrQr(`${sellerGstin}|BILL-12|2026-12-01|2450.25|3|7308|IRN123`);
+    const res = resolveBarcodeOrQr(
+      `${sellerGstin}|BILL-12|2026-12-01|2450.25|3|7308|IRN123`,
+    );
     expect(res.kind).toBe("gst_qr");
     expect(res.gstQr?.sourceFormat).toBe("pipe");
     expect(res.gstQr?.docNo).toBe("BILL-12");
@@ -157,7 +163,9 @@ describe("P7-01 Habit-Based Adaptive Action Ranker", () => {
       usageStats: [],
       limit: 2,
     });
-    expect(["record_grn", "scan_barcode_bill"]).toContain(warehouseTop[0]?.actionId);
+    expect(["record_grn", "scan_barcode_bill"]).toContain(
+      warehouseTop[0]?.actionId,
+    );
 
     const founderTop = rankAdaptiveActions({
       role: "founder",

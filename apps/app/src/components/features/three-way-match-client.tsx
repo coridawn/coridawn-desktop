@@ -131,7 +131,9 @@ export function ThreeWayMatchClient() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">GRN Receipt</CardTitle>
-            <CardDescription className="text-xs">Accepted stock</CardDescription>
+            <CardDescription className="text-xs">
+              Accepted stock
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
@@ -211,7 +213,9 @@ export function ThreeWayMatchClient() {
                 Debit note candidate
               </span>
               <span className="text-base font-semibold tabular-nums">
-                ₹{matchResult.debitNoteSuggestion?.totalSuggestedAmount ?? "0.00"}
+                ₹
+                {matchResult.debitNoteSuggestion?.totalSuggestedAmount ??
+                  "0.00"}
               </span>
             </div>
           </CardContent>

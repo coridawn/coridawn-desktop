@@ -265,9 +265,7 @@ export function IllustrationContactSheet({
                         <span className="text-xs font-medium">
                           Pending generation
                         </span>
-                        <Code className="text-xs">
-                          --id {entry.id}
-                        </Code>
+                        <Code className="text-xs">--id {entry.id}</Code>
                       </div>
                     )}
                   </div>

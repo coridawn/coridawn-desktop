@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
-const requireFromDb = createRequire(resolve(ROOT, "packages", "db", "package.json"));
+const requireFromDb = createRequire(
+  resolve(ROOT, "packages", "db", "package.json"),
+);
 const postgres = requireFromDb("postgres");
 const LANE_MIGRATIONS_DIR = resolve(ROOT, "packages", "db", "migrations");
 const LANE_NAME_PATTERN = /^\d{12}_[a-z0-9-]+_[a-z0-9-]+\.sql$/;
@@ -46,7 +48,10 @@ async function main() {
 
   const parsed = new URL(directUrl);
   const confirmHost = parseArg("--confirm-host");
-  if (!confirmHost || confirmHost.toLowerCase() !== parsed.hostname.toLowerCase()) {
+  if (
+    !confirmHost ||
+    confirmHost.toLowerCase() !== parsed.hostname.toLowerCase()
+  ) {
     throw new Error(
       `Refusing to migrate: pass --confirm-host matching target host (${parsed.hostname}).`,
     );
@@ -71,19 +76,27 @@ async function main() {
     );
   }
 
-  console.log(`[db:migrate:prod] Step 1/2: Running Drizzle migrations against ${parsed.hostname}:${parsed.port || "5432"}`);
+  console.log(
+    `[db:migrate:prod] Step 1/2: Running Drizzle migrations against ${parsed.hostname}:${parsed.port || "5432"}`,
+  );
   const drizzleRes = spawnSync(
     "pnpm",
     ["--filter", "@coridawn/db", "db:migrate"],
     {
       cwd: ROOT,
-      env: { ...process.env, DATABASE_URL: directUrl, DATABASE_URL_DIRECT: directUrl },
+      env: {
+        ...process.env,
+        DATABASE_URL: directUrl,
+        DATABASE_URL_DIRECT: directUrl,
+      },
       stdio: "inherit",
       shell: process.platform === "win32",
     },
   );
   if (drizzleRes.status !== 0) {
-    throw new Error(`Drizzle migration failed with status ${drizzleRes.status}`);
+    throw new Error(
+      `Drizzle migration failed with status ${drizzleRes.status}`,
+    );
   }
 
   console.log("[db:migrate:prod] Step 2/2: Applying lane SQL migrations");
@@ -92,7 +105,9 @@ async function main() {
     .sort();
   const malformed = files.filter((f) => !LANE_NAME_PATTERN.test(f));
   if (malformed.length > 0) {
-    throw new Error(`Invalid lane migration filename(s): ${malformed.join(", ")}`);
+    throw new Error(
+      `Invalid lane migration filename(s): ${malformed.join(", ")}`,
+    );
   }
 
   const sql = postgres(directUrl, {
@@ -123,13 +138,18 @@ async function main() {
       appliedCount += 1;
       console.log(`[db:migrate:prod] applied ${file}`);
     }
-    console.log(`[db:migrate:prod] Complete. Newly applied lane migrations: ${appliedCount}`);
+    console.log(
+      `[db:migrate:prod] Complete. Newly applied lane migrations: ${appliedCount}`,
+    );
   } finally {
     await sql.end();
   }
 }
 
 main().catch((err) => {
-  console.error("[db:migrate:prod] FAILED:", err instanceof Error ? err.message : String(err));
+  console.error(
+    "[db:migrate:prod] FAILED:",
+    err instanceof Error ? err.message : String(err),
+  );
   process.exit(1);
 });

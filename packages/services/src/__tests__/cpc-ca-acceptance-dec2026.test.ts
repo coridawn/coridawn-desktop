@@ -126,7 +126,9 @@ beforeAll(async () => {
   const masters = await listAccountMasters(scope);
   const salesGrp = masters.find((g) => g.reservedKey === "sales_accounts")!;
   const purchGrp = masters.find((g) => g.reservedKey === "purchase_accounts")!;
-  const directExpGrp = masters.find((g) => g.reservedKey === "direct_expenses")!;
+  const directExpGrp = masters.find(
+    (g) => g.reservedKey === "direct_expenses",
+  )!;
   const invGrp =
     masters.find((g) => g.reservedKey === "stock_in_hand") ??
     masters.find((g) => g.nature === "asset")!;
@@ -184,44 +186,49 @@ beforeAll(async () => {
   grnId = grn!.id;
 
   // 1. PUR/26-27/0001: Purchase Account Dr ₹22,500 (100 reams @ ₹225) tagged to Procurement & Vendor Management
-  const purVoucherId = await withTenantTx(client, companyId, userId, async (tx) => {
-    const v = await createAndPostVoucher(tx, {
-      companyId,
-      userId,
-      voucherType: "purchase",
-      voucherNumber: "PUR/26-27/0001",
-      date: "2026-12-01",
-      isInvoice: true,
-      partyName: "Mill Paper Suppliers",
-      lines: [
-        {
-          accountId: purchaseLedgerId,
-          debit: "22500.00",
-          credit: "0.00",
-          profitCentreId: pcOfficeId,
-          costCentreAllocations: [
-            {
-              costCategoryId: primaryCatId,
-              costCentreId: ccProcurementId,
-              costCentreName: "Procurement & Vendor Management",
-              amount: "22500.00",
-              sharePercent: "100.0000",
-              shareBasis: "amount",
-              source: "user",
-            },
-          ],
-        },
-        {
-          accountId: supplierId,
-          debit: "0.00",
-          credit: "22500.00",
-          isParty: true,
-        },
-      ],
-    });
-    purVoucherNo = v.voucherNumber;
-    return v.id;
-  });
+  const purVoucherId = await withTenantTx(
+    client,
+    companyId,
+    userId,
+    async (tx) => {
+      const v = await createAndPostVoucher(tx, {
+        companyId,
+        userId,
+        voucherType: "purchase",
+        voucherNumber: "PUR/26-27/0001",
+        date: "2026-12-01",
+        isInvoice: true,
+        partyName: "Mill Paper Suppliers",
+        lines: [
+          {
+            accountId: purchaseLedgerId,
+            debit: "22500.00",
+            credit: "0.00",
+            profitCentreId: pcOfficeId,
+            costCentreAllocations: [
+              {
+                costCategoryId: primaryCatId,
+                costCentreId: ccProcurementId,
+                costCentreName: "Procurement & Vendor Management",
+                amount: "22500.00",
+                sharePercent: "100.0000",
+                shareBasis: "amount",
+                source: "user",
+              },
+            ],
+          },
+          {
+            accountId: supplierId,
+            debit: "0.00",
+            credit: "22500.00",
+            isParty: true,
+          },
+        ],
+      });
+      purVoucherNo = v.voucherNumber;
+      return v.id;
+    },
+  );
 
   await client`
     UPDATE voucher SET grn_id = ${grnId}::uuid WHERE id = ${purVoucherId}::uuid
@@ -246,43 +253,48 @@ beforeAll(async () => {
   `;
 
   // 2. JRN/26-27/0031: Perpetual inventory capitalization (Inventory Dr ₹22,500 / Purchase Account Cr ₹22,500)
-  const jrnReclassId = await withTenantTx(client, companyId, userId, async (tx) => {
-    const v = await createAndPostVoucher(tx, {
-      companyId,
-      userId,
-      voucherType: "journal",
-      voucherNumber: "JRN/26-27/0031",
-      date: "2026-12-01",
-      isInvoice: false,
-      lines: [
-        {
-          accountId: inventoryLedgerId,
-          debit: "22500.00",
-          credit: "0.00",
-          profitCentreId: pcOfficeId,
-        },
-        {
-          accountId: purchaseLedgerId,
-          debit: "0.00",
-          credit: "22500.00",
-          profitCentreId: pcOfficeId,
-          costCentreAllocations: [
-            {
-              costCategoryId: primaryCatId,
-              costCentreId: ccProcurementId,
-              costCentreName: "Procurement & Vendor Management",
-              amount: "22500.00",
-              sharePercent: "100.0000",
-              shareBasis: "amount",
-              source: "user",
-            },
-          ],
-        },
-      ],
-    });
-    jrn31VoucherNo = v.voucherNumber;
-    return v.id;
-  });
+  const jrnReclassId = await withTenantTx(
+    client,
+    companyId,
+    userId,
+    async (tx) => {
+      const v = await createAndPostVoucher(tx, {
+        companyId,
+        userId,
+        voucherType: "journal",
+        voucherNumber: "JRN/26-27/0031",
+        date: "2026-12-01",
+        isInvoice: false,
+        lines: [
+          {
+            accountId: inventoryLedgerId,
+            debit: "22500.00",
+            credit: "0.00",
+            profitCentreId: pcOfficeId,
+          },
+          {
+            accountId: purchaseLedgerId,
+            debit: "0.00",
+            credit: "22500.00",
+            profitCentreId: pcOfficeId,
+            costCentreAllocations: [
+              {
+                costCategoryId: primaryCatId,
+                costCentreId: ccProcurementId,
+                costCentreName: "Procurement & Vendor Management",
+                amount: "22500.00",
+                sharePercent: "100.0000",
+                shareBasis: "amount",
+                source: "user",
+              },
+            ],
+          },
+        ],
+      });
+      jrn31VoucherNo = v.voucherNumber;
+      return v.id;
+    },
+  );
   await client`
     UPDATE voucher
     SET voucher_subtype = 'stock_perpetual_journal',
@@ -292,44 +304,49 @@ beforeAll(async () => {
   `;
 
   // 3. ST/26-27/0001: Sales Account Cr ₹11,400 (40 reams @ ₹285) -> Paharganj Sales Team, Office & Facility Supplies
-  const stVoucherId = await withTenantTx(client, companyId, userId, async (tx) => {
-    const v = await createAndPostVoucher(tx, {
-      companyId,
-      userId,
-      voucherType: "sales",
-      voucherNumber: "ST/26-27/0001",
-      date: "2026-12-05",
-      isInvoice: true,
-      partyName: "Aarohan Enterprise",
-      lines: [
-        {
-          accountId: customerId,
-          debit: "11400.00",
-          credit: "0.00",
-          isParty: true,
-        },
-        {
-          accountId: salesLedgerId,
-          debit: "0.00",
-          credit: "11400.00",
-          profitCentreId: pcOfficeId,
-          costCentreAllocations: [
-            {
-              costCategoryId: primaryCatId,
-              costCentreId: ccPaharganjSalesId,
-              costCentreName: "Paharganj Sales Team",
-              amount: "11400.00",
-              sharePercent: "100.0000",
-              shareBasis: "amount",
-              source: "user",
-            },
-          ],
-        },
-      ],
-    });
-    stVoucherNo = v.voucherNumber;
-    return v.id;
-  });
+  const stVoucherId = await withTenantTx(
+    client,
+    companyId,
+    userId,
+    async (tx) => {
+      const v = await createAndPostVoucher(tx, {
+        companyId,
+        userId,
+        voucherType: "sales",
+        voucherNumber: "ST/26-27/0001",
+        date: "2026-12-05",
+        isInvoice: true,
+        partyName: "Aarohan Enterprise",
+        lines: [
+          {
+            accountId: customerId,
+            debit: "11400.00",
+            credit: "0.00",
+            isParty: true,
+          },
+          {
+            accountId: salesLedgerId,
+            debit: "0.00",
+            credit: "11400.00",
+            profitCentreId: pcOfficeId,
+            costCentreAllocations: [
+              {
+                costCategoryId: primaryCatId,
+                costCentreId: ccPaharganjSalesId,
+                costCentreName: "Paharganj Sales Team",
+                amount: "11400.00",
+                sharePercent: "100.0000",
+                shareBasis: "amount",
+                source: "user",
+              },
+            ],
+          },
+        ],
+      });
+      stVoucherNo = v.voucherNumber;
+      return v.id;
+    },
+  );
   await client`
     INSERT INTO voucher_stock_line (
       company_id, voucher_id, stock_item_id, stock_item_name, godown_id, godown_name,
@@ -350,43 +367,48 @@ beforeAll(async () => {
   `;
 
   // 4. JRN/26-27/0032: COGS Dr ₹9,000 / Inventory Cr ₹9,000 -> Paharganj Sales Team, Office & Facility Supplies
-  const cogsJrnId = await withTenantTx(client, companyId, userId, async (tx) => {
-    const v = await createAndPostVoucher(tx, {
-      companyId,
-      userId,
-      voucherType: "journal",
-      voucherNumber: "JRN/26-27/0032",
-      date: "2026-12-05",
-      isInvoice: false,
-      lines: [
-        {
-          accountId: cogsLedgerId,
-          debit: "9000.00",
-          credit: "0.00",
-          profitCentreId: pcOfficeId,
-          costCentreAllocations: [
-            {
-              costCategoryId: primaryCatId,
-              costCentreId: ccPaharganjSalesId,
-              costCentreName: "Paharganj Sales Team",
-              amount: "9000.00",
-              sharePercent: "100.0000",
-              shareBasis: "amount",
-              source: "user",
-            },
-          ],
-        },
-        {
-          accountId: inventoryLedgerId,
-          debit: "0.00",
-          credit: "9000.00",
-          profitCentreId: pcOfficeId,
-        },
-      ],
-    });
-    jrn32VoucherNo = v.voucherNumber;
-    return v.id;
-  });
+  const cogsJrnId = await withTenantTx(
+    client,
+    companyId,
+    userId,
+    async (tx) => {
+      const v = await createAndPostVoucher(tx, {
+        companyId,
+        userId,
+        voucherType: "journal",
+        voucherNumber: "JRN/26-27/0032",
+        date: "2026-12-05",
+        isInvoice: false,
+        lines: [
+          {
+            accountId: cogsLedgerId,
+            debit: "9000.00",
+            credit: "0.00",
+            profitCentreId: pcOfficeId,
+            costCentreAllocations: [
+              {
+                costCategoryId: primaryCatId,
+                costCentreId: ccPaharganjSalesId,
+                costCentreName: "Paharganj Sales Team",
+                amount: "9000.00",
+                sharePercent: "100.0000",
+                shareBasis: "amount",
+                source: "user",
+              },
+            ],
+          },
+          {
+            accountId: inventoryLedgerId,
+            debit: "0.00",
+            credit: "9000.00",
+            profitCentreId: pcOfficeId,
+          },
+        ],
+      });
+      jrn32VoucherNo = v.voucherNumber;
+      return v.id;
+    },
+  );
   await client`
     UPDATE voucher
     SET voucher_subtype = 'stock_perpetual_journal',
@@ -526,10 +548,14 @@ describe("CA/CMA 14 Dec 2026 Acceptance Suite", () => {
     expect(pur.cells.grnRef?.text).toBe("GRN/26-27/0001");
     expect(pur.cells.stockItem?.text).toContain("A4 Copier Paper");
     expect(pur.cells.warehouse?.text).toBe("Paharganj Warehouse");
-    expect(pur.cells.pnlImpactIndicator?.value).toBe("EXCLUDED_INVENTORY_RECLASS");
+    expect(pur.cells.pnlImpactIndicator?.value).toBe(
+      "EXCLUDED_INVENTORY_RECLASS",
+    );
 
     expect(jrn31.cells.sourceVoucherRef?.text).toBe(purVoucherNo);
-    expect(jrn31.cells.pnlImpactIndicator?.value).toBe("EXCLUDED_INVENTORY_RECLASS");
+    expect(jrn31.cells.pnlImpactIndicator?.value).toBe(
+      "EXCLUDED_INVENTORY_RECLASS",
+    );
 
     expect(st.cells.pnlImpactIndicator?.value).toBe("INCLUDED_PNL");
     expect(jrn32.cells.sourceVoucherRef?.text).toBe(stVoucherNo);

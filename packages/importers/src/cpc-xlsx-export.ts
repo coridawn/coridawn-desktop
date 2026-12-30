@@ -69,12 +69,7 @@ function populateGenericReportSheet(
     views: [{ state: "frozen", ySplit: 4 }],
   });
   const colCount = Math.max(1, report.columns.length);
-  styleTitleBanner(
-    sheet,
-    report.title,
-    report.subtitle,
-    colCount,
-  );
+  styleTitleBanner(sheet, report.title, report.subtitle, colCount);
 
   const headerRow = sheet.addRow(report.columns.map((c) => c.label));
   styleHeaderRow(headerRow);
@@ -117,7 +112,9 @@ function populateGenericReportSheet(
       const gridCell = r.cells[c.key];
       if (c.numeric && gridCell?.value !== undefined) {
         cell.numFmt =
-          c.key === "sharePercent" || c.key === "margin" || c.key === "variancePct"
+          c.key === "sharePercent" ||
+          c.key === "margin" ||
+          c.key === "variancePct"
             ? "@"
             : INR_NUM_FMT;
         cell.alignment = { vertical: "middle", horizontal: "right" };
@@ -142,7 +139,9 @@ function populateGenericReportSheet(
       ) {
         if (options?.onlyLeafFormulas && postingExcelRowNumbers.length > 0) {
           const colL = colLetters(idx + 1);
-          const refs = postingExcelRowNumbers.map((rn) => `${colL}${rn}`).join(",");
+          const refs = postingExcelRowNumbers
+            .map((rn) => `${colL}${rn}`)
+            .join(",");
           return {
             formula: `SUM(${refs})`,
             result: toExcelNumber(fCell.value),
@@ -216,7 +215,12 @@ export async function generateCpcAuditWorkbookBuffer(
     `Period: ${input.fromDate} to ${input.toDate}`,
     4,
   );
-  const sumHdr = exec.addRow(["Audit Checkpoint", "Amount / Value", "Units / Status", "Notes"]);
+  const sumHdr = exec.addRow([
+    "Audit Checkpoint",
+    "Amount / Value",
+    "Units / Status",
+    "Notes",
+  ]);
   styleHeaderRow(sumHdr);
   const pcTotRev = input.pcPnl.footer?.revenue?.value ?? "0.00";
   const pcTotCogs = input.pcPnl.footer?.directCost?.value ?? "0.00";
@@ -225,13 +229,48 @@ export async function generateCpcAuditWorkbookBuffer(
   const pcTotNet = input.pcPnl.footer?.netProfit?.value ?? "0.00";
 
   const summaryRows: Array<[string, number | string, string, string]> = [
-    ["GL P&L Net Revenue", toExcelNumber(pcTotRev), "INR", "Strict Income Nature"],
-    ["GL Cost of Goods Sold (COGS)", toExcelNumber(pcTotCogs), "INR", "Inherited 1:1 from Sales"],
-    ["Gross Profit", toExcelNumber(pcTotGp), input.unitEconomics.totals.grossMarginPct, "Net Revenue - COGS"],
-    ["Operating & Departmental Expenses", toExcelNumber(pcTotOpex), "INR", "Excludes Inventory Reclass"],
-    ["Net Operating Profit / EBIT", toExcelNumber(pcTotNet), input.reconciliation.reconciled ? "Reconciled" : "Mismatch", "Matches GL Trial Balance"],
-    ["GL Reconciliation Variance", toExcelNumber(input.reconciliation.variance), input.reconciliation.reconciled ? "₹0.00 Diff" : "Check Needed", "SUM(Centres)+Unalloc vs GL"],
-    ["Closing Inventory Value", toExcelNumber(input.unitEconomics.totals.closingStockValue), `${input.unitEconomics.totals.closingStockQty} units`, "Perpetual Closing Stock"],
+    [
+      "GL P&L Net Revenue",
+      toExcelNumber(pcTotRev),
+      "INR",
+      "Strict Income Nature",
+    ],
+    [
+      "GL Cost of Goods Sold (COGS)",
+      toExcelNumber(pcTotCogs),
+      "INR",
+      "Inherited 1:1 from Sales",
+    ],
+    [
+      "Gross Profit",
+      toExcelNumber(pcTotGp),
+      input.unitEconomics.totals.grossMarginPct,
+      "Net Revenue - COGS",
+    ],
+    [
+      "Operating & Departmental Expenses",
+      toExcelNumber(pcTotOpex),
+      "INR",
+      "Excludes Inventory Reclass",
+    ],
+    [
+      "Net Operating Profit / EBIT",
+      toExcelNumber(pcTotNet),
+      input.reconciliation.reconciled ? "Reconciled" : "Mismatch",
+      "Matches GL Trial Balance",
+    ],
+    [
+      "GL Reconciliation Variance",
+      toExcelNumber(input.reconciliation.variance),
+      input.reconciliation.reconciled ? "₹0.00 Diff" : "Check Needed",
+      "SUM(Centres)+Unalloc vs GL",
+    ],
+    [
+      "Closing Inventory Value",
+      toExcelNumber(input.unitEconomics.totals.closingStockValue),
+      `${input.unitEconomics.totals.closingStockQty} units`,
+      "Perpetual Closing Stock",
+    ],
   ];
   for (const sr of summaryRows) {
     const r = exec.addRow(sr);
@@ -319,7 +358,9 @@ export async function generateCpcAuditWorkbookBuffer(
     input.ccBreakupMgmt,
   );
   breakupSheet.addRow([]);
-  const drCrTitle = breakupSheet.addRow(["Ledger Movement View (Dr / Cr Polarity)"]);
+  const drCrTitle = breakupSheet.addRow([
+    "Ledger Movement View (Dr / Cr Polarity)",
+  ]);
   drCrTitle.font = { bold: true, size: 11 };
   const drCrHdr = breakupSheet.addRow(
     input.ccBreakupLedger.columns.map((c) => c.label),
@@ -378,7 +419,9 @@ export async function generateCpcAuditWorkbookBuffer(
   }
 
   recSheet.addRow([]);
-  const secBTitle = recSheet.addRow(["Section B — Excluded Inventory Reclassifications & Balance Sheet Schedule"]);
+  const secBTitle = recSheet.addRow([
+    "Section B — Excluded Inventory Reclassifications & Balance Sheet Schedule",
+  ]);
   secBTitle.font = { bold: true, size: 11 };
   const secBHdr = recSheet.addRow([
     "Category",

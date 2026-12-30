@@ -40,7 +40,9 @@ describe("Cross-subdomain session handoff & redirect safety", () => {
       prodEnv,
     );
     expect(abs.ok).toBe(true);
-    expect(abs.url).toBe("https://app.coridawn.com/c/acme/vouchers?tab=pending");
+    expect(abs.url).toBe(
+      "https://app.coridawn.com/c/acme/vouchers?tab=pending",
+    );
 
     const rel = resolveCrossSubdomainHandoff("/billing?plan=growth", prodEnv);
     expect(rel.ok).toBe(true);
@@ -68,7 +70,9 @@ describe("Cross-subdomain session handoff & redirect safety", () => {
       devEnv,
     );
     expect(evilLocalPort.ok).toBe(false);
-    expect(evilLocalPort.url).toBe(`http://localhost:${LANE_A_LOCAL_PORTS.app}/`);
+    expect(evilLocalPort.url).toBe(
+      `http://localhost:${LANE_A_LOCAL_PORTS.app}/`,
+    );
   });
 
   it("rejects open-redirect and encoded bypass vectors", () => {
@@ -95,7 +99,10 @@ describe("Cross-subdomain session handoff & redirect safety", () => {
   });
 
   it("builds safe accounts sign-in redirect URL with validated return_to", () => {
-    const safeUrl = buildAccountsSignInRedirectUrl("/settings/billing", prodEnv);
+    const safeUrl = buildAccountsSignInRedirectUrl(
+      "/settings/billing",
+      prodEnv,
+    );
     expect(safeUrl).toBe(
       "https://accounts.coridawn.com/sign-in?return_to=https%3A%2F%2Fapp.coridawn.com%2Fsettings%2Fbilling",
     );
@@ -194,7 +201,12 @@ describe("Canonical RBAC permission matrix & server guards", () => {
     }
 
     const permsWithAttemptedOverride = getRolePermissions("external_ca", {
-      external_ca: ["voucher:post", "voucher:delete", "approval:approve", "audit:export"],
+      external_ca: [
+        "voucher:post",
+        "voucher:delete",
+        "approval:approve",
+        "audit:export",
+      ],
     });
     expect(permsWithAttemptedOverride.has("audit:export")).toBe(true);
     expect(permsWithAttemptedOverride.has("voucher:post")).toBe(false);

@@ -83,7 +83,10 @@ export function subscribeNotificationsStream(listener: Listener): () => void {
     if (listeners.size === 0) {
       closeStream();
       if (typeof document !== "undefined" && visibilityBound) {
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        document.removeEventListener(
+          "visibilitychange",
+          handleVisibilityChange,
+        );
         visibilityBound = false;
       }
     }

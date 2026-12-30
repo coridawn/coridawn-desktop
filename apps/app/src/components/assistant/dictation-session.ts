@@ -40,9 +40,10 @@ export function pushWaveformSample(
   const base =
     history.length === count
       ? history
-      : [...Array(Math.max(0, count - history.length)).fill(0), ...history].slice(
-          -count,
-        );
+      : [
+          ...Array(Math.max(0, count - history.length)).fill(0),
+          ...history,
+        ].slice(-count);
   return [...base.slice(1), clamped];
 }
 
@@ -116,7 +117,9 @@ export function mergeDictationInterim(
   const cleaned =
     scriptPreference === "devanagari"
       ? normalizeTranscriptWhitespace(interim)
-      : normalizeTranscriptWhitespace(transliterateDevanagariToHinglish(interim));
+      : normalizeTranscriptWhitespace(
+          transliterateDevanagariToHinglish(interim),
+        );
   return {
     ...session,
     activeInterim: cleaned,

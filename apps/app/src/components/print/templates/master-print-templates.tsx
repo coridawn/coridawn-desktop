@@ -63,7 +63,11 @@ export function ItemMasterPrintTemplate({
         </div>
       </div>
 
-      <Table borderless data-print-table="lines" className="w-full border-collapse">
+      <Table
+        borderless
+        data-print-table="lines"
+        className="w-full border-collapse"
+      >
         <thead>
           <tr className="border-b border-paper-foreground/70 bg-paper-accent text-left font-semibold">
             <th className="py-1.5 px-1.5 w-[28%]">Name</th>
@@ -85,15 +89,23 @@ export function ItemMasterPrintTemplate({
               <td className="py-1.5 px-1.5 break-words font-medium">
                 {item.name}
                 {item.sku && (
-                  <div className="text-[9px] text-paper-muted">SKU: {item.sku}</div>
+                  <div className="text-[9px] text-paper-muted">
+                    SKU: {item.sku}
+                  </div>
                 )}
               </td>
               <td className="py-1.5 px-1.5 capitalize">{item.itemType}</td>
               <td className="py-1.5 px-1.5">{item.hsnSac || "—"}</td>
               <td className="py-1.5 px-1.5">{item.unit || "—"}</td>
-              <td className="py-1.5 px-1.5 text-right">{item.gstRate ?? "0"}%</td>
-              <td className="py-1.5 px-1.5 text-right">{item.buyingPrice ?? "—"}</td>
-              <td className="py-1.5 px-1.5 text-right">{item.sellingPrice ?? "—"}</td>
+              <td className="py-1.5 px-1.5 text-right">
+                {item.gstRate ?? "0"}%
+              </td>
+              <td className="py-1.5 px-1.5 text-right">
+                {item.buyingPrice ?? "—"}
+              </td>
+              <td className="py-1.5 px-1.5 text-right">
+                {item.sellingPrice ?? "—"}
+              </td>
               <td className="py-1.5 px-1.5 text-right">
                 {item.itemType === "stock" ? (item.currentStock ?? "0") : "—"}
               </td>
@@ -104,7 +116,7 @@ export function ItemMasterPrintTemplate({
 
       {data.showLabelGrid && (
         <div className="mt-6 print-keep-together">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-paper-muted mb-2">
+          <div className="text-[10px] font-semibold text-paper-muted mb-2">
             SKU Label Grid
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -116,7 +128,9 @@ export function ItemMasterPrintTemplate({
                   key={`lbl-${idx}`}
                   className="border border-dashed border-paper-border p-2 text-center"
                 >
-                  <div className="text-[10px] font-semibold truncate">{item.name}</div>
+                  <div className="text-[10px] font-semibold truncate">
+                    {item.name}
+                  </div>
                   <div className="tabular-nums text-[9px] text-paper-muted">
                     {item.sku || item.hsnSac || "SKU"}
                   </div>
@@ -218,7 +232,11 @@ export function PartyStatementPrintTemplate({
         </div>
       </div>
 
-      <Table borderless data-print-table="lines" className="w-full border-collapse">
+      <Table
+        borderless
+        data-print-table="lines"
+        className="w-full border-collapse"
+      >
         <thead>
           <tr className="border-b border-paper-foreground/70 bg-paper-accent text-left font-semibold">
             <th className="py-1.5 px-1.5 w-[15%]">Date</th>
@@ -242,7 +260,9 @@ export function PartyStatementPrintTemplate({
               </td>
               <td className="py-1.5 px-1.5 text-right">{e.debit}</td>
               <td className="py-1.5 px-1.5 text-right">{e.credit}</td>
-              <td className="py-1.5 px-1.5 text-right font-semibold">{e.balance}</td>
+              <td className="py-1.5 px-1.5 text-right font-semibold">
+                {e.balance}
+              </td>
             </tr>
           ))}
         </tbody>

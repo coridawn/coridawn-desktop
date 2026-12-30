@@ -17,10 +17,7 @@ import { enforceDuplicatesInTx } from "../duplicates/guard";
 import { getCpcSchemaCapsInTx } from "../cpc/schema-compat";
 
 export type LedgerCcApplicability =
-  | "required"
-  | "optional"
-  | "not_applicable"
-  | "excluded";
+  "required" | "optional" | "not_applicable" | "excluded";
 
 function applicabilityToLegacyMode(
   app: LedgerCcApplicability | null | undefined,

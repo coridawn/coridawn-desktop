@@ -1,7 +1,4 @@
-import type {
-  CpcTransactionClass,
-  PnlImpactStatus,
-} from "./types";
+import type { CpcTransactionClass, PnlImpactStatus } from "./types";
 
 export interface ClassifiableVoucherLine {
   voucherId: string;
@@ -50,7 +47,8 @@ export interface ClassifiedLineResult {
   isExcludedFromPnl: boolean;
 }
 
-const COGS_LEDGER_NAME_RE = /\b(cost\s+of\s+goods\s+sold|cost\s+of\s+sales|cogs)\b/i;
+const COGS_LEDGER_NAME_RE =
+  /\b(cost\s+of\s+goods\s+sold|cost\s+of\s+sales|cogs)\b/i;
 
 export function isCogsVoucherLine(line: {
   reservedKey: string | null;
@@ -79,7 +77,11 @@ const DIRECT_COST_RESERVED_KEYS = new Set([
   "purchase_accounts",
 ]);
 
-const SHARED_OVERHEAD_CC_TYPES = new Set(["administration", "other", "service"]);
+const SHARED_OVERHEAD_CC_TYPES = new Set([
+  "administration",
+  "other",
+  "service",
+]);
 
 /**
  * Identifies all voucher_line IDs representing perpetual-inventory purchase-to-stock

@@ -80,7 +80,12 @@ describe("Wave 1B: Kernel concurrency locks, custom numbering, Zod decimals & si
         voucherType: "sales",
         date: "2026-04-10",
         lines: [
-          { accountId: debtorId, debit: "500.00", credit: "0.00", isParty: true },
+          {
+            accountId: debtorId,
+            debit: "500.00",
+            credit: "0.00",
+            isParty: true,
+          },
           { accountId: salesId, debit: "0.00", credit: "500.00" },
         ],
       }),
@@ -115,21 +120,31 @@ describe("Wave 1B: Kernel concurrency locks, custom numbering, Zod decimals & si
   it("honors explicit customVoucherNumber even when prefixed with SLS/ and handles cross-FY collisions in getNextVoucherNumber", async () => {
     const iso = await setupCompany();
     const isoCoId = iso.companyId;
-    const customPosted = await withTenantTx(client, isoCoId, userId, async (tx) => {
-      const { voucher } = await createDraftVoucher(tx, {
-        companyId: isoCoId,
-        userId,
-        voucherType: "sales",
-        voucherNumber: "SLS/CUSTOM/01",
-        customVoucherNumber: true,
-        date: "2026-04-12",
-        lines: [
-          { accountId: iso.debtorId, debit: "100.00", credit: "0.00", isParty: true },
-          { accountId: iso.salesId, debit: "0.00", credit: "100.00" },
-        ],
-      });
-      return postVoucher(tx, isoCoId, userId, voucher.id);
-    });
+    const customPosted = await withTenantTx(
+      client,
+      isoCoId,
+      userId,
+      async (tx) => {
+        const { voucher } = await createDraftVoucher(tx, {
+          companyId: isoCoId,
+          userId,
+          voucherType: "sales",
+          voucherNumber: "SLS/CUSTOM/01",
+          customVoucherNumber: true,
+          date: "2026-04-12",
+          lines: [
+            {
+              accountId: iso.debtorId,
+              debit: "100.00",
+              credit: "0.00",
+              isParty: true,
+            },
+            { accountId: iso.salesId, debit: "0.00", credit: "100.00" },
+          ],
+        });
+        return postVoucher(tx, isoCoId, userId, voucher.id);
+      },
+    );
     expect(customPosted.voucherNumber).toBe("SLS/CUSTOM/01");
     expect(customPosted.customVoucherNumber).toBe(true);
 
@@ -163,7 +178,12 @@ describe("Wave 1B: Kernel concurrency locks, custom numbering, Zod decimals & si
         customVoucherNumber: true,
         date: "2026-04-13",
         lines: [
-          { accountId: iso.debtorId, debit: "50.00", credit: "0.00", isParty: true },
+          {
+            accountId: iso.debtorId,
+            debit: "50.00",
+            credit: "0.00",
+            isParty: true,
+          },
           { accountId: iso.salesId, debit: "0.00", credit: "50.00" },
         ],
       });
@@ -210,10 +230,18 @@ describe("Wave 1B: Kernel concurrency locks, custom numbering, Zod decimals & si
     ).toThrow();
 
     expect(() =>
-      fromSingleEntry(cashId, "sales", [{ accountId: debtorId, amount: "100.00" }]),
-    ).toThrow(/Single-entry mode is only supported for payment, receipt, and contra/i);
+      fromSingleEntry(cashId, "sales", [
+        { accountId: debtorId, amount: "100.00" },
+      ]),
+    ).toThrow(
+      /Single-entry mode is only supported for payment, receipt, and contra/i,
+    );
     expect(() =>
-      fromSingleEntry(cashId, "journal", [{ accountId: debtorId, amount: "100.00" }]),
-    ).toThrow(/Single-entry mode is only supported for payment, receipt, and contra/i);
+      fromSingleEntry(cashId, "journal", [
+        { accountId: debtorId, amount: "100.00" },
+      ]),
+    ).toThrow(
+      /Single-entry mode is only supported for payment, receipt, and contra/i,
+    );
   });
 });

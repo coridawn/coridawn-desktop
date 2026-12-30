@@ -112,7 +112,10 @@ function cleanDecimalString(d: Decimal, maxDp = 4): string {
   return s.replace(/\.?0+$/, "");
 }
 
-function parseSafeDecimal(raw: string | null | undefined, fallback = "0"): Decimal {
+function parseSafeDecimal(
+  raw: string | null | undefined,
+  fallback = "0",
+): Decimal {
   ensureMoneyDecimalConfig();
   const s = (raw ?? "").trim();
   if (!s) return new Decimal(fallback);
@@ -124,7 +127,9 @@ function parseSafeDecimal(raw: string | null | undefined, fallback = "0"): Decim
   }
 }
 
-function parsePositiveDecimalOrNull(raw: string | null | undefined): Decimal | null {
+function parsePositiveDecimalOrNull(
+  raw: string | null | undefined,
+): Decimal | null {
   ensureMoneyDecimalConfig();
   const s = (raw ?? "").trim();
   if (!s) return null;
@@ -144,7 +149,11 @@ function normalizeRole(raw: string | null | undefined): ItemUnitRole {
   return "both";
 }
 
-function formatQtyWithUnit(qty: Decimal, unitSymbol: string, maxDp = 4): string {
+function formatQtyWithUnit(
+  qty: Decimal,
+  unitSymbol: string,
+  maxDp = 4,
+): string {
   const numStr = cleanDecimalString(qty, maxDp);
   return unitSymbol ? `${numStr} ${unitSymbol}` : numStr;
 }
@@ -234,7 +243,8 @@ export function resolveItemUnitHierarchy(item: {
 }): ItemUnitHierarchy {
   ensureMoneyDecimalConfig();
   const baseSymbol =
-    (item.unitSymbol ?? item.baseUnit ?? item.unitName ?? "Nos").trim() || "Nos";
+    (item.unitSymbol ?? item.baseUnit ?? item.unitName ?? "Nos").trim() ||
+    "Nos";
   const baseName = (item.unitName ?? baseSymbol).trim() || baseSymbol;
   const baseUnitId = item.unitId?.trim() || null;
 
@@ -286,10 +296,12 @@ export function resolveItemUnitHierarchy(item: {
     const parentId = conv.parentUnitId?.trim() || null;
     const parentRow = parentId ? byAltId.get(parentId) : undefined;
     const parentSym =
-      (conv.parentUnitSymbol ??
+      (
+        conv.parentUnitSymbol ??
         parentRow?.altUnitSymbol ??
         parentRow?.altUnitName ??
-        "")?.trim() || null;
+        ""
+      )?.trim() || null;
     const pFactorDec = parsePositiveDecimalOrNull(conv.parentFactor);
     const equationLabel =
       parentId && parentSym && pFactorDec
@@ -371,13 +383,13 @@ export function resolveUnitRate(params: {
   const canonicalBaseRateStr =
     params.transactionKind === "purchase"
       ? (params.item.standardCost ??
-          params.item.buyingPrice ??
-          params.fallbackBaseRate ??
-          "0.00")
+        params.item.buyingPrice ??
+        params.fallbackBaseRate ??
+        "0.00")
       : (params.item.standardSellingPrice ??
-          params.item.sellingPrice ??
-          params.fallbackBaseRate ??
-          "0.00");
+        params.item.sellingPrice ??
+        params.fallbackBaseRate ??
+        "0.00");
 
   const explicitStr =
     params.transactionKind === "purchase"
@@ -508,7 +520,8 @@ export function formatMultiUnitStock(params: {
   ensureMoneyDecimalConfig();
   const baseSym = (params.baseUnitSymbol ?? "").trim() || "Nos";
   const maxDp =
-    typeof params.baseDecimalPlaces === "number" && params.baseDecimalPlaces >= 0
+    typeof params.baseDecimalPlaces === "number" &&
+    params.baseDecimalPlaces >= 0
       ? Math.min(params.baseDecimalPlaces, 6)
       : 4;
   const qty = parseSafeDecimal(params.baseQty, "0");
@@ -542,17 +555,19 @@ export function formatMultiUnitStock(params: {
 
   packUnits.sort((a, b) => b.factor.comparedTo(a.factor));
 
-  const decimalEquivalents: MultiUnitDecimalEquivalent[] = packUnits.map((u) => {
-    const eqQty = qty.div(u.factor).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-    const cleanEq = cleanDecimalString(eqQty, 2);
-    return {
-      unitId: u.unitId,
-      unitSymbol: u.unitSymbol,
-      factor: cleanDecimalString(u.factor, 6),
-      quantity: cleanEq,
-      formatted: `${cleanEq} ${u.unitSymbol}`,
-    };
-  });
+  const decimalEquivalents: MultiUnitDecimalEquivalent[] = packUnits.map(
+    (u) => {
+      const eqQty = qty.div(u.factor).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      const cleanEq = cleanDecimalString(eqQty, 2);
+      return {
+        unitId: u.unitId,
+        unitSymbol: u.unitSymbol,
+        factor: cleanDecimalString(u.factor, 6),
+        quantity: cleanEq,
+        formatted: `${cleanEq} ${u.unitSymbol}`,
+      };
+    },
+  );
 
   if (absQty.isZero()) {
     return {
@@ -587,7 +602,9 @@ export function formatMultiUnitStock(params: {
 
     // Remainder in base unit (or sub-unit with factor < 1 if configured)
     if (remaining.gt(new Decimal("0.00005"))) {
-      const subUnit = packUnits.find((u) => u.factor.lt(1) && remaining.gte(u.factor));
+      const subUnit = packUnits.find(
+        (u) => u.factor.lt(1) && remaining.gte(u.factor),
+      );
       if (subUnit && remaining.lt(1)) {
         const wholeSub = remaining.div(subUnit.factor);
         parts.push({

@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
-const requireFromDb = createRequire(resolve(ROOT, "packages", "db", "package.json"));
+const requireFromDb = createRequire(
+  resolve(ROOT, "packages", "db", "package.json"),
+);
 const postgres = requireFromDb("postgres");
 const MIGRATIONS_DIR = resolve(ROOT, "packages", "db", "migrations");
 
@@ -65,14 +67,20 @@ async function main() {
       if (sslRow?.ssl) {
         console.log("[preflight] TLS/SSL verified active.");
       } else if (parsedRuntime.hostname.endsWith(".pooler.supabase.com")) {
-        if (parsedRuntime.searchParams.get("sslmode")?.toLowerCase() === "disable") {
-          throw new Error("Non-loopback runtime Postgres connection must not set sslmode=disable.");
+        if (
+          parsedRuntime.searchParams.get("sslmode")?.toLowerCase() === "disable"
+        ) {
+          throw new Error(
+            "Non-loopback runtime Postgres connection must not set sslmode=disable.",
+          );
         }
         console.log(
           "[preflight] TLS/SSL enforced by postgres.js (ssl: 'require') to Supavisor pooler edge.",
         );
       } else {
-        throw new Error("Non-loopback runtime Postgres connection is NOT using TLS/SSL.");
+        throw new Error(
+          "Non-loopback runtime Postgres connection is NOT using TLS/SSL.",
+        );
       }
     }
 
@@ -159,7 +167,9 @@ async function main() {
         `RLS check failed: disabled=[${missingRls.map((r) => r.relname).join(",")}] missing=[${missingTables.join(",")}]`,
       );
     }
-    console.log(`[preflight] RLS verified active on ${rlsRows.length} core tenant tables.`);
+    console.log(
+      `[preflight] RLS verified active on ${rlsRows.length} core tenant tables.`,
+    );
 
     const diskMigrations = readdirSync(MIGRATIONS_DIR)
       .filter((f) => f.endsWith(".sql"))
@@ -178,10 +188,17 @@ async function main() {
 
     if (directUrl) {
       const parsedDirect = new URL(directUrl);
-      if (!isLoopbackHost(parsedDirect.hostname) && parsedDirect.port === "6543") {
-        throw new Error("DATABASE_URL_DIRECT must use session/direct port 5432, not 6543.");
+      if (
+        !isLoopbackHost(parsedDirect.hostname) &&
+        parsedDirect.port === "6543"
+      ) {
+        throw new Error(
+          "DATABASE_URL_DIRECT must use session/direct port 5432, not 6543.",
+        );
       }
-      console.log(`[preflight] Direct URL target looks valid: ${redactHost(directUrl)}`);
+      console.log(
+        `[preflight] Direct URL target looks valid: ${redactHost(directUrl)}`,
+      );
     }
   } finally {
     await sql.end();
@@ -189,6 +206,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("[preflight] FAILED:", err instanceof Error ? err.message : String(err));
+  console.error(
+    "[preflight] FAILED:",
+    err instanceof Error ? err.message : String(err),
+  );
   process.exit(1);
 });

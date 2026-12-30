@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ModuleBadgeId } from "@coridawn/ui";
 
 export const SHELL_PREFS_COOKIE = "isp_shell_prefs";
 export const SHELL_PREFS_STORAGE_KEY = "isp_shell_prefs_v1";
@@ -6,6 +7,30 @@ export const SHELL_LAST_ROUTE_KEY = "isp_last_non_settings_route";
 
 export type EffectsMode = "full" | "balanced" | "low";
 export const effectsModeSchema = z.enum(["full", "balanced", "low"]);
+
+const MODULE_BADGE_IDS = [
+  "accounting",
+  "sales",
+  "purchases",
+  "parties",
+  "inventory",
+  "banking",
+  "gst",
+  "reports",
+  "controlling",
+  "automations",
+  "assets-bom",
+  "import-capture",
+] as const satisfies readonly ModuleBadgeId[];
+
+export const moduleBadgeIdSchema = z.enum(MODULE_BADGE_IDS);
+
+export const pinnedModulesByModeSchema = z
+  .object({
+    founder: z.array(moduleBadgeIdSchema).optional(),
+    ca_pro: z.array(moduleBadgeIdSchema).optional(),
+  })
+  .default({});
 
 export function parseEffectsMode(value: unknown): EffectsMode {
   if (value === "balanced" || value === "low" || value === "full") {
@@ -25,6 +50,7 @@ export const shellPrefsSchema = z.object({
     .default({ business: true, books: true }),
   secondaryCollapsed: z.record(z.string(), z.boolean()).default({}),
   effectsMode: effectsModeSchema.default("full"),
+  pinnedByMode: pinnedModulesByModeSchema.default({}),
 });
 
 export type ShellPrefs = z.infer<typeof shellPrefsSchema>;
@@ -39,6 +65,7 @@ export const DEFAULT_SHELL_PREFS: ShellPrefs = {
   },
   secondaryCollapsed: {},
   effectsMode: "full",
+  pinnedByMode: {},
 };
 
 export function parseShellPrefs(raw: string | undefined | null): ShellPrefs {

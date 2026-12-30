@@ -220,7 +220,7 @@ export function AlertsToastsStudio() {
 
             {/* Motion preset picker */}
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Motion preset
               </Label>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -368,7 +368,7 @@ export function AlertsToastsStudio() {
 
             {/* Live Toast Triggers */}
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Trigger live toasts ({activePreset.label} preset)
               </Label>
               <div className="flex flex-wrap items-center gap-2">
@@ -448,7 +448,7 @@ export function AlertsToastsStudio() {
             {/* Inline Alert Variants Preview */}
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Label className="text-xs font-semibold text-muted-foreground">
                   Inline Alerts ({config.alertEmphasis})
                 </Label>
                 {dismissedBanner && (

@@ -47,7 +47,9 @@ describe("P9-01 writeback safety guard", () => {
 
   it("blocks non-ISP_ company unless allowCustom is true", () => {
     expect(assertWritebackTargetSafe("Bharat Traders Pvt Ltd").ok).toBe(false);
-    expect(assertWritebackTargetSafe("Bharat Traders Pvt Ltd", true).ok).toBe(true);
+    expect(assertWritebackTargetSafe("Bharat Traders Pvt Ltd", true).ok).toBe(
+      true,
+    );
   });
 
   it("allows ISP_ and CRD_ sandbox companies by default", () => {
@@ -67,15 +69,21 @@ describe("P9-01 bidirectional sync decision engine", () => {
 
   it("pulls new Tally-only records in pull and bidirectional modes", () => {
     const base = { entityType: "account" as const, tallyGuid: "guid-1" };
-    expect(decideTallySyncAction(base, "pull").decision).toBe("pull_from_tally");
-    expect(decideTallySyncAction(base, "bidirectional").decision).toBe("pull_from_tally");
+    expect(decideTallySyncAction(base, "pull").decision).toBe(
+      "pull_from_tally",
+    );
+    expect(decideTallySyncAction(base, "bidirectional").decision).toBe(
+      "pull_from_tally",
+    );
     expect(decideTallySyncAction(base, "push").decision).toBe("noop_in_sync");
   });
 
   it("pushes new Coridawn-only records in push and bidirectional modes", () => {
     const base = { entityType: "stock_item" as const, coridawnId: "item-1" };
     expect(decideTallySyncAction(base, "push").decision).toBe("push_to_tally");
-    expect(decideTallySyncAction(base, "bidirectional").decision).toBe("push_to_tally");
+    expect(decideTallySyncAction(base, "bidirectional").decision).toBe(
+      "push_to_tally",
+    );
     expect(decideTallySyncAction(base, "pull").decision).toBe("noop_in_sync");
   });
 
@@ -94,15 +102,15 @@ describe("P9-01 bidirectional sync decision engine", () => {
     expect(manual.decision).toBe("conflict_manual_review");
     expect(manual.monetaryDiff).toBe("-0.01");
 
-    expect(decideTallySyncAction(rec, "bidirectional", "prefer_tally").decision).toBe(
-      "pull_from_tally",
-    );
+    expect(
+      decideTallySyncAction(rec, "bidirectional", "prefer_tally").decision,
+    ).toBe("pull_from_tally");
     expect(
       decideTallySyncAction(rec, "bidirectional", "prefer_coridawn").decision,
     ).toBe("push_to_tally");
-    expect(decideTallySyncAction(rec, "bidirectional", "skip_conflict").decision).toBe(
-      "noop_in_sync",
-    );
+    expect(
+      decideTallySyncAction(rec, "bidirectional", "skip_conflict").decision,
+    ).toBe("noop_in_sync");
   });
 
   it("reports noop_in_sync when alterId and exact totals match", () => {
@@ -168,7 +176,10 @@ describe("P9-01 deterministic ledger mapper", () => {
   });
 
   it("matches normalized suffix variant with review required", () => {
-    const out = resolveLedgerMapping("Acme Supplies Private Limited A/c", candidates);
+    const out = resolveLedgerMapping(
+      "Acme Supplies Private Limited A/c",
+      candidates,
+    );
     expect(out.matched?.id).toBe("acc-1");
     expect(out.confidence).toBe("normalized");
     expect(out.requiresReview).toBe(true);

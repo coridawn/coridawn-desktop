@@ -139,7 +139,7 @@ export function AdditionalTab() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-100 @3xl/main:col-span-2">
         <CardHeader className="p-3.5 pb-1!">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <CardTitle className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             <ImageAdd02Icon className="size-3.5 text-foreground" />
             <span>Product Images & Media Gallery</span>
           </CardTitle>
@@ -225,7 +225,7 @@ export function AdditionalTab() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <CardTitle className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
             <FileTextIcon className="size-3.5 text-foreground" />
             <span>Attachments & Document Links</span>
           </CardTitle>
@@ -334,7 +334,7 @@ export function AdditionalTab() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Custom Attributes & Internal Notes
           </CardTitle>
         </CardHeader>

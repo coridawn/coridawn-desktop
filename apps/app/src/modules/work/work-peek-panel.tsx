@@ -240,7 +240,10 @@ export function WorkPeekPanel({
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 gap-3 rounded-xl bg-surface-secondary/60 p-3 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="peek-task-status" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="peek-task-status"
+                    className="text-xs text-muted-foreground"
+                  >
                     Status
                   </Label>
                   <StatusPillPicker
@@ -262,7 +265,10 @@ export function WorkPeekPanel({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="peek-task-priority" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="peek-task-priority"
+                    className="text-xs text-muted-foreground"
+                  >
                     Priority
                   </Label>
                   <StatusPillPicker
@@ -284,7 +290,10 @@ export function WorkPeekPanel({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="peek-task-assignee" className="text-xs text-muted-foreground">
+                  <Label
+                    htmlFor="peek-task-assignee"
+                    className="text-xs text-muted-foreground"
+                  >
                     Owner
                   </Label>
                   <Select
@@ -317,7 +326,10 @@ export function WorkPeekPanel({
               </div>
 
               <div className="flex flex-col gap-1.5 sm:max-w-56">
-                <Label htmlFor="peek-task-due" className="text-xs text-muted-foreground">
+                <Label
+                  htmlFor="peek-task-due"
+                  className="text-xs text-muted-foreground"
+                >
                   <span className="inline-flex items-center gap-1">
                     <CalendarIcon aria-hidden="true" className="size-3.5" />
                     Due date

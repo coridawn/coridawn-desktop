@@ -430,7 +430,9 @@ export function buildCustomFieldValuesValidator(
     if (field.type === "item_table") {
       fieldSchema = z.array(z.record(z.string(), z.unknown())).optional();
     } else if (field.type === "gst_block" || field.type === "tds_block") {
-      fieldSchema = z.union([z.record(z.string(), z.unknown()), z.string()]).optional();
+      fieldSchema = z
+        .union([z.record(z.string(), z.unknown()), z.string()])
+        .optional();
     } else if (field.type === "checkbox") {
       fieldSchema = z.boolean().optional();
     } else if (field.type === "currency" || field.type === "number") {

@@ -15,7 +15,11 @@ import type {
   ProfitCentreRow,
 } from "@coridawn/services/cpc";
 import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
-import { Alert, AlertAction, AlertDescription } from "@coridawn/ui/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Illustration } from "@coridawn/ui/components/ui/illustration";
@@ -267,9 +271,7 @@ export function SalesOrdersView({
           return;
         }
         setCostCentres(res.data.costCentres);
-        setProfitCentres(
-          res.data.profitCentres.filter((p) => !p.isSystem),
-        );
+        setProfitCentres(res.data.profitCentres.filter((p) => !p.isSystem));
         setCpcSettings(res.data.settings);
         setCpcLoaded(true);
       })
@@ -730,24 +732,27 @@ export function SalesOrdersView({
                       })
                     : null;
 
-                  const pcSuggestions: CentrePickerSuggestion[] = cpcSug?.profitCentre
-                    ? [
-                        {
-                          id: cpcSug.profitCentre.id,
-                          confidenceLabel: cpcSug.profitCentre.confidenceLabel,
-                          reason: cpcSug.profitCentre.reason,
-                        },
-                      ]
-                    : [];
-                  const ccSuggestions: CentrePickerSuggestion[] = cpcSug?.costCentre
-                    ? [
-                        {
-                          id: cpcSug.costCentre.id,
-                          confidenceLabel: cpcSug.costCentre.confidenceLabel,
-                          reason: cpcSug.costCentre.reason,
-                        },
-                      ]
-                    : [];
+                  const pcSuggestions: CentrePickerSuggestion[] =
+                    cpcSug?.profitCentre
+                      ? [
+                          {
+                            id: cpcSug.profitCentre.id,
+                            confidenceLabel:
+                              cpcSug.profitCentre.confidenceLabel,
+                            reason: cpcSug.profitCentre.reason,
+                          },
+                        ]
+                      : [];
+                  const ccSuggestions: CentrePickerSuggestion[] =
+                    cpcSug?.costCentre
+                      ? [
+                          {
+                            id: cpcSug.costCentre.id,
+                            confidenceLabel: cpcSug.costCentre.confidenceLabel,
+                            reason: cpcSug.costCentre.reason,
+                          },
+                        ]
+                      : [];
 
                   const showPc =
                     effectiveCpcEnabled &&
@@ -789,9 +794,7 @@ export function SalesOrdersView({
                                         unitSymbol: nextUnit.unitSymbol,
                                         conversionFactor:
                                           nextUnit.conversionFactor,
-                                        rate: found
-                                          ? nextUnit.rate
-                                          : row.rate,
+                                        rate: found ? nextUnit.rate : row.rate,
                                       }
                                     : row,
                                 ),

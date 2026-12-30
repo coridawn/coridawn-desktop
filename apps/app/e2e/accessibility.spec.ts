@@ -10,8 +10,16 @@ const OUT_DIR =
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const ROUTES = [
-  { name: "po-form", url: "/dev/print-qa?mode=po", expectedText: "Order & items" },
-  { name: "bill-form", url: "/dev/print-qa?mode=bill", expectedText: "Bill & items" },
+  {
+    name: "po-form",
+    url: "/dev/print-qa?mode=po",
+    expectedText: "Order & items",
+  },
+  {
+    name: "bill-form",
+    url: "/dev/print-qa?mode=bill",
+    expectedText: "Bill & items",
+  },
   {
     name: "voucher-a4",
     url: "/dev/print-qa?mode=print-voucher&paper=a4-portrait&rows=1",

@@ -114,10 +114,10 @@ export function InlineTextField({
           id={id}
           data-testid={dataTestId}
           aria-label={
-          (ariaLabel || placeholder) && (value || placeholder)
-            ? `${ariaLabel || placeholder}: ${value || placeholder}`
-            : ariaLabel || placeholder
-        }
+            (ariaLabel || placeholder) && (value || placeholder)
+              ? `${ariaLabel || placeholder}: ${value || placeholder}`
+              : ariaLabel || placeholder
+          }
           aria-invalid={hasError}
           type="text"
           value={draft}

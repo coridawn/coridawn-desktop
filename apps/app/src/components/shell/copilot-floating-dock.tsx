@@ -66,9 +66,7 @@ export function CopilotFloatingDock({
       inert={hiddenByHero || undefined}
       className={cn(
         "pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-lg:bottom-20 print:hidden",
-        hiddenByHero
-          ? "translate-y-8 opacity-0"
-          : "translate-y-0 opacity-100",
+        hiddenByHero ? "translate-y-8 opacity-0" : "translate-y-0 opacity-100",
       )}
     >
       <form

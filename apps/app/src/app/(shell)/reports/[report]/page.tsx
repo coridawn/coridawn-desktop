@@ -42,7 +42,10 @@ const EXTENDED_REGISTER_SLUGS: Record<
   "purchase-register": { kind: "purchase", title: "Purchase Register" },
   "journal-register": { kind: "journal", title: "Journal Register" },
   "debit-note-register": { kind: "debit_note", title: "Debit Note Register" },
-  "credit-note-register": { kind: "credit_note", title: "Credit Note Register" },
+  "credit-note-register": {
+    kind: "credit_note",
+    title: "Credit Note Register",
+  },
 };
 
 function monthBounds(monthKey: string): { from: IsoDate; to: IsoDate } | null {
@@ -149,7 +152,12 @@ export default async function ReportPage({
         const months = await tally.getRegisterMonthlySummary(scope, cfg.kind);
         const bounds = month ? monthBounds(month) : null;
         const vouchers = bounds
-          ? await tally.listRegisterVouchers(scope, cfg.kind, bounds.from, bounds.to)
+          ? await tally.listRegisterVouchers(
+              scope,
+              cfg.kind,
+              bounds.from,
+              bounds.to,
+            )
           : undefined;
         return (
           <RegisterMonthlyAndVouchersView

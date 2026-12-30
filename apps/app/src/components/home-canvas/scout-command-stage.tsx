@@ -69,8 +69,7 @@ interface SpeechRecognitionInstance {
   continuous: boolean;
   interimResults: boolean;
   onresult:
-    | ((event: { results: Array<Array<{ transcript: string }>> }) => void)
-    | null;
+    ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -341,7 +340,7 @@ export function ScoutCommandStage({
   return (
     <div
       ref={stageRef}
-      className="relative z-40 flex w-full max-w-2xl flex-col items-center gap-4"
+      className="relative z-40 flex w-full max-w-2xl flex-col items-center gap-2.5"
     >
       {/* Composer Container (relative anchor for z-50 slash popover) */}
       <div className="relative w-full">
@@ -554,7 +553,7 @@ export function ScoutCommandStage({
             aria-label="Scout slash commands"
             className="absolute right-0 left-0 top-full z-50 mt-2 overflow-hidden rounded-popover border-0 bg-popover p-1.5 shadow-popover"
           >
-            <div className="px-2.5 py-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="px-2.5 py-1 text-caption font-semibold text-muted-foreground">
               Quick Scout commands
             </div>
             {filteredSlash.map((item, idx) => (
@@ -600,8 +599,8 @@ export function ScoutCommandStage({
         )}
       </div>
 
-      {/* Shopify-Style Live-Count Action Pills */}
-      <div className="flex w-full flex-wrap items-center justify-center gap-2">
+      {/* Integrated Quick-Action Bar */}
+      <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
         {actionPills.map((pill) => {
           const Icon = pill.icon;
           return (
@@ -609,9 +608,9 @@ export function ScoutCommandStage({
               key={pill.id}
               type="button"
               variant="secondary"
-              size="md"
+              size="sm"
               onClick={pill.onClick}
-              className="bg-card shadow-100 hover:bg-surface-hover"
+              className="h-8 rounded-full bg-card px-3 text-xs shadow-100 hover:bg-surface-hover hover:shadow-100"
             >
               {Icon && (
                 <Icon

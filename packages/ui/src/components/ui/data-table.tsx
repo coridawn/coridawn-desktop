@@ -132,8 +132,12 @@ function compareSortValues(
   if (b == null) return -1;
   if (isNumericCol) {
     try {
-      const left = new Decimal(String(a).replace(/,/g, "").replace(/[₹\s]/g, "") || "0");
-      const right = new Decimal(String(b).replace(/,/g, "").replace(/[₹\s]/g, "") || "0");
+      const left = new Decimal(
+        String(a).replace(/,/g, "").replace(/[₹\s]/g, "") || "0",
+      );
+      const right = new Decimal(
+        String(b).replace(/,/g, "").replace(/[₹\s]/g, "") || "0",
+      );
       if (left.isFinite() && right.isFinite()) return left.comparedTo(right);
     } catch {
       // fall through to localeCompare
@@ -195,7 +199,9 @@ export function DataTable<TData>({
     id: string;
     desc: boolean;
   } | null>(
-    initialSort ? { id: initialSort.id, desc: Boolean(initialSort.desc) } : null,
+    initialSort
+      ? { id: initialSort.id, desc: Boolean(initialSort.desc) }
+      : null,
   );
 
   const activeSearch = searchValue !== undefined ? searchValue : internalSearch;
@@ -271,7 +277,11 @@ export function DataTable<TData>({
   const isFilteredEmpty = activeSearch.trim().length > 0;
   const isEmpty = !loading && !error && sortedRows.length === 0;
 
-  const renderCell = (col: DataTableColumn<TData>, row: TData, index: number) => {
+  const renderCell = (
+    col: DataTableColumn<TData>,
+    row: TData,
+    index: number,
+  ) => {
     const content = col.cell
       ? col.cell(row, index)
       : col.accessor
@@ -285,7 +295,9 @@ export function DataTable<TData>({
     const resolvedHref =
       col.href?.(row) ??
       refCfg?.getHref?.(row, content) ??
-      (refCfg && refId ? entityRoutes.resolveRecordHref(refCfg.entity, refId) : null);
+      (refCfg && refId
+        ? entityRoutes.resolveRecordHref(refCfg.entity, refId)
+        : null);
 
     if (!resolvedHref || refCfg?.redirectEnabled === false) {
       return content;
@@ -409,7 +421,7 @@ export function DataTable<TData>({
               </Button>
             </div>
           ) : (
-            emptyContent ?? (
+            (emptyContent ?? (
               <div className="flex w-full min-w-0 max-w-md flex-col items-center justify-center gap-2.5">
                 {emptyIllustration && (
                   <Illustration
@@ -437,7 +449,7 @@ export function DataTable<TData>({
                   </Button>
                 )}
               </div>
-            )
+            ))
           )}
         </div>
       ) : (
@@ -455,7 +467,9 @@ export function DataTable<TData>({
                 {columns.map((col) => {
                   const isNumeric =
                     col.align === "right" ||
-                    (col.dataType ? NUMERIC_DATA_TYPES.has(col.dataType) : false);
+                    (col.dataType
+                      ? NUMERIC_DATA_TYPES.has(col.dataType)
+                      : false);
                   const isCenter = col.align === "center";
                   const isSorted = sortState?.id === col.id;
                   const sortDesc = isSorted ? sortState.desc : false;
@@ -526,85 +540,87 @@ export function DataTable<TData>({
             </TableHeader>
 
             <TableBody>
-              {loading ? (
-                Array.from({ length: loadingRows }).map((_, rowIdx) => (
-                  <TableRow key={`sk-${rowIdx}`} className="hover:bg-transparent">
-                    {columns.map((col) => (
-                      <TableCell key={col.id}>
-                        <Skeleton className="h-4 w-3/4 max-w-40" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                sortedRows.map((row, rowIdx) => {
-                  const id = getRowId(row, rowIdx);
-                  return (
+              {loading
+                ? Array.from({ length: loadingRows }).map((_, rowIdx) => (
                     <TableRow
-                      key={id}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
-                      className={cn(
-                        "group/row",
-                        onRowClick && "cursor-pointer",
-                        rowClassName?.(row, rowIdx),
-                      )}
+                      key={`sk-${rowIdx}`}
+                      className="hover:bg-transparent"
                     >
+                      {columns.map((col) => (
+                        <TableCell key={col.id}>
+                          <Skeleton className="h-4 w-3/4 max-w-40" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                : sortedRows.map((row, rowIdx) => {
+                    const id = getRowId(row, rowIdx);
+                    return (
+                      <TableRow
+                        key={id}
+                        onClick={onRowClick ? () => onRowClick(row) : undefined}
+                        className={cn(
+                          "group/row",
+                          onRowClick && "cursor-pointer",
+                          rowClassName?.(row, rowIdx),
+                        )}
+                      >
+                        {columns.map((col) => {
+                          const isNumeric =
+                            col.align === "right" ||
+                            (col.dataType
+                              ? NUMERIC_DATA_TYPES.has(col.dataType)
+                              : false);
+                          const isCenter = col.align === "center";
+                          const useTabular = col.tabularNums ?? isNumeric;
+
+                          return (
+                            <TableCell
+                              key={col.id}
+                              className={cn(
+                                isNumeric && "text-right",
+                                isCenter && "text-center",
+                                useTabular && "tabular-nums",
+                                col.cellClassName,
+                              )}
+                            >
+                              {renderCell(col, row, rowIdx)}
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    );
+                  })}
+            </TableBody>
+
+            {!loading &&
+              sortedRows.length > 0 &&
+              (hasColumnFooters || footerRow) && (
+                <TableFooter>
+                  {footerRow ?? (
+                    <TableRow className="hover:bg-transparent">
                       {columns.map((col) => {
                         const isNumeric =
                           col.align === "right" ||
                           (col.dataType
                             ? NUMERIC_DATA_TYPES.has(col.dataType)
                             : false);
-                        const isCenter = col.align === "center";
-                        const useTabular =
-                          col.tabularNums ?? isNumeric;
-
                         return (
                           <TableCell
                             key={col.id}
                             className={cn(
-                              isNumeric && "text-right",
-                              isCenter && "text-center",
-                              useTabular && "tabular-nums",
-                              col.cellClassName,
+                              "text-xs font-semibold text-foreground",
+                              isNumeric && "text-right tabular-nums",
                             )}
                           >
-                            {renderCell(col, row, rowIdx)}
+                            {col.footer ?? null}
                           </TableCell>
                         );
                       })}
                     </TableRow>
-                  );
-                })
+                  )}
+                </TableFooter>
               )}
-            </TableBody>
-
-            {!loading && sortedRows.length > 0 && (hasColumnFooters || footerRow) && (
-              <TableFooter>
-                {footerRow ?? (
-                  <TableRow className="hover:bg-transparent">
-                    {columns.map((col) => {
-                      const isNumeric =
-                        col.align === "right" ||
-                        (col.dataType
-                          ? NUMERIC_DATA_TYPES.has(col.dataType)
-                          : false);
-                      return (
-                        <TableCell
-                          key={col.id}
-                          className={cn(
-                            "text-xs font-semibold text-foreground",
-                            isNumeric && "text-right tabular-nums",
-                          )}
-                        >
-                          {col.footer ?? null}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                )}
-              </TableFooter>
-            )}
           </Table>
         </div>
       )}

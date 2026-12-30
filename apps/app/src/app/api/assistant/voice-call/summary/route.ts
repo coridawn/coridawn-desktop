@@ -80,8 +80,7 @@ export async function POST(request: Request) {
     });
 
     let activeChatId =
-      typeof body.chatId === "string" &&
-      /^[0-9a-f-]{36}$/i.test(body.chatId)
+      typeof body.chatId === "string" && /^[0-9a-f-]{36}$/i.test(body.chatId)
         ? body.chatId
         : null;
 
@@ -97,7 +96,9 @@ export async function POST(request: Request) {
         existing &&
         (!existing.chat.title || existing.chat.title === "New conversation")
       ) {
-        await chats.rename(scope, activeChatId, summarized.title).catch(() => {});
+        await chats
+          .rename(scope, activeChatId, summarized.title)
+          .catch(() => {});
       }
     }
 

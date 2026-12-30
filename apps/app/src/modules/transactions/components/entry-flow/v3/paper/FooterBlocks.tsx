@@ -212,7 +212,7 @@ export function FooterBlocks({
         >
           <div
             className={cn(
-              "px-3 py-1.5 print:py-1 text-caption font-semibold uppercase tracking-wide",
+              "px-3 py-1.5 print:py-1 text-caption font-semibold",
               isClassic
                 ? "border-b border-paper-foreground bg-paper-accent/70 text-paper-foreground"
                 : "border-b border-paper-border bg-paper-accent/50 text-paper-muted",

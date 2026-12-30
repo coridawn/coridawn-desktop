@@ -105,7 +105,10 @@ describe("calculateBomManufacturingRun", () => {
     expect(result.journalDraft.isBalanced).toBe(true);
     expect(
       result.journalDraft.lines.some(
-        (l) => l.accountId === "acct-mfg-variance" && l.side === "dr" && l.amount === "425.00",
+        (l) =>
+          l.accountId === "acct-mfg-variance" &&
+          l.side === "dr" &&
+          l.amount === "425.00",
       ),
     ).toBe(true);
   });

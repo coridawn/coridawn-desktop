@@ -11,9 +11,7 @@ export const MoneyDecimal = Decimal.clone({
 });
 
 export type DemoCompanyKey =
-  | "fmcg_distributor"
-  | "manufacturing_sme"
-  | "services_agency";
+  "fmcg_distributor" | "manufacturing_sme" | "services_agency";
 
 export type DemoVoucherType =
   | "sales"

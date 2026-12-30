@@ -111,7 +111,9 @@ export function encodeVoucherToEscPos(
 
   // Document metadata (left aligned)
   bytes.push(0x1b, 0x61, 0x00);
-  bytes.push(...textBytes(padTwoCol(`No: ${doc.voucherNumber}`, doc.date, cols) + "\n"));
+  bytes.push(
+    ...textBytes(padTwoCol(`No: ${doc.voucherNumber}`, doc.date, cols) + "\n"),
+  );
   if (doc.partyName) {
     for (const line of wrapText(`Party: ${doc.partyName}`, cols)) {
       bytes.push(...textBytes(`${line}\n`));
@@ -124,9 +126,10 @@ export function encodeVoucherToEscPos(
     for (const nameLine of wrapText(item.name, cols)) {
       bytes.push(...textBytes(`${nameLine}\n`));
     }
-    const leftDetail = item.discount && item.discount !== "0.00"
-      ? `  ${item.qty} x ${item.rate} (-${item.discount})`
-      : `  ${item.qty} x ${item.rate}`;
+    const leftDetail =
+      item.discount && item.discount !== "0.00"
+        ? `  ${item.qty} x ${item.rate} (-${item.discount})`
+        : `  ${item.qty} x ${item.rate}`;
     bytes.push(...textBytes(`${padTwoCol(leftDetail, item.total, cols)}\n`));
   }
   bytes.push(...textBytes(divider));
@@ -134,7 +137,9 @@ export function encodeVoucherToEscPos(
   // Totals
   bytes.push(...textBytes(`${padTwoCol("Subtotal", doc.subtotal, cols)}\n`));
   if (doc.discountTotal && doc.discountTotal !== "0.00") {
-    bytes.push(...textBytes(`${padTwoCol("Discount", `-${doc.discountTotal}`, cols)}\n`));
+    bytes.push(
+      ...textBytes(`${padTwoCol("Discount", `-${doc.discountTotal}`, cols)}\n`),
+    );
   }
   if (doc.cgst && doc.cgst !== "0.00") {
     bytes.push(...textBytes(`${padTwoCol("CGST", doc.cgst, cols)}\n`));
@@ -149,7 +154,9 @@ export function encodeVoucherToEscPos(
     bytes.push(...textBytes(`${padTwoCol("Round off", doc.roundOff, cols)}\n`));
   }
   bytes.push(0x1b, 0x45, 0x01); // bold on
-  bytes.push(...textBytes(`${padTwoCol("TOTAL", `Rs.${doc.grandTotal}`, cols)}\n`));
+  bytes.push(
+    ...textBytes(`${padTwoCol("TOTAL", `Rs.${doc.grandTotal}`, cols)}\n`),
+  );
   bytes.push(0x1b, 0x45, 0x00); // bold off
   bytes.push(...textBytes(divider));
 
@@ -237,7 +244,8 @@ export async function printRawEscPosViaSerial(
   if (!nav.serial) {
     return {
       ok: false,
-      error: "WebSerial is not supported in this browser. Use Exact PDF or Dynamic Print.",
+      error:
+        "WebSerial is not supported in this browser. Use Exact PDF or Dynamic Print.",
     };
   }
   try {
@@ -256,7 +264,9 @@ export async function printRawEscPosViaSerial(
     return {
       ok: false,
       error:
-        err instanceof Error ? err.message : "Could not print to serial printer.",
+        err instanceof Error
+          ? err.message
+          : "Could not print to serial printer.",
     };
   }
 }

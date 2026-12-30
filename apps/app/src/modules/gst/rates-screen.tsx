@@ -101,7 +101,9 @@ export function RatesScreen({
         sortable: true,
         sortValue: (rate) => rate.label,
         cell: (rate) => (
-          <span className="text-xs font-medium text-foreground">{rate.label}</span>
+          <span className="text-xs font-medium text-foreground">
+            {rate.label}
+          </span>
         ),
       },
       {
@@ -317,9 +319,7 @@ export function RatesScreen({
       <section className="rounded-lg border bg-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-muted/40 border-b">
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider">
-              Your tax rates
-            </h2>
+            <h2 className="text-xs font-semibold">Your tax rates</h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               A rate is only used when a line picks it. Nothing is assumed.
             </p>

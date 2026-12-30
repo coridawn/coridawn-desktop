@@ -1017,71 +1017,75 @@ export async function updateMemberCentreDefaultsAction(input: {
   }>
 > {
   const gate = await writeGate("team:manage");
-  return attempt(gate, "update member default centres", async (scope, tenant) => {
-    const nextCcId = input.defaultCostCentreId?.trim() || null;
-    const nextPcId = input.defaultProfitCentreId?.trim() || null;
-    await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
-      const caps = await getCpcSchemaCapsInTx(tx);
-      if (!caps.hasLineGranularityCols) {
-        throw new Error(
-          "Salesperson cost centre mapping requires the latest database migration.",
-        );
-      }
-      const [before] = await tx
-        .select({
-          id: schema.membership.id,
-          defaultCostCentreId: schema.membership.defaultCostCentreId,
-          defaultProfitCentreId: schema.membership.defaultProfitCentreId,
-        })
-        .from(schema.membership)
-        .where(
-          and(
-            eq(schema.membership.id, input.membershipId),
-            eq(schema.membership.companyId, scope.companyId),
-          ),
-        )
-        .limit(1);
-      if (!before) throw new Error("Team member not found.");
+  return attempt(
+    gate,
+    "update member default centres",
+    async (scope, tenant) => {
+      const nextCcId = input.defaultCostCentreId?.trim() || null;
+      const nextPcId = input.defaultProfitCentreId?.trim() || null;
+      await withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+        const caps = await getCpcSchemaCapsInTx(tx);
+        if (!caps.hasLineGranularityCols) {
+          throw new Error(
+            "Salesperson cost centre mapping requires the latest database migration.",
+          );
+        }
+        const [before] = await tx
+          .select({
+            id: schema.membership.id,
+            defaultCostCentreId: schema.membership.defaultCostCentreId,
+            defaultProfitCentreId: schema.membership.defaultProfitCentreId,
+          })
+          .from(schema.membership)
+          .where(
+            and(
+              eq(schema.membership.id, input.membershipId),
+              eq(schema.membership.companyId, scope.companyId),
+            ),
+          )
+          .limit(1);
+        if (!before) throw new Error("Team member not found.");
 
-      await tx
-        .update(schema.membership)
-        .set({
-          defaultCostCentreId: nextCcId,
-          defaultProfitCentreId: nextPcId,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(schema.membership.id, input.membershipId),
-            eq(schema.membership.companyId, scope.companyId),
-          ),
-        );
-
-      await tx.insert(schema.auditLog).values({
-        companyId: scope.companyId,
-        userId: tenant.userId,
-        action: "update",
-        entityType: "membership",
-        entityId: input.membershipId,
-        changes: {
-          before: {
-            defaultCostCentreId: before.defaultCostCentreId,
-            defaultProfitCentreId: before.defaultProfitCentreId,
-          },
-          after: {
+        await tx
+          .update(schema.membership)
+          .set({
             defaultCostCentreId: nextCcId,
             defaultProfitCentreId: nextPcId,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(schema.membership.id, input.membershipId),
+              eq(schema.membership.companyId, scope.companyId),
+            ),
+          );
+
+        await tx.insert(schema.auditLog).values({
+          companyId: scope.companyId,
+          userId: tenant.userId,
+          action: "update",
+          entityType: "membership",
+          entityId: input.membershipId,
+          changes: {
+            before: {
+              defaultCostCentreId: before.defaultCostCentreId,
+              defaultProfitCentreId: before.defaultProfitCentreId,
+            },
+            after: {
+              defaultCostCentreId: nextCcId,
+              defaultProfitCentreId: nextPcId,
+            },
           },
-        },
+        });
       });
-    });
-    revalidatePath("/settings/team");
-    return {
-      membershipId: input.membershipId,
-      defaultCostCentreId: nextCcId,
-      defaultProfitCentreId: nextPcId,
-    };
-  });
+      revalidatePath("/settings/team");
+      return {
+        membershipId: input.membershipId,
+        defaultCostCentreId: nextCcId,
+        defaultProfitCentreId: nextPcId,
+      };
+    },
+  );
 }
 
 export async function exportCompanyDataBundleAction(): Promise<

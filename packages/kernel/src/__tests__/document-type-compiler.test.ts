@@ -22,13 +22,18 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
     expect(res.ok).toBe(true);
     expect(res.text).toBe("0.30");
 
-    const rounded = evaluateFormulaExpression("round(100.005, 2)", { values: {} });
+    const rounded = evaluateFormulaExpression("round(100.005, 2)", {
+      values: {},
+    });
     expect(rounded.ok).toBe(true);
     expect(rounded.text).toBe("100.01");
 
-    const cond = evaluateFormulaExpression("if(amount > 5000, amount * 0.1, 0)", {
-      values: { amount: "6500" },
-    });
+    const cond = evaluateFormulaExpression(
+      "if(amount > 5000, amount * 0.1, 0)",
+      {
+        values: { amount: "6500" },
+      },
+    );
     expect(cond.ok).toBe(true);
     expect(cond.text).toBe("650.00");
 
@@ -43,11 +48,15 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
   });
 
   it("rejects invalid syntax and safely handles division by zero", () => {
-    const bad = evaluateFormulaExpression("amount + (2 * 3", { values: { amount: "10" } });
+    const bad = evaluateFormulaExpression("amount + (2 * 3", {
+      values: { amount: "10" },
+    });
     expect(bad.ok).toBe(false);
     expect(bad.error).toMatch(/parenthesis/i);
 
-    const divZero = evaluateFormulaExpression("amount / 0", { values: { amount: "100" } });
+    const divZero = evaluateFormulaExpression("amount / 0", {
+      values: { amount: "100" },
+    });
     expect(divZero.ok).toBe(true);
     expect(divZero.text).toBe("0.00");
     expect(divZero.warnings.length).toBeGreaterThan(0);
@@ -62,12 +71,27 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
       baseVoucherType: "journal",
       prefix: "CYC",
       iconName: "file-text",
-      numbering: { format: "{PREFIX}-{SEQ:4}", fyReset: true, padding: 4, startFrom: 1 },
+      numbering: {
+        format: "{PREFIX}-{SEQ:4}",
+        fyReset: true,
+        padding: 4,
+        startFrom: 1,
+      },
       allowedRoles: ["owner"],
       fields: [],
       nodes: [
-        { id: "n1", type: "formula", position: { x: 0, y: 0 }, data: { label: "A", expression: "1" } },
-        { id: "n2", type: "formula", position: { x: 100, y: 0 }, data: { label: "B", expression: "1" } },
+        {
+          id: "n1",
+          type: "formula",
+          position: { x: 0, y: 0 },
+          data: { label: "A", expression: "1" },
+        },
+        {
+          id: "n2",
+          type: "formula",
+          position: { x: 100, y: 0 },
+          data: { label: "B", expression: "1" },
+        },
       ],
       edges: [
         { id: "e1", source: "n1", target: "n2" },
@@ -91,14 +115,56 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
       baseVoucherType: "journal",
       prefix: "IMB",
       iconName: "file-text",
-      numbering: { format: "{PREFIX}-{SEQ:4}", fyReset: true, padding: 4, startFrom: 1 },
+      numbering: {
+        format: "{PREFIX}-{SEQ:4}",
+        fyReset: true,
+        padding: 4,
+        startFrom: 1,
+      },
       allowedRoles: ["owner"],
-      fields: [{ id: "f1", key: "amount", label: "Amount", type: "currency", colSpan: 6, required: true, order: 0, audience: "both" }],
+      fields: [
+        {
+          id: "f1",
+          key: "amount",
+          label: "Amount",
+          type: "currency",
+          colSpan: 6,
+          required: true,
+          order: 0,
+          audience: "both",
+        },
+      ],
       nodes: [
-        { id: "src", type: "source_field", position: { x: 0, y: 0 }, data: { label: "Amount", fieldKey: "amount", dataType: "money" } },
-        { id: "f_half", type: "formula", position: { x: 200, y: 0 }, data: { label: "Half", expression: "amount / 2" } },
-        { id: "dr", type: "debit_leg", position: { x: 400, y: 0 }, data: { label: "Dr", accountBinding: { source: "fixed", accountId: UUID_EXPENSE } } },
-        { id: "cr", type: "credit_leg", position: { x: 400, y: 100 }, data: { label: "Cr", accountBinding: { source: "fixed", accountId: UUID_CASH } } },
+        {
+          id: "src",
+          type: "source_field",
+          position: { x: 0, y: 0 },
+          data: { label: "Amount", fieldKey: "amount", dataType: "money" },
+        },
+        {
+          id: "f_half",
+          type: "formula",
+          position: { x: 200, y: 0 },
+          data: { label: "Half", expression: "amount / 2" },
+        },
+        {
+          id: "dr",
+          type: "debit_leg",
+          position: { x: 400, y: 0 },
+          data: {
+            label: "Dr",
+            accountBinding: { source: "fixed", accountId: UUID_EXPENSE },
+          },
+        },
+        {
+          id: "cr",
+          type: "credit_leg",
+          position: { x: 400, y: 100 },
+          data: {
+            label: "Cr",
+            accountBinding: { source: "fixed", accountId: UUID_CASH },
+          },
+        },
       ],
       edges: [
         { id: "e1", source: "src", target: "dr" },
@@ -124,11 +190,38 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
       baseVoucherType: "sales",
       prefix: "INV",
       iconName: "sales",
-      numbering: { format: "{PREFIX}-{SEQ:4}", fyReset: true, padding: 4, startFrom: 1 },
+      numbering: {
+        format: "{PREFIX}-{SEQ:4}",
+        fyReset: true,
+        padding: 4,
+        startFrom: 1,
+      },
       allowedRoles: ["owner"],
-      fields: [{ id: "f1", key: "amount", label: "Taxable", type: "currency", colSpan: 6, required: true, order: 0, audience: "both" }],
+      fields: [
+        {
+          id: "f1",
+          key: "amount",
+          label: "Taxable",
+          type: "currency",
+          colSpan: 6,
+          required: true,
+          order: 0,
+          audience: "both",
+        },
+      ],
       ...synthesizeDefaultGraphForFields(
-        [{ id: "f1", key: "amount", label: "Taxable", type: "currency", colSpan: 6, required: true, order: 0, audience: "both" }],
+        [
+          {
+            id: "f1",
+            key: "amount",
+            label: "Taxable",
+            type: "currency",
+            colSpan: 6,
+            required: true,
+            order: 0,
+            audience: "both",
+          },
+        ],
         { preset: "sales_gst", gstRatePercent: "18" },
       ),
       sampleValues: { amount: "1000.01" },
@@ -163,16 +256,77 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
 
   it("compiles compound purchase + GST + TDS 194J to balanced kernel lines", () => {
     const graph = synthesizeDefaultGraphForFields(
-      [{ id: "f1", key: "amount", label: "Taxable", type: "currency", colSpan: 6, required: true, order: 0, audience: "both" }],
-      { preset: "purchase_gst_tds", gstRatePercent: "18", tdsSection: "194J", tdsRatePercent: "10" },
+      [
+        {
+          id: "f1",
+          key: "amount",
+          label: "Taxable",
+          type: "currency",
+          colSpan: 6,
+          required: true,
+          order: 0,
+          audience: "both",
+        },
+      ],
+      {
+        preset: "purchase_gst_tds",
+        gstRatePercent: "18",
+        tdsSection: "194J",
+        tdsRatePercent: "10",
+      },
     );
     const wiredNodes = graph.nodes.map((n) => {
-      if (n.id === "dr_exp") return { ...n, data: { ...n.data, accountBinding: { source: "fixed" as const, accountId: UUID_EXPENSE } } };
-      if (n.id === "dr_cgst") return { ...n, data: { ...n.data, accountBinding: { source: "fixed" as const, accountId: UUID_CGST } } };
-      if (n.id === "dr_sgst") return { ...n, data: { ...n.data, accountBinding: { source: "fixed" as const, accountId: UUID_SGST } } };
-      if (n.id === "dr_igst") return { ...n, data: { ...n.data, accountBinding: { source: "fixed" as const, accountId: UUID_IGST } } };
-      if (n.id === "cr_tds") return { ...n, data: { ...n.data, accountBinding: { source: "fixed" as const, accountId: UUID_TDS } } };
-      if (n.id === "cr_vendor") return { ...n, data: { ...n.data, accountBinding: { source: "fixed" as const, accountId: UUID_PARTY } } };
+      if (n.id === "dr_exp")
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            accountBinding: {
+              source: "fixed" as const,
+              accountId: UUID_EXPENSE,
+            },
+          },
+        };
+      if (n.id === "dr_cgst")
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            accountBinding: { source: "fixed" as const, accountId: UUID_CGST },
+          },
+        };
+      if (n.id === "dr_sgst")
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            accountBinding: { source: "fixed" as const, accountId: UUID_SGST },
+          },
+        };
+      if (n.id === "dr_igst")
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            accountBinding: { source: "fixed" as const, accountId: UUID_IGST },
+          },
+        };
+      if (n.id === "cr_tds")
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            accountBinding: { source: "fixed" as const, accountId: UUID_TDS },
+          },
+        };
+      if (n.id === "cr_vendor")
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            accountBinding: { source: "fixed" as const, accountId: UUID_PARTY },
+          },
+        };
       return n;
     });
 
@@ -184,9 +338,25 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
       baseVoucherType: "purchase",
       prefix: "SVB",
       iconName: "purchases",
-      numbering: { format: "{PREFIX}-{SEQ:4}", fyReset: true, padding: 4, startFrom: 1 },
+      numbering: {
+        format: "{PREFIX}-{SEQ:4}",
+        fyReset: true,
+        padding: 4,
+        startFrom: 1,
+      },
       allowedRoles: ["owner"],
-      fields: [{ id: "f1", key: "amount", label: "Taxable", type: "currency", colSpan: 6, required: true, order: 0, audience: "both" }],
+      fields: [
+        {
+          id: "f1",
+          key: "amount",
+          label: "Taxable",
+          type: "currency",
+          colSpan: 6,
+          required: true,
+          order: 0,
+          audience: "both",
+        },
+      ],
       nodes: autoLayoutBlueprintGraph(wiredNodes, graph.edges),
       edges: graph.edges,
       sampleValues: { amount: "50000.00" },
@@ -217,11 +387,38 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
       baseVoucherType: "payment",
       prefix: "PCV",
       iconName: "wallet",
-      numbering: { format: "{PREFIX}-{SEQ:4}", fyReset: true, padding: 4, startFrom: 1 },
+      numbering: {
+        format: "{PREFIX}-{SEQ:4}",
+        fyReset: true,
+        padding: 4,
+        startFrom: 1,
+      },
       allowedRoles: ["owner"],
-      fields: [{ id: "f1", key: "amount", label: "Amount", type: "currency", colSpan: 6, required: true, order: 0, audience: "both" }],
+      fields: [
+        {
+          id: "f1",
+          key: "amount",
+          label: "Amount",
+          type: "currency",
+          colSpan: 6,
+          required: true,
+          order: 0,
+          audience: "both",
+        },
+      ],
       ...synthesizeDefaultGraphForFields(
-        [{ id: "f1", key: "amount", label: "Amount", type: "currency", colSpan: 6, required: true, order: 0, audience: "both" }],
+        [
+          {
+            id: "f1",
+            key: "amount",
+            label: "Amount",
+            type: "currency",
+            colSpan: 6,
+            required: true,
+            order: 0,
+            audience: "both",
+          },
+        ],
         { preset: "approval_threshold", approvalThreshold: "2000" },
       ),
       sampleValues: { amount: "2500.00" },
@@ -229,11 +426,17 @@ describe("Document Studio Compiler (Decimal.js AST & DAG Verifier)", () => {
       suggestedNewLedgers: [],
     };
 
-    const over = compileAndVerifyBlueprint(bp, { sampleValues: { amount: "2500.00" }, verifyAllBranches: true });
+    const over = compileAndVerifyBlueprint(bp, {
+      sampleValues: { amount: "2500.00" },
+      verifyAllBranches: true,
+    });
     expect(over.ok).toBe(true);
     expect(over.approvals[0]?.active).toBe(true);
 
-    const under = compileAndVerifyBlueprint(bp, { sampleValues: { amount: "1200.00" }, verifyAllBranches: true });
+    const under = compileAndVerifyBlueprint(bp, {
+      sampleValues: { amount: "1200.00" },
+      verifyAllBranches: true,
+    });
     expect(under.ok).toBe(true);
     expect(under.approvals[0]?.active).toBe(false);
   });

@@ -69,7 +69,9 @@ export const ConversationEmptyState = ({
         <Illustration
           name={illustration}
           size={illustrationSize}
-          fallback={icon ? <div className="text-muted-foreground">{icon}</div> : null}
+          fallback={
+            icon ? <div className="text-muted-foreground">{icon}</div> : null
+          }
         />
         <div className="flex flex-col gap-1">
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>

@@ -2,6 +2,7 @@
 
 **Staging Branch:** `release/bridge-v2` -> `main` (DO NOT MERGE until all owner sign-off boxes below pass)  
 **Environment Flags (Production Defaults):**
+
 - `BRIDGE_V2_ENABLED` = `"true"` (staged rollout opt-in per tenant)
 - `BRIDGE_V2_UNIFIED_ONBOARDING` = `"true"`
 - `BRIDGE_ENTITLEMENTS_ENABLED` = `"false"` (`OQ-07`: gating off until paid plans launch)
@@ -11,16 +12,19 @@
 ---
 
 ## 1. Additive Database Migrations (Owner Runs Against Production Before Deploy)
+
 Verify `FORCE ROW LEVEL SECURITY` and `GRANT ... TO app` are applied seamlessly via `pnpm db:migrate:lanes`:
+
 1. `packages/db/migrations/202612011400_bridge_devices-and-pairing.sql` (`bridge_device`, `bridge_pair_session`, `bridge_company_binding`, `bridge_request_nonce`, `bridge_event_log`)
 2. `packages/db/migrations/202612011500_bridge_sync-engine.sql` (`bridge_company_settings`, `bridge_sync_job`, `bridge_sync_batch`, `bridge_sync_item`, `bridge_entity_map`, `bridge_sync_artifact`)
 3. `packages/db/migrations/202612011600_bridge_writeback-queue.sql` (`bridge_writeback_item`)
 
-*Rollback plan:* All three migrations are purely additive (`CREATE TABLE IF NOT EXISTS`). Rollback drops only the `bridge_*` tables in reverse dependency order (`bridge_writeback_item`, `bridge_sync_artifact`, `bridge_entity_map`, `bridge_sync_item`, `bridge_sync_batch`, `bridge_sync_job`, `bridge_company_settings`, `bridge_event_log`, `bridge_request_nonce`, `bridge_company_binding`, `bridge_pair_session`, `bridge_device`).
+_Rollback plan:_ All three migrations are purely additive (`CREATE TABLE IF NOT EXISTS`). Rollback drops only the `bridge_*` tables in reverse dependency order (`bridge_writeback_item`, `bridge_sync_artifact`, `bridge_entity_map`, `bridge_sync_item`, `bridge_sync_batch`, `bridge_sync_job`, `bridge_company_settings`, `bridge_event_log`, `bridge_request_nonce`, `bridge_company_binding`, `bridge_pair_session`, `bridge_device`).
 
 ---
 
 ## 2. Legal, Privacy & Windows Code-Signing Pre-GA Sign-Off (`OQ-02`, `OQ-04`)
+
 - [ ] **DPDP Act 2023 Compliance (`OQ-04`):**
   - Confirm explicit user consent copy on `/settings/bridge` and `/onboarding` explains that only accounting records scoped to the selected company are transmitted over HTTPS and raw XML payloads are purged immediately after commit (`bridge_sync_artifact` deleted on approval; orphaned chunks purged at 14 days).
   - Verify Data Protection contact & 72-hour breach notification escalation SOP (device revocation via `DELETE /api/bridge/v2/devices/[id]` + keypair rotation runbook) is documented in operations runbook.
@@ -33,6 +37,7 @@ Verify `FORCE ROW LEVEL SECURITY` and `GRANT ... TO app` are applied seamlessly 
 ---
 
 ## 3. Functional & Safety UAT (Run by Owner Before Merging to `main`)
+
 See [`docs/bridge-v2/LOCAL_UAT.md`](./LOCAL_UAT.md) for non-developer step-by-step PowerShell setup (`--dev` local server) and [`docs/bridge-v2/DEPLOY_RUNBOOK.md`](./DEPLOY_RUNBOOK.md) for production rollout.
 
 - [ ] **R1 Read-Only Sync (Real/Local TallyPrime 3.x–6.x via Desktop Connector GUI):**
@@ -55,6 +60,7 @@ See [`docs/bridge-v2/LOCAL_UAT.md`](./LOCAL_UAT.md) for non-developer step-by-st
 ---
 
 ## 4. Owner Merge Command (Run Only After All Boxes Above Are Checked)
+
 ```bash
 gh pr merge release/bridge-v2 --merge
 ```

@@ -154,7 +154,10 @@ export function AccountProfilePanel({
                   setPersona(v === "accountant" ? "accountant" : "founder")
                 }
               >
-                <SelectTrigger id="acct-persona" className="h-10 w-full rounded-xl">
+                <SelectTrigger
+                  id="acct-persona"
+                  className="h-10 w-full rounded-xl"
+                >
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectPopup>

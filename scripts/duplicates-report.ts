@@ -7,7 +7,9 @@ import {
   normalizeMasterNameKey,
 } from "../packages/services/src/duplicates/normalize";
 
-const reqDb = createRequire(resolve(import.meta.dirname, "../packages/db/package.json"));
+const reqDb = createRequire(
+  resolve(import.meta.dirname, "../packages/db/package.json"),
+);
 const postgres = reqDb("postgres") as typeof postgresType;
 
 interface DuplicateGroupReport {
@@ -63,7 +65,8 @@ async function scanDuplicates() {
             table,
             keyName,
             companyId: list[0]!.company_id,
-            companyName: companyNames.get(list[0]!.company_id) ?? list[0]!.company_id,
+            companyName:
+              companyNames.get(list[0]!.company_id) ?? list[0]!.company_id,
             normalizedKey: list[0]!.norm_val,
             count: list.length,
             ids: list.map((r) => r.id),
@@ -125,7 +128,12 @@ async function scanDuplicates() {
     );
 
     const stockGroups = await sql<
-      Array<{ id: string; company_id: string; parent_id: string | null; name: string }>
+      Array<{
+        id: string;
+        company_id: string;
+        parent_id: string | null;
+        name: string;
+      }>
     >`SELECT id, company_id, parent_id, name FROM stock_group WHERE is_active = true`;
     await checkEntityRows(
       "stock_group",
@@ -140,7 +148,12 @@ async function scanDuplicates() {
     );
 
     const stockCats = await sql<
-      Array<{ id: string; company_id: string; parent_id: string | null; name: string }>
+      Array<{
+        id: string;
+        company_id: string;
+        parent_id: string | null;
+        name: string;
+      }>
     >`SELECT id, company_id, parent_id, name FROM stock_category WHERE is_active = true`;
     await checkEntityRows(
       "stock_category",
@@ -155,7 +168,12 @@ async function scanDuplicates() {
     );
 
     const units = await sql<
-      Array<{ id: string; company_id: string; name: string; symbol: string | null }>
+      Array<{
+        id: string;
+        company_id: string;
+        name: string;
+        symbol: string | null;
+      }>
     >`SELECT id, company_id, name, symbol FROM unit WHERE is_active = true`;
     await checkEntityRows(
       "unit",
@@ -183,7 +201,12 @@ async function scanDuplicates() {
     );
 
     const godowns = await sql<
-      Array<{ id: string; company_id: string; name: string; code: string | null }>
+      Array<{
+        id: string;
+        company_id: string;
+        name: string;
+        code: string | null;
+      }>
     >`SELECT id, company_id, name, code FROM godown WHERE is_active = true`;
     await checkEntityRows(
       "godown",
@@ -211,7 +234,13 @@ async function scanDuplicates() {
     );
 
     const accounts = await sql<
-      Array<{ id: string; company_id: string; name: string; gstin: string | null; pan: string | null }>
+      Array<{
+        id: string;
+        company_id: string;
+        name: string;
+        gstin: string | null;
+        pan: string | null;
+      }>
     >`SELECT id, company_id, name, gstin, pan FROM account WHERE is_archived = false`;
     await checkEntityRows(
       "account",
@@ -226,7 +255,12 @@ async function scanDuplicates() {
     );
 
     const costCentres = await sql<
-      Array<{ id: string; company_id: string; parent_id: string | null; name: string }>
+      Array<{
+        id: string;
+        company_id: string;
+        parent_id: string | null;
+        name: string;
+      }>
     >`SELECT id, company_id, parent_id, name FROM cost_centre WHERE status = 'active'`;
     await checkEntityRows(
       "cost_centre",

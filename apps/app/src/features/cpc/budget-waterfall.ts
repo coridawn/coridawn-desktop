@@ -12,7 +12,8 @@ export interface BudgetDimensionInput {
 }
 
 export interface BudgetWaterfallStep {
-  step: "opening_budget" | "committed_pos" | "posted_actuals" | "available_balance";
+  step:
+    "opening_budget" | "committed_pos" | "posted_actuals" | "available_balance";
   label: string;
   delta: string;
   runningTotal: string;
@@ -177,7 +178,9 @@ export function evaluatePoSpendGuardrail(
     };
   }
 
-  const hasOverride = Boolean(input.overrideReason && input.overrideReason.trim().length > 0);
+  const hasOverride = Boolean(
+    input.overrideReason && input.overrideReason.trim().length > 0,
+  );
   return {
     allowed: hasOverride,
     action: hasOverride ? "warn" : "block",

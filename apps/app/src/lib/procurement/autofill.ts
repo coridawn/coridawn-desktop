@@ -171,8 +171,9 @@ export function autofillItemLine(
       ? resolvedRate.ratePerEnteredUnit
       : (context === "sale" ? item.sellingPrice : item.buyingPrice)?.trim()
         ? new Decimal(
-            ((context === "sale" ? item.sellingPrice : item.buyingPrice) ??
-              "0").trim(),
+            (
+              (context === "sale" ? item.sellingPrice : item.buyingPrice) ?? "0"
+            ).trim(),
           ).toFixed(2)
         : fallbackRate;
   if (rate && rate !== "0.00") {

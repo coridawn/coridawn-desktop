@@ -124,7 +124,9 @@ function ReportTable({
         const Icon = kindIcon[r.kind];
         const isFavourite = favourites.includes(r.id);
         const label = isCaPro ? (r.caProName ?? r.name) : r.name;
-        const desc = isCaPro ? (r.caProDescription ?? r.description) : r.description;
+        const desc = isCaPro
+          ? (r.caProDescription ?? r.description)
+          : r.description;
         return (
           <div
             key={r.id}

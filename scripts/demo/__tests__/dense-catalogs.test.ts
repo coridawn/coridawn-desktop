@@ -23,13 +23,25 @@ describe("Dense 3-Company Demo Sandbox Catalogs", () => {
       assert.ok(cat.profitCentres.length >= 3, `${key} should have >=3 PCs`);
       assert.ok(cat.costCentres.length >= 4, `${key} should have >=4 CCs`);
       assert.ok(cat.banks.length >= 2, `${key} should have >=2 banks`);
-      assert.ok(cat.automations.length >= 5, `${key} should have >=5 automations`);
+      assert.ok(
+        cat.automations.length >= 5,
+        `${key} should have >=5 automations`,
+      );
       assert.ok(cat.captureDocs.length >= 4, `${key} should have >=4 OCR docs`);
-      assert.ok(cat.customDocTypes.length >= 2, `${key} should have >=2 studio doc types`);
+      assert.ok(
+        cat.customDocTypes.length >= 2,
+        `${key} should have >=2 studio doc types`,
+      );
       assert.ok(cat.aiNotes.length >= 5, `${key} should have >=5 AI notes`);
       assert.ok(cat.aiChats.length >= 2, `${key} should have >=2 AI chats`);
-      assert.ok(cat.stagedDrafts.length >= 2, `${key} should have >=2 staged AI drafts`);
-      assert.ok(cat.workTasks.length >= 5, `${key} should have >=5 work hub tasks`);
+      assert.ok(
+        cat.stagedDrafts.length >= 2,
+        `${key} should have >=2 staged AI drafts`,
+      );
+      assert.ok(
+        cat.workTasks.length >= 5,
+        `${key} should have >=5 work hub tasks`,
+      );
 
       const seenPartyNames = new Set<string>();
       for (const p of cat.parties) {

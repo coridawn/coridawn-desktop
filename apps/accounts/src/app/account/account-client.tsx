@@ -430,7 +430,10 @@ export function AccountSecurityClient({
               className="flex items-center gap-2 text-sm font-semibold text-foreground"
             >
               <div className="flex size-7 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-                <WalletIcon className="size-4 text-brand-foreground" aria-hidden="true" />
+                <WalletIcon
+                  className="size-4 text-brand-foreground"
+                  aria-hidden="true"
+                />
               </div>
               <span>Coridawn</span>
             </a>
@@ -596,7 +599,9 @@ export function AccountSecurityClient({
                   ) : (
                     <CircleDashedIcon className="size-4 shrink-0 text-muted-foreground" />
                   )}
-                  <span>Set up authenticator verification for sensitive actions</span>
+                  <span>
+                    Set up authenticator verification for sensitive actions
+                  </span>
                 </Button>
               </div>
 
@@ -1061,7 +1066,8 @@ export function AccountSecurityClient({
                 </div>
                 <Button
                   type="button"
-                  variant="secondary" tone="critical"
+                  variant="secondary"
+                  tone="critical"
                   size="sm"
                   onClick={() => setDeleteOpen(true)}
                 >
@@ -1226,8 +1232,8 @@ export function AccountSecurityClient({
           <DialogHeader>
             <DialogTitle>Set up authenticator verification</DialogTitle>
             <DialogDescription>
-              Use authenticator codes to confirm sensitive account actions.
-              This does not add a code challenge when you sign in.
+              Use authenticator codes to confirm sensitive account actions. This
+              does not add a code challenge when you sign in.
             </DialogDescription>
           </DialogHeader>
           {errorMessage && (
@@ -1274,8 +1280,8 @@ export function AccountSecurityClient({
                 />
                 <div className="flex min-w-0 flex-col gap-2">
                   <p className="text-sm text-muted-foreground">
-                    Scan with Google Authenticator, 1Password, Authy, or
-                    another TOTP app.
+                    Scan with Google Authenticator, 1Password, Authy, or another
+                    TOTP app.
                   </p>
                   <Button
                     type="button"
@@ -1321,9 +1327,7 @@ export function AccountSecurityClient({
               )
             )}
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="totp-code-input">
-                Six-digit code
-              </Label>
+              <Label htmlFor="totp-code-input">Six-digit code</Label>
               <Input
                 id="totp-code-input"
                 inputMode="numeric"
@@ -1350,9 +1354,7 @@ export function AccountSecurityClient({
               </Button>
               <Button
                 type="submit"
-                disabled={
-                  pending || !totpEnrollment || totpCode.length !== 6
-                }
+                disabled={pending || !totpEnrollment || totpCode.length !== 6}
               >
                 Confirm and enable
               </Button>
@@ -1382,7 +1384,8 @@ export function AccountSecurityClient({
             </Button>
             <Button
               type="button"
-              variant="primary" tone="critical"
+              variant="primary"
+              tone="critical"
               disabled={pending}
               onClick={() =>
                 void callAccountAction({ action: "request_deletion" }, () => {

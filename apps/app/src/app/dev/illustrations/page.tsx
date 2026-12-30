@@ -29,7 +29,10 @@ async function loadEntries(): Promise<IllustrationStatusEntry[]> {
     const parsed = JSON.parse(raw) as ManifestEntry[];
     return Promise.all(
       parsed.map(async (entry) => {
-        const filePath = path.join(PUBLIC_ILLUSTRATIONS_DIR, `${entry.id}.webp`);
+        const filePath = path.join(
+          PUBLIC_ILLUSTRATIONS_DIR,
+          `${entry.id}.webp`,
+        );
         try {
           const stat = await fs.stat(filePath);
           return { ...entry, exists: true, sizeBytes: stat.size };

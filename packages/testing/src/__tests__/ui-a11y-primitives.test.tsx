@@ -6,15 +6,13 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { DataTable } from "@coridawn/ui/components/ui/data-table";
 import { Illustration } from "@coridawn/ui/components/ui/illustration";
-import {
-  CheckIcon,
-  InfoIcon,
-  XIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { ModuleBadgeIcon } from "@coridawn/ui/components/ui/module-badge-icon";
+import { CheckIcon, InfoIcon, XIcon } from "@coridawn/ui/components/ui/icons";
 import { LiveAnnouncerProvider } from "@coridawn/ui/components/ui/live-announcer";
 import { PercentInput } from "@coridawn/ui/components/ui/percent-text";
 import { SkipLink } from "@coridawn/ui/components/ui/skip-link";
 import { Switch } from "@coridawn/ui/components/ui/switch";
+import { formatScoreReason } from "@/modules/work/business-score-card";
 import {
   Table,
   TableBody,
@@ -60,6 +58,12 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     );
     expect(closeBtn).toContain('aria-label="Close dialog"');
     expect(closeBtn).toContain('aria-hidden="true"');
+
+    const medallion = renderToStaticMarkup(
+      <ModuleBadgeIcon module="accounting" variant="medallion" size="sm" />,
+    );
+    expect(medallion).toContain('aria-hidden="true"');
+    expect(medallion).toContain('data-module="accounting"');
   });
 
   it("expands Checkbox and Switch hit targets to >= 24px for WCAG 2.5.8", () => {
@@ -183,5 +187,18 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(filteredEmptyHtml).not.toContain("<thead");
     expect(filteredEmptyHtml).toContain("No matching results");
     expect(filteredEmptyHtml).toContain("Clear filters");
+  });
+
+  it("translates all Business Score snake_case reason codes into human-readable copy", () => {
+    expect(formatScoreReason("building_credit_history", "fallback")).toBe(
+      "Issue your first credit invoice to start tracking collection speed and credit health.",
+    );
+    expect(formatScoreReason("not_gst_registered", "fallback")).not.toContain(
+      "_",
+    );
+    expect(formatScoreReason("unexpected_backend_code", "fallback")).toBe(
+      "Unexpected backend code.",
+    );
+    expect(formatScoreReason("", "Default tip")).toBe("Default tip");
   });
 });

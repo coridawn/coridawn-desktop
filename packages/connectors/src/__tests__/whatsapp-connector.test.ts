@@ -124,7 +124,11 @@ describe("P9-03 inbound Forward-to-WhatsApp draft staging", () => {
                       id: "wamid.aud1",
                       from: "919876543210",
                       type: "audio",
-                      audio: { id: "media-aud", mime_type: "audio/ogg", voice: true },
+                      audio: {
+                        id: "media-aud",
+                        mime_type: "audio/ogg",
+                        voice: true,
+                      },
                     },
                   ],
                 },

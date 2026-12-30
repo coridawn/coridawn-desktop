@@ -38,7 +38,11 @@ describe("Phase 4 & 5 — Universal Master Templates (Basic/Advanced) & Topologi
           companyName: "Coridawn QA Trading",
           templateDepth,
           includeSampleRows: true,
-          accountGroups: ["Sundry Debtors", "Sundry Creditors", "Bank Accounts"],
+          accountGroups: [
+            "Sundry Debtors",
+            "Sundry Creditors",
+            "Bank Accounts",
+          ],
           stockGroups: ["Electricals & Lighting", "Primary"],
           stockCategories: ["Premium Brands", "Havells"],
           units: ["PCS", "NOS", "KGS", "BOX", "HRS"],
@@ -116,8 +120,18 @@ describe("Phase 4 & 5 — Universal Master Templates (Basic/Advanced) & Topologi
 
   it("topologically orders parent-before-child hierarchical imports and detects self & multi-node cycles", () => {
     const outOfOrder = [
-      { rowNumber: 2, name: "Shelf A1", parentName: "Mumbai Hub", payload: "child2" },
-      { rowNumber: 3, name: "Mumbai Hub", parentName: "West Zone", payload: "child1" },
+      {
+        rowNumber: 2,
+        name: "Shelf A1",
+        parentName: "Mumbai Hub",
+        payload: "child2",
+      },
+      {
+        rowNumber: 3,
+        name: "Mumbai Hub",
+        parentName: "West Zone",
+        payload: "child1",
+      },
       { rowNumber: 4, name: "West Zone", parentName: null, payload: "root" },
     ];
     const sorted = sortHierarchicalImportRows(outOfOrder);
@@ -131,7 +145,12 @@ describe("Phase 4 & 5 — Universal Master Templates (Basic/Advanced) & Topologi
     const cyclic = sortHierarchicalImportRows([
       { rowNumber: 2, name: "Godown A", parentName: "Godown B", payload: 1 },
       { rowNumber: 3, name: "Godown B", parentName: "Godown A", payload: 2 },
-      { rowNumber: 4, name: "Godown Self", parentName: "Godown Self", payload: 3 },
+      {
+        rowNumber: 4,
+        name: "Godown Self",
+        parentName: "Godown Self",
+        payload: 3,
+      },
     ]);
     expect(cyclic.ordered).toEqual([]);
     expect(cyclic.cycleRows.length).toBe(3);

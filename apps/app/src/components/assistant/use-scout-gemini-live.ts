@@ -1,7 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { GoogleGenAI, type LiveServerMessage, type Session } from "@google/genai";
+import {
+  GoogleGenAI,
+  type LiveServerMessage,
+  type Session,
+} from "@google/genai";
 import {
   emitScoutCommand,
   type ScoutWorkspaceCommand,
@@ -393,7 +397,8 @@ export function useScoutGeminiLive(options: UseScoutGeminiLiveOptions) {
 
       const inputText = content.inputTranscription?.text;
       if (inputText) {
-        userTurnBufferRef.current = `${userTurnBufferRef.current} ${inputText}`.trim();
+        userTurnBufferRef.current =
+          `${userTurnBufferRef.current} ${inputText}`.trim();
         setUserCaption(userTurnBufferRef.current);
       }
 

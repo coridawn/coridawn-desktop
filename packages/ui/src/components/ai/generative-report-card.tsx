@@ -164,7 +164,9 @@ export function GenerativeReportCard({
   const extraRows = React.useMemo(() => {
     if (columns.length < 2 || rows.length === 0) return rows;
     const labelCol = columns[0]!;
-    return rows.filter((r) => !kpiLabels.has((r[labelCol] ?? "").trim().toLowerCase()));
+    return rows.filter(
+      (r) => !kpiLabels.has((r[labelCol] ?? "").trim().toLowerCase()),
+    );
   }, [columns, rows, kpiLabels]);
 
   const handleExportCsv = () => {
@@ -299,7 +301,11 @@ export function GenerativeReportCard({
                     />
                   </linearGradient>
                 </defs>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border)" />
+                <CartesianGrid
+                  vertical={false}
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                />
                 <XAxis
                   dataKey="label"
                   tickLine={false}
@@ -342,7 +348,11 @@ export function GenerativeReportCard({
                 data={chartData}
                 margin={{ top: 6, right: 6, left: -12, bottom: 0 }}
               >
-                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border)" />
+                <CartesianGrid
+                  vertical={false}
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                />
                 <XAxis
                   dataKey="label"
                   tickLine={false}

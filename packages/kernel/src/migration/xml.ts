@@ -141,7 +141,10 @@ export function cleanTallyXml(raw: string): string {
     }
   }
   const normalized = out.replace(
-    new RegExp(`(?:&#0*4;|&#x0*4;|${String.fromCharCode(4)})\\s*Primary\\b`, "gi"),
+    new RegExp(
+      `(?:&#0*4;|&#x0*4;|${String.fromCharCode(4)})\\s*Primary\\b`,
+      "gi",
+    ),
     "Primary",
   );
   return normalized.charCodeAt(0) === 0xfeff ? normalized.slice(1) : normalized;

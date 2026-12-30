@@ -97,9 +97,9 @@ describe("Phase 2 Copilot Brain: Zero Hallucination, Persona Hook & Tool-Slug Gu
     expect(isUuidLike("cost-centres")).toBe(false);
     expect(isUuidLike("assistant")).toBe(false);
 
-    expect(sanitizeToolSlugLeakage(`Viewing ${spacedUuid} via get_gst_summary`)).toBe(
-      "Viewing via get gst summary",
-    );
+    expect(
+      sanitizeToolSlugLeakage(`Viewing ${spacedUuid} via get_gst_summary`),
+    ).toBe("Viewing via get gst summary");
     expect(stripUuidsFromText(`/assistant/${rawUuid} ${spacedUuid}`)).toBe(
       "/assistant",
     );

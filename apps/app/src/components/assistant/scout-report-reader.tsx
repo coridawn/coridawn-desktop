@@ -212,7 +212,8 @@ export function ScoutReportReader({
           </div>
 
           {/* Single Hero Visualization Surface (Polaris v2 Analytics style) */}
-          {(totals.length > 0 || (artifact.chart && chartPoints.length > 0)) && (
+          {(totals.length > 0 ||
+            (artifact.chart && chartPoints.length > 0)) && (
             <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
               {totals.length > 0 && (
                 <div className="grid grid-cols-2 divide-x divide-y divide-border-subdued border-b border-border-subdued md:grid-cols-4 md:divide-y-0">
@@ -256,7 +257,9 @@ export function ScoutReportReader({
                         type="button"
                         size="sm"
                         shape="control"
-                        variant={chartMode === "area" ? "secondary" : "tertiary"}
+                        variant={
+                          chartMode === "area" ? "secondary" : "tertiary"
+                        }
                         onClick={() => setChartMode("area")}
                       >
                         Area

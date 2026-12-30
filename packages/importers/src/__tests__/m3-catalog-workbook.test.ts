@@ -18,7 +18,11 @@ import {
 function readWorkbookXmlFromXlsx(buffer: Buffer): string {
   // Locate xl/workbook.xml in ZIP central directory / local headers
   let eocd = -1;
-  for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 65557); i -= 1) {
+  for (
+    let i = buffer.length - 22;
+    i >= Math.max(0, buffer.length - 65557);
+    i -= 1
+  ) {
     if (buffer.readUInt32LE(i) === 0x06054b50) {
       eocd = i;
       break;
@@ -48,14 +52,38 @@ function readWorkbookXmlFromXlsx(buffer: Buffer): string {
 
 const GOLDEN_README_ADVANCED = [
   ["Template Version", CATALOG_WORKBOOK_VERSION],
-  ["Workbook Mode", "Advanced (43 item columns + Unit Conversions + Opening Stock)"],
-  ["Color Legend — Dark Blue Header", "Required column marked with * (must not be blank when row is filled)."],
-  ["Color Legend — Ocean Blue / Slate", "Recommended / optional columns with built-in Excel dropdowns."],
-  ["Color Legend — Grey Italic Row / Fill", "Grey Row 2 example is skipped on import; muted existing master rows are read-only reference seeds."],
-  ["How Hierarchy Works (' > ')", "Use 'Parent > Child > Leaf' paths on Items (e.g. Electricals > Switchgear > MCB) or add new rows below existing rows on Stock Groups / Stock Categories (parents before children)."],
-  ["How Alternate Units Work", "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12). Set 'Used for' (Sales & Purchase, Purchase only, Sales only, Packaging) and Default Purchase/Sales Units accordingly."],
-  ["How Opening Stock & Branches Work", "Rule A: Leave Items Opening quantity blank/0 and split by Godown/Batch on 'Opening Stock' (auto-summed). Rule B: Single opening on Items. Rule C: Both populated must match within 0.01 Base Units. Branches are derived automatically from each Godown."],
-  ["Google Sheets Note", "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Coridawn's Import Review Grid for full duplicate checks and inline fixing."],
+  [
+    "Workbook Mode",
+    "Advanced (43 item columns + Unit Conversions + Opening Stock)",
+  ],
+  [
+    "Color Legend — Dark Blue Header",
+    "Required column marked with * (must not be blank when row is filled).",
+  ],
+  [
+    "Color Legend — Ocean Blue / Slate",
+    "Recommended / optional columns with built-in Excel dropdowns.",
+  ],
+  [
+    "Color Legend — Grey Italic Row / Fill",
+    "Grey Row 2 example is skipped on import; muted existing master rows are read-only reference seeds.",
+  ],
+  [
+    "How Hierarchy Works (' > ')",
+    "Use 'Parent > Child > Leaf' paths on Items (e.g. Electricals > Switchgear > MCB) or add new rows below existing rows on Stock Groups / Stock Categories (parents before children).",
+  ],
+  [
+    "How Alternate Units Work",
+    "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12). Set 'Used for' (Sales & Purchase, Purchase only, Sales only, Packaging) and Default Purchase/Sales Units accordingly.",
+  ],
+  [
+    "How Opening Stock & Branches Work",
+    "Rule A: Leave Items Opening quantity blank/0 and split by Godown/Batch on 'Opening Stock' (auto-summed). Rule B: Single opening on Items. Rule C: Both populated must match within 0.01 Base Units. Branches are derived automatically from each Godown.",
+  ],
+  [
+    "Google Sheets Note",
+    "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Coridawn's Import Review Grid for full duplicate checks and inline fixing.",
+  ],
 ];
 
 function sampleCtx(
@@ -69,11 +97,19 @@ function sampleCtx(
     stockGroups: [
       { name: "Primary", parentName: null, fullPath: "Primary" },
       { name: "Electrical", parentName: null, fullPath: "Electrical" },
-      { name: "Switchgear", parentName: "Electrical", fullPath: "Electrical > Switchgear" },
+      {
+        name: "Switchgear",
+        parentName: "Electrical",
+        fullPath: "Electrical > Switchgear",
+      },
     ],
     stockCategories: [
       { name: "Commercial", parentName: null, fullPath: "Commercial" },
-      { name: "Modular", parentName: "Commercial", fullPath: "Commercial > Modular" },
+      {
+        name: "Modular",
+        parentName: "Commercial",
+        fullPath: "Commercial > Modular",
+      },
     ],
     units: [
       { name: "Numbers", symbol: "NOS", uqc: "NOS", decimalPlaces: 0 },
@@ -101,13 +137,19 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
 
   it("generates Basic (12 cols, 8 sheets) & Advanced (43 cols, 10 sheets) workbooks with named ranges, formulas, conditional formatting & cache hits", async () => {
     const t0 = performance.now();
-    const basic = await generateCatalogWorkbookXlsx(sampleCtx({ mode: "basic" }));
+    const basic = await generateCatalogWorkbookXlsx(
+      sampleCtx({ mode: "basic" }),
+    );
     const basicMs = performance.now() - t0;
 
     const t1 = performance.now();
-    const adv1 = await generateCatalogWorkbookXlsx(sampleCtx({ mode: "advanced" }));
+    const adv1 = await generateCatalogWorkbookXlsx(
+      sampleCtx({ mode: "advanced" }),
+    );
     const advMs = performance.now() - t1;
-    const adv2 = await generateCatalogWorkbookXlsx(sampleCtx({ mode: "advanced" }));
+    const adv2 = await generateCatalogWorkbookXlsx(
+      sampleCtx({ mode: "advanced" }),
+    );
 
     console.info(
       `[M3 ExcelJS benchmark] basic=${basicMs.toFixed(1)}ms advanced=${advMs.toFixed(1)}ms cacheHit=${adv2.cacheHit}`,
@@ -115,7 +157,9 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
 
     expect(adv1.cacheHit).toBe(false);
     expect(adv2.cacheHit).toBe(true);
-    expect(adv1.catalogHash).toBe(computeCatalogVersionHash(sampleCtx({ mode: "advanced" })));
+    expect(adv1.catalogHash).toBe(
+      computeCatalogVersionHash(sampleCtx({ mode: "advanced" })),
+    );
     expect(basic.headers).toHaveLength(12);
     expect(basic.headers).toEqual([...BASIC_ITEM_COLUMNS]);
     expect(adv1.headers).toHaveLength(43);
@@ -180,14 +224,20 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
 
     // Verify Items formulas, validations, and COUNTIF conditional formatting
     const itemsWs = wbAdv.getWorksheet("Items")!;
-    expect(itemsWs.getCell("E3").dataValidation?.formulae).toEqual(["=UnitNames"]);
-    expect(itemsWs.getCell("C3").dataValidation?.formulae).toEqual(["=GroupPaths"]);
-    expect(itemsWs.getCell("R3").dataValidation?.formulae?.[0]).toContain("ROUND(R3,6)=R3");
+    expect(itemsWs.getCell("E3").dataValidation?.formulae).toEqual([
+      "=UnitNames",
+    ]);
+    expect(itemsWs.getCell("C3").dataValidation?.formulae).toEqual([
+      "=GroupPaths",
+    ]);
+    expect(itemsWs.getCell("R3").dataValidation?.formulae?.[0]).toContain(
+      "ROUND(R3,6)=R3",
+    );
 
     const groupsWs = wbAdv.getWorksheet("Stock Groups")!;
-    expect((groupsWs.getCell("D4").value as { formula?: string })?.formula).toContain(
-      '&" > "&A4',
-    );
+    expect(
+      (groupsWs.getCell("D4").value as { formula?: string })?.formula,
+    ).toContain('&" > "&A4');
   });
 
   it("rejects foreign or tampered _meta workbooks with clear errors", async () => {
@@ -199,7 +249,9 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
       CatalogTemplateValidationError,
     );
 
-    const valid = await generateCatalogWorkbookXlsx(sampleCtx({ mode: "basic" }));
+    const valid = await generateCatalogWorkbookXlsx(
+      sampleCtx({ mode: "basic" }),
+    );
     const tamperedWb = new ExcelJS.Workbook();
     await tamperedWb.xlsx.load(valid.buffer as unknown as ArrayBuffer);
     tamperedWb.getWorksheet("_meta")!.getCell(1, 2).value = "BAD_SIGNATURE";
@@ -313,7 +365,9 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
       columnMap: mapped.columnMap,
     });
     const rtMs = performance.now() - t0;
-    console.info(`[M3 Round-Trip benchmark] full export->edit->verify->map=${rtMs.toFixed(1)}ms`);
+    console.info(
+      `[M3 Round-Trip benchmark] full export->edit->verify->map=${rtMs.toFixed(1)}ms`,
+    );
 
     expect(transformed.invalidRows).toHaveLength(0);
     expect(transformed.validRows).toHaveLength(2);
@@ -329,8 +383,12 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
     expect(transformed.validRows[1]?.values["shelfLifeDays"]).toBe("365");
     expect(transformed.validRows[1]?.values["expiryAlertDays"]).toBe("45");
     expect(transformed.validRows[1]?.values["openingBatch"]).toBe("B-SCH-01");
-    expect(transformed.validRows[1]?.values["openingMfgDate"]).toBe("2026-04-01");
-    expect(transformed.validRows[1]?.values["openingExpiryDate"]).toBe("2027-04-01");
+    expect(transformed.validRows[1]?.values["openingMfgDate"]).toBe(
+      "2026-04-01",
+    );
+    expect(transformed.validRows[1]?.values["openingExpiryDate"]).toBe(
+      "2027-04-01",
+    );
 
     const invalidCheck = FieldMappingEngine.transformRows({
       entityType: "items",
@@ -380,8 +438,12 @@ describe("M3 Dynamic ExcelJS Catalog Workbooks, Validation & Round-Trip", () => 
       columnMap: mapped.columnMap,
     });
     expect(invalidCheck.invalidRows).toHaveLength(1);
-    expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(/Max order qty/i);
-    expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(/Expiry date/i);
+    expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(
+      /Max order qty/i,
+    );
+    expect(invalidCheck.invalidRows[0]?.errors.join(" ")).toMatch(
+      /Expiry date/i,
+    );
   });
 
   it("parses Unit Conversions roles & Opening Stock multi-godown rows and accepts v3.0 templates", async () => {

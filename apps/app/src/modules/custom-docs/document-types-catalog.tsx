@@ -99,7 +99,11 @@ function customRecordToBlueprint(
     key: f.key,
     label: f.label,
     type: f.type,
-    colSpan: (f.colSpan === 3 || f.colSpan === 4 || f.colSpan === 6 || f.colSpan === 8 || f.colSpan === 12
+    colSpan: (f.colSpan === 3 ||
+    f.colSpan === 4 ||
+    f.colSpan === 6 ||
+    f.colSpan === 8 ||
+    f.colSpan === 12
       ? f.colSpan
       : 6) as 3 | 4 | 6 | 8 | 12,
     required: f.required,
@@ -239,7 +243,10 @@ export function DocumentTypesCatalog({
     const q = search.trim().toLowerCase();
     return cards.filter((card) => {
       if (sourceFilter === "system" && !card.isSystem) return false;
-      if (sourceFilter === "custom" && (card.isSystem || card.status === "archived"))
+      if (
+        sourceFilter === "custom" &&
+        (card.isSystem || card.status === "archived")
+      )
         return false;
       if (sourceFilter === "ai" && !card.aiGenerated) return false;
       if (sourceFilter === "archived" && card.status !== "archived")
@@ -247,9 +254,7 @@ export function DocumentTypesCatalog({
       if (sourceFilter === "all" && card.status === "archived") return false;
 
       if (domainFilter !== "all" && card.category !== domainFilter) {
-        if (
-          !(domainFilter === "internal" && card.category === "memo")
-        ) {
+        if (!(domainFilter === "internal" && card.category === "memo")) {
           return false;
         }
       }
@@ -519,16 +524,17 @@ export function DocumentTypesCatalog({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-start gap-2.5">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-secondary text-foreground">
-                      <DocTypeIcon iconName={card.iconName} className="size-4" />
+                      <DocTypeIcon
+                        iconName={card.iconName}
+                        className="size-4"
+                      />
                     </div>
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="wrap-break-word text-sm font-semibold leading-snug text-foreground">
                         {card.name}
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="outline">
-                          {card.prefix}
-                        </Badge>
+                        <Badge variant="outline">{card.prefix}</Badge>
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {card.voucherCount} voucher
                           {card.voucherCount === 1 ? "" : "s"}
@@ -614,7 +620,10 @@ export function DocumentTypesCatalog({
                             />
                           }
                         >
-                          <SlidersIcon aria-hidden="true" className="size-3.5" />
+                          <SlidersIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
                           <span>Edit in Studio</span>
                         </Button>
                       )}
@@ -670,7 +679,11 @@ export function DocumentTypesCatalog({
           if (!open) setPreviewCard(null);
         }}
       >
-        <DialogPopup size="xl" padding="none" className="max-h-screen overflow-hidden">
+        <DialogPopup
+          size="xl"
+          padding="none"
+          className="max-h-screen overflow-hidden"
+        >
           <DialogHeader className="border-b border-border px-5 py-3">
             <DialogTitle>{previewCard?.name} — Live Test Preview</DialogTitle>
           </DialogHeader>

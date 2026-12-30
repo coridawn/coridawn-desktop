@@ -30,8 +30,7 @@ import {
 } from "@coridawn/ui/lib/coridawn-layout";
 
 export interface BoxProps
-  extends Omit<React.HTMLAttributes<HTMLElement>, "role">,
-    AccessibilityProps {
+  extends Omit<React.HTMLAttributes<HTMLElement>, "role">, AccessibilityProps {
   background?: BackgroundColorKeyword;
   blockSize?: SizeUnitsOrAuto;
   inlineSize?: SizeUnitsOrAuto;
@@ -156,10 +155,10 @@ export function Box({
       : baseBorder.borderWidth,
     borderStyle: borderStyle
       ? resolveBorderStyleToken(borderStyle)
-      : baseBorder.borderStyle ?? (borderWidth ? "solid" : undefined),
+      : (baseBorder.borderStyle ?? (borderWidth ? "solid" : undefined)),
     borderColor: borderColor
       ? BORDER_COLOR_MAP[borderColor]
-      : baseBorder.borderColor ?? (borderWidth ? "var(--border)" : undefined),
+      : (baseBorder.borderColor ?? (borderWidth ? "var(--border)" : undefined)),
     borderRadius: borderRadius ? resolveRadiusToken(borderRadius) : undefined,
     overflow,
     display: respDisplay

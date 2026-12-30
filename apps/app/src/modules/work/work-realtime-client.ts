@@ -78,7 +78,10 @@ export function subscribeWorkRealtime(listener: Listener): () => void {
     if (listeners.size === 0) {
       closeEventSource();
       if (typeof document !== "undefined" && visibilityBound) {
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        document.removeEventListener(
+          "visibilitychange",
+          handleVisibilityChange,
+        );
         visibilityBound = false;
       }
     }

@@ -77,10 +77,7 @@ export interface CreditLedgerDebitProposal {
 
 export interface CreditGuardResult {
   allowed: boolean;
-  denyReason:
-    | "kill_switch_active"
-    | "insufficient_credits"
-    | null;
+  denyReason: "kill_switch_active" | "insufficient_credits" | null;
   creditsRequired: string;
   creditsRemainingAfter: string;
   ledgerProposal: CreditLedgerDebitProposal | null;
@@ -135,11 +132,19 @@ export function estimateCreditCost(input: {
     return { estimatedCredits: "0.0000", estimatedCostInr: "0.0000" };
   }
 
-  const inputTokens = new MoneyDecimal(Math.max(0, input.estimatedInputTokens ?? 0));
-  const cachedTokensRaw = new MoneyDecimal(Math.max(0, input.cachedInputTokens ?? 0));
-  const cachedTokens = cachedTokensRaw.gt(inputTokens) ? inputTokens : cachedTokensRaw;
+  const inputTokens = new MoneyDecimal(
+    Math.max(0, input.estimatedInputTokens ?? 0),
+  );
+  const cachedTokensRaw = new MoneyDecimal(
+    Math.max(0, input.cachedInputTokens ?? 0),
+  );
+  const cachedTokens = cachedTokensRaw.gt(inputTokens)
+    ? inputTokens
+    : cachedTokensRaw;
   const uncachedTokens = inputTokens.minus(cachedTokens);
-  const outputTokens = new MoneyDecimal(Math.max(0, input.estimatedOutputTokens ?? 0));
+  const outputTokens = new MoneyDecimal(
+    Math.max(0, input.estimatedOutputTokens ?? 0),
+  );
   const pages = new MoneyDecimal(Math.max(1, input.pageCount ?? 1));
 
   // Implicit prefix caching discount: 95% off cached input tokens (pay 5%)
@@ -152,14 +157,17 @@ export function estimateCreditCost(input: {
     .times(inRate)
     .plus(cachedTokens.div("1000").times(inRate).times("0.05"));
   const outputCost = outputTokens.div("1000").times(outRate);
-  const pageCost = input.tier === 3 ? pages.times(pageRate) : new MoneyDecimal("0");
+  const pageCost =
+    input.tier === 3 ? pages.times(pageRate) : new MoneyDecimal("0");
   const totalCostInr = inputCost.plus(outputCost).plus(pageCost);
 
   const baseCredits = new MoneyDecimal(TIER_BASE_CREDITS[input.tier]);
   const tokenCredits = uncachedTokens
     .plus(outputTokens)
     .div("1000")
-    .times(input.tier === 1 ? "0.1000" : input.tier === 2 ? "0.5000" : "0.0000");
+    .times(
+      input.tier === 1 ? "0.1000" : input.tier === 2 ? "0.5000" : "0.0000",
+    );
   const pageCredits =
     input.tier === 3 ? pages.minus("1").times("2.0000") : new MoneyDecimal("0");
   const totalCredits = baseCredits.plus(tokenCredits).plus(pageCredits);
@@ -243,11 +251,15 @@ export function routeAiTask(request: CostRouterRequest): CostRouteDecision {
 
   // Tier 3: Document AI fallback on low-confidence tables
   const allowDocAi = request.allowDocumentAi !== false;
-  const tableConf = request.tableConfidence != null ? toDecimal(request.tableConfidence) : null;
-  const ocrConf = request.ocrConfidence != null ? toDecimal(request.ocrConfidence) : null;
+  const tableConf =
+    request.tableConfidence != null ? toDecimal(request.tableConfidence) : null;
+  const ocrConf =
+    request.ocrConfidence != null ? toDecimal(request.ocrConfidence) : null;
   const isLowConfidenceTable =
     (tableConf !== null && tableConf.lt("0.70")) ||
-    (Boolean(request.hasComplexTable) && ocrConf !== null && ocrConf.lt("0.80"));
+    (Boolean(request.hasComplexTable) &&
+      ocrConf !== null &&
+      ocrConf.lt("0.80"));
 
   if (
     allowDocAi &&
@@ -279,7 +291,10 @@ export function routeAiTask(request: CostRouterRequest): CostRouteDecision {
   }
 
   // Tier 1: Gemini 3.5 Flash Lite with MINIMAL thinking for fast classification & extraction
-  const liteLevel = normalizeGenaiThinkingLevel("gemini-3.5-flash-lite", "MINIMAL");
+  const liteLevel = normalizeGenaiThinkingLevel(
+    "gemini-3.5-flash-lite",
+    "MINIMAL",
+  );
   return makeDecision(
     1,
     "gemini-3.5-flash-lite",
@@ -292,7 +307,9 @@ export function routeAiTask(request: CostRouterRequest): CostRouteDecision {
  * Atomic credit-guard check producing a staging ledger debit proposal.
  * Never mutates balances in place; caller commits inside a DB transaction.
  */
-export function evaluateCreditGuard(request: CreditGuardRequest): CreditGuardResult {
+export function evaluateCreditGuard(
+  request: CreditGuardRequest,
+): CreditGuardResult {
   const available = toDecimal(request.availableCredits);
   const required = toDecimal(request.route.estimatedCredits);
 

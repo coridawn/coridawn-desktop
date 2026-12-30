@@ -83,7 +83,9 @@ export const UTGST_STATE_CODES: ReadonlySet<string> = new Set([
   "97",
 ]);
 
-export function isUtgstStateCode(stateCode: string | null | undefined): boolean {
+export function isUtgstStateCode(
+  stateCode: string | null | undefined,
+): boolean {
   if (!stateCode) return false;
   return UTGST_STATE_CODES.has(stateCode.trim());
 }

@@ -50,6 +50,7 @@ CREATE POLICY billing_webhook_event_tenant_read ON billing_webhook_event
 Wire `BillingWebhookStorageAdapter.appendCreditLedgerIntent()` to insert atomically into `ai_credit_ledger` with `UNIQUE (idempotency_key)` so duplicate Cashfree retries can never double-credit a tenant.
 
 Recommended columns (if not yet present on `ai_credit_ledger`):
+
 - `idempotency_key text NOT NULL UNIQUE`
 - `company_id uuid NOT NULL REFERENCES company(id)`
 - `source text NOT NULL CHECK (source IN ('cashfree_booster_purchase', 'subscription_grant', 'usage_debit', 'refund_adjustment'))`
@@ -60,6 +61,7 @@ Recommended columns (if not yet present on `ai_credit_ledger`):
 - `created_at timestamptz NOT NULL DEFAULT now()`
 
 Ensure:
+
 ```sql
 ALTER TABLE ai_credit_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ai_credit_ledger FORCE ROW LEVEL SECURITY;

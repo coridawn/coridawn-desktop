@@ -44,7 +44,9 @@ test.describe("Units & Inventory UX Fix + CPC/Procurement Smoke QA", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${app}/items/new?type=stock`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/items/new?type=stock`, {
+      waitUntil: "networkidle",
+    });
 
     // 1. Check Base unit helper line & select Base unit (Pcs)
     await expect(
@@ -68,7 +70,9 @@ test.describe("Units & Inventory UX Fix + CPC/Procurement Smoke QA", () => {
     await addPackBtn.click();
 
     // Enter factor 12 cleanly and confirm no "= 1 Pcs" or "6 Pcs = 6 Dozen" bug
-    const qtyInput1 = page.locator('input[aria-label^="Quantity in one"]').first();
+    const qtyInput1 = page
+      .locator('input[aria-label^="Quantity in one"]')
+      .first();
     await expect(qtyInput1).toBeVisible();
     await qtyInput1.click();
     await qtyInput1.fill("12");
@@ -105,7 +109,9 @@ test.describe("Units & Inventory UX Fix + CPC/Procurement Smoke QA", () => {
     }
 
     // Open "Available in" menu on first pack and test "Buy only" hides Sell rate
-    const availTrigger = page.locator('[aria-label="Available in, pack 1"]').first();
+    const availTrigger = page
+      .locator('[aria-label="Available in, pack 1"]')
+      .first();
     await availTrigger.click();
     await page.locator("#card-units").screenshot({
       path: path.join(SHOTS_DIR, "02-desktop-available-menu.png"),
@@ -130,7 +136,9 @@ test.describe("Units & Inventory UX Fix + CPC/Procurement Smoke QA", () => {
     });
     await expect(addSplitBtn).toBeVisible({ timeout: 5_000 });
     await addSplitBtn.click();
-    const openQty = page.locator('input[aria-label="Opening quantity"]').first();
+    const openQty = page
+      .locator('input[aria-label="Opening quantity"]')
+      .first();
     await expect(openQty).toBeVisible({ timeout: 5_000 });
     await openQty.click();
     await page.keyboard.press("Control+A");
@@ -142,7 +150,9 @@ test.describe("Units & Inventory UX Fix + CPC/Procurement Smoke QA", () => {
 
     // Zero horizontal overflow on desktop
     const desktopOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
     );
     expect(desktopOverflow).toBe(false);
 
@@ -158,7 +168,9 @@ test.describe("Units & Inventory UX Fix + CPC/Procurement Smoke QA", () => {
     // 4. Mobile 390x844 overflow check
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
     );
     expect(mobileOverflow).toBe(false);
     await page.locator("#card-units").screenshot({
@@ -167,7 +179,9 @@ test.describe("Units & Inventory UX Fix + CPC/Procurement Smoke QA", () => {
 
     // 5. Procurement & CPC Reports visual smoke
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${app}/purchases/orders/new`, { waitUntil: "networkidle" });
+    await page.goto(`${app}/purchases/orders/new`, {
+      waitUntil: "networkidle",
+    });
     await page.screenshot({
       path: path.join(SHOTS_DIR, "05-po-new.png"),
     });

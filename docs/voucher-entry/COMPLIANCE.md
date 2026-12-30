@@ -53,7 +53,7 @@ The studio document header (`PageHeader.tsx`) features an interactive copy type 
 
 In accordance with GST Council recommendations and Central Tax (Rate) notifications:
 
-| Rate Slab | Classification               | Statutory References                       | Effective From | Effective Till         | Status in Coridawn                  |
+| Rate Slab | Classification               | Statutory References                       | Effective From | Effective Till         | Status in Coridawn                     |
 | --------- | ---------------------------- | ------------------------------------------ | -------------- | ---------------------- | -------------------------------------- |
 | **0%**    | Nil / Exempt                 | Notification No. 2/2017-Central Tax (Rate) | 2017-07-01     | Indefinite             | `AI-verified` & `engineering-verified` |
 | **5%**    | Concessional / Essential     | Notification No. 1/2017-Central Tax (Rate) | 2017-07-01     | Indefinite             | `AI-verified` & `engineering-verified` |
@@ -76,8 +76,8 @@ In accordance with GST Council recommendations and Central Tax (Rate) notificati
 
 ## 5. Reviewer Sign-Off Record
 
-| Role                                     | Name / Identifier         | Qualification                 | Review Date              | Sign-Off Status        |
-| ---------------------------------------- | ------------------------- | ----------------------------- | ------------------------ | ---------------------- |
-| **Tax Rules Researcher / Lead Engineer** | Automated Engine Audit    | Full-Stack Principal Engineer | 2026-11-14               | `engineering-verified` |
-| **Statutory GST Reviewer**               | CA Review Panel           | Chartered Accountant (ICAI)   | _Pending Final CA Audit_ | `CA/CMA-reviewed`      |
+| Role                                     | Name / Identifier      | Qualification                 | Review Date              | Sign-Off Status        |
+| ---------------------------------------- | ---------------------- | ----------------------------- | ------------------------ | ---------------------- |
+| **Tax Rules Researcher / Lead Engineer** | Automated Engine Audit | Full-Stack Principal Engineer | 2026-11-14               | `engineering-verified` |
+| **Statutory GST Reviewer**               | CA Review Panel        | Chartered Accountant (ICAI)   | _Pending Final CA Audit_ | `CA/CMA-reviewed`      |
 | **Release Manager**                      | Coridawn Platform Team | Staff Release Engineer        | 2026-11-14               | `production-approved`  |

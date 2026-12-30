@@ -76,9 +76,7 @@ export function formatRelativeAge(
 
 function groupHistoryItems(items: ScoutHistoryItem[], nowMs: number | null) {
   if (nowMs === null) {
-    return items.length > 0
-      ? [{ key: "recent", label: "RECENT", items }]
-      : [];
+    return items.length > 0 ? [{ key: "recent", label: "RECENT", items }] : [];
   }
 
   const ref = new Date(nowMs);
@@ -256,7 +254,9 @@ export function ScoutHistorySidebar({
           <Empty className="px-2 py-8 md:py-10">
             <EmptyHeader>
               <Illustration
-                name={search.trim() ? "system-search-empty" : "ai-scout-welcome"}
+                name={
+                  search.trim() ? "system-search-empty" : "ai-scout-welcome"
+                }
                 size="sm"
               />
               <EmptyTitle className="text-sm font-medium">

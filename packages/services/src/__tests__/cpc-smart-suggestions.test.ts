@@ -151,7 +151,12 @@ beforeAll(async () => {
   ).id;
   cogsLedgerId =
     dirExpGrp.ledgers.find((l) => /cost of goods/i.test(l.name))?.id ??
-    (await createLedger(scope, { name: "Cost of goods sold", groupId: dirExpGrp.id })).id;
+    (
+      await createLedger(scope, {
+        name: "Cost of goods sold",
+        groupId: dirExpGrp.id,
+      })
+    ).id;
 
   customerId = (
     await partyService.createParty(scope, "debtor", {
@@ -524,12 +529,16 @@ describe("4-Tier Smart Suggestions & Cost Efficiency Engine", () => {
     expect(resaleLine.recommendedCostCentreNa).toBe(true);
     expect(resaleLine.costCentreCandidates ?? []).toEqual([]);
     expect(resaleLine.profitCentre?.id).toBe(pcOfficeId);
-    expect((resaleLine.profitCentreCandidates ?? []).length).toBeGreaterThanOrEqual(1);
+    expect(
+      (resaleLine.profitCentreCandidates ?? []).length,
+    ).toBeGreaterThanOrEqual(1);
     expect(resaleLine.naReason ?? "").not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
 
     const rentLine = batchRes.lines[1]!;
     expect(rentLine.costCentre?.id).toBe(ccWarehouseId);
-    expect((rentLine.costCentreCandidates ?? []).length).toBeGreaterThanOrEqual(1);
+    expect((rentLine.costCentreCandidates ?? []).length).toBeGreaterThanOrEqual(
+      1,
+    );
     expect(rentLine.costCentreCandidates![0]!.reason ?? "").not.toMatch(
       /[0-9a-f]{8}-[0-9a-f]{4}-/i,
     );

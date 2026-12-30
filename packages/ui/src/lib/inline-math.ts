@@ -64,7 +64,10 @@ export function evaluateInlineMathExpression(
   function parseExpr(): Decimal | null {
     let left = parseTerm();
     if (left === null) return null;
-    while (pos < tokens.length && (tokens[pos] === "+" || tokens[pos] === "-")) {
+    while (
+      pos < tokens.length &&
+      (tokens[pos] === "+" || tokens[pos] === "-")
+    ) {
       const op = tokens[pos++]!;
       const right = parseTerm();
       if (right === null) return null;
@@ -76,7 +79,10 @@ export function evaluateInlineMathExpression(
   function parseTerm(): Decimal | null {
     let left = parseFactor();
     if (left === null) return null;
-    while (pos < tokens.length && (tokens[pos] === "*" || tokens[pos] === "/")) {
+    while (
+      pos < tokens.length &&
+      (tokens[pos] === "*" || tokens[pos] === "/")
+    ) {
       const op = tokens[pos++]!;
       const right = parseFactor();
       if (right === null) return null;
@@ -123,23 +129,25 @@ export function evaluateInlineMathExpression(
 }
 
 /** Formats a decimal string using Indian digit grouping (e.g. `1,25,000.00`). */
-export function formatIndianDecimalString(
-  raw: string,
-  decimals = 2,
-): string {
+export function formatIndianDecimalString(raw: string, decimals = 2): string {
   const cleaned = (raw ?? "").trim().replace(/,/g, "");
   if (!cleaned) return "";
   try {
     const dec = new D(cleaned);
     if (!dec.isFinite()) return raw;
-    const fixed = dec.abs().toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toFixed(decimals);
+    const fixed = dec
+      .abs()
+      .toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP)
+      .toFixed(decimals);
     const [intPart = "0", decPart] = fixed.split(".");
     const grouped =
       intPart.length <= 3
         ? intPart
         : `${intPart.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${intPart.slice(-3)}`;
     const sign = dec.isNegative() && !dec.isZero() ? "-" : "";
-    return decPart !== undefined ? `${sign}${grouped}.${decPart}` : `${sign}${grouped}`;
+    return decPart !== undefined
+      ? `${sign}${grouped}.${decPart}`
+      : `${sign}${grouped}`;
   } catch {
     return raw;
   }

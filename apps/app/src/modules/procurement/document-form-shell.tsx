@@ -5,11 +5,7 @@ import Link from "next/link";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@coridawn/ui/components/ui/tabs";
+import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
 import { ArrowLeftIcon, PrinterIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface DocumentFormTabDef {

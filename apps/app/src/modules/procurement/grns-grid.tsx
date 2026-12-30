@@ -207,7 +207,9 @@ export function GrnsGrid({
         cell: ({ row }) =>
           row.original.purchaseOrderId && row.original.poNumber ? (
             <Link
-              href={hrefFor(`/purchases/orders/${row.original.purchaseOrderId}`)}
+              href={hrefFor(
+                `/purchases/orders/${row.original.purchaseOrderId}`,
+              )}
               className="text-xs font-medium text-primary hover:underline"
             >
               {row.original.poNumber}
@@ -393,7 +395,10 @@ export function GrnsGrid({
           title="No goods receipt notes yet"
           description="Record physical delivery against an approved purchase order or standalone supplier challan to update stock cleanly."
           primaryAction={
-            <Button size="sm" render={<Link href={hrefFor("/purchases/grn/new")} />}>
+            <Button
+              size="sm"
+              render={<Link href={hrefFor("/purchases/grn/new")} />}
+            >
               <PlusIcon className="size-4" aria-hidden="true" />
               Record GRN
             </Button>

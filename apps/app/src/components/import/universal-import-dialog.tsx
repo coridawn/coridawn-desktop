@@ -24,12 +24,28 @@ import {
 import { GuidedImportWizard } from "@/components/import/guided-import-wizard";
 
 const ERP_SOURCES = [
-  { id: "tally", title: "TallyPrime XML", desc: "Masters, groups & vouchers export" },
+  {
+    id: "tally",
+    title: "TallyPrime XML",
+    desc: "Masters, groups & vouchers export",
+  },
   { id: "busy", title: "BUSY ERP", desc: "Item, party & ledger Excel export" },
   { id: "zoho", title: "Zoho Books", desc: "Standard CSV migration export" },
-  { id: "marg", title: "Marg ERP", desc: "Pharmacy & retail stock/party export" },
-  { id: "excel", title: "Excel / CSV", desc: "Upload .xlsx, .xls, or .csv sheets" },
-  { id: "gstr2b", title: "GSTR-2B JSON", desc: "Reconcile portal purchase credits" },
+  {
+    id: "marg",
+    title: "Marg ERP",
+    desc: "Pharmacy & retail stock/party export",
+  },
+  {
+    id: "excel",
+    title: "Excel / CSV",
+    desc: "Upload .xlsx, .xls, or .csv sheets",
+  },
+  {
+    id: "gstr2b",
+    title: "GSTR-2B JSON",
+    desc: "Reconcile portal purchase credits",
+  },
 ] as const;
 
 export interface UniversalImportDialogProps {

@@ -12,7 +12,9 @@ export interface MetaWebhookChallengeInput {
  */
 export function verifyMetaWebhookChallenge(
   input: MetaWebhookChallengeInput,
-): { ok: true; challenge: string } | { ok: false; status: number; error: string } {
+):
+  | { ok: true; challenge: string }
+  | { ok: false; status: number; error: string } {
   if (!input.expectedVerifyToken) {
     return {
       ok: false,
@@ -21,7 +23,11 @@ export function verifyMetaWebhookChallenge(
     };
   }
   if (input.mode !== "subscribe" || !input.verifyToken || !input.challenge) {
-    return { ok: false, status: 400, error: "Invalid webhook challenge parameters." };
+    return {
+      ok: false,
+      status: 400,
+      error: "Invalid webhook challenge parameters.",
+    };
   }
 
   const actual = Buffer.from(input.verifyToken, "utf8");
@@ -45,7 +51,10 @@ export function verifyMetaWebhookSignature(
   if (!appSecret || !signatureHeader) return false;
   if (!signatureHeader.startsWith("sha256=")) return false;
 
-  const providedHex = signatureHeader.slice("sha256=".length).trim().toLowerCase();
+  const providedHex = signatureHeader
+    .slice("sha256=".length)
+    .trim()
+    .toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(providedHex)) return false;
 
   const expectedHex = createHmac("sha256", appSecret)

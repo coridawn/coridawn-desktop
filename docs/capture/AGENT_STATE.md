@@ -1,6 +1,7 @@
 # Agent State — Universal Capture
 
 ## NOW
+
 - **Wave:** W5 Hardening (`feat/capture-w5-hardening`)
 - **Next 3 actions:**
   1. Complete! Awaiting owner review & sequential merge per `docs/capture/MERGE_PLAN.md`.
@@ -8,6 +9,7 @@
   3. Schedule human CA/CMA review of `CAS-021..030` (`docs/ca-signoff.md`) before toggling `prod_enabled`.
 
 ## DONE
+
 - [x] Setup `feat/capture-w5-hardening` from `f756ba13` (`5e9f1d84`)
 - [x] T1: `zxing-wasm@3.1.8` (MIT) self-hosted `/wasm/zxing_reader.wasm` + lazy 1D fallback + EAN-13 unit test (`02e15c2a`)
 - [x] T2: Migration #73 (`202611301100_capture_w5-hardening.sql`), R8 invoice normalization, non-cash `party:<id>` dup fallback, `findLegacyDuplicatePurchaseVouchers`, DPDP trigger fix (`58ec0368`)
@@ -24,6 +26,7 @@
 - [x] Final End Gate: ALL green (`typecheck` 15/15, `lint` 14/14 0 new warnings, `gen:modules`, `contracts` 16/16, `tax` 29/29, `db` 4/4, `kernel` 67/67, `ai` 106/106, `app` 18/18, `services` 809/809, prod builds + bundle budget + `qa:bundle-check`, Playwright 5/5, `pnpm qa:down`)
 
 ## INTERFACES
+
 - `apps/app/src/app/s/barcode-fallback.ts`: `hasNativeFullBarcodeDetector`, `initZxingFallback`, `decodeFrameWithZxingFallback`, `UNSUPPORTED_SCANNER_MESSAGE`
 - `apps/app/public/wasm/zxing_reader.wasm` (self-hosted, 946,307 B)
 - `packages/services/src/capture/document-pipeline.ts`: `findLegacyDuplicatePurchaseVouchers`, updated `normalizePurchaseInvoiceNo` (R8)
@@ -32,15 +35,19 @@
 - `apps/app/src/modules/capture/__tests__/auth-matrix.test.ts`: T4 proxy & bearer isolation checks
 
 ## DECISIONS
+
 - T1 chose self-hosted `/wasm/zxing_reader.wasm` via `locateFile` override (zero CDN calls at runtime).
 
 ## KNOWN_ISSUES
+
 - Investigating T2–T13.
 
 ## BLOCKED_ADDED
+
 - None added in T1 (`zxing-wasm@3.1.8` installed cleanly offline/registry).
 
 ## RESUME
+
 ```powershell
 Set-Location D:\wt-capture
 git status --short

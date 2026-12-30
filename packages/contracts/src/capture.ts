@@ -22,7 +22,11 @@ export type CaptureSource = (typeof CAPTURE_SOURCES)[number];
 export const captureBlobRefSchema = z.object({
   blobId: z.string().uuid(),
   mime: z.string().min(1).max(128),
-  bytes: z.number().int().positive().max(5 * 1024 * 1024),
+  bytes: z
+    .number()
+    .int()
+    .positive()
+    .max(5 * 1024 * 1024),
   sha256: z
     .string()
     .regex(/^[a-f0-9]{64}$/i)
@@ -79,7 +83,10 @@ export type GstEinvoiceQrHeader = z.infer<typeof gstEinvoiceQrHeaderSchema>;
  */
 export function generateUuidV7(nowMs = Date.now()): string {
   const bytes = new Uint8Array(16);
-  if (typeof globalThis.crypto !== "undefined" && globalThis.crypto.getRandomValues) {
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    globalThis.crypto.getRandomValues
+  ) {
     globalThis.crypto.getRandomValues(bytes);
   } else {
     for (let i = 0; i < 16; i++) {
@@ -100,6 +107,8 @@ export function generateUuidV7(nowMs = Date.now()): string {
   // Variant RFC 4122/9562 (10xxxxxx)
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
 
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(
+    "",
+  );
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

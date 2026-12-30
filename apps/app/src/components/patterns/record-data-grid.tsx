@@ -56,8 +56,8 @@ export function RecordDataGrid<TData extends RowData>({
         const headerClass = col.meta?.headerClassName ?? "";
         const rightAlign = Boolean(
           col.rightAlign ||
-            col.meta?.rightAlign ||
-            /\btext-right\b/.test(headerClass),
+          col.meta?.rightAlign ||
+          /\btext-right\b/.test(headerClass),
         );
         const label =
           col.label ??

@@ -1,4 +1,8 @@
-import { D, ensureMoneyDecimalConfig, formatMoney } from "@coridawn/contracts/money";
+import {
+  D,
+  ensureMoneyDecimalConfig,
+  formatMoney,
+} from "@coridawn/contracts/money";
 import {
   gstEinvoiceQrDataSchema,
   gstEinvoiceQrHeaderSchema,
@@ -52,7 +56,10 @@ function decodeBase64UrlToUtf8(segment: string): string | null {
     return null;
   }
   const paddedLength = segment.length + ((4 - (segment.length % 4)) % 4);
-  const base64 = segment.replace(/-/g, "+").replace(/_/g, "/").padEnd(paddedLength, "=");
+  const base64 = segment
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(paddedLength, "=");
 
   try {
     if (typeof Buffer !== "undefined") {
@@ -105,7 +112,9 @@ export function parseGstEinvoiceQr(
     return failQr("QR payload is empty.");
   }
   if (trimmed.length > MAX_QR_LENGTH) {
-    return failQr(`QR payload exceeds ${MAX_QR_LENGTH} character safety limit.`);
+    return failQr(
+      `QR payload exceeds ${MAX_QR_LENGTH} character safety limit.`,
+    );
   }
 
   const parts = trimmed.split(".");
@@ -124,7 +133,9 @@ export function parseGstEinvoiceQr(
   const headerText = decodeBase64UrlToUtf8(headerSeg);
   const payloadText = decodeBase64UrlToUtf8(payloadSeg);
   if (!headerText || !payloadText) {
-    return failQr("JWT header or payload could not be base64url-decoded as UTF-8.");
+    return failQr(
+      "JWT header or payload could not be base64url-decoded as UTF-8.",
+    );
   }
 
   let headerJson: unknown;
@@ -143,17 +154,26 @@ export function parseGstEinvoiceQr(
 
   const warnings: string[] = [];
   if (parsedHeader.data.alg !== "RS256") {
-    warnings.push(`Unexpected QR signing algorithm '${parsedHeader.data.alg}'; expected RS256.`);
+    warnings.push(
+      `Unexpected QR signing algorithm '${parsedHeader.data.alg}'; expected RS256.`,
+    );
   }
 
-  if (!payloadJson || typeof payloadJson !== "object" || Array.isArray(payloadJson)) {
+  if (
+    !payloadJson ||
+    typeof payloadJson !== "object" ||
+    Array.isArray(payloadJson)
+  ) {
     return failQr("JWT payload must be a JSON object.", warnings);
   }
 
   const payloadRecord = payloadJson as Record<string, unknown>;
-  const issuer = typeof payloadRecord.iss === "string" ? payloadRecord.iss : undefined;
+  const issuer =
+    typeof payloadRecord.iss === "string" ? payloadRecord.iss : undefined;
   if (issuer !== "NIC") {
-    warnings.push("QR issuer claim is not 'NIC'; treat extracted values as unverified evidence.");
+    warnings.push(
+      "QR issuer claim is not 'NIC'; treat extracted values as unverified evidence.",
+    );
   }
 
   const rawDataClaim = payloadRecord.data;
@@ -166,29 +186,41 @@ export function parseGstEinvoiceQr(
     }
   }
   if (!dataCandidate || typeof dataCandidate !== "object") {
-    return failQr("JWT payload does not contain a valid 'data' claim.", warnings);
+    return failQr(
+      "JWT payload does not contain a valid 'data' claim.",
+      warnings,
+    );
   }
 
   const parsedData = gstEinvoiceQrDataSchema.safeParse(dataCandidate);
   if (!parsedData.success) {
-    return failQr("QR 'data' claim failed schema validation against NIC e-invoice fields.", warnings);
+    return failQr(
+      "QR 'data' claim failed schema validation against NIC e-invoice fields.",
+      warnings,
+    );
   }
 
   const qrData = parsedData.data;
   const isoDate = parseDdMmYyyyToIso(qrData.DocDt);
   if (!isoDate) {
-    warnings.push(`Document date '${qrData.DocDt}' is not a valid DD/MM/YYYY calendar date.`);
+    warnings.push(
+      `Document date '${qrData.DocDt}' is not a valid DD/MM/YYYY calendar date.`,
+    );
   }
 
   const sellerCheck = validateGstin(qrData.SellerGstin);
   if (!sellerCheck.valid) {
-    warnings.push(`Seller GSTIN '${qrData.SellerGstin}' failed Mod-36 checksum validation.`);
+    warnings.push(
+      `Seller GSTIN '${qrData.SellerGstin}' failed Mod-36 checksum validation.`,
+    );
   }
 
   if (qrData.BuyerGstin.toUpperCase() !== "URP") {
     const buyerCheck = validateGstin(qrData.BuyerGstin);
     if (!buyerCheck.valid) {
-      warnings.push(`Buyer GSTIN '${qrData.BuyerGstin}' failed Mod-36 checksum validation.`);
+      warnings.push(
+        `Buyer GSTIN '${qrData.BuyerGstin}' failed Mod-36 checksum validation.`,
+      );
     }
   }
 

@@ -15,10 +15,7 @@ import {
   getGrn,
   getPurchaseOrder,
 } from "../../procurement";
-import {
-  createStockMasters,
-  createStockValuation,
-} from "../../stock";
+import { createStockMasters, createStockValuation } from "../../stock";
 import { ENTRY_FLOWS, type EntryFlow } from "../../transactions/flows";
 import {
   createTransactionService,
@@ -95,7 +92,9 @@ describe("Multi-Unit Conversion Engine (Decimal.js precision 40)", () => {
     expect(hierarchy.units).toHaveLength(3);
     expect(hierarchy.defaultPurchaseUnitId).toBe("u-ctn");
     expect(hierarchy.defaultSalesUnitId).toBe("u-box");
-    expect(hierarchy.units[2]?.equationLabel).toBe("1 Carton = 10 Box (120 Nos)");
+    expect(hierarchy.units[2]?.equationLabel).toBe(
+      "1 Carton = 10 Box (120 Nos)",
+    );
 
     // Role filtering keeps purchase-only Carton out of sales units
     const salesUnits = getSelectableTransactionUnits(hierarchy, "sale");
@@ -145,15 +144,24 @@ describe("Multi-Unit Conversion Engine (Decimal.js precision 40)", () => {
     expect(buyBox.equivalentBaseRate).toBe("100.000000");
 
     // Repeated switch between Base <-> Alt uses Decimal.js cleanly
-    expect(computeUnitRateFromBase("33.333333", "12").toFixed(2)).toBe("400.00");
-    expect(computeBaseRateFromUnit("400.00", "12").toFixed(6)).toBe("33.333333");
+    expect(computeUnitRateFromBase("33.333333", "12").toFixed(2)).toBe(
+      "400.00",
+    );
+    expect(computeBaseRateFromUnit("400.00", "12").toFixed(6)).toBe(
+      "33.333333",
+    );
     expect(computeBaseQuantity("5", "12").toString()).toBe("60");
   });
 
   it("formats compound pack breakdowns safely across 0, negative, multi-level, and fractional metric stock", () => {
     const conversions = [
       { altUnitId: "u-box", altUnitSymbol: "Box", factor: "12", sortOrder: 0 },
-      { altUnitId: "u-ctn", altUnitSymbol: "Carton", factor: "120", sortOrder: 1 },
+      {
+        altUnitId: "u-ctn",
+        altUnitSymbol: "Carton",
+        factor: "120",
+        sortOrder: 1,
+      },
     ];
 
     const multi = formatMultiUnitStock({
@@ -186,9 +194,7 @@ describe("Multi-Unit Conversion Engine (Decimal.js precision 40)", () => {
     const negative = formatMultiUnitStock({
       baseQty: "-25",
       baseUnitSymbol: "Nos",
-      conversions: [
-        { altUnitId: "u-box", altUnitSymbol: "Box", factor: "12" },
-      ],
+      conversions: [{ altUnitId: "u-box", altUnitSymbol: "Box", factor: "12" }],
     });
     expect(negative.baseDisplay).toBe("-25 Nos");
     expect(negative.compoundDisplay).toBe("-2 Box · 1 Nos");
@@ -242,7 +248,11 @@ describe("Multi-Unit End-to-End DB Lifecycle & Historical Immutability", () => {
   const stockValuation = createStockValuation();
   const txService = createTransactionService();
   const userId = `mu_test_${randomUUID().slice(0, 8)}`;
-  const period: Period = { key: "custom", from: "2026-04-01", to: "2026-04-30" };
+  const period: Period = {
+    key: "custom",
+    from: "2026-04-01",
+    to: "2026-04-30",
+  };
 
   let companyId: string;
   let scope: ReportScope;

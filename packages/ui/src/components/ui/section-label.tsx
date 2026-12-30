@@ -9,10 +9,7 @@ export function SectionLabel({
   ...props
 }: useRender.ComponentProps<"p">): React.ReactElement {
   const defaultProps = {
-    className: cn(
-      "font-semibold text-muted-foreground text-xs uppercase tracking-wide",
-      className,
-    ),
+    className: cn("font-semibold text-muted-foreground text-xs", className),
     "data-slot": "section-label",
   };
   return useRender({
