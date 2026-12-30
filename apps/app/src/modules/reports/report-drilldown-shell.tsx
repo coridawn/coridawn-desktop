@@ -1,15 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { cn } from "@coridawn/ui/lib/utils";
-import { Button } from "@coridawn/ui/components/ui/button";
 import { Badge } from "@coridawn/ui/components/reui/badge";
-import {
-  ArrowLeftIcon,
-  ChevronRightIcon,
-} from "@coridawn/ui/components/ui/icons";
 
 export interface DrilldownCrumb {
   label: string;
@@ -37,7 +30,7 @@ export interface ReportDrilldownShellProps {
 export function ReportDrilldownShell({
   title,
   subtitle,
-  breadcrumbs,
+  breadcrumbs: _breadcrumbs,
   parentHref,
   actions,
   children,
@@ -98,67 +91,7 @@ export function ReportDrilldownShell({
       ref={containerRef}
       className="flex w-full max-w-full flex-col gap-5 px-5 py-4"
     >
-      {/* Trail Breadcrumb Bar */}
-      <nav
-        aria-label="Report drill-down trail"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-secondary px-3 py-2 text-xs"
-      >
-        <div className="flex flex-wrap items-center gap-1 min-w-0">
-          {parentHref && (
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              shape="control"
-              className="h-7 px-2 me-1"
-              render={<Link href={parentHref} />}
-            >
-              <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
-              <span>Back</span>
-            </Button>
-          )}
-          {breadcrumbs.map((crumb, idx) => {
-            const isLast = idx === breadcrumbs.length - 1;
-            return (
-              <React.Fragment key={`${crumb.label}-${idx}`}>
-                {idx > 0 && (
-                  <ChevronRightIcon
-                    className="size-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-                {crumb.href && !isLast ? (
-                  <Link
-                    href={crumb.href}
-                    className="rounded px-1.5 py-0.5 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
-                  >
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <span
-                    aria-current={isLast ? "page" : undefined}
-                    className={cn(
-                      "px-1.5 py-0.5",
-                      isLast
-                        ? "font-semibold text-foreground"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {crumb.label}
-                  </span>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
-        <div className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
-          <Badge variant="secondary">↑↓ Navigate</Badge>
-          <Badge variant="secondary">Enter Drill</Badge>
-          <Badge variant="secondary">Esc Back</Badge>
-        </div>
-      </nav>
-
-      {/* Header */}
+      {/* Header with keyboard guide pills in top-right corner */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
@@ -168,9 +101,14 @@ export function ReportDrilldownShell({
             <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
           )}
         </div>
-        {actions && (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
-        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {actions}
+          <div className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
+            <Badge variant="secondary">↑↓ Navigate</Badge>
+            <Badge variant="secondary">Enter Drill</Badge>
+            <Badge variant="secondary">Esc Back</Badge>
+          </div>
+        </div>
       </header>
 
       {children}

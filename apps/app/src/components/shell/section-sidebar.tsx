@@ -257,7 +257,7 @@ export function SectionSidebar(): React.ReactElement | null {
               module={model.badgeId}
               variant="medallion"
               surface="none"
-              size="sm"
+              size="md"
             />
             <span className="truncate text-sm font-semibold tracking-tight text-foreground">
               {model.title}

@@ -1097,7 +1097,7 @@
   --radius-card: 0.75rem; /* 12px */
   --radius-frame: 1rem; /* 16px */
   --radius-popover: 0.75rem; /* 12px */
-  --radius-modal: 1rem; /* 16px */
+  --radius-modal: 1.5rem; /* 24px */
 
   /* Timing and motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -2494,7 +2494,7 @@
   --invert-hover: var(--color-stone-800);
   --invert-muted: var(--color-stone-400);
   --invert-border: var(--color-white-alpha-400);
-  --top-bar-h: 3rem; /* 48px seamless L0 Chalkhill Command top bar */
+  --top-bar-h: 3.5rem; /* 56px seamless L0 Chalkhill Command top bar */
 
   /* Data grid tokens (Airtable × Notion crisp Chalkhill Daylight contrast) */
   --grid-header-bg: var(--color-stone-50);
@@ -3779,6 +3779,14 @@
   .group\/row:active .shell-nav-icon,
   .group\/parent:active .shell-nav-icon {
     transform: scale(0.94);
+  }
+
+  /* True-centered top bar grid above md: left | centered search | right */
+  @media (min-width: 768px) {
+    .shell-top-bar-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
   }
 
   /* Tactile search & quick-create pill micro-motion */

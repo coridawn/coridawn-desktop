@@ -55,6 +55,9 @@ export const ILLUSTRATION_NAMES = [
   "reports-registers-empty",
   "reports-outstandings-empty",
   "debit-credit-notes-empty",
+  "item-type-stock",
+  "item-type-service",
+  "item-type-non-stock",
 ] as const;
 
 export type IllustrationName = (typeof ILLUSTRATION_NAMES)[number];
@@ -77,19 +80,15 @@ export const ILLUSTRATION_SRC: Record<IllustrationName, string> = {
   "sales-deliveries-empty": "/illustrations/sales-deliveries-empty.webp",
   "sales-bills-settled": "/illustrations/sales-bills-settled.webp",
   "custom-docs-empty": "/illustrations/custom-docs-empty.webp",
-  "banking-reconciliation-empty":
-    "/illustrations/banking-reconciliation-empty.webp",
+  "banking-reconciliation-empty": "/illustrations/banking-reconciliation-empty.webp",
   "inventory-items-empty": "/illustrations/inventory-items-empty.webp",
   "inventory-stock-adequate": "/illustrations/inventory-stock-adequate.webp",
-  "inventory-warehouses-empty":
-    "/illustrations/inventory-warehouses-empty.webp",
+  "inventory-warehouses-empty": "/illustrations/inventory-warehouses-empty.webp",
   "parties-empty": "/illustrations/parties-empty.webp",
   "accounting-ledgers-empty": "/illustrations/accounting-ledgers-empty.webp",
-  "accounting-cost-centres-empty":
-    "/illustrations/accounting-cost-centres-empty.webp",
+  "accounting-cost-centres-empty": "/illustrations/accounting-cost-centres-empty.webp",
   "accounting-budgets-empty": "/illustrations/accounting-budgets-empty.webp",
-  "accounting-allocations-empty":
-    "/illustrations/accounting-allocations-empty.webp",
+  "accounting-allocations-empty": "/illustrations/accounting-allocations-empty.webp",
   "compliance-gst-empty": "/illustrations/compliance-gst-empty.webp",
   "compliance-tds-empty": "/illustrations/compliance-tds-empty.webp",
   "compliance-msme-clear": "/illustrations/compliance-msme-clear.webp",
@@ -114,14 +113,15 @@ export const ILLUSTRATION_SRC: Record<IllustrationName, string> = {
   "cpc-disabled": "/illustrations/cpc-disabled.webp",
   "audit-trail-empty": "/illustrations/audit-trail-empty.webp",
   "notifications-clear": "/illustrations/notifications-clear.webp",
-  "reports-balance-sheet-empty":
-    "/illustrations/reports-balance-sheet-empty.webp",
+  "reports-balance-sheet-empty": "/illustrations/reports-balance-sheet-empty.webp",
   "reports-pnl-empty": "/illustrations/reports-pnl-empty.webp",
   "reports-daybook-empty": "/illustrations/reports-daybook-empty.webp",
   "reports-registers-empty": "/illustrations/reports-registers-empty.webp",
-  "reports-outstandings-empty":
-    "/illustrations/reports-outstandings-empty.webp",
+  "reports-outstandings-empty": "/illustrations/reports-outstandings-empty.webp",
   "debit-credit-notes-empty": "/illustrations/debit-credit-notes-empty.webp",
+  "item-type-stock": "/illustrations/item-type-stock.webp",
+  "item-type-service": "/illustrations/item-type-service.webp",
+  "item-type-non-stock": "/illustrations/item-type-non-stock.webp",
 };
 
 export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
@@ -144,16 +144,14 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "purchases-bills-empty",
     module: "purchases",
     accentRamp: "gold",
-    context:
-      "Empty state for linked supplier bills and procurement source pickers",
+    context: "Empty state for linked supplier bills and procurement source pickers",
     status: "generated",
   },
   "sales-invoices-empty": {
     id: "sales-invoices-empty",
     module: "sales",
     accentRamp: "gold",
-    context:
-      "Empty state on sales invoices and entries ('Nothing recorded yet' / 'No invoices yet')",
+    context: "Empty state on sales invoices and entries ('Nothing recorded yet' / 'No invoices yet')",
     status: "generated",
   },
   "sales-orders-empty": {
@@ -167,8 +165,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "sales-deliveries-empty",
     module: "sales",
     accentRamp: "gold",
-    context:
-      "Empty state on /sales/deliveries ('No delivery notes posted yet')",
+    context: "Empty state on /sales/deliveries ('No delivery notes posted yet')",
     status: "generated",
   },
   "sales-bills-settled": {
@@ -189,8 +186,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "banking-reconciliation-empty",
     module: "banking",
     accentRamp: "gold",
-    context:
-      "Empty state on /banking ('No statement lines') and cash movement widgets",
+    context: "Empty state on /banking ('No statement lines') and cash movement widgets",
     status: "generated",
     seed: true,
   },
@@ -213,24 +209,21 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "inventory-warehouses-empty",
     module: "inventory",
     accentRamp: "gold",
-    context:
-      "Empty state for godowns, stock groups, categories, units, and batches",
+    context: "Empty state for godowns, stock groups, categories, units, and batches",
     status: "generated",
   },
   "parties-empty": {
     id: "parties-empty",
     module: "parties",
     accentRamp: "jade",
-    context:
-      "Empty state on customers and suppliers list and party ledger profile",
+    context: "Empty state on customers and suppliers list and party ledger profile",
     status: "generated",
   },
   "accounting-ledgers-empty": {
     id: "accounting-ledgers-empty",
     module: "accounting",
     accentRamp: "gold",
-    context:
-      "Empty state on /accounts chart of accounts and ledger voucher drawer",
+    context: "Empty state on /accounts chart of accounts and ledger voucher drawer",
     status: "generated",
   },
   "accounting-cost-centres-empty": {
@@ -251,8 +244,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "accounting-allocations-empty",
     module: "accounting",
     accentRamp: "jade",
-    context:
-      "Empty state for overhead allocations and all-entries-allocated view",
+    context: "Empty state for overhead allocations and all-entries-allocated view",
     status: "generated",
   },
   "compliance-gst-empty": {
@@ -273,8 +265,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "compliance-msme-clear",
     module: "compliance",
     accentRamp: "jade",
-    context:
-      "Positive empty state on compliance screen ('No overdue or unpaid MSME vendor bills')",
+    context: "Positive empty state on compliance screen ('No overdue or unpaid MSME vendor bills')",
     status: "generated",
   },
   "automations-caught-up": {
@@ -310,24 +301,21 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "ai-scout-welcome",
     module: "ai",
     accentRamp: "iris",
-    context:
-      "Welcome hero and empty state for Scout AI assistant and conversation history",
+    context: "Welcome hero and empty state for Scout AI assistant and conversation history",
     status: "generated",
   },
   "ai-memory-empty": {
     id: "ai-memory-empty",
     module: "ai",
     accentRamp: "iris",
-    context:
-      "Empty state for AI memory preferences, learned habits, and business notes",
+    context: "Empty state for AI memory preferences, learned habits, and business notes",
     status: "generated",
   },
   "reports-empty": {
     id: "reports-empty",
     module: "reports",
     accentRamp: "gold",
-    context:
-      "Empty state on /reports index, financial reports, ledger reports, and analytics cohorts",
+    context: "Empty state on /reports index, financial reports, ledger reports, and analytics cohorts",
     status: "generated",
   },
   "reports-studio-empty": {
@@ -341,24 +329,21 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "settings-team-empty",
     module: "settings",
     accentRamp: "gold",
-    context:
-      "Empty state for team members, fiscal years, and billing invoices in settings",
+    context: "Empty state for team members, fiscal years, and billing invoices in settings",
     status: "generated",
   },
   "settings-duplicates-clear": {
     id: "settings-duplicates-clear",
     module: "settings",
     accentRamp: "jade",
-    context:
-      "Positive empty state on duplicate resolver ('No duplicates found')",
+    context: "Positive empty state on duplicate resolver ('No duplicates found')",
     status: "generated",
   },
   "onboarding-setup": {
     id: "onboarding-setup",
     module: "settings",
     accentRamp: "gold",
-    context:
-      "Onboarding wizard hero, dashboard setup checklist, and empty company portfolio",
+    context: "Onboarding wizard hero, dashboard setup checklist, and empty company portfolio",
     status: "generated",
   },
   "system-error": {
@@ -379,8 +364,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "system-search-empty",
     module: "system",
     accentRamp: "gold",
-    context:
-      "Filtered zero-match search state shared across tables and report index",
+    context: "Filtered zero-match search state shared across tables and report index",
     status: "generated",
   },
   "billing-cashfree-shield": {
@@ -394,8 +378,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "billing-gst-invoice-itc",
     module: "billing",
     accentRamp: "jade",
-    context:
-      "Billing plans trust strip: Instant 18% GST tax invoice (full ITC)",
+    context: "Billing plans trust strip: Instant 18% GST tax invoice (full ITC)",
     status: "generated",
   },
   "billing-flexible-plan": {
@@ -416,8 +399,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "cpc-disabled",
     module: "accounting",
     accentRamp: "gold",
-    context:
-      "Feature-disabled state when Cost & Profit Centres, Allocations, or Budgets are turned off",
+    context: "Feature-disabled state when Cost & Profit Centres, Allocations, or Budgets are turned off",
     status: "generated",
   },
   "audit-trail-empty": {
@@ -431,8 +413,7 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "notifications-clear",
     module: "automations",
     accentRamp: "jade",
-    context:
-      "Positive empty state for /notifications inbox when all notices are cleared",
+    context: "Positive empty state for /notifications inbox when all notices are cleared",
     status: "generated",
   },
   "reports-balance-sheet-empty": {
@@ -460,24 +441,42 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     id: "reports-registers-empty",
     module: "reports",
     accentRamp: "gold",
-    context:
-      "Empty state for Sales, Purchase, Journal, and Stock Movement registers",
+    context: "Empty state for Sales, Purchase, Journal, and Stock Movement registers",
     status: "generated",
   },
   "reports-outstandings-empty": {
     id: "reports-outstandings-empty",
     module: "reports",
     accentRamp: "gold",
-    context:
-      "Empty state for Bills Receivable, Bills Payable, and Bill-wise ageing reports",
+    context: "Empty state for Bills Receivable, Bills Payable, and Bill-wise ageing reports",
     status: "generated",
   },
   "debit-credit-notes-empty": {
     id: "debit-credit-notes-empty",
     module: "sales",
     accentRamp: "gold",
-    context:
-      "Empty state for Sales Credit Notes and Purchase Debit Notes registers and lists",
+    context: "Empty state for Sales Credit Notes and Purchase Debit Notes registers and lists",
+    status: "generated",
+  },
+  "item-type-stock": {
+    id: "item-type-stock",
+    module: "inventory",
+    accentRamp: "gold",
+    context: "Item type selector card for Goods / Stock (Tracked inventory)",
+    status: "generated",
+  },
+  "item-type-service": {
+    id: "item-type-service",
+    module: "inventory",
+    accentRamp: "jade",
+    context: "Item type selector card for Service (SAC & non-physical)",
+    status: "generated",
+  },
+  "item-type-non-stock": {
+    id: "item-type-non-stock",
+    module: "inventory",
+    accentRamp: "gold",
+    context: "Item type selector card for Non-stock (Consumable / charge)",
     status: "generated",
   },
 };

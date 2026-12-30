@@ -381,7 +381,6 @@ export function SetupGuide({ companyName, initialTasks }: SetupGuideProps) {
                           <Button
                             variant="primary"
                             size="sm"
-                            shape="pill"
                             render={
                               <Link href={hrefFor(task.primaryAction.href)} />
                             }

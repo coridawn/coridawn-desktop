@@ -169,6 +169,7 @@ export function ChoiceCard({
   title,
   description,
   icon,
+  media,
   disabled = false,
   className,
 }: {
@@ -177,6 +178,7 @@ export function ChoiceCard({
   title: React.ReactNode;
   description?: React.ReactNode;
   icon?: React.ReactNode;
+  media?: React.ReactNode;
   disabled?: boolean;
   className?: string;
 }): React.ReactElement {
@@ -197,7 +199,14 @@ export function ChoiceCard({
         className,
       )}
     >
-      {icon ? (
+      {media ? (
+        <span
+          aria-hidden="true"
+          className="flex h-11 w-14 shrink-0 items-center justify-center"
+        >
+          {media}
+        </span>
+      ) : icon ? (
         <span
           aria-hidden="true"
           className={cn(

@@ -1766,7 +1766,7 @@ export function HomeView({
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-8 pb-8 cd-scroll-pb sm:px-6 sm:pt-12">
       {/* 1. Centered Hero & Scout Command Stage */}
-      <div className="flex w-full flex-col items-center gap-4 pt-2 pb-2 sm:pt-4 sm:pb-4">
+      <div className="flex w-full flex-col items-center gap-5 pt-4 pb-6 sm:pt-6 sm:pb-10">
         <header className="cd-stagger flex w-full flex-col items-center gap-1.5 text-center">
           <p className="text-sm font-normal text-muted-foreground sm:text-base">
             {timeGreeting},{" "}

@@ -46,6 +46,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -1042,21 +1043,39 @@ export function QuickItemServiceDialog({
               <ChoiceCard
                 selected={itemType === "stock"}
                 onSelect={() => handleTypeChange("stock")}
-                icon={<PackageIcon className="size-4" />}
+                media={
+                  <Illustration
+                    name="item-type-stock"
+                    size="xs"
+                    className="h-11 w-14"
+                  />
+                }
                 title="Stock"
                 description="Tracked inventory & HSN"
               />
               <ChoiceCard
                 selected={itemType === "service"}
                 onSelect={() => handleTypeChange("service")}
-                icon={<FileTextIcon className="size-4" />}
+                media={
+                  <Illustration
+                    name="item-type-service"
+                    size="xs"
+                    className="h-11 w-14"
+                  />
+                }
                 title="Service"
                 description="SAC / no stock"
               />
               <ChoiceCard
                 selected={itemType === "non-stock"}
                 onSelect={() => handleTypeChange("non-stock")}
-                icon={<PackageIcon className="size-4" />}
+                media={
+                  <Illustration
+                    name="item-type-non-stock"
+                    size="xs"
+                    className="h-11 w-14"
+                  />
+                }
                 title="Non-stock"
                 description="Consumables / no stock"
               />
