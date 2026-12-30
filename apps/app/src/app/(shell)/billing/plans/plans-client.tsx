@@ -505,7 +505,6 @@ export function PlansClient({
                   <Button
                     type="button"
                     variant="secondary"
-                    shape="pill"
                     inlineSize="fill"
                     size="md"
                     disabled
@@ -516,7 +515,6 @@ export function PlansClient({
                 ) : (
                   <Button
                     variant="primary"
-                    shape="pill"
                     inlineSize="fill"
                     size="md"
                     data-testid={`choose-plan-${plan.id}`}
@@ -617,7 +615,6 @@ export function PlansClient({
                               type="button"
                               variant="secondary"
                               size="sm"
-                              shape="pill"
                               disabled
                             >
                               Current
@@ -626,7 +623,6 @@ export function PlansClient({
                             <Button
                               variant="primary"
                               size="sm"
-                              shape="pill"
                               render={<Link href={planCheckoutHref(plan.id)} />}
                             >
                               Choose {plan.displayName}

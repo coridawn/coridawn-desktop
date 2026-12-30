@@ -338,7 +338,7 @@ export function FrameHeader({
       data-slot="unified-top-bar"
       data-workspace-mode={workspaceMode}
       className={cn(
-        "relative z-0 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 bg-transparent pr-3 pl-0 text-shell-text transition-colors duration-fast md:gap-3 print:hidden",
+        "shell-top-bar-grid relative z-0 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 bg-transparent pr-3 pl-0 text-shell-text transition-colors duration-fast md:grid md:gap-3 print:hidden",
         scrolled && "bg-shell-bg/95 backdrop-blur-sm",
       )}
     >
@@ -358,10 +358,7 @@ export function FrameHeader({
       {/* Left: Butterfly over rail + Mobile drawer + Secondary expand + Company Switcher + FY chip + Breadcrumb trail */}
       <div
         data-slot="topbar-left-group"
-        className={cn(
-          "flex min-w-0 items-center gap-1.5",
-          topBar?.isSaveBarActive ? "shrink" : "md:flex-1",
-        )}
+        className="flex min-w-0 shrink items-center gap-1.5"
       >
         <div className="hidden lg:flex lg:w-nav-rail shrink-0 items-center justify-center">
           <Link
@@ -369,9 +366,9 @@ export function FrameHeader({
             aria-label="Coridawn Home"
             data-rail-brand="true"
             onClick={() => notifyNavigationStart(hrefFor("/"))}
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-subtle/60 text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-transparent transition-colors hover:bg-shell-nav-hover-bg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
           >
-            <CoridawnMark className="size-6 shrink-0" />
+            <CoridawnMark className="size-7 shrink-0" />
           </Link>
         </div>
 
@@ -413,7 +410,7 @@ export function FrameHeader({
 
         <span
           data-testid="topbar-fy-chip"
-          className="hidden shrink-0 items-center rounded-full bg-shell-pill-bg px-2.5 py-0.5 text-rail-label font-medium whitespace-nowrap text-shell-text-muted tabular-nums sm:inline-flex"
+          className="hidden h-7 shrink-0 items-center rounded-full bg-shell-pill-bg px-3 text-xs font-medium whitespace-nowrap text-shell-text-muted tabular-nums sm:inline-flex"
         >
           {fyChipLabel}
         </span>
@@ -456,7 +453,7 @@ export function FrameHeader({
                           router.push(hrefFor(parent.href));
                         }
                       }}
-                      className="size-7 shrink-0 rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                     />
                   }
                 >
@@ -484,7 +481,7 @@ export function FrameHeader({
                             type="button"
                             variant="tertiary"
                             size="sm"
-                            className="h-7 gap-1.5 px-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                            className="h-7 gap-1.5 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
                             aria-label={`${parent.label} section menu`}
                             data-breadcrumb-switcher={parent.id}
                           />
@@ -539,7 +536,7 @@ export function FrameHeader({
                   ) : (
                     <Link
                       href={hrefFor(parent.href)}
-                      className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      className="inline-flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
                       {activeModuleId && (
                         <ModuleBadgeIcon
@@ -554,7 +551,7 @@ export function FrameHeader({
                   )}
                   <span
                     aria-hidden="true"
-                    className="text-xs text-muted-foreground/60 select-none"
+                    className="text-sm text-muted-foreground/60 select-none"
                   >
                     /
                   </span>
@@ -581,7 +578,7 @@ export function FrameHeader({
       </div>
 
       {/* Center: Global Search pill yielding cleanly to ContextualSaveBar when active */}
-      <div className="flex min-w-0 flex-1 items-center justify-center px-2">
+      <div className="flex h-full min-w-0 items-center justify-center px-1">
         <div
           ref={topBar?.setCenterEl}
           data-slot="top-bar-center"
@@ -599,14 +596,14 @@ export function FrameHeader({
             data-global-search-pill="true"
             aria-label="Search vouchers, ledgers, GSTIN (Ctrl K)"
             onClick={() => setCommandOpen(true)}
-            className="h-8 w-full max-w-md justify-between gap-3 bg-shell-search-bg px-3.5 text-left text-xs font-normal text-muted-foreground shadow-100 hover:bg-shell-search-hover-bg hover:text-foreground [&>span]:w-full [&>span]:justify-between"
+            className="h-9 w-full max-w-sm justify-between gap-3 bg-shell-search-bg px-3.5 text-left text-xs font-normal text-muted-foreground shadow-100 hover:bg-shell-search-hover-bg hover:text-foreground md:w-72 lg:w-80 xl:w-96 [&>span]:w-full [&>span]:justify-between"
           >
             <span className="flex min-w-0 items-center gap-2 truncate">
-              <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden truncate sm:inline">
-                Search vouchers, ledgers, GSTIN...
-              </span>
-              <span className="truncate sm:hidden">Search...</span>
+              <SearchIcon
+                className="size-4 shrink-0 text-shell-text-muted"
+                aria-hidden="true"
+              />
+              <span className="truncate">Search books, parties, items...</span>
             </span>
             <Kbd className="hidden shrink-0 sm:inline-flex">Ctrl K</Kbd>
           </Button>

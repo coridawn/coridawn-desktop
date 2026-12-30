@@ -55,6 +55,9 @@ export const ILLUSTRATION_NAMES = [
   "reports-registers-empty",
   "reports-outstandings-empty",
   "debit-credit-notes-empty",
+  "item-type-stock",
+  "item-type-service",
+  "item-type-non-stock",
 ] as const;
 
 export type IllustrationName = (typeof ILLUSTRATION_NAMES)[number];
@@ -122,6 +125,9 @@ export const ILLUSTRATION_SRC: Record<IllustrationName, string> = {
   "reports-outstandings-empty":
     "/illustrations/reports-outstandings-empty.webp",
   "debit-credit-notes-empty": "/illustrations/debit-credit-notes-empty.webp",
+  "item-type-stock": "/illustrations/item-type-stock.webp",
+  "item-type-service": "/illustrations/item-type-service.webp",
+  "item-type-non-stock": "/illustrations/item-type-non-stock.webp",
 };
 
 export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
@@ -478,6 +484,27 @@ export const ILLUSTRATION_META: Record<IllustrationName, IllustrationMeta> = {
     accentRamp: "gold",
     context:
       "Empty state for Sales Credit Notes and Purchase Debit Notes registers and lists",
+    status: "generated",
+  },
+  "item-type-stock": {
+    id: "item-type-stock",
+    module: "inventory",
+    accentRamp: "gold",
+    context: "Item type selector card for Goods / Stock (Tracked inventory)",
+    status: "generated",
+  },
+  "item-type-service": {
+    id: "item-type-service",
+    module: "inventory",
+    accentRamp: "jade",
+    context: "Item type selector card for Service (SAC & non-physical)",
+    status: "generated",
+  },
+  "item-type-non-stock": {
+    id: "item-type-non-stock",
+    module: "inventory",
+    accentRamp: "gold",
+    context: "Item type selector card for Non-stock (Consumable / charge)",
     status: "generated",
   },
 };

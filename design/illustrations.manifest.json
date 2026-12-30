@@ -721,5 +721,53 @@
       "apps/app/src/modules/gst/gst-workspace.tsx"
     ],
     "status": "generated"
+  },
+  {
+    "id": "item-type-stock",
+    "module": "inventory",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "sealed-box",
+    "context": "Item type selector card for Goods / Stock (Tracked inventory)",
+    "metaphor": "A compact angled matte cool-steel (#E1EAF5 / #C9D9EC) sealed warehouse carton with a bold matte Cobalt-blue (#2D9DDB) top packing tape strip folding cleanly over the front edge and a small crisp snow-white SKU tag tucked at the lower-left corner, enriched with subtle dry-brush chalk shading and a soft perspective-matched cool-steel ground shadow.",
+    "avoid": "no text, no letters, no numbers, no all-blue box, no floating fragments, no glossy 3D plastic",
+    "usedIn": [
+      "apps/app/src/app/(shell)/items/item-editor/item-editor-main.tsx",
+      "apps/app/src/components/masters/quick-item-service-dialog.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "item-type-service",
+    "module": "inventory",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "single-object",
+    "context": "Item type selector card for Service (SAC & non-physical)",
+    "metaphor": "A crisp tilted matte cool-steel-and-white service agreement folio with two clean pale-slate lines overlapped closely at the lower-right by one chunky matte Sky-blue (#2CA8CB) circular service badge with a clean geometric four-point dawn star cutout, enriched with subtle dry-brush chalk shading and a soft cool-steel ground shadow.",
+    "avoid": "no text, no letters, no numbers, no human faces, no glossy 3D plastic, no floating fragments",
+    "usedIn": [
+      "apps/app/src/app/(shell)/items/item-editor/item-editor-main.tsx",
+      "apps/app/src/components/masters/quick-item-service-dialog.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "item-type-non-stock",
+    "module": "inventory",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "single-object",
+    "context": "Item type selector card for Non-stock (Consumable / charge)",
+    "metaphor": "A clean angled matte cool-steel (#E1EAF5 / #C9D9EC) flat utility charge tag with a bold matte Golden-Yellow (#F5D065 / #ECBA18) top header tab and crisp circular punch hole, overlapped closely on the lower-right by a compact matte white-and-steel expense stub, enriched with subtle dry-brush chalk shading and a soft cool-steel ground shadow.",
+    "avoid": "no text, no letters, no numbers, no currency symbols, no glossy 3D plastic, no floating fragments",
+    "usedIn": [
+      "apps/app/src/app/(shell)/items/item-editor/item-editor-main.tsx",
+      "apps/app/src/components/masters/quick-item-service-dialog.tsx"
+    ],
+    "status": "generated"
   }
 ]

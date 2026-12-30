@@ -340,7 +340,7 @@ export function ScoutCommandStage({
   return (
     <div
       ref={stageRef}
-      className="relative z-40 flex w-full max-w-2xl flex-col items-center gap-2.5"
+      className="relative z-40 flex w-full max-w-2xl flex-col items-center gap-3.5"
     >
       {/* Composer Container (relative anchor for z-50 slash popover) */}
       <div className="relative w-full">
@@ -364,7 +364,7 @@ export function ScoutCommandStage({
 
           <div
             className={cn(
-              "scout-prism-card scout-hero-surface relative rounded-4xl px-4 pt-3.5 pb-2.5",
+              "scout-prism-card scout-hero-surface relative rounded-4xl px-5 pt-4 pb-3.5",
               dragOver && "ring-2 ring-primary",
             )}
           >

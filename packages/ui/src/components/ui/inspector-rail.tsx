@@ -20,7 +20,7 @@ export function InspectorRail({
     <aside
       data-slot="inspector-rail"
       className={cn(
-        "relative flex flex-col gap-5 pt-1 @[60rem]:border-l @[60rem]:border-border-subdued @[60rem]:pl-6",
+        "relative flex flex-col gap-5 pt-1 @[60rem]:sticky @[60rem]:top-20 @[60rem]:self-start @[60rem]:border-l @[60rem]:border-border-subdued @[60rem]:pl-6",
         className,
       )}
     >

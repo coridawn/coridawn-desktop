@@ -110,7 +110,6 @@ export function UniversalImportDialog({
         <Button
           type="button"
           variant="secondary"
-          shape="control"
           size={size}
           disabled={disabled}
           onClick={() => setOpen(true)}

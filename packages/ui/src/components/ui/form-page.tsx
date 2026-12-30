@@ -28,7 +28,7 @@ export function FormPage({
     <div
       data-slot="form-page"
       className={cn(
-        "mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-4 sm:px-6",
+        "flex w-full flex-col gap-5 pt-0 pb-8",
         className,
       )}
     >
@@ -55,6 +55,8 @@ export interface FormPageHeaderProps {
   primaryAction?: React.ReactNode;
   /** Joined prev/next stepper projected into Top Bar Right */
   prevNext?: TopBarPrevNextStepperProps;
+  /** Optional tab strip pinned cleanly inside the sticky header */
+  tabs?: React.ReactNode;
   /** Project back breadcrumb & actions into unified 52px Top Bar when inside AppFrame */
   projectToTopBar?: boolean;
   className?: string;
@@ -80,6 +82,7 @@ export function FormPageHeader({
   actions,
   primaryAction,
   prevNext,
+  tabs,
   projectToTopBar = true,
   className,
 }: FormPageHeaderProps): React.ReactElement {
@@ -147,7 +150,10 @@ export function FormPageHeader({
   return (
     <div
       data-slot="form-page-header"
-      className={cn("flex flex-col gap-1.5 pb-1", className)}
+      className={cn(
+        "sticky top-0 z-20 flex w-full flex-col gap-2 border-b border-border/60 bg-frame-bg px-4 py-3 sm:px-6 print:static print:border-b-0 print:px-0",
+        className,
+      )}
     >
       {canProject && backControl ? (
         <PageTopBarLeft>{backControl}</PageTopBarLeft>
@@ -181,6 +187,8 @@ export function FormPageHeader({
           {rightCluster}
         </div>
       </div>
+
+      {tabs ? <div className="pt-1">{tabs}</div> : null}
     </div>
   );
 }
@@ -201,7 +209,7 @@ export function FormPageGrid({
   return (
     <div
       data-slot="form-page-grid"
-      className={cn("grid grid-cols-1 gap-5 lg:grid-cols-12", className)}
+      className={cn("grid grid-cols-1 gap-5 px-4 sm:px-6 lg:grid-cols-12", className)}
     >
       {children}
     </div>

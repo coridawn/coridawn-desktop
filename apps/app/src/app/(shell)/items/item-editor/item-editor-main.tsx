@@ -21,11 +21,8 @@ import {
   ChoiceCard,
   ChoiceCardGroup,
 } from "@coridawn/ui/components/ui/progressive-well";
-import {
-  BoxesIcon,
-  FileTextIcon,
-  PackageIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
+import { PackageIcon } from "@coridawn/ui/components/ui/icons";
 import { OverviewTab } from "./components/overview-tab";
 import { AccountingTab } from "./components/tabs/accounting-tab";
 import { AdditionalTab } from "./components/tabs/additional-tab";
@@ -213,43 +210,6 @@ export function ItemEditorMain() {
 
   return (
     <div className="flex min-h-0 flex-col bg-background">
-      <ContextualSaveBar
-        dirty={state.dirty}
-        saving={state.isSaving}
-        justSaved={justSaved}
-        draftTimestamp={draftTimestamp}
-        onRestoreDraft={draftAvailable ? restoreDraft : undefined}
-        secondaryAction={
-          isNew && state.dirty
-            ? {
-                label: "Save & new",
-                onClick: () => saveForm({ addAnother: true }),
-                disabled: !duplicateCheck.canSubmit,
-              }
-            : undefined
-        }
-        disabled={!duplicateCheck.canSubmit}
-        disabledReason={
-          duplicateCheck.hard.length > 0
-            ? "Resolve duplicate match before saving."
-            : undefined
-        }
-        message={isNew ? "Unsaved item" : m.formSystem.unsavedChanges}
-        savedMessage={m.formSystem.saved}
-        saveLabel={isNew ? "Save" : m.formSystem.save}
-        discardLabel={m.formSystem.discard}
-        savingLabel={m.formSystem.saving}
-        saveError={saveError}
-        onSave={() => saveForm({ stayOnPage: !isNew })}
-        onDiscard={() => {
-          if (draftAvailable && !state.dirty) {
-            discardDraft();
-          } else {
-            resetForm();
-          }
-        }}
-      />
-
       {/* Auto-filled from barcode lookup banner */}
       {barcodeLookupLoading && (
         <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
@@ -299,9 +259,48 @@ export function ItemEditorMain() {
               ? "Configure identity, GST classification, units, and pricing."
               : "Update catalog details, alternate units, and statutory GST rules."
           }
+          inlineActions={
+            <ContextualSaveBar
+              placement="inline"
+              dirty={state.dirty}
+              saving={state.isSaving}
+              justSaved={justSaved}
+              draftTimestamp={draftTimestamp}
+              onRestoreDraft={draftAvailable ? restoreDraft : undefined}
+              secondaryAction={
+                isNew && state.dirty
+                  ? {
+                      label: "Save & new",
+                      onClick: () => saveForm({ addAnother: true }),
+                      disabled: !duplicateCheck.canSubmit,
+                    }
+                  : undefined
+              }
+              disabled={!duplicateCheck.canSubmit}
+              disabledReason={
+                duplicateCheck.hard.length > 0
+                  ? "Resolve duplicate match before saving."
+                  : undefined
+              }
+              message={isNew ? "Unsaved item" : m.formSystem.unsavedChanges}
+              savedMessage={m.formSystem.saved}
+              saveLabel={isNew ? "Save" : m.formSystem.save}
+              discardLabel={m.formSystem.discard}
+              savingLabel={m.formSystem.saving}
+              saveError={saveError}
+              onSave={() => saveForm({ stayOnPage: !isNew })}
+              onDiscard={() => {
+                if (draftAvailable && !state.dirty) {
+                  discardDraft();
+                } else {
+                  resetForm();
+                }
+              }}
+            />
+          }
         />
 
-        <div className="@container w-full">
+        <div className="@container w-full px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_20.5rem]">
             <div className="flex min-w-0 flex-col gap-6">
               <ChoiceCardGroup columns={3} aria-label="Item type">
@@ -310,7 +309,13 @@ export function ItemEditorMain() {
                   onSelect={() =>
                     dispatch({ type: "SET_ITEM_TYPE", itemType: "stock" })
                   }
-                  icon={<PackageIcon className="size-4" />}
+                  media={
+                    <Illustration
+                      name="item-type-stock"
+                      size="xs"
+                      className="h-11 w-14"
+                    />
+                  }
                   title="Goods / Stock"
                   description="Tracked inventory"
                 />
@@ -319,7 +324,13 @@ export function ItemEditorMain() {
                   onSelect={() =>
                     dispatch({ type: "SET_ITEM_TYPE", itemType: "service" })
                   }
-                  icon={<FileTextIcon className="size-4" />}
+                  media={
+                    <Illustration
+                      name="item-type-service"
+                      size="xs"
+                      className="h-11 w-14"
+                    />
+                  }
                   title="Service"
                   description="SAC & non-physical"
                 />
@@ -328,7 +339,13 @@ export function ItemEditorMain() {
                   onSelect={() =>
                     dispatch({ type: "SET_ITEM_TYPE", itemType: "non-stock" })
                   }
-                  icon={<BoxesIcon className="size-4" />}
+                  media={
+                    <Illustration
+                      name="item-type-non-stock"
+                      size="xs"
+                      className="h-11 w-14"
+                    />
+                  }
                   title="Non-stock"
                   description="Consumable / charge"
                 />

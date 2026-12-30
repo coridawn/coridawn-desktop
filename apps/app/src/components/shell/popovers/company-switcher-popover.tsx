@@ -9,7 +9,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@coridawn/ui/components/ui/avatar";
-import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -18,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  BuildingIcon,
   CheckIcon,
   ChevronDownIcon,
   LogOutIcon,
@@ -302,8 +302,8 @@ export function CompanySwitcherPopover({
           {current && (
             <AvatarImage src={companyIconSrc(current)} alt={current.name} />
           )}
-          <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-bold text-brand-avatar-foreground">
-            <CoridawnMark className="size-3.5" />
+          <AvatarFallback className="rounded-md bg-primary-subtle text-primary">
+            <BuildingIcon className="size-3.5" aria-hidden="true" />
           </AvatarFallback>
         </Avatar>
       </Button>
@@ -321,8 +321,8 @@ export function CompanySwitcherPopover({
         <div className="flex min-w-0 items-center gap-2">
           <Avatar className="size-5 shrink-0 rounded-md">
             {current && <AvatarImage src={companyIconSrc(current)} alt="" />}
-            <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-medium text-brand-avatar-foreground">
-              <CoridawnMark className="size-3.5" />
+            <AvatarFallback className="rounded-md bg-primary-subtle text-primary">
+              <BuildingIcon className="size-3.5" aria-hidden="true" />
             </AvatarFallback>
           </Avatar>
           <span className="truncate text-sm font-semibold text-foreground">
@@ -348,8 +348,8 @@ export function CompanySwitcherPopover({
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar className="size-5 shrink-0 rounded-md">
             {current && <AvatarImage src={companyIconSrc(current)} alt="" />}
-            <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-medium text-brand-avatar-foreground">
-              <CoridawnMark className="size-3.5" />
+            <AvatarFallback className="rounded-md bg-primary-subtle text-primary">
+              <BuildingIcon className="size-3.5" aria-hidden="true" />
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col">
@@ -394,7 +394,7 @@ export function CompanySwitcherPopover({
               <div className="flex min-w-0 items-center gap-2.5">
                 <Avatar className="size-5 shrink-0 rounded-md">
                   <AvatarImage src={companyIconSrc(c)} alt="" />
-                  <AvatarFallback className="rounded-md bg-brand-avatar text-xs font-semibold text-brand-avatar-foreground">
+                  <AvatarFallback className="rounded-md bg-primary-subtle text-xs font-semibold text-primary-subtle-foreground">
                     {c.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>

@@ -72,73 +72,75 @@ export function DocumentFormShell({
       data-slot="document-form-shell"
       className={cn("flex flex-col gap-4 pb-12", className)}
     >
-      {/* Unified Document Header & Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            shape="control"
-            render={<Link href={backHref} />}
-          >
-            <ArrowLeftIcon className="size-4" aria-hidden="true" />
-            {backLabel}
-          </Button>
-          <h1 className="text-sm font-semibold tabular-nums text-foreground">
-            {documentNumber}
-          </h1>
-          <Badge variant={statusVariant}>{statusLabel}</Badge>
-          {badges}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {secondaryActions}
-          {onPrintPreview && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              shape="control"
-              onClick={onPrintPreview}
-            >
-              <PrinterIcon className="size-4" aria-hidden="true" />
-              {printLabel}
-            </Button>
-          )}
-          {onSaveDraft && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={saveDraftDisabled}
-              onClick={onSaveDraft}
-            >
-              {saveDraftLabel}
-            </Button>
-          )}
-          {primaryAction}
-        </div>
-      </div>
-
-      {alert}
-
-      {/* Canonical Underline Tab Bar with Live Line-Count Badges */}
       <Tabs value={activeTab} onValueChange={onTabChange}>
-        <TabsList
-          variant="underline"
-          className="w-full justify-start border-b border-border print:hidden"
-        >
-          {tabs.map((tab) => (
-            <TabsTab key={tab.value} value={tab.value}>
-              <span>{tab.label}</span>
-              {typeof tab.count === "number" && (
-                <span className="ml-1.5 rounded-full bg-surface-secondary px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-                  {tab.count}
-                </span>
+        {/* Sticky Document Header, Action Bar & Underline Tab Bar */}
+        <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-2.5 bg-frame-bg px-4 pt-3 sm:-mx-6 sm:px-6 print:static print:mx-0 print:px-0 print:pt-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                shape="control"
+                render={<Link href={backHref} />}
+              >
+                <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                {backLabel}
+              </Button>
+              <h1 className="text-sm font-semibold tabular-nums text-foreground">
+                {documentNumber}
+              </h1>
+              <Badge variant={statusVariant}>{statusLabel}</Badge>
+              {badges}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {secondaryActions}
+              {onPrintPreview && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  shape="control"
+                  onClick={onPrintPreview}
+                >
+                  <PrinterIcon className="size-4" aria-hidden="true" />
+                  {printLabel}
+                </Button>
               )}
-            </TabsTab>
-          ))}
-        </TabsList>
+              {onSaveDraft && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={saveDraftDisabled}
+                  onClick={onSaveDraft}
+                >
+                  {saveDraftLabel}
+                </Button>
+              )}
+              {primaryAction}
+            </div>
+          </div>
+
+          {/* Canonical Underline Tab Bar with Live Line-Count Badges */}
+          <TabsList
+            variant="underline"
+            className="w-full justify-start border-b border-border print:hidden"
+          >
+            {tabs.map((tab) => (
+              <TabsTab key={tab.value} value={tab.value}>
+                <span>{tab.label}</span>
+                {typeof tab.count === "number" && (
+                  <span className="ml-1.5 rounded-full bg-surface-secondary px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                    {tab.count}
+                  </span>
+                )}
+              </TabsTab>
+            ))}
+          </TabsList>
+        </div>
+
+        {alert}
 
         {children}
       </Tabs>
