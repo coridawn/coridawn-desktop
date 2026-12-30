@@ -128,7 +128,10 @@ export async function decodeImageFile(file: File): Promise<string | null> {
 
 export function playScanLockFeedback(): void {
   try {
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.vibrate === "function"
+    ) {
       navigator.vibrate(40);
     }
   } catch {

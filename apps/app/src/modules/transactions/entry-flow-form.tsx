@@ -248,7 +248,13 @@ export interface EntryFlowFormProps {
   companyProfile?: CompanyInvoiceProfile;
   initialNextNumber?: string;
   activeSeriesPrefix?: string;
-  mode?: "create" | "edit-draft" | "amend" | "clone" | "credit-note-ref" | "debit-note-ref";
+  mode?:
+    | "create"
+    | "edit-draft"
+    | "amend"
+    | "clone"
+    | "credit-note-ref"
+    | "debit-note-ref";
   initialVoucher?: VoucherDetail;
   onCancelMode?: () => void;
   initialPoId?: string | null;
@@ -501,7 +507,10 @@ export function EntryFlowForm({
     }>;
   } | null>(null);
   const lineTouchedRef = useRef<
-    Record<string, { pc?: boolean; cc?: boolean; godown?: boolean; ledger?: boolean }>
+    Record<
+      string,
+      { pc?: boolean; cc?: boolean; godown?: boolean; ledger?: boolean }
+    >
   >(
     hydrated &&
       (mode === "debit-note-ref" ||
@@ -513,7 +522,9 @@ export function EntryFlowForm({
             it.key,
             {
               pc: Boolean(it.profitCentreId),
-              cc: Boolean(it.costCentreAllocations && it.costCentreAllocations.length > 0),
+              cc: Boolean(
+                it.costCentreAllocations && it.costCentreAllocations.length > 0,
+              ),
               godown: Boolean(it.godownId),
               ledger: Boolean(it.accountId),
             },
@@ -1022,12 +1033,12 @@ export function EntryFlowForm({
           (Array.isArray(l.costCentreAllocations) &&
             l.costCentreAllocations.length > 0),
       ) ||
-        hydrated?.journal?.some(
-          (j) =>
-            Boolean(j.profitCentreId) ||
-            (Array.isArray(j.costCentreAllocations) &&
-              j.costCentreAllocations.length > 0),
-        ),
+      hydrated?.journal?.some(
+        (j) =>
+          Boolean(j.profitCentreId) ||
+          (Array.isArray(j.costCentreAllocations) &&
+            j.costCentreAllocations.length > 0),
+      ),
     ),
   );
   const [cpcWarnings, setCpcWarnings] = useState<CpcMistakeWarning[]>([]);
@@ -1167,7 +1178,12 @@ export function EntryFlowForm({
       { id: "header", label: "Header & Logo", visible: true, canHide: false },
       { id: "party", label: "Party & Billing", visible: true, canHide: false },
       { id: "items", label: "Line Items", visible: true, canHide: false },
-      { id: "tax-totals", label: "Totals & Taxes", visible: true, canHide: false },
+      {
+        id: "tax-totals",
+        label: "Totals & Taxes",
+        visible: true,
+        canHide: false,
+      },
       {
         id: "hsn-summary",
         label: "HSN / SAC Summary",
@@ -1449,16 +1465,16 @@ export function EntryFlowForm({
       if (targetLines.length === 0) return null;
       const hasSignal = Boolean(
         partyAccountId ||
-          defaultCostCentreId ||
-          defaultProfitCentreId ||
-          targetLines.some(
-            (l) =>
-              Boolean(l.stockItemId) ||
-              l.description.trim().length >= 3 ||
-              (l.accountId && l.accountId !== defaultLedger) ||
-              Boolean(l.profitCentreId) ||
-              Boolean(l.costCentreAllocations?.length),
-          ),
+        defaultCostCentreId ||
+        defaultProfitCentreId ||
+        targetLines.some(
+          (l) =>
+            Boolean(l.stockItemId) ||
+            l.description.trim().length >= 3 ||
+            (l.accountId && l.accountId !== defaultLedger) ||
+            Boolean(l.profitCentreId) ||
+            Boolean(l.costCentreAllocations?.length),
+        ),
       );
       if (!hasSignal) return null;
       return {
@@ -1488,15 +1504,15 @@ export function EntryFlowForm({
       const targetRows = journal.slice(0, 50);
       const hasSignal = Boolean(
         defaultCostCentreId ||
-          defaultProfitCentreId ||
-          narration.trim().length >= 3 ||
-          targetRows.some(
-            (r) =>
-              Boolean(r.accountId) ||
-              Boolean(r.narration?.trim()) ||
-              Boolean(r.profitCentreId) ||
-              Boolean(r.costCentreAllocations?.length),
-          ),
+        defaultProfitCentreId ||
+        narration.trim().length >= 3 ||
+        targetRows.some(
+          (r) =>
+            Boolean(r.accountId) ||
+            Boolean(r.narration?.trim()) ||
+            Boolean(r.profitCentreId) ||
+            Boolean(r.costCentreAllocations?.length),
+        ),
       );
       if (!hasSignal) return null;
       return {
@@ -1593,7 +1609,8 @@ export function EntryFlowForm({
 
           const firstBundle =
             json.data.lines.find(
-              (l) => l.costCentre || l.profitCentre || l.recommendedCostCentreNa,
+              (l) =>
+                l.costCentre || l.profitCentre || l.recommendedCostCentreNa,
             ) ?? json.data.lines[0];
 
           if (firstBundle) {
@@ -1655,8 +1672,7 @@ export function EntryFlowForm({
   ]);
 
   const headerCcSuggestedProp = useMemo(() => {
-    const pick =
-      headerCpcSuggestion.costCentre ?? aiIntelSuggestion.costCentre;
+    const pick = headerCpcSuggestion.costCentre ?? aiIntelSuggestion.costCentre;
     return pick
       ? {
           id: pick.id,
@@ -1709,9 +1725,10 @@ export function EntryFlowForm({
   ]);
 
   const cpcContextWithSuggestions = useMemo<
-    (CpcEntryContext & {
-      smartLineBundlesByKey?: Record<string, ExtendedSmartLineBundleResult>;
-    }) | null
+    | (CpcEntryContext & {
+        smartLineBundlesByKey?: Record<string, ExtendedSmartLineBundleResult>;
+      })
+    | null
   >(() => {
     if (!cpcContext) return null;
     const lineSuggestions: Record<string, CpcLineSuggestion> = {};
@@ -1845,7 +1862,8 @@ export function EntryFlowForm({
               line.profitCentreSource ??
               (defaultProfitCentreId ? ("default" as const) : null),
             costCentreAllocations:
-              line.costCentreAllocations && line.costCentreAllocations.length > 0
+              line.costCentreAllocations &&
+              line.costCentreAllocations.length > 0
                 ? line.costCentreAllocations
                 : defaultCostCentreId && !ccBlocked
                   ? [
@@ -1872,9 +1890,9 @@ export function EntryFlowForm({
         );
         const ledgerChanged = Boolean(
           !itemChanged &&
-            prevLine &&
-            line.accountId &&
-            line.accountId !== prevLine.accountId,
+          prevLine &&
+          line.accountId &&
+          line.accountId !== prevLine.accountId,
         );
 
         const touched = lineTouchedRef.current[line.key] ?? {};
@@ -1896,9 +1914,9 @@ export function EntryFlowForm({
 
         const amountInputsChanged = Boolean(
           prevLine &&
-            (line.quantity !== prevLine.quantity ||
-              line.rate !== prevLine.rate ||
-              line.discount !== prevLine.discount),
+          (line.quantity !== prevLine.quantity ||
+            line.rate !== prevLine.rate ||
+            line.discount !== prevLine.discount),
         );
 
         let updatedLine = line;
@@ -2426,7 +2444,9 @@ export function EntryFlowForm({
         if (row) {
           accountId = accountId ?? (row.accountId || null);
           costCentreId =
-            costCentreId ?? row.costCentreAllocations?.[0]?.costCentreId ?? null;
+            costCentreId ??
+            row.costCentreAllocations?.[0]?.costCentreId ??
+            null;
           profitCentreId = profitCentreId ?? row.profitCentreId ?? null;
           descLabel =
             row.narration?.trim() ||
@@ -2670,12 +2690,7 @@ export function EntryFlowForm({
             let changed = false;
             let nextPcId = row.profitCentreId;
             let nextPcSource = row.profitCentreSource;
-            if (
-              trackPc &&
-              !nextPcId &&
-              !touched.pc &&
-              bundle.profitCentre
-            ) {
+            if (trackPc && !nextPcId && !touched.pc && bundle.profitCentre) {
               nextPcId = bundle.profitCentre.id;
               nextPcSource =
                 bundle.profitCentre.source === "rule" ? "rule" : "suggestion";
@@ -2852,7 +2867,8 @@ export function EntryFlowForm({
                   (!line.costCentreAllocations ||
                     line.costCentreAllocations.length === 0 ||
                     line.costCentreAllocations.every(
-                      (a) => a.source === "default" || a.source === "suggestion",
+                      (a) =>
+                        a.source === "default" || a.source === "suggestion",
                     ));
                 return {
                   ...line,
@@ -2940,8 +2956,9 @@ export function EntryFlowForm({
 
       const acctById = new Map(accounts.map((a) => [a.id, a]));
       const nextMeta: Record<string, LineExtraMeta> = {};
-      const lineOverrides: NonNullable<typeof cpcConflictPrompt>["lineOverrides"] =
-        [];
+      const lineOverrides: NonNullable<
+        typeof cpcConflictPrompt
+      >["lineOverrides"] = [];
       const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
         const lineKey = `imp-${idx + 1}`;
         const extLine = l as typeof l & {
@@ -2962,7 +2979,10 @@ export function EntryFlowForm({
 
         const parsedRate = D(l.gstRate || "0");
         const matchedTax = taxRates.find((r) =>
-          D(r.rate || "0").minus(parsedRate).abs().lt("0.01"),
+          D(r.rate || "0")
+            .minus(parsedRate)
+            .abs()
+            .lt("0.01"),
         );
         const masterItem = l.stockItemId
           ? stockItems.find((s) => s.id === l.stockItemId)
@@ -3043,7 +3063,9 @@ export function EntryFlowForm({
         const importedPcId = l.profitCentreId ?? payload.profitCentreId ?? null;
         const importedGodownId = l.godownId ?? null;
 
-        const keepManualPc = Boolean(prevTouched?.pc && prevMatch?.profitCentreId);
+        const keepManualPc = Boolean(
+          prevTouched?.pc && prevMatch?.profitCentreId,
+        );
         const keepManualCc = Boolean(
           prevTouched?.cc && prevMatch?.costCentreAllocations?.length,
         );
@@ -3055,9 +3077,13 @@ export function EntryFlowForm({
         );
 
         if (
-          (keepManualPc && importedPcId && importedPcId !== prevMatch?.profitCentreId) ||
+          (keepManualPc &&
+            importedPcId &&
+            importedPcId !== prevMatch?.profitCentreId) ||
           (keepManualCc && guardedAllocs && guardedAllocs.length > 0) ||
-          (keepManualGodown && importedGodownId && importedGodownId !== prevMatch?.godownId) ||
+          (keepManualGodown &&
+            importedGodownId &&
+            importedGodownId !== prevMatch?.godownId) ||
           (keepManualLedger && importedLedgerId !== prevMatch?.accountId)
         ) {
           lineOverrides.push({
@@ -3105,7 +3131,7 @@ export function EntryFlowForm({
           profitCentreId: finalPcId,
           profitCentreSource: finalPcId
             ? keepManualPc
-              ? prevMatch?.profitCentreSource ?? "user"
+              ? (prevMatch?.profitCentreSource ?? "user")
               : "default"
             : null,
           costCentreAllocations: finalAllocs,
@@ -3119,7 +3145,9 @@ export function EntryFlowForm({
       });
 
       const hasExpenseLine = nextItems.some((it) =>
-        Boolean(it.costCentreAllocations && it.costCentreAllocations.length > 0),
+        Boolean(
+          it.costCentreAllocations && it.costCentreAllocations.length > 0,
+        ),
       );
       const srcLabel = payload.sourceLabel || "PO / GRN";
       setCpcProvenanceLabel(`Carried from ${srcLabel}`);
@@ -3142,10 +3170,12 @@ export function EntryFlowForm({
 
       if (conflictCc || conflictPc || lineOverrides.length > 0) {
         const ccName = conflictCc
-          ? cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ?? null
+          ? (cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ??
+            null)
           : null;
         const pcName = conflictPc
-          ? cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ?? null
+          ? (cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ??
+            null)
           : null;
         setCpcConflictPrompt({
           sourceLabel: srcLabel,
@@ -3159,11 +3189,17 @@ export function EntryFlowForm({
         setCpcConflictPrompt(null);
       }
 
-      if (hasExpenseLine && payload.costCentreId && !userTouchedHeaderCcRef.current) {
+      if (
+        hasExpenseLine &&
+        payload.costCentreId &&
+        !userTouchedHeaderCcRef.current
+      ) {
         setDefaultCostCentreId((prev) => prev ?? payload.costCentreId ?? null);
       }
       if (payload.profitCentreId && !userTouchedHeaderPcRef.current) {
-        setDefaultProfitCentreId((prev) => prev ?? payload.profitCentreId ?? null);
+        setDefaultProfitCentreId(
+          (prev) => prev ?? payload.profitCentreId ?? null,
+        );
       }
 
       const hasImportedLineCpc = nextItems.some(
@@ -3261,10 +3297,12 @@ export function EntryFlowForm({
 
       if (conflictCc || conflictPc) {
         const ccName = conflictCc
-          ? cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ?? null
+          ? (cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ??
+            null)
           : null;
         const pcName = conflictPc
-          ? cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ?? null
+          ? (cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ??
+            null)
           : null;
         setCpcConflictPrompt({
           sourceLabel: payload.sourceLabel,
@@ -3310,7 +3348,10 @@ export function EntryFlowForm({
 
         const parsedRate = D(l.gstRate || "0");
         const matchedTax = taxRates.find((r) =>
-          D(r.rate || "0").minus(parsedRate).abs().lt("0.01"),
+          D(r.rate || "0")
+            .minus(parsedRate)
+            .abs()
+            .lt("0.01"),
         );
         const masterItem = l.stockItemId
           ? stockItems.find((s) => s.id === l.stockItemId)
@@ -3366,7 +3407,12 @@ export function EntryFlowForm({
           rawAllocs.length > 0
             ? rawAllocs
             : l.costCentreId
-              ? [{ costCentreId: l.costCentreId, shareBasis: "derived" as const }]
+              ? [
+                  {
+                    costCentreId: l.costCentreId,
+                    shareBasis: "derived" as const,
+                  },
+                ]
               : undefined;
         const ccBlocked = isLineCostCentreNotApplicable({
           flowId: flow.id,
@@ -3381,7 +3427,9 @@ export function EntryFlowForm({
 
         const importedPcId = l.profitCentreId ?? payload.profitCentreId ?? null;
         const importedGodownId = l.godownId ?? null;
-        const keepManualPc = Boolean(prevTouched?.pc && prevMatch?.profitCentreId);
+        const keepManualPc = Boolean(
+          prevTouched?.pc && prevMatch?.profitCentreId,
+        );
         const keepManualCc = Boolean(
           prevTouched?.cc && prevMatch?.costCentreAllocations?.length,
         );
@@ -3393,9 +3441,13 @@ export function EntryFlowForm({
         );
 
         if (
-          (keepManualPc && importedPcId && importedPcId !== prevMatch?.profitCentreId) ||
+          (keepManualPc &&
+            importedPcId &&
+            importedPcId !== prevMatch?.profitCentreId) ||
           (keepManualCc && scaledAllocs && scaledAllocs.length > 0) ||
-          (keepManualGodown && importedGodownId && importedGodownId !== prevMatch?.godownId) ||
+          (keepManualGodown &&
+            importedGodownId &&
+            importedGodownId !== prevMatch?.godownId) ||
           (keepManualLedger && importedLedgerId !== prevMatch?.accountId)
         ) {
           salesLineOverrides.push({
@@ -3438,7 +3490,7 @@ export function EntryFlowForm({
           profitCentreId: finalPcId,
           profitCentreSource: finalPcId
             ? keepManualPc
-              ? prevMatch?.profitCentreSource ?? "user"
+              ? (prevMatch?.profitCentreSource ?? "user")
               : "default"
             : null,
           costCentreAllocations: finalAllocs,
@@ -3687,7 +3739,11 @@ export function EntryFlowForm({
   }, [flow.settlesBills, partyAccountId]);
 
   useEffect(() => {
-    if (!flow.settlesBills || settleMode !== "invoices" || openBills.length === 0) {
+    if (
+      !flow.settlesBills ||
+      settleMode !== "invoices" ||
+      openBills.length === 0
+    ) {
       setSettlementRatios(null);
       return;
     }
@@ -3774,14 +3830,22 @@ export function EntryFlowForm({
     return () => {
       cancelled = true;
     };
-  }, [billRatiosByVoucherId, cpcContext?.enabled, flow.settlesBills, openBills]);
+  }, [
+    billRatiosByVoucherId,
+    cpcContext?.enabled,
+    flow.settlesBills,
+    openBills,
+  ]);
 
   useEffect(() => {
     if (mode !== "clone" || cloneValidatedRef.current || !cpcContext?.enabled) {
       return;
     }
     cloneValidatedRef.current = true;
-    const refs: Array<{ dimension: "cost_centre" | "profit_centre"; id: string }> = [];
+    const refs: Array<{
+      dimension: "cost_centre" | "profit_centre";
+      id: string;
+    }> = [];
     if (defaultCostCentreId) {
       refs.push({ dimension: "cost_centre", id: defaultCostCentreId });
     }
@@ -3828,11 +3892,21 @@ export function EntryFlowForm({
       );
       toastManager.add({
         title: "Expired or locked centres cleared from cloned entry",
-        description: res.data.warnings.map((w) => `${w.centreName}: ${w.reason}`).join("; "),
+        description: res.data.warnings
+          .map((w) => `${w.centreName}: ${w.reason}`)
+          .join("; "),
         type: "warning",
       });
     })();
-  }, [cpcContext?.enabled, date, defaultCostCentreId, defaultProfitCentreId, flow.voucherType, items, mode]);
+  }, [
+    cpcContext?.enabled,
+    date,
+    defaultCostCentreId,
+    defaultProfitCentreId,
+    flow.voucherType,
+    items,
+    mode,
+  ]);
 
   const showSettlement = flow.settlesBills && billsFor === partyAccountId;
 
@@ -4103,8 +4177,8 @@ export function EntryFlowForm({
             ? (cpcContext?.costCentres.find((c) => c.id === nextId)?.name ??
               "Cleared")
             : dimension === "profitCentre"
-              ? (cpcContext?.profitCentres.find((p) => p.id === nextId)
-                  ?.name ?? "Cleared")
+              ? (cpcContext?.profitCentres.find((p) => p.id === nextId)?.name ??
+                "Cleared")
               : (godowns.find((g) => g.id === nextId)?.name ?? "Cleared");
         setPendingHeaderApplyPrompt({
           dimension,
@@ -4188,8 +4262,8 @@ export function EntryFlowForm({
             godownId: sourceLine.godownId ?? line.godownId ?? null,
             godownOverridden: Boolean(
               sourceLine.godownId &&
-                selectedGodownId &&
-                sourceLine.godownId !== selectedGodownId,
+              selectedGodownId &&
+              sourceLine.godownId !== selectedGodownId,
             ),
             itcEligibility:
               sourceLine.itcEligibility ?? line.itcEligibility ?? null,
@@ -4279,8 +4353,7 @@ export function EntryFlowForm({
               accountId: line.accountId || null,
               profitCentreId: resolvedPcId,
               costCentreId: resolvedCcId,
-              internalOrderId:
-                line.internalOrderId ?? internalOrderId ?? null,
+              internalOrderId: line.internalOrderId ?? internalOrderId ?? null,
               itcEligibility: line.itcEligibility ?? null,
               tdsSection: line.tdsSection ?? null,
               tdsRate: line.tdsRate ?? null,
@@ -4330,8 +4403,7 @@ export function EntryFlowForm({
       ...(parsedOrigLinks ? { originalInvoices: parsedOrigLinks } : {}),
       ...(isNoteVoucher && noteReasonCode
         ? {
-            reasonCode:
-              noteReasonCode as FlowSubmission["reasonCode"],
+            reasonCode: noteReasonCode as FlowSubmission["reasonCode"],
           }
         : {}),
       voucherNumber: isCustomVoucherNumber ? voucherNumber : undefined,
@@ -5331,8 +5403,8 @@ export function EntryFlowForm({
   const cpcSummaryForInspector = useMemo(() => {
     if (!cpcContext?.enabled) return null;
     const headerCostCentreName =
-      cpcContext.costCentres.find((c) => c.id === defaultCostCentreId)
-        ?.name ?? null;
+      cpcContext.costCentres.find((c) => c.id === defaultCostCentreId)?.name ??
+      null;
     const headerProfitCentreName =
       cpcContext.profitCentres.find((p) => p.id === defaultProfitCentreId)
         ?.name ?? null;
@@ -5379,9 +5451,7 @@ export function EntryFlowForm({
     () =>
       cpcWarnings.filter(
         (w) =>
-          !dismissedCpcWarningKeys[
-            `${w.dimension}:${w.code}:${w.suggestedId}`
-          ],
+          !dismissedCpcWarningKeys[`${w.dimension}:${w.code}:${w.suggestedId}`],
       ),
     [cpcWarnings, dismissedCpcWarningKeys],
   );
@@ -5818,7 +5888,8 @@ export function EntryFlowForm({
           />
         }
         importAction={
-          (flow.id === "purchase" || flow.id === "sale") && mode === "create" ? (
+          (flow.id === "purchase" || flow.id === "sale") &&
+          mode === "create" ? (
             <Popover>
               <PopoverTrigger
                 render={
@@ -6137,7 +6208,10 @@ export function EntryFlowForm({
                   <div className="inline-flex flex-wrap items-center gap-1.5 rounded-control bg-muted px-2 py-1 text-xs text-foreground">
                     <span>
                       {cpcConflictPrompt.sourceLabel} specifies{" "}
-                      {[cpcConflictPrompt.costCentreName, cpcConflictPrompt.profitCentreName]
+                      {[
+                        cpcConflictPrompt.costCentreName,
+                        cpcConflictPrompt.profitCentreName,
+                      ]
                         .filter(Boolean)
                         .join(" / ") || "different analysis"}
                     </span>
@@ -6196,7 +6270,9 @@ export function EntryFlowForm({
                             }),
                           );
                         }
-                        setCpcProvenanceLabel(`Applied from ${cpcConflictPrompt.sourceLabel}`);
+                        setCpcProvenanceLabel(
+                          `Applied from ${cpcConflictPrompt.sourceLabel}`,
+                        );
                         setCpcConflictPrompt(null);
                         setSaveStatus("dirty");
                       }}
@@ -6213,16 +6289,19 @@ export function EntryFlowForm({
                     </Button>
                   </div>
                 )}
-                {aiIntelSuggestion.recommendedCostCentreNa && !defaultCostCentreId && (
-                  <Badge
-                    variant="secondary"
-                    title={aiIntelSuggestion.naReason ?? undefined}
-                  >
-                    Cost Centre: N/A (Inventory Stock)
-                  </Badge>
-                )}
+                {aiIntelSuggestion.recommendedCostCentreNa &&
+                  !defaultCostCentreId && (
+                    <Badge
+                      variant="secondary"
+                      title={aiIntelSuggestion.naReason ?? undefined}
+                    >
+                      Cost Centre: N/A (Inventory Stock)
+                    </Badge>
+                  )}
                 {cpcContext?.enabled &&
-                  (aiIntelSuggestion.canSaveAsRule || aiHeaderCc || aiHeaderPc) &&
+                  (aiIntelSuggestion.canSaveAsRule ||
+                    aiHeaderCc ||
+                    aiHeaderPc) &&
                   (defaultCostCentreId || defaultProfitCentreId) &&
                   savedLearnedRuleKey !==
                     `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}` && (
@@ -6282,40 +6361,42 @@ export function EntryFlowForm({
                       />
                     </div>
                   )}
-                {cpcContext?.enabled && cpcContext.settings?.trackCostCentres && (
-                  <div className="w-48">
-                    <CostCentrePicker
-                      costCentres={cpcContext.costCentres}
-                      value={defaultCostCentreId}
-                      aiSuggested={aiHeaderCc}
-                      suggested={headerCcSuggestedProp}
-                      onChange={(id) =>
-                        applyHeaderDefaultChange("costCentre", id)
-                      }
-                      postingDate={date}
-                      allowClear
-                      placeholder="Default cost centre..."
-                      onCreated={cpcContext.onCreateCostCentre}
-                    />
-                  </div>
-                )}
-                {cpcContext?.enabled && cpcContext.settings?.trackProfitCentres && (
-                  <div className="w-48">
-                    <ProfitCentrePicker
-                      profitCentres={cpcContext.profitCentres}
-                      value={defaultProfitCentreId}
-                      aiSuggested={aiHeaderPc}
-                      suggested={headerPcSuggestedProp}
-                      onChange={(id) =>
-                        applyHeaderDefaultChange("profitCentre", id)
-                      }
-                      postingDate={date}
-                      allowClear
-                      placeholder="Default profit centre..."
-                      onCreated={cpcContext.onCreateProfitCentre}
-                    />
-                  </div>
-                )}
+                {cpcContext?.enabled &&
+                  cpcContext.settings?.trackCostCentres && (
+                    <div className="w-48">
+                      <CostCentrePicker
+                        costCentres={cpcContext.costCentres}
+                        value={defaultCostCentreId}
+                        aiSuggested={aiHeaderCc}
+                        suggested={headerCcSuggestedProp}
+                        onChange={(id) =>
+                          applyHeaderDefaultChange("costCentre", id)
+                        }
+                        postingDate={date}
+                        allowClear
+                        placeholder="Default cost centre..."
+                        onCreated={cpcContext.onCreateCostCentre}
+                      />
+                    </div>
+                  )}
+                {cpcContext?.enabled &&
+                  cpcContext.settings?.trackProfitCentres && (
+                    <div className="w-48">
+                      <ProfitCentrePicker
+                        profitCentres={cpcContext.profitCentres}
+                        value={defaultProfitCentreId}
+                        aiSuggested={aiHeaderPc}
+                        suggested={headerPcSuggestedProp}
+                        onChange={(id) =>
+                          applyHeaderDefaultChange("profitCentre", id)
+                        }
+                        postingDate={date}
+                        allowClear
+                        placeholder="Default profit centre..."
+                        onCreated={cpcContext.onCreateProfitCentre}
+                      />
+                    </div>
+                  )}
                 {(flow.id === "sale" ||
                   flow.id === "sale-return" ||
                   Boolean(salesperson)) && (
@@ -6579,8 +6660,12 @@ export function EntryFlowForm({
                         accentColor={styleConfig.accentColor}
                         logoPosition={styleConfig.logoPosition}
                         reverseCharge={reverseCharge}
-                        voucherStatus={initialVoucher?.voucher.status ?? "draft"}
-                        isCancelled={Boolean(initialVoucher?.voucher.isCancelled)}
+                        voucherStatus={
+                          initialVoucher?.voucher.status ?? "draft"
+                        }
+                        isCancelled={Boolean(
+                          initialVoucher?.voucher.isCancelled,
+                        )}
                       />
                     </CanvasSection>
                   )

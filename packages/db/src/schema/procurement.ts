@@ -342,9 +342,12 @@ export const purchaseBillMatch = pgTable(
     isReversed: boolean("is_reversed").notNull().default(false),
     reversedAt: timestamp("reversed_at", { withTimezone: true }),
     reversedBy: text("reversed_by"),
-    reversalVoucherId: uuid("reversal_voucher_id").references(() => voucher.id, {
-      onDelete: "set null",
-    }),
+    reversalVoucherId: uuid("reversal_voucher_id").references(
+      () => voucher.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -425,9 +428,7 @@ export const purchaseOrderRevision = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [
-    uniqueIndex("uq_po_revision_no").on(t.purchaseOrderId, t.revisionNo),
-  ],
+  (t) => [uniqueIndex("uq_po_revision_no").on(t.purchaseOrderId, t.revisionNo)],
 );
 
 export const purchaseOrderApproval = pgTable(

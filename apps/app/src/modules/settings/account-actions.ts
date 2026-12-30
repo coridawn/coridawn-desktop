@@ -16,8 +16,7 @@ import type { z } from "zod";
 export async function updatePersonalProfileAction(
   input: z.input<typeof updatePersonalProfileSchema>,
 ): Promise<
-  | { ok: true; data: AccountPersonalProfile }
-  | { ok: false; error: string }
+  { ok: true; data: AccountPersonalProfile } | { ok: false; error: string }
 > {
   const session = await getActiveSessionFromHeaders(await headers());
   if (!session?.userId) {
@@ -40,8 +39,7 @@ export async function updatePersonalProfileAction(
 export async function updateBillingProfileAction(
   input: z.input<typeof updateBillingProfileSchema>,
 ): Promise<
-  | { ok: true; data: AccountBillingProfileData }
-  | { ok: false; error: string }
+  { ok: true; data: AccountBillingProfileData } | { ok: false; error: string }
 > {
   const session = await getActiveSessionFromHeaders(await headers());
   if (!session?.userId) {
@@ -55,9 +53,7 @@ export async function updateBillingProfileAction(
     return {
       ok: false,
       error:
-        err instanceof Error
-          ? err.message
-          : "Could not save billing profile.",
+        err instanceof Error ? err.message : "Could not save billing profile.",
     };
   }
 }

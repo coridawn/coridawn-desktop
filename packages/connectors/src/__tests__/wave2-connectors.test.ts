@@ -64,21 +64,36 @@ describe("P9-02 Multi-ERP migration normalizers", () => {
     const vyapaar = normalizeErpMigrationBatch({
       source: "vyapaar",
       parties: [{ "Party Name": "Alpha Store", "Opening Balance": "1,000.50" }],
-      vouchers: [{ Type: "Sale", "Ref No": "V-1", Date: "2026-04-02", "Total Amount": "500.00" }],
+      vouchers: [
+        {
+          Type: "Sale",
+          "Ref No": "V-1",
+          Date: "2026-04-02",
+          "Total Amount": "500.00",
+        },
+      ],
     });
     expect(vyapaar.parties[0]?.openingBalance).toBe("1000.50");
     expect(vyapaar.totals.totalDebit).toBe("500.00");
 
     const marg = normalizeErpMigrationBatch({
       source: "marg",
-      items: [{ Product: "Paracetamol", Code: "MED-1", OpQty: "20", OpVal: "900.00" }],
+      items: [
+        { Product: "Paracetamol", Code: "MED-1", OpQty: "20", OpVal: "900.00" },
+      ],
     });
     expect(marg.items[0]?.openingValue).toBe("900.00");
 
     const zoho = normalizeErpMigrationBatch({
       source: "zoho_books",
       parties: [{ "Contact Name": "Zoho Client", opening_balance: "250.00" }],
-      vouchers: [{ invoice_number: "INV-9", invoice_date: "2026-04-03", total: "1180.00" }],
+      vouchers: [
+        {
+          invoice_number: "INV-9",
+          invoice_date: "2026-04-03",
+          total: "1180.00",
+        },
+      ],
     });
     expect(zoho.parties[0]?.name).toBe("Zoho Client");
     expect(zoho.vouchers[0]?.totalCredit).toBe("1180.00");
@@ -166,7 +181,9 @@ describe("P9-05 Chat approvals & Workspace email intake", () => {
     expect(buildChatApprovalCard("telegram", cardInput)).toHaveProperty(
       "reply_markup",
     );
-    expect(buildChatApprovalCard("discord", cardInput)).toHaveProperty("embeds");
+    expect(buildChatApprovalCard("discord", cardInput)).toHaveProperty(
+      "embeds",
+    );
   });
 
   it("verifies Slack v0, Telegram secret, and generic HMAC signatures", () => {
@@ -204,7 +221,9 @@ describe("P9-05 Chat approvals & Workspace email intake", () => {
     const genericSig =
       "sha256=" + createHmac("sha256", "k").update("hello").digest("hex");
     expect(verifyGenericCallbackSignature("hello", genericSig, "k")).toBe(true);
-    expect(verifyGenericCallbackSignature("hello!", genericSig, "k")).toBe(false);
+    expect(verifyGenericCallbackSignature("hello!", genericSig, "k")).toBe(
+      false,
+    );
   });
 
   it("extracts only PDF/image vendor-bill attachments from Gmail/Outlook emails", () => {

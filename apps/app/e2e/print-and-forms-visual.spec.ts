@@ -7,11 +7,15 @@ const OUT_DIR = resolve(
 );
 mkdirSync(OUT_DIR, { recursive: true });
 
-function parsePdfMediaBox(pdfBuf: Buffer): { widthPt: number; heightPt: number } {
+function parsePdfMediaBox(pdfBuf: Buffer): {
+  widthPt: number;
+  heightPt: number;
+} {
   const latin = pdfBuf.toString("latin1");
-  const match = /\/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s*\]/.exec(
-    latin,
-  );
+  const match =
+    /\/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s*\]/.exec(
+      latin,
+    );
   if (!match) {
     throw new Error("Could not find /MediaBox in generated PDF");
   }
@@ -31,7 +35,8 @@ const PRINT_CASES: Array<{
 }> = [
   {
     name: "invoice-a4-1row",
-    query: "mode=print-voucher&paper=a4-portrait&template=modern-chalkhill&rows=1",
+    query:
+      "mode=print-voucher&paper=a4-portrait&template=modern-chalkhill&rows=1",
     expectedWidthPt: 595.28,
     expectedHeightPt: 841.89,
     expectedCssPageSize: "210mm 297mm",
@@ -45,14 +50,16 @@ const PRINT_CASES: Array<{
   },
   {
     name: "invoice-a4-35rows",
-    query: "mode=print-voucher&paper=a4-portrait&template=modern-chalkhill&rows=35",
+    query:
+      "mode=print-voucher&paper=a4-portrait&template=modern-chalkhill&rows=35",
     expectedWidthPt: 595.28,
     expectedHeightPt: 841.89,
     expectedCssPageSize: "210mm 297mm",
   },
   {
     name: "invoice-a5-1row",
-    query: "mode=print-voucher&paper=a5-portrait&template=compact-business&rows=1",
+    query:
+      "mode=print-voucher&paper=a5-portrait&template=compact-business&rows=1",
     expectedWidthPt: 419.53,
     expectedHeightPt: 595.28,
     expectedCssPageSize: "148mm 210mm",
@@ -100,23 +107,33 @@ for (const tc of PRINT_CASES) {
     await page.emulateMedia({ media: "print" });
 
     // Assert injected @page rule contains exact physical size & margin: 0
-    const styleText = await page.locator("#cd-qa-dynamic-page-css").textContent();
+    const styleText = await page
+      .locator("#cd-qa-dynamic-page-css")
+      .textContent();
     if (tc.expectedCssPageSize.endsWith("auto")) {
       const widthToken = tc.expectedCssPageSize.split(" ")[0]!;
       expect(styleText).toMatch(
-        new RegExp(`@page\\s*\\{\\s*size:\\s*${widthToken}\\s+\\d+mm;\\s*margin:\\s*0;\\s*\\}`),
+        new RegExp(
+          `@page\\s*\\{\\s*size:\\s*${widthToken}\\s+\\d+mm;\\s*margin:\\s*0;\\s*\\}`,
+        ),
       );
     } else {
-      expect(styleText).toContain(`@page { size: ${tc.expectedCssPageSize}; margin: 0; }`);
+      expect(styleText).toContain(
+        `@page { size: ${tc.expectedCssPageSize}; margin: 0; }`,
+      );
     }
 
     // Assert zero horizontal overflow at print media
     const overflow = await page.evaluate(() => {
-      const sheet = document.querySelector("[data-print-root]") as HTMLElement | null;
+      const sheet = document.querySelector(
+        "[data-print-root]",
+      ) as HTMLElement | null;
       const sheetRect = sheet?.getBoundingClientRect();
       const cells = Array.from(document.querySelectorAll("th, td"));
       const clippedCells = sheetRect
-        ? cells.filter((el) => el.getBoundingClientRect().right > sheetRect.right + 1.5).length
+        ? cells.filter(
+            (el) => el.getBoundingClientRect().right > sheetRect.right + 1.5,
+          ).length
         : 0;
       return {
         scrollWidth: document.documentElement.scrollWidth,
@@ -141,9 +158,13 @@ for (const tc of PRINT_CASES) {
     writeFileSync(resolve(OUT_DIR, `${tc.name}.pdf`), pdfBuf);
 
     const mediaBox = parsePdfMediaBox(pdfBuf);
-    expect(Math.abs(mediaBox.widthPt - tc.expectedWidthPt)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(mediaBox.widthPt - tc.expectedWidthPt)).toBeLessThanOrEqual(
+      1.5,
+    );
     if (tc.expectedHeightPt !== null) {
-      expect(Math.abs(mediaBox.heightPt - tc.expectedHeightPt)).toBeLessThanOrEqual(1.5);
+      expect(
+        Math.abs(mediaBox.heightPt - tc.expectedHeightPt),
+      ).toBeLessThanOrEqual(1.5);
     }
   });
 }
@@ -169,7 +190,9 @@ for (const formMode of ["po", "bill"] as const) {
 
       // Scroll table wrapper to far right
       await page.evaluate(() => {
-        const scroller = document.querySelector("[data-slot='table-container']");
+        const scroller = document.querySelector(
+          "[data-slot='table-container']",
+        );
         if (scroller) scroller.scrollLeft = scroller.scrollWidth;
       });
 
@@ -191,7 +214,9 @@ for (const formMode of ["po", "bill"] as const) {
       );
 
       expect(geometry).not.toBeNull();
-      expect(geometry!.totalRight).toBeLessThanOrEqual(geometry!.actionsLeft + 1);
+      expect(geometry!.totalRight).toBeLessThanOrEqual(
+        geometry!.actionsLeft + 1,
+      );
       // Sleek row height (no blown-up inline GST preset stack)
       expect(geometry!.rowHeight).toBeLessThanOrEqual(68);
 

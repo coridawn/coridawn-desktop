@@ -108,23 +108,17 @@ export function rescaleFlowLineAllocations(
     return D(1);
   });
   const totalWeight = weights.reduce((sum, w) => sum.plus(w), D(0));
-  const safeWeights = totalWeight.gt(0)
-    ? weights
-    : allocations.map(() => D(1));
+  const safeWeights = totalWeight.gt(0) ? weights : allocations.map(() => D(1));
   const allocated = largestRemainderAllocate(totalDecimal, safeWeights, 2);
 
   return allocations.map((a, idx) => {
     const shareDec = allocated[idx] ?? D(0);
-    const sharePaise = parseInt(
-      roundTo(shareDec.times(100), 0).toString(),
-      10,
-    );
-    const pct =
-      totalDecimal.gt(0)
-        ? formatFixed(shareDec.div(totalDecimal).times(100), 4)
-        : a.percent !== null && a.percent !== undefined
-          ? String(a.percent)
-          : formatFixed(D(100).div(allocations.length), 4);
+    const sharePaise = parseInt(roundTo(shareDec.times(100), 0).toString(), 10);
+    const pct = totalDecimal.gt(0)
+      ? formatFixed(shareDec.div(totalDecimal).times(100), 4)
+      : a.percent !== null && a.percent !== undefined
+        ? String(a.percent)
+        : formatFixed(D(100).div(allocations.length), 4);
     return {
       ...a,
       amount: formatMoney(shareDec),
@@ -373,10 +367,7 @@ export function hydrateFlowStateFromVoucher(params: {
     ) {
       return true;
     }
-    if (
-      acct?.reservedKey === "purchase_accounts" &&
-      itemType !== "service"
-    ) {
+    if (acct?.reservedKey === "purchase_accounts" && itemType !== "service") {
       return true;
     }
     return false;
@@ -520,7 +511,9 @@ export function hydrateFlowStateFromVoucher(params: {
         const linePostingType =
           (
             matchedVl as
-              | (typeof matchedVl & { postingType?: "REAL" | "STATISTICAL" | null })
+              | (typeof matchedVl & {
+                  postingType?: "REAL" | "STATISTICAL" | null;
+                })
               | undefined
           )?.postingType ??
           (matchedVl ? postingTypeByLineId.get(matchedVl.id) : undefined) ??
@@ -528,7 +521,9 @@ export function hydrateFlowStateFromVoucher(params: {
         const resolvedLinePcId =
           matchedVl?.profitCentreId ??
           s.profitCentreId ??
-          (matchedVl ? profitCentreByLineAllocId.get(matchedVl.id) : undefined) ??
+          (matchedVl
+            ? profitCentreByLineAllocId.get(matchedVl.id)
+            : undefined) ??
           null;
         const rawAllocs = matchedVl
           ? allocsByLineId.get(matchedVl.id)
@@ -541,7 +536,9 @@ export function hydrateFlowStateFromVoucher(params: {
                   shareBasis: "derived" as const,
                   source: "user" as const,
                   ...(linePostingType ? { postingType: linePostingType } : {}),
-                  ...(resolvedLinePcId ? { profitCentreId: resolvedLinePcId } : {}),
+                  ...(resolvedLinePcId
+                    ? { profitCentreId: resolvedLinePcId }
+                    : {}),
                 },
               ]
             : rawAllocs;
@@ -573,9 +570,9 @@ export function hydrateFlowStateFromVoucher(params: {
           taxRateId: taxOpt?.id ?? null,
           hsnSac: resolvedHsn || null,
           gstRate: resolvedGstRate,
-          itcEligibility: ((s.itcEligibility ??
+          itcEligibility: (s.itcEligibility ??
             matchedVl?.itcEligibility ??
-            null) as FlowLine["itcEligibility"]),
+            null) as FlowLine["itcEligibility"],
           tdsSection: s.tdsSection ?? matchedVl?.tdsSection ?? null,
           tdsRate: s.tdsRate ?? matchedVl?.tdsRate ?? null,
           batchName: mode === "clone" ? null : (s.batchName ?? null),
@@ -583,8 +580,8 @@ export function hydrateFlowStateFromVoucher(params: {
           manufacturingDate:
             mode === "clone"
               ? null
-              : ((s as { manufacturingDate?: string | null }).manufacturingDate ??
-                null),
+              : ((s as { manufacturingDate?: string | null })
+                  .manufacturingDate ?? null),
           expiryDate: mode === "clone" ? null : (s.expiryDate ?? null),
           godownId: lineGodownId,
           godownOverridden: Boolean(
@@ -605,8 +602,10 @@ export function hydrateFlowStateFromVoucher(params: {
             extVoucher.internalOrderId ??
             null,
           costCategoryValues:
-            (matchedVl?.costCategoryValuesJson as Record<string, string> | null) ??
-            null,
+            (matchedVl?.costCategoryValuesJson as Record<
+              string,
+              string
+            > | null) ?? null,
           sourceOrderLineId:
             mode === "clone" ? null : (s.sourceOrderLineId ?? null),
           sourceGrnLineId:
@@ -810,8 +809,7 @@ export function hydrateFlowStateFromVoucher(params: {
           costCentreAllocations: allocsByLineId.get(l.id),
           internalOrderId: l.internalOrderId ?? null,
           costCategoryValues:
-            (l.costCategoryValuesJson as Record<string, string> | null) ??
-            null,
+            (l.costCategoryValuesJson as Record<string, string> | null) ?? null,
           godownId: l.godownId ?? null,
           itcEligibility:
             (l.itcEligibility as FlowLine["itcEligibility"]) ?? null,
@@ -841,9 +839,7 @@ export function hydrateFlowStateFromVoucher(params: {
   );
   const noteTargetBillName =
     billAllocations.find((b) => b.billType === "new_ref")?.billName ||
-    (voucher.voucherType === "purchase"
-      ? voucher.referenceNo?.trim()
-      : null) ||
+    (voucher.voucherType === "purchase" ? voucher.referenceNo?.trim() : null) ||
     voucher.voucherNumber;
   const allocated = isNoteRefMode
     ? noteTargetBillName
@@ -852,10 +848,7 @@ export function hydrateFlowStateFromVoucher(params: {
     : mode === "clone"
       ? {}
       : Object.fromEntries(
-          againstRefs.map((b) => [
-            b.billName,
-            formatMoney(D(b.amount || "0")),
-          ]),
+          againstRefs.map((b) => [b.billName, formatMoney(D(b.amount || "0"))]),
         );
   const hasAdvance = billAllocations.some((b) => b.billType === "advance");
   const hasOnAccount = billAllocations.some((b) => b.billType === "on_account");

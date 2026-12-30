@@ -83,7 +83,9 @@ export function computeColumnAggregate(
   }
   if (fn === "distinct") {
     const unique = new Set(
-      values.filter((v) => v !== null && v !== undefined && v !== "").map(String),
+      values
+        .filter((v) => v !== null && v !== undefined && v !== "")
+        .map(String),
     ).size;
     return `${unique.toLocaleString("en-IN")}`;
   }
@@ -99,11 +101,7 @@ export function computeColumnAggregate(
   }
   if (fn === "average") {
     const total = decimals.reduce((acc, d) => acc.plus(d), new Decimal(0));
-    return formatIndianDecimal(
-      total.div(decimals.length),
-      2,
-      currencySymbol,
-    );
+    return formatIndianDecimal(total.div(decimals.length), 2, currencySymbol);
   }
   if (fn === "min") {
     let minVal = decimals[0]!;
@@ -128,9 +126,11 @@ export interface AggregateFooterProps<TData extends object> {
   overrides: Record<string, AggregateFunction>;
   onOverrideChange: (colId: string, fn: AggregateFunction) => void;
   showGridlines: boolean;
-  getPinnedStyle: (
-    column: Column<UnifiedTableFeatures, TData, unknown>,
-  ) => { style: React.CSSProperties; edgeClass?: string; pinnedSide?: "left" | "right" };
+  getPinnedStyle: (column: Column<UnifiedTableFeatures, TData, unknown>) => {
+    style: React.CSSProperties;
+    edgeClass?: string;
+    pinnedSide?: "left" | "right";
+  };
   getRowValue: (row: TData, colId: string) => unknown;
   getRowValueAt?: (rowIndex: number, colId: string) => unknown;
   /** Hide duplicate row count in cell 0 when pagination footer already shows "Showing X–Y of Z" */
@@ -223,12 +223,14 @@ export function AggregateFooter<TData extends object>({
                 isPrimaryDataCol
                   ? "border-e border-grid-border-strong"
                   : !isUtilityCol &&
-                    "border-e border-grid-cell-divider last:border-e-0",
+                      "border-e border-grid-cell-divider last:border-e-0",
                 showGridlines && "border-e border-grid-border last:border-e-0",
                 pinned.edgeClass,
               )}
             >
-              {showRowCount && colIdx === firstDataColIdx && activeFn === "none" ? (
+              {showRowCount &&
+              colIdx === firstDataColIdx &&
+              activeFn === "none" ? (
                 <span className="font-medium text-muted-foreground whitespace-nowrap">
                   {isPaginatedSubset
                     ? `Showing ${rows.length.toLocaleString("en-IN")} of ${totalCount!.toLocaleString("en-IN")}`

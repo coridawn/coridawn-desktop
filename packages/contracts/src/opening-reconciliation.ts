@@ -1,8 +1,5 @@
 import Decimal from "decimal.js";
-import {
-  ITEM_UNIT_ROLE_LABELS,
-  type ItemUnitRole,
-} from "./masters-hierarchy";
+import { ITEM_UNIT_ROLE_LABELS, type ItemUnitRole } from "./masters-hierarchy";
 import { normalizeItemUnitRole } from "./hierarchy-utils";
 
 export interface WorkbookUnitConversionRow {
@@ -48,12 +45,7 @@ export interface OpeningReconciliationResult {
   godownCount: number;
   source: "none" | "items_summary" | "opening_sheet" | "conflict";
   status:
-    | "none"
-    | "summary_only"
-    | "rolled_up"
-    | "matched"
-    | "mismatch"
-    | "invalid";
+    "none" | "summary_only" | "rolled_up" | "matched" | "mismatch" | "invalid";
   resolvedAllocations: ResolvedWorkbookOpeningAllocation[];
   duplicatePairs: string[];
   errors: string[];
@@ -191,10 +183,16 @@ export function validateImportedItemUnits(params: {
     try {
       factorDec = new Decimal(entry.fac);
     } catch {
-      errors.push(`${prefix}Alternate unit "${entry.alt}" has invalid factor "${entry.fac}".`);
+      errors.push(
+        `${prefix}Alternate unit "${entry.alt}" has invalid factor "${entry.fac}".`,
+      );
       continue;
     }
-    if (!factorDec.isFinite() || factorDec.lte(0) || factorDec.decimalPlaces() > 6) {
+    if (
+      !factorDec.isFinite() ||
+      factorDec.lte(0) ||
+      factorDec.decimalPlaces() > 6
+    ) {
       errors.push(
         `${prefix}Factor for alternate unit "${entry.alt}" must be > 0 with at most 6 decimal places.`,
       );
@@ -281,7 +279,9 @@ export function reconcileItemOpeningStock(params: {
 
   if (params.isService) {
     if (hasSummaryQty || hasAllocations) {
-      errors.push(`${prefix}Service items cannot hold opening stock allocations.`);
+      errors.push(
+        `${prefix}Service items cannot hold opening stock allocations.`,
+      );
       return {
         effectiveQty: "0.0000",
         effectiveRate: "0.00",
@@ -348,10 +348,14 @@ export function reconcileItemOpeningStock(params: {
       );
     }
     if (mfgDate && !ISO_DATE_REGEX.test(mfgDate)) {
-      errors.push(`${prefix}Mfg date "${mfgDate}" must be in YYYY-MM-DD format.`);
+      errors.push(
+        `${prefix}Mfg date "${mfgDate}" must be in YYYY-MM-DD format.`,
+      );
     }
     if (expiryDate && !ISO_DATE_REGEX.test(expiryDate)) {
-      errors.push(`${prefix}Expiry date "${expiryDate}" must be in YYYY-MM-DD format.`);
+      errors.push(
+        `${prefix}Expiry date "${expiryDate}" must be in YYYY-MM-DD format.`,
+      );
     }
     if (
       mfgDate &&
@@ -364,7 +368,11 @@ export function reconcileItemOpeningStock(params: {
         `${prefix}Expiry date (${expiryDate}) cannot be earlier than Mfg date (${mfgDate}).`,
       );
     }
-    if (expiryDate && ISO_DATE_REGEX.test(expiryDate) && expiryDate < todayIso) {
+    if (
+      expiryDate &&
+      ISO_DATE_REGEX.test(expiryDate) &&
+      expiryDate < todayIso
+    ) {
       warnings.push(
         `${prefix}Opening batch "${batchName ?? "Default"}" is already expired (${expiryDate}).`,
       );
@@ -464,10 +472,14 @@ export function reconcileItemOpeningStock(params: {
       );
     }
     if (mfg && !ISO_DATE_REGEX.test(mfg)) {
-      errors.push(`${prefix}${allocLabel}: Mfg date "${mfg}" must use YYYY-MM-DD.`);
+      errors.push(
+        `${prefix}${allocLabel}: Mfg date "${mfg}" must use YYYY-MM-DD.`,
+      );
     }
     if (exp && !ISO_DATE_REGEX.test(exp)) {
-      errors.push(`${prefix}${allocLabel}: Expiry date "${exp}" must use YYYY-MM-DD.`);
+      errors.push(
+        `${prefix}${allocLabel}: Expiry date "${exp}" must use YYYY-MM-DD.`,
+      );
     }
     if (
       mfg &&
@@ -635,17 +647,19 @@ export function mergeDuplicateWorkbookAllocations(
     }
   }
 
-  return Array.from(buckets.values()).map(({ row, totalBaseQty, totalValue }) => {
-    const avgRate = totalBaseQty.gt(0)
-      ? totalValue.div(totalBaseQty)
-      : new Decimal(0);
-    return {
-      ...row,
-      quantity: totalBaseQty.toFixed(4),
-      rate: avgRate.toFixed(2),
-      unitSymbol: baseUpper || null,
-    };
-  });
+  return Array.from(buckets.values()).map(
+    ({ row, totalBaseQty, totalValue }) => {
+      const avgRate = totalBaseQty.gt(0)
+        ? totalValue.div(totalBaseQty)
+        : new Decimal(0);
+      return {
+        ...row,
+        quantity: totalBaseQty.toFixed(4),
+        rate: avgRate.toFixed(2),
+        unitSymbol: baseUpper || null,
+      };
+    },
+  );
 }
 
 /** Finds Opening Stock rows whose Item Name / SKU matches no item row on the Items sheet. */

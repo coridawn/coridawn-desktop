@@ -166,13 +166,19 @@ export function parseBankCsv(
     .filter((l) => l.trim().length > 0);
 
   if (rawLines.length < 2) {
-    return { lines: [], skippedRows: 0, errors: ["CSV must contain a header and at least one row."] };
+    return {
+      lines: [],
+      skippedRows: 0,
+      errors: ["CSV must contain a header and at least one row."],
+    };
   }
 
   const headers = splitCsvLine(rawLines[0]!);
   const dateIdx = findColumnIndex(
     headers,
-    options.dateColumn ? [options.dateColumn] : ["txn date", "transaction date", "value date", "date"],
+    options.dateColumn
+      ? [options.dateColumn]
+      : ["txn date", "transaction date", "value date", "date"],
   );
   const descIdx = findColumnIndex(
     headers,
@@ -200,7 +206,9 @@ export function parseBankCsv(
   );
   const balIdx = findColumnIndex(
     headers,
-    options.balanceColumn ? [options.balanceColumn] : ["closing balance", "balance"],
+    options.balanceColumn
+      ? [options.balanceColumn]
+      : ["closing balance", "balance"],
   );
 
   const errors: string[] = [];
@@ -209,7 +217,9 @@ export function parseBankCsv(
     return { lines: [], skippedRows: rawLines.length - 1, errors };
   }
   if (debitIdx < 0 && creditIdx < 0 && amountIdx < 0) {
-    errors.push("Could not identify Debit/Credit or Amount column in CSV header.");
+    errors.push(
+      "Could not identify Debit/Credit or Amount column in CSV header.",
+    );
     return { lines: [], skippedRows: rawLines.length - 1, errors };
   }
 
@@ -251,7 +261,8 @@ export function parseBankCsv(
       }
     }
 
-    const balance = balIdx >= 0 && cols[balIdx] ? formatMoney(toDecimal(cols[balIdx])) : null;
+    const balance =
+      balIdx >= 0 && cols[balIdx] ? formatMoney(toDecimal(cols[balIdx])) : null;
     const debitStr = formatMoney(debit);
     const creditStr = formatMoney(credit);
     const baseKey = `${txnDate}|${debitStr}|${creditStr}|${reference ?? ""}|${description}`;
@@ -265,7 +276,14 @@ export function parseBankCsv(
       debit: debitStr,
       credit: creditStr,
       balance,
-      rowHash: computeStatementRowHash(txnDate, debitStr, creditStr, reference, description, occ),
+      rowHash: computeStatementRowHash(
+        txnDate,
+        debitStr,
+        creditStr,
+        reference,
+        description,
+        occ,
+      ),
       source: "csv",
     });
   }
@@ -291,7 +309,11 @@ function extractOfxTag(block: string, tag: string): string | null {
 export function parseBankOfx(ofxText: string): ParseResult {
   const blocks = ofxText.split(/<STMTTRN>/i).slice(1);
   if (blocks.length === 0) {
-    return { lines: [], skippedRows: 0, errors: ["No <STMTTRN> blocks found in OFX payload."] };
+    return {
+      lines: [],
+      skippedRows: 0,
+      errors: ["No <STMTTRN> blocks found in OFX payload."],
+    };
   }
 
   const occurrenceCounter = new Map<string, number>();
@@ -323,7 +345,8 @@ export function parseBankOfx(ofxText: string): ParseResult {
     const checkNum = extractOfxTag(block, "CHECKNUM");
     const name = extractOfxTag(block, "NAME") ?? "";
     const memo = extractOfxTag(block, "MEMO") ?? "";
-    const description = [name, memo].filter(Boolean).join(" - ") || "OFX Transaction";
+    const description =
+      [name, memo].filter(Boolean).join(" - ") || "OFX Transaction";
     const reference = fitId ?? checkNum ?? null;
 
     const baseKey = `${txnDate}|${debit}|${credit}|${reference ?? ""}|${description}`;
@@ -337,7 +360,14 @@ export function parseBankOfx(ofxText: string): ParseResult {
       debit,
       credit,
       balance: null,
-      rowHash: computeStatementRowHash(txnDate, debit, credit, reference, description, occ),
+      rowHash: computeStatementRowHash(
+        txnDate,
+        debit,
+        credit,
+        reference,
+        description,
+        occ,
+      ),
       source: "ofx",
     });
   });

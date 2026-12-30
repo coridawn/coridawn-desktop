@@ -2058,7 +2058,10 @@ export function ScoutWorkspace({
                                 />
                               }
                             >
-                              <ChevronLeftIcon className="size-4" aria-hidden="true" />
+                              <ChevronLeftIcon
+                                className="size-4"
+                                aria-hidden="true"
+                              />
                             </TooltipTrigger>
                             <TooltipContent side="bottom">Back</TooltipContent>
                           </Tooltip>
@@ -2084,7 +2087,10 @@ export function ScoutWorkspace({
                                 />
                               }
                             >
-                              <ChevronLeftIcon className="size-4" aria-hidden="true" />
+                              <ChevronLeftIcon
+                                className="size-4"
+                                aria-hidden="true"
+                              />
                             </TooltipTrigger>
                             <TooltipContent side="bottom">Back</TooltipContent>
                           </Tooltip>
@@ -2259,7 +2265,10 @@ export function ScoutWorkspace({
                               />
                             }
                           >
-                            <ListTreeIcon className="size-4" aria-hidden="true" />
+                            <ListTreeIcon
+                              className="size-4"
+                              aria-hidden="true"
+                            />
                           </TooltipTrigger>
                           <TooltipContent side="bottom">
                             Load dev to-do response
@@ -2300,7 +2309,10 @@ export function ScoutWorkspace({
                             />
                           }
                         >
-                          <ArrowExpandIcon className="size-4" aria-hidden="true" />
+                          <ArrowExpandIcon
+                            className="size-4"
+                            aria-hidden="true"
+                          />
                         </TooltipTrigger>
                         <TooltipContent side="bottom">
                           Expand to full screen
@@ -2392,7 +2404,9 @@ export function ScoutWorkspace({
                           >
                             <BookOpenIcon aria-hidden="true" />
                           </TooltipTrigger>
-                          <TooltipContent side="bottom">AI Memory</TooltipContent>
+                          <TooltipContent side="bottom">
+                            AI Memory
+                          </TooltipContent>
                         </Tooltip>
                       )}
 
@@ -2737,10 +2751,7 @@ export function ScoutWorkspace({
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
                             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground transition-colors group-hover:text-foreground">
-                              <ChipIcon
-                                className="size-4"
-                                aria-hidden="true"
-                              />
+                              <ChipIcon className="size-4" aria-hidden="true" />
                             </span>
                             <span className="flex min-w-0 flex-col gap-0.5">
                               <span className="truncate text-sm font-medium text-foreground">
@@ -2895,10 +2906,7 @@ export function ScoutWorkspace({
                         >
                           <span className="flex min-w-0 items-center gap-3">
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground transition-colors group-hover:text-foreground">
-                              <ChipIcon
-                                className="size-4"
-                                aria-hidden="true"
-                              />
+                              <ChipIcon className="size-4" aria-hidden="true" />
                             </span>
                             <span className="flex min-w-0 flex-col gap-0.5">
                               <span className="truncate text-sm font-medium text-foreground">
@@ -3170,7 +3178,6 @@ export function ScoutWorkspace({
                         )}
                       </Alert>
                     )}
-
                   </div>
                 </div>
 
@@ -3234,8 +3241,8 @@ export function ScoutWorkspace({
               <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
               <AlertDialogDescription>
                 This permanently removes “
-                {formatThreadTitleForDisplay(deleteTarget?.title ?? "")}” and its
-                message history.
+                {formatThreadTitleForDisplay(deleteTarget?.title ?? "")}” and
+                its message history.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

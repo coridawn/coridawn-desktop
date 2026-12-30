@@ -119,7 +119,10 @@ export function StudioTopBar({
           >
             <SettingsIcon aria-hidden="true" className="size-4" />
           </PopoverTrigger>
-          <PopoverContent align="start" className="flex w-80 max-w-80 flex-col gap-3 rounded-popover border-0 bg-popover p-4 shadow-popover">
+          <PopoverContent
+            align="start"
+            className="flex w-80 max-w-80 flex-col gap-3 rounded-popover border-0 bg-popover p-4 shadow-popover"
+          >
             <span className="text-xs font-semibold text-foreground">
               Identity &amp; Numbering
             </span>
@@ -211,7 +214,10 @@ export function StudioTopBar({
                       });
                   }}
                 >
-                  <SelectTrigger size="sm" aria-label="Base kernel voucher type">
+                  <SelectTrigger
+                    size="sm"
+                    aria-label="Base kernel voucher type"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectPopup>
@@ -291,7 +297,10 @@ export function StudioTopBar({
           {aiRunning ? (
             <Loader2Icon aria-hidden="true" className="size-3.5 animate-spin" />
           ) : (
-            <SparklesIcon aria-hidden="true" className="size-3.5 text-primary" />
+            <SparklesIcon
+              aria-hidden="true"
+              className="size-3.5 text-primary"
+            />
           )}
           <span>{aiRunning ? "Building" : "AI"}</span>
         </Button>
@@ -326,7 +335,10 @@ export function StudioTopBar({
               </span>
             </Badge>
           </PopoverTrigger>
-          <PopoverContent align="end" className="flex w-80 max-w-80 flex-col gap-2 p-3">
+          <PopoverContent
+            align="end"
+            className="flex w-80 max-w-80 flex-col gap-2 p-3"
+          >
             <span className="text-xs font-semibold text-foreground">
               {compiled.ok ? "Verification passed" : "Compiler diagnostics"}
             </span>

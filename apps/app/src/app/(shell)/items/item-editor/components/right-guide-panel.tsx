@@ -205,7 +205,8 @@ export function RightGuidePanel() {
 
   const completedCount = steps.filter((s) => s.isCompleted).length;
   const totalCount = steps.length;
-  const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const progressPct =
+    totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const [expanded, setExpanded] = React.useState(false);
 
   return (

@@ -97,11 +97,11 @@ export function getStockItemSelection(
 
   const hasConfiguredUnits = Boolean(
     item.unitId ||
-      item.defaultPurchaseUnitId ||
-      item.defaultSalesUnitId ||
-      item.defaultPurchaseUnit ||
-      item.defaultSalesUnit ||
-      (item.unitConversions && item.unitConversions.length > 0),
+    item.defaultPurchaseUnitId ||
+    item.defaultSalesUnitId ||
+    item.defaultPurchaseUnit ||
+    item.defaultSalesUnit ||
+    (item.unitConversions && item.unitConversions.length > 0),
   );
 
   const resolvedRate = resolveUnitRate({
@@ -119,7 +119,8 @@ export function getStockItemSelection(
   });
 
   const effectiveRate =
-    resolvedRate.ratePerEnteredUnit && resolvedRate.ratePerEnteredUnit !== "0.00"
+    resolvedRate.ratePerEnteredUnit &&
+    resolvedRate.ratePerEnteredUnit !== "0.00"
       ? resolvedRate.ratePerEnteredUnit
       : (isSalesFlow ? item.standardSellingPrice : item.standardCost) ||
         line.rate ||
@@ -144,7 +145,8 @@ export function getStockItemSelection(
       taxRateId: matchedTaxRate?.id ?? line.taxRateId,
       ...(hasConfiguredUnits
         ? {
-            uomId: resolvedRate.unitId ?? preferredUnitId ?? item.unitId ?? null,
+            uomId:
+              resolvedRate.unitId ?? preferredUnitId ?? item.unitId ?? null,
             unitSymbol: unitLabel,
             conversionFactor: resolvedRate.conversionFactorToBase,
           }
@@ -161,7 +163,8 @@ export function getStockItemSelection(
       unit: unitLabel,
       ...(hasConfiguredUnits
         ? {
-            unitId: resolvedRate.unitId ?? preferredUnitId ?? item.unitId ?? null,
+            unitId:
+              resolvedRate.unitId ?? preferredUnitId ?? item.unitId ?? null,
             conversionFactor: resolvedRate.conversionFactorToBase,
           }
         : {}),

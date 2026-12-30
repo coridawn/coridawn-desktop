@@ -61,7 +61,10 @@ export function ReportCard({
       {totals.length > 0 && (
         <div className="grid grid-cols-2 divide-x divide-y divide-border-subdued sm:grid-cols-3">
           {totals.map((t, idx) => (
-            <div key={idx} className="flex min-w-0 flex-col gap-0.5 px-3.5 py-2.5">
+            <div
+              key={idx}
+              className="flex min-w-0 flex-col gap-0.5 px-3.5 py-2.5"
+            >
               <span className="truncate text-caption text-muted-foreground">
                 {t.label}
               </span>

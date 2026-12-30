@@ -177,7 +177,8 @@ export function SalesInvoiceMatchPanel({
         </Button>
         {!customerAccountId && !linkedLabel && (
           <span className="text-muted-foreground">
-            Pick an open Sales Order or Delivery Challan to carry lines, splits &amp; salesperson
+            Pick an open Sales Order or Delivery Challan to carry lines, splits
+            &amp; salesperson
           </span>
         )}
         {linkedLabel && (
@@ -198,18 +199,19 @@ export function SalesInvoiceMatchPanel({
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Import from Sales Order or Delivery Challan</DialogTitle>
+            <DialogTitle>
+              Import from Sales Order or Delivery Challan
+            </DialogTitle>
             <DialogDescription>
-              Selected documents carry remaining open quantities, Profit Centres,
-              Cost Centre split ratios, Warehouses, and Salesperson automatically.
+              Selected documents carry remaining open quantities, Profit
+              Centres, Cost Centre split ratios, Warehouses, and Salesperson
+              automatically.
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             {fetchError ? (
               <Alert variant="error">
-                <AlertDescription>
-                  {fetchError}
-                </AlertDescription>
+                <AlertDescription>{fetchError}</AlertDescription>
               </Alert>
             ) : isFetching ? (
               <div className="flex flex-col gap-2 py-4">
@@ -304,7 +306,8 @@ export function SalesInvoiceMatchPanel({
               disabled={chosenSources.length === 0}
               onClick={() => applySelection(chosenSources)}
             >
-              Import {chosenSources.length > 0 ? `(${chosenSources.length})` : ""}
+              Import{" "}
+              {chosenSources.length > 0 ? `(${chosenSources.length})` : ""}
             </Button>
           </DialogFooter>
         </DialogContent>

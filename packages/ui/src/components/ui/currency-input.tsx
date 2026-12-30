@@ -144,10 +144,7 @@ export function CurrencyInput({
           disabled={disabled}
           readOnly={readOnly}
           required={required}
-          className={cn(
-            "min-w-0 text-right tabular-nums",
-            inputClassName,
-          )}
+          className={cn("min-w-0 text-right tabular-nums", inputClassName)}
         />
       </InputGroup>
       {caption && !error && (

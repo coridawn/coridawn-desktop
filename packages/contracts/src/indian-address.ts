@@ -146,9 +146,7 @@ export function isGooglePlusCode(raw: string | null | undefined): boolean {
   return tokens.length === 1 && STANDALONE_PLUS_CODE_RE.test(tokens[0]!);
 }
 
-export function stripPlusCodesFromText(
-  raw: string | null | undefined,
-): string {
+export function stripPlusCodesFromText(raw: string | null | undefined): string {
   if (!raw) return "";
   const seen = new Set<string>();
   const cleanedSegments: string[] = [];
@@ -157,7 +155,10 @@ export function stripPlusCodesFromText(
     let next = seg.trim();
     if (!next) continue;
     // Strip leading Plus Code token inside a comma segment (e.g., "G7QR+83X Main Market")
-    next = next.replace(LEADING_PLUS_CODE_RE, "").replace(/^[-,\s]+/, "").trim();
+    next = next
+      .replace(LEADING_PLUS_CODE_RE, "")
+      .replace(/^[-,\s]+/, "")
+      .trim();
     if (!next || isGooglePlusCode(next)) continue;
     const key = next.toLowerCase();
     if (seen.has(key)) continue;
@@ -217,8 +218,7 @@ export function extractIndianPlaceAddress(input: {
   const pincode = rawPin ? (VALID_PIN_RE.exec(rawPin)?.[1] ?? null) : null;
   const gstStateCode = resolveIndianGstStateCode(stateName);
 
-  const city =
-    locality ?? adminLevel3 ?? adminLevel2 ?? sublocality1 ?? null;
+  const city = locality ?? adminLevel3 ?? adminLevel2 ?? sublocality1 ?? null;
   const district = adminLevel2;
 
   const streetPart = [streetNo, route].filter(Boolean).join(" ").trim() || null;
@@ -368,7 +368,8 @@ export function extractGstinAddressLines(input: {
   const line2Candidates = dedupeStrings([locality, landmark]).filter((part) => {
     const lower = part.toLowerCase();
     if (resolvedCity && lower === resolvedCity.toLowerCase()) return false;
-    if (addressLine1 && addressLine1.toLowerCase().includes(lower)) return false;
+    if (addressLine1 && addressLine1.toLowerCase().includes(lower))
+      return false;
     return true;
   });
   let addressLine2 =

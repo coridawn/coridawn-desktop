@@ -142,7 +142,9 @@ export function summarizeOutbox(items: OutboxItem[]): {
   };
 }
 
-export type OutboxSender = (item: OutboxItem) => Promise<{ ok: boolean; error?: string }>;
+export type OutboxSender = (
+  item: OutboxItem,
+) => Promise<{ ok: boolean; error?: string }>;
 
 export interface UseOfflineOutboxResult {
   isOnline: boolean;
@@ -189,13 +191,16 @@ export function useOfflineOutbox(
     };
   }, []);
 
-  const persist = React.useCallback((updater: (prev: OutboxItem[]) => OutboxItem[]) => {
-    setItems((prev) => {
-      const next = updater(prev);
-      writeOutboxToStorage(next);
-      return next;
-    });
-  }, []);
+  const persist = React.useCallback(
+    (updater: (prev: OutboxItem[]) => OutboxItem[]) => {
+      setItems((prev) => {
+        const next = updater(prev);
+        writeOutboxToStorage(next);
+        return next;
+      });
+    },
+    [],
+  );
 
   const enqueue = React.useCallback(
     (entry: {
@@ -203,7 +208,8 @@ export function useOfflineOutbox(
       entityType: string;
       payload: Record<string, unknown>;
     }) => {
-      const key = entry.idempotencyKey ?? createIdempotencyKey(entry.entityType);
+      const key =
+        entry.idempotencyKey ?? createIdempotencyKey(entry.entityType);
       const ts = new Date().toISOString();
       const created: OutboxItem = {
         idempotencyKey: key,

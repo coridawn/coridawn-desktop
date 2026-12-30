@@ -29,8 +29,15 @@ const optionalFactor = z
 export const itemTaxSlabSchema = z.object({
   minRatePaise: z.number().int().min(0),
   maxRatePaise: z.number().int().positive().nullable(),
-  gstRate: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/),
-  cessRate: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/).default("0.00"),
+  gstRate: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/),
+  cessRate: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/)
+    .default("0.00"),
   effectiveFrom: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -128,8 +135,7 @@ export const stockItemFormSchema = z
       if (rate > 0) {
         ctx.addIssue({
           code: "custom",
-          message:
-            "Exempt, Nil-Rated, or Non-GST items must have 0% GST rate.",
+          message: "Exempt, Nil-Rated, or Non-GST items must have 0% GST rate.",
           path: ["gstRate"],
         });
       }

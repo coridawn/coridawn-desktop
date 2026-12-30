@@ -192,11 +192,13 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
 
   it("strips internal HSN basis reasoning text and formats human timeline sentences", () => {
     expect(
-      cleanItemDescription("Steel hex bolts M10 | HSN basis: 7318 screws & bolts"),
+      cleanItemDescription(
+        "Steel hex bolts M10 | HSN basis: 7318 screws & bolts",
+      ),
     ).toBe("Steel hex bolts M10");
-    expect(
-      cleanItemDescription("Copper tape (HSN basis: 7410)"),
-    ).toBe("Copper tape");
+    expect(cleanItemDescription("Copper tape (HSN basis: 7410)")).toBe(
+      "Copper tape",
+    );
 
     const sentence = formatMovementTimelineSentence(
       {
@@ -216,7 +218,8 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
   });
 
   it("renders PartyProfileView with multiple Surfaces and ZERO nested [data-surface] ancestors", async () => {
-    const { PartyProfileView } = await import("@/modules/parties/party-profile");
+    const { PartyProfileView } =
+      await import("@/modules/parties/party-profile");
     const html = renderToStaticMarkup(
       React.createElement(PartyProfileView, {
         canWrite: true,
@@ -303,9 +306,8 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
   });
 
   it("renders ItemDetailView with unit decimals, cleaned description, human timeline, and zero nested Surfaces", async () => {
-    const { ItemDetailView } = await import(
-      "@/app/(shell)/items/[itemId]/item-detail-view"
-    );
+    const { ItemDetailView } =
+      await import("@/app/(shell)/items/[itemId]/item-detail-view");
     const html = renderToStaticMarkup(
       React.createElement(ItemDetailView, {
         item: {
@@ -402,9 +404,8 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
   });
 
   it("renders VoucherDetailClient with DetailPage, flat rail, and ZERO nested [data-surface] ancestors", async () => {
-    const { VoucherDetailClient } = await import(
-      "@/app/(shell)/vouchers/[id]/voucher-detail-client"
-    );
+    const { VoucherDetailClient } =
+      await import("@/app/(shell)/vouchers/[id]/voucher-detail-client");
     const html = renderToStaticMarkup(
       React.createElement(VoucherDetailClient, {
         voucher: {
@@ -520,22 +521,25 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
   });
 
   it("never leaks UUIDs in FrameHeader breadcrumbs, history titles, or Scout SSR markup", async () => {
-    const consoleErrSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleErrSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     try {
-      const { resolveBreadcrumbs } = await import(
-        "@/components/shell/frame-header"
-      );
+      const { resolveBreadcrumbs } =
+        await import("@/components/shell/frame-header");
       const rawUuid = "2d28d753-00bd-4ae1-800f-3d309336addf";
       const scoutCrumb = resolveBreadcrumbs(`/assistant/${rawUuid}`, false);
       expect(scoutCrumb.title).toBe("Coridawn Scout");
       expect(scoutCrumb.title).not.toContain("2d28d753");
 
-      const detailFallback = resolveBreadcrumbs(`/vouchers/custom/${rawUuid}`, false);
+      const detailFallback = resolveBreadcrumbs(
+        `/vouchers/custom/${rawUuid}`,
+        false,
+      );
       expect(detailFallback.title).not.toContain("2d28d753");
 
-      const { ScoutHistorySidebar, formatThreadTitleForDisplay } = await import(
-        "@/components/assistant/scout-history-sidebar"
-      );
+      const { ScoutHistorySidebar, formatThreadTitleForDisplay } =
+        await import("@/components/assistant/scout-history-sidebar");
       expect(formatThreadTitleForDisplay(rawUuid)).toBe("New conversation");
 
       const fixedNow = Date.UTC(2026, 11, 14, 18, 0, 0);
@@ -587,9 +591,7 @@ describe("Polaris 2.0 Surface & Detail Page DOM Invariants", () => {
       expect(sidebarHtml1).not.toContain(rawUuid);
       expect(sidebarHtml1).not.toContain("Back to workspace");
 
-      const { AssistantScreen } = await import(
-        "@/modules/ai/assistant-screen"
-      );
+      const { AssistantScreen } = await import("@/modules/ai/assistant-screen");
       const pageProps = {
         canWrite: true,
         chat: {

@@ -35,9 +35,7 @@ function makeSampleVoucher(rowCount: number): VoucherPrintData {
     taxAmount: String(
       (((i + 1) * 450 - (i % 3 === 0 ? 10 : 0)) * 0.18).toFixed(2),
     ),
-    total: String(
-      (((i + 1) * 450 - (i % 3 === 0 ? 10 : 0)) * 1.18).toFixed(2),
-    ),
+    total: String((((i + 1) * 450 - (i % 3 === 0 ? 10 : 0)) * 1.18).toFixed(2)),
   }));
 
   return {
@@ -78,7 +76,8 @@ function makeSampleVoucher(rowCount: number): VoucherPrintData {
     bankAccount: "50200012345678",
     bankIfsc: "HDFC0000123",
     upiId: "apexdistributors@hdfcbank",
-    terms: "Payment due within 30 days. Disputes subject to Mumbai jurisdiction.",
+    terms:
+      "Payment due within 30 days. Disputes subject to Mumbai jurisdiction.",
     signatoryName: "Rajesh Kulkarni",
   };
 }
@@ -170,7 +169,9 @@ function PrintQaInner() {
       setThermalHeightMm(null);
       return;
     }
-    const el = document.querySelector("[data-print-root]") as HTMLElement | null;
+    const el = document.querySelector(
+      "[data-print-root]",
+    ) as HTMLElement | null;
     if (el) {
       const mm = Math.max(60, Math.ceil((el.scrollHeight * 25.4) / 96) + 6);
       setThermalHeightMm(mm);
@@ -199,7 +200,11 @@ function PrintQaInner() {
 
   if (mode === "po") {
     return (
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-5 focus:outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-7xl p-5 focus:outline-none"
+      >
         <PurchaseOrderEditor masters={SAMPLE_MASTERS} />
       </main>
     );
@@ -207,7 +212,11 @@ function PrintQaInner() {
 
   if (mode === "bill") {
     return (
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl p-5 focus:outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-7xl p-5 focus:outline-none"
+      >
         <PurchaseBillEditor
           masters={SAMPLE_MASTERS}
           accounts={[
@@ -328,7 +337,12 @@ function PrintQaInner() {
               { key: "party", label: "Customer", widthPct: 18 },
               { key: "gstin", label: "GSTIN", widthPct: 13 },
               { key: "pos", label: "PoS", widthPct: 7 },
-              { key: "taxable", label: "Taxable", align: "right", widthPct: 11 },
+              {
+                key: "taxable",
+                label: "Taxable",
+                align: "right",
+                widthPct: 11,
+              },
               { key: "cgst", label: "CGST", align: "right", widthPct: 9 },
               { key: "sgst", label: "SGST", align: "right", widthPct: 9 },
               { key: "total", label: "Total", align: "right", widthPct: 10 },

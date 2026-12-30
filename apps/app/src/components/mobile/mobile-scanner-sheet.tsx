@@ -386,66 +386,67 @@ export function MobileScannerSheet({
     [scannedCode],
   );
 
-  const postScanActions: ReadonlyArray<PostScanActionDef> = React.useMemo(() => {
-    const baseActions: PostScanActionDef[] = [
-      {
-        key: "add_to_bill",
-        label: "Add to Active Bill",
-        description: "Append SKU or HSN directly to a sales draft",
-        hrefForCode: (code) =>
-          `/vouchers/new?type=sales&scan=${encodeURIComponent(code)}`,
-      },
-      {
-        key: "receive_grn",
-        label: "Receive GRN",
-        description: "Match incoming stock against a Purchase Order",
-        hrefForCode: (code) =>
-          `/vouchers/new?type=purchase&scan=${encodeURIComponent(code)}`,
-      },
-      {
-        key: "adjust_stock",
-        label: "Adjust Stock",
-        description: "Record physical count or shrinkage variance",
-        hrefForCode: (code) => `/items?search=${encodeURIComponent(code)}`,
-      },
-      {
-        key: "create_item_ai",
-        label: "Create New Item (AI Autofill)",
-        description: lookupResult?.title
-          ? `Prefill "${lookupResult.title}" with HSN & unit`
-          : "Draft item master with suggested HSN & GST rate",
-        hrefForCode: buildCreateItemHref,
-      },
-      {
-        key: "lookup_party",
-        label: `Lookup ${formatAccountingTerm("ledger_account", workspaceMode)} / Party`,
-        description: "Inspect balance, GSTIN, or recent vouchers",
-        hrefForCode: (code) => `/parties?search=${encodeURIComponent(code)}`,
-      },
-    ];
+  const postScanActions: ReadonlyArray<PostScanActionDef> =
+    React.useMemo(() => {
+      const baseActions: PostScanActionDef[] = [
+        {
+          key: "add_to_bill",
+          label: "Add to Active Bill",
+          description: "Append SKU or HSN directly to a sales draft",
+          hrefForCode: (code) =>
+            `/vouchers/new?type=sales&scan=${encodeURIComponent(code)}`,
+        },
+        {
+          key: "receive_grn",
+          label: "Receive GRN",
+          description: "Match incoming stock against a Purchase Order",
+          hrefForCode: (code) =>
+            `/vouchers/new?type=purchase&scan=${encodeURIComponent(code)}`,
+        },
+        {
+          key: "adjust_stock",
+          label: "Adjust Stock",
+          description: "Record physical count or shrinkage variance",
+          hrefForCode: (code) => `/items?search=${encodeURIComponent(code)}`,
+        },
+        {
+          key: "create_item_ai",
+          label: "Create New Item (AI Autofill)",
+          description: lookupResult?.title
+            ? `Prefill "${lookupResult.title}" with HSN & unit`
+            : "Draft item master with suggested HSN & GST rate",
+          hrefForCode: buildCreateItemHref,
+        },
+        {
+          key: "lookup_party",
+          label: `Lookup ${formatAccountingTerm("ledger_account", workspaceMode)} / Party`,
+          description: "Inspect balance, GSTIN, or recent vouchers",
+          hrefForCode: (code) => `/parties?search=${encodeURIComponent(code)}`,
+        },
+      ];
 
-    if (!resolvedCapture) return baseActions;
+      if (!resolvedCapture) return baseActions;
 
-    const role: ErpPersonaRole =
-      workspaceMode === "ca_pro" ? "accountant" : "founder";
-    const ranked = rankAdaptiveActions({
-      role,
-      contextRoute: "/capture",
-      actions: DEFAULT_ERP_ADAPTIVE_ACTIONS,
-      usageStats: [],
-    });
+      const role: ErpPersonaRole =
+        workspaceMode === "ca_pro" ? "accountant" : "founder";
+      const ranked = rankAdaptiveActions({
+        role,
+        contextRoute: "/capture",
+        actions: DEFAULT_ERP_ADAPTIVE_ACTIONS,
+        usageStats: [],
+      });
 
-    const rankOrder = new Map<string, number>();
-    for (const [idx, item] of ranked.entries()) {
-      rankOrder.set(item.actionId, idx);
-    }
+      const rankOrder = new Map<string, number>();
+      for (const [idx, item] of ranked.entries()) {
+        rankOrder.set(item.actionId, idx);
+      }
 
-    return [...baseActions].sort((a, b) => {
-      const aRank = rankOrder.get(a.key) ?? baseActions.length;
-      const bRank = rankOrder.get(b.key) ?? baseActions.length;
-      return aRank - bRank;
-    });
-  }, [workspaceMode, resolvedCapture, lookupResult]);
+      return [...baseActions].sort((a, b) => {
+        const aRank = rankOrder.get(a.key) ?? baseActions.length;
+        const bRank = rankOrder.get(b.key) ?? baseActions.length;
+        return aRank - bRank;
+      });
+    }, [workspaceMode, resolvedCapture, lookupResult]);
 
   const handleActionSelect = (action: PostScanActionDef) => {
     if (!scannedCode) return;
@@ -687,7 +688,10 @@ export function MobileScannerSheet({
             </div>
           )}
 
-          <form onSubmit={handleManualSubmit} className="flex items-center gap-2">
+          <form
+            onSubmit={handleManualSubmit}
+            className="flex items-center gap-2"
+          >
             <Input
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
@@ -727,7 +731,7 @@ export function MobileScannerSheet({
                       : lookupResult?.source &&
                           lookupResult.source !== "unmatched"
                         ? lookupResult.source
-                        : lookupResult?.format ?? "Ready"}
+                        : (lookupResult?.format ?? "Ready")}
                 </Badge>
               </div>
 

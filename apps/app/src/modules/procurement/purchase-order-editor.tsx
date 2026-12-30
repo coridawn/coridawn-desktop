@@ -546,8 +546,7 @@ export function PurchaseOrderEditor({
       setExpectedDeliveryDate(auto.suggestedExpectedDeliveryDate);
     }
     if (!cpcContext?.enabled) return;
-    const fullSupplier =
-      masters.suppliers.find((s) => s.id === nextId) ?? null;
+    const fullSupplier = masters.suppliers.find((s) => s.id === nextId) ?? null;
     const supplierPcDefault: string | null =
       fullSupplier?.defaultProfitCentreId ??
       fullSupplier?.groupDefaultProfitCentreId ??
@@ -570,10 +569,12 @@ export function PurchaseOrderEditor({
         const fullItem = l.stockItemId
           ? (masters.stockItems.find((x) => x.id === l.stockItemId) ?? null)
           : null;
-        const isStock = !fullItem || !fullItem.itemType || fullItem.itemType === "stock";
+        const isStock =
+          !fullItem || !fullItem.itemType || fullItem.itemType === "stock";
         const lineGodown =
-          masters.godowns.find((g) => g.id === (l.godownId || deliveryGodownId)) ??
-          null;
+          masters.godowns.find(
+            (g) => g.id === (l.godownId || deliveryGodownId),
+          ) ?? null;
         const sug = suggestCpcForContext({
           flowType: "purchase-order",
           postingDate: poDate,
@@ -595,7 +596,8 @@ export function PurchaseOrderEditor({
           ...(!l.profitCentreManual && sug.profitCentre?.id
             ? {
                 profitCentreId: sug.profitCentre.id,
-                profitCentreAiFilled: sug.profitCentre.confidenceLabel !== "Rule",
+                profitCentreAiFilled:
+                  sug.profitCentre.confidenceLabel !== "Rule",
                 profitCentreSourceLabel: sug.profitCentre.reason ?? null,
               }
             : {}),
@@ -747,9 +749,12 @@ export function PurchaseOrderEditor({
       const lineItem = l.stockItemId
         ? itemsList.find((it) => it.id === l.stockItemId)
         : null;
-      const requiresGodown =
-        !lineItem || isStockTrackedItem(lineItem.itemType);
-      if (isMultiGodown && requiresGodown && !(l.godownId || deliveryGodownId)) {
+      const requiresGodown = !lineItem || isStockTrackedItem(lineItem.itemType);
+      if (
+        isMultiGodown &&
+        requiresGodown &&
+        !(l.godownId || deliveryGodownId)
+      ) {
         return `Select a delivery godown for ${l.itemName} to continue.`;
       }
       let qty: Decimal;
@@ -932,9 +937,7 @@ export function PurchaseOrderEditor({
           )}
           {masters.settings.poApprovalEnabled && (
             <Badge variant={requiresApproval ? "warning-light" : "secondary"}>
-              {requiresApproval
-                ? "Needs approval"
-                : "Below approval threshold"}
+              {requiresApproval ? "Needs approval" : "Below approval threshold"}
             </Badge>
           )}
         </div>
@@ -1178,8 +1181,12 @@ export function PurchaseOrderEditor({
               <div className="flex flex-col gap-0.5">
                 <CardTitle>Order line items</CardTitle>
                 <span className="text-xs text-muted-foreground">
-                  Edit HSN/SAC, Qty/Unit, Discount, GST{showGodownColumn ? ", Godown" : ""}
-                  {showPcPicker || showCcPicker ? " & Cost/Profit Centres" : ""} inline per row — scroll horizontally to see all columns.
+                  Edit HSN/SAC, Qty/Unit, Discount, GST
+                  {showGodownColumn ? ", Godown" : ""}
+                  {showPcPicker || showCcPicker
+                    ? " & Cost/Profit Centres"
+                    : ""}{" "}
+                  inline per row — scroll horizontally to see all columns.
                 </span>
               </div>
               {!isLockedForEdit && (
@@ -1207,22 +1214,40 @@ export function PurchaseOrderEditor({
                     <TableHead dataType="text" className="min-w-28">
                       HSN / SAC
                     </TableHead>
-                    <TableHead dataType="number" className="min-w-36 text-right">
+                    <TableHead
+                      dataType="number"
+                      className="min-w-36 text-right"
+                    >
                       Qty / Unit
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-36 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-36 text-right"
+                    >
                       Rate
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-44 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-44 text-right"
+                    >
                       Discount
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-28 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-28 text-right"
+                    >
                       Taxable (₹)
                     </TableHead>
-                    <TableHead dataType="percent" className="min-w-36 text-right">
+                    <TableHead
+                      dataType="percent"
+                      className="min-w-36 text-right"
+                    >
                       GST %
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-26 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-26 text-right"
+                    >
                       Tax (₹)
                     </TableHead>
                     {showGodownColumn && (
@@ -1346,8 +1371,8 @@ export function PurchaseOrderEditor({
 
                     const isInventoryLine = Boolean(
                       lineStockItem &&
-                        (!lineStockItem.itemType ||
-                          lineStockItem.itemType === "stock"),
+                      (!lineStockItem.itemType ||
+                        lineStockItem.itemType === "stock"),
                     );
                     const ccNaState: CentrePickerNaState | null =
                       !line.costCentreId &&
@@ -1382,7 +1407,11 @@ export function PurchaseOrderEditor({
                       : null;
 
                     return (
-                      <TableRow key={line.key} data-po-line-row="" className="group">
+                      <TableRow
+                        key={line.key}
+                        data-po-line-row=""
+                        className="group"
+                      >
                         <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
                           {idx + 1}
                         </TableCell>
@@ -1452,7 +1481,9 @@ export function PurchaseOrderEditor({
                             )}
                             {(() => {
                               const lineItem = line.stockItemId
-                                ? itemsList.find((x) => x.id === line.stockItemId)
+                                ? itemsList.find(
+                                    (x) => x.id === line.stockItemId,
+                                  )
                                 : null;
                               return lineItem ? (
                                 <LineMultiUnitHint
@@ -2055,7 +2086,9 @@ export function PurchaseOrderEditor({
           {cpcContext?.enabled && (
             <Card>
               <CardHeader>
-                <CardTitle>Document default cost &amp; profit centres</CardTitle>
+                <CardTitle>
+                  Document default cost &amp; profit centres
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <p className="text-xs text-muted-foreground">
@@ -2190,7 +2223,10 @@ export function PurchaseOrderEditor({
 
         {/* ── TAB 3: Linked GRNs & Purchase Bills (existing POs) ── */}
         {initialPo && (
-          <TabsPanel value="linked" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <TabsPanel
+            value="linked"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2"
+          >
             <Card className="overflow-hidden">
               <CardHeader>
                 <CardTitle>
@@ -2252,7 +2288,9 @@ export function PurchaseOrderEditor({
                             data-primary-cta=""
                             render={
                               <Link
-                                href={hrefFor(`/purchases/grn/new?poId=${initialPo.id}`)}
+                                href={hrefFor(
+                                  `/purchases/grn/new?poId=${initialPo.id}`,
+                                )}
                               />
                             }
                           >
@@ -2320,7 +2358,9 @@ export function PurchaseOrderEditor({
                             variant="secondary"
                             render={
                               <Link
-                                href={hrefFor(`/purchases/bills/new?poId=${initialPo.id}`)}
+                                href={hrefFor(
+                                  `/purchases/bills/new?poId=${initialPo.id}`,
+                                )}
                               />
                             }
                           >

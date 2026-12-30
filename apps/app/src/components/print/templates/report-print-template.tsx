@@ -67,7 +67,11 @@ export function ReportPrintTemplate({
         </div>
       </div>
 
-      <Table borderless data-print-table="lines" className="w-full border-collapse">
+      <Table
+        borderless
+        data-print-table="lines"
+        className="w-full border-collapse"
+      >
         <thead>
           <tr className="border-b border-paper-foreground/70 bg-paper-accent font-semibold">
             {data.columns.map((col) => (

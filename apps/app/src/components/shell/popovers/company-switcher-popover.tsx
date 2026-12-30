@@ -19,6 +19,7 @@ import {
 } from "@coridawn/ui/components/ui/popover";
 import {
   CheckIcon,
+  ChevronDownIcon,
   LogOutIcon,
   PlusCircleIcon,
   SettingsIcon,
@@ -128,7 +129,7 @@ export function CompanySwitcherPopover({
 }: {
   className?: string;
   initialTenant?: Tenant | null;
-  mode?: "expanded" | "rail" | "settings-card";
+  mode?: "expanded" | "rail" | "topbar" | "settings-card";
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -295,7 +296,7 @@ export function CompanySwitcherPopover({
         aria-label={
           current ? `Switch company (${current.name})` : "Switch company"
         }
-        className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-chrome-ring"
+        className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover"
       >
         <Avatar className="size-5 rounded-md border border-shell-border">
           {current && (
@@ -306,13 +307,40 @@ export function CompanySwitcherPopover({
           </AvatarFallback>
         </Avatar>
       </Button>
+    ) : mode === "topbar" ? (
+      <Button
+        type="button"
+        variant="tertiary"
+        data-testid="company-switcher-trigger"
+        className={cn(
+          "h-8 max-w-52 justify-between gap-2 rounded-lg px-2 text-left font-medium transition-colors duration-fast hover:bg-surface-hover",
+          open && "bg-surface-hover",
+          className,
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <Avatar className="size-5 shrink-0 rounded-md">
+            {current && <AvatarImage src={companyIconSrc(current)} alt="" />}
+            <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-medium text-brand-avatar-foreground">
+              <CoridawnMark className="size-3.5" />
+            </AvatarFallback>
+          </Avatar>
+          <span className="truncate text-sm font-semibold text-foreground">
+            {current?.name ?? "Coridawn"}
+          </span>
+          <ChevronDownIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </div>
+      </Button>
     ) : (
       <Button
         type="button"
         variant="tertiary"
         data-testid="company-switcher-trigger"
         className={cn(
-          "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-chrome-ring",
+          "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg",
           open && "bg-shell-hover-bg",
           className,
         )}

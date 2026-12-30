@@ -359,9 +359,7 @@ export function createBillingService() {
           ? catalogPlan.yearlyPrice
           : catalogPlan.monthlyPrice;
       const base = new Decimal(baseNum).toDecimalPlaces(2);
-      const tax = base
-        .times("0.18")
-        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      const tax = base.times("0.18").toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       return {
         baseAmount: base.toFixed(2),
         taxAmount: tax.toFixed(2),

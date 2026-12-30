@@ -21,7 +21,9 @@ export function parseGoogleSheetsUrl(rawUrl: string): ParsedGoogleSheetUrl {
   try {
     parsed = new URL(trimmed);
   } catch {
-    throw new Error("Invalid URL format. Paste a full https://docs.google.com/spreadsheets/d/... link.");
+    throw new Error(
+      "Invalid URL format. Paste a full https://docs.google.com/spreadsheets/d/... link.",
+    );
   }
 
   if (parsed.protocol !== "https:") {
@@ -35,7 +37,9 @@ export function parseGoogleSheetsUrl(rawUrl: string): ParsedGoogleSheetUrl {
   }
 
   if (parsed.username || parsed.password || parsed.port) {
-    throw new Error("Google Sheets URL must not contain credentials or custom ports.");
+    throw new Error(
+      "Google Sheets URL must not contain credentials or custom ports.",
+    );
   }
 
   const match = /^\/spreadsheets\/d\/([a-zA-Z0-9_-]{10,120})(?:\/|$)/.exec(

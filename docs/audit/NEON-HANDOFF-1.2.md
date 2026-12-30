@@ -27,6 +27,7 @@ export interface StockReconcile {
 ```
 
 ### UI Requirements for Neon:
+
 1. Render the recon banner directly from `view.reconcile` (`v_stock_gl_recon` parity) and format all currency figures via `<Money value={...} tabular />` (`D12`).
 2. When `view.reconcile.perLedger` contains > 1 mapped `stock_in_hand` account (per-item / per-group mappings), add a collapsible breakdown table or popover showing `accountName | subledger | gl | diff | status`.
 3. Never display hardcoded text `"differs from books"` without displaying the exact `<Money value={view.reconcile.difference} tabular />` and offering an explanation/CTA linking to `backfill:stock-gl` or pending-period review.
@@ -35,6 +36,7 @@ export interface StockReconcile {
 ## 2. Low-Stock vs Out-of-Stock Consistency (`D4`)
 
 All stock status checks share `classifyStockStatus` from `@coridawn/contracts`:
+
 - **Out of stock (`isOutOfStock`)**: `quantity <= 0`
 - **Low stock (`isLowStock`)**: `reorderLevel > 0` AND `0 < quantity <= reorderLevel`
 - **Needs reorder (`needsReorder`)**: `reorderLevel > 0` AND `quantity <= reorderLevel` (covers both out-of-stock and low-stock items when raising PO suggestions).

@@ -6,17 +6,17 @@
 
 ## Category A Breakdown
 
-| Kind | Hit Count |
-| --- | ---: |
-| `package-scope-or-import` | 5685 |
-| `documentation` | 363 |
-| `code-comment-or-identifier` | 100 |
-| `ui-email-pdf-seed` | 46 |
-| `go-module-path` | 37 |
-| `eslint-plugin-or-rule` | 32 |
-| `eslint-config` | 3 |
-| `package-manifest` | 2 |
-| `go-code-or-ui` | 1 |
+| Kind                         | Hit Count |
+| ---------------------------- | --------: |
+| `package-scope-or-import`    |      5685 |
+| `documentation`              |       363 |
+| `code-comment-or-identifier` |       100 |
+| `ui-email-pdf-seed`          |        46 |
+| `go-module-path`             |        37 |
+| `eslint-plugin-or-rule`      |        32 |
+| `eslint-config`              |         3 |
+| `package-manifest`           |         2 |
+| `go-code-or-ui`              |         1 |
 
 ### Category A Non-Import Samples (`file:line`)
 
@@ -143,46 +143,45 @@
 
 ### Category A Top 30 Files by Hit Count
 
-| File | Hits |
-| --- | ---: |
-| `docs/audit/field-inventory.json` | 508 |
-| `docs/merge/evidence/tier-1/output.txt` | 111 |
-| `docs/INVARIANTS.md` | 50 |
-| `docs/v7/MORNING-HANDOFF.md` | 34 |
-| `docs/bridge-v2/STATE.md` | 33 |
-| `docs/voucher-entry/UI-AUDIT.md` | 33 |
-| `docs/demo/DISCOVERY.md` | 32 |
-| `apps/app/src/modules/cpc/centres-workspace.tsx` | 27 |
-| `docs/plans/production-readiness-audit-plan.md` | 26 |
-| `apps/app/src/modules/parties/parties-screen.tsx` | 24 |
-| `docs/deploy/SPLIT_PLAN.md` | 24 |
-| `apps/app/src/modules/bridge/bridge-settings-client.tsx` | 23 |
-| `apps/app/src/modules/stock/stock-screen.tsx` | 22 |
-| `docs/audit/NEON-HANDOFF-0.md` | 22 |
-| `apps/app/src/app/(shell)/home-view.tsx` | 21 |
-| `apps/app/src/app/(shell)/reports/studio/report-studio-workspace.tsx` | 21 |
-| `apps/app/src/modules/cpc/cpc-reports-suite.tsx` | 21 |
-| `apps/app/src/app/(shell)/items/item-editor/components/overview-tab.tsx` | 20 |
-| `apps/app/src/modules/bank/bank-screen.tsx` | 20 |
-| `apps/app/src/modules/cpc/budgets-workspace.tsx` | 20 |
-| `docs/item-form/AUDIT.md` | 20 |
-| `apps/app/src/components/report-studio/sql-results-panel.tsx` | 19 |
-| `apps/app/src/modules/accounts/accounts-screen.tsx` | 19 |
-| `apps/app/src/modules/procurement/procurement-source-picker-dialog.tsx` | 19 |
-| `apps/app/src/modules/settings/company-settings-panels.tsx` | 19 |
-| `apps/app/src/modules/stock/items-screen.tsx` | 19 |
-| `apps/app/src/modules/stock/masters-workspace.tsx` | 19 |
-| `apps/accounts/src/app/onboarding/onboarding-wizard.tsx` | 18 |
-| `apps/app/src/components/onboarding/dual-path-onboarding-wizard.tsx` | 18 |
-| `apps/app/src/modules/cpc/allocations-workspace.tsx` | 18 |
+| File                                                                     | Hits |
+| ------------------------------------------------------------------------ | ---: |
+| `docs/audit/field-inventory.json`                                        |  508 |
+| `docs/merge/evidence/tier-1/output.txt`                                  |  111 |
+| `docs/INVARIANTS.md`                                                     |   50 |
+| `docs/v7/MORNING-HANDOFF.md`                                             |   34 |
+| `docs/bridge-v2/STATE.md`                                                |   33 |
+| `docs/voucher-entry/UI-AUDIT.md`                                         |   33 |
+| `docs/demo/DISCOVERY.md`                                                 |   32 |
+| `apps/app/src/modules/cpc/centres-workspace.tsx`                         |   27 |
+| `docs/plans/production-readiness-audit-plan.md`                          |   26 |
+| `apps/app/src/modules/parties/parties-screen.tsx`                        |   24 |
+| `docs/deploy/SPLIT_PLAN.md`                                              |   24 |
+| `apps/app/src/modules/bridge/bridge-settings-client.tsx`                 |   23 |
+| `apps/app/src/modules/stock/stock-screen.tsx`                            |   22 |
+| `docs/audit/NEON-HANDOFF-0.md`                                           |   22 |
+| `apps/app/src/app/(shell)/home-view.tsx`                                 |   21 |
+| `apps/app/src/app/(shell)/reports/studio/report-studio-workspace.tsx`    |   21 |
+| `apps/app/src/modules/cpc/cpc-reports-suite.tsx`                         |   21 |
+| `apps/app/src/app/(shell)/items/item-editor/components/overview-tab.tsx` |   20 |
+| `apps/app/src/modules/bank/bank-screen.tsx`                              |   20 |
+| `apps/app/src/modules/cpc/budgets-workspace.tsx`                         |   20 |
+| `docs/item-form/AUDIT.md`                                                |   20 |
+| `apps/app/src/components/report-studio/sql-results-panel.tsx`            |   19 |
+| `apps/app/src/modules/accounts/accounts-screen.tsx`                      |   19 |
+| `apps/app/src/modules/procurement/procurement-source-picker-dialog.tsx`  |   19 |
+| `apps/app/src/modules/settings/company-settings-panels.tsx`              |   19 |
+| `apps/app/src/modules/stock/items-screen.tsx`                            |   19 |
+| `apps/app/src/modules/stock/masters-workspace.tsx`                       |   19 |
+| `apps/accounts/src/app/onboarding/onboarding-wizard.tsx`                 |   18 |
+| `apps/app/src/components/onboarding/dual-path-onboarding-wizard.tsx`     |   18 |
+| `apps/app/src/modules/cpc/allocations-workspace.tsx`                     |   18 |
 
 ## Category B Summary (See [RENAME-DEFERRED.md](./RENAME-DEFERRED.md) for all line entries)
 
-| Reason | Hit Count |
-| --- | ---: |
-| `B1_MIGRATIONS_AND_DB` | 231 |
-| `B5_THIRD_PARTY_AND_DOMAINS` | 137 |
-| `B3_STORAGE_AND_COOKIES` | 74 |
-| `B4_CRYPTO_PROTOCOL_PAIRING_JWT` | 31 |
-| `B2_ENV_VARS` | 6 |
-
+| Reason                           | Hit Count |
+| -------------------------------- | --------: |
+| `B1_MIGRATIONS_AND_DB`           |       231 |
+| `B5_THIRD_PARTY_AND_DOMAINS`     |       137 |
+| `B3_STORAGE_AND_COOKIES`         |        74 |
+| `B4_CRYPTO_PROTOCOL_PAIRING_JWT` |        31 |
+| `B2_ENV_VARS`                    |         6 |

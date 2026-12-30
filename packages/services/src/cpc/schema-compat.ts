@@ -155,7 +155,9 @@ export async function getCpcSchemaCapsInTx(
     hasActivityTypeTable: tblSet.has("cpc_activity_type"),
     hasInternalOrderTable: tblSet.has("cpc_internal_order"),
     voucherLineClassificationCols: colSet.has("voucher_line.transaction_class"),
-    aiCacheSchemaVersionCol: colSet.has("cpc_ai_rule_cache.master_schema_version"),
+    aiCacheSchemaVersionCol: colSet.has(
+      "cpc_ai_rule_cache.master_schema_version",
+    ),
     hasBehaviorPatternTable: tblSet.has("cpc_behavior_pattern"),
     hasAiUsageDailyTable: tblSet.has("cpc_ai_usage_daily"),
     hasTimelineEventTable: tblSet.has("cpc_timeline_event"),

@@ -24,10 +24,7 @@ export function formatStatutoryDecimal(value: Decimal, dp = 2): string {
 export type StatutoryTaxKind = "tds" | "tcs";
 export type StatutoryRegime = "ita1961" | "ita2025";
 export type ThresholdKind =
-  | "per_payment"
-  | "per_month"
-  | "annual_aggregate"
-  | "single_and_aggregate";
+  "per_payment" | "per_month" | "annual_aggregate" | "single_and_aggregate";
 export type VerificationStatus = "official-source-verified" | "pending-source";
 
 export const ITA_2025_EFFECTIVE_DATE = "2026-04-01";
@@ -370,7 +367,8 @@ export const TDS_TCS_RULES: readonly TdsTcsRule[] = [
     ita1961Ref: "Sec. 194T ITA 1961",
     newActRef: "Sec. 393(3) Partner Payments ITA 2025",
     paymentCode: null,
-    nature: "Payments to Partners (Salary, Remuneration, Commission, Bonus, Interest)",
+    nature:
+      "Payments to Partners (Salary, Remuneration, Commission, Bonus, Interest)",
     label: "194T — Payments to Firm Partners > ₹20,000 (10%)",
     thresholdKind: "annual_aggregate",
     ratePercent: "10.00",
@@ -995,7 +993,10 @@ export function computeTdsOrTcs(args: {
       return targetBase.times(rate).dividedBy(100).toDecimalPlaces(2, MONEY);
     }
     const coveredBase = Decimal.min(targetBase, ldcRemainingCap);
-    const excessBase = Decimal.max(new Decimal(0), targetBase.minus(coveredBase));
+    const excessBase = Decimal.max(
+      new Decimal(0),
+      targetBase.minus(coveredBase),
+    );
     return coveredBase
       .times(rate)
       .dividedBy(100)
@@ -1013,7 +1014,9 @@ export function computeTdsOrTcs(args: {
     const nextMonthCum = prevMonth.plus(base);
 
     if (rule.thresholdKind === "per_payment") {
-      const limit = new Decimal(rule.singleThreshold || rule.annualThreshold || "0");
+      const limit = new Decimal(
+        rule.singleThreshold || rule.annualThreshold || "0",
+      );
       if (limit.gt(0) && base.lte(limit)) {
         thresholdCrossed = false;
         taxableBase = new Decimal(0);
@@ -1058,10 +1061,7 @@ export function computeTdsOrTcs(args: {
       } else if (aggHit && prevFy.lte(aggLim)) {
         // Annual aggregate threshold crossed on this voucher: deduct on whole cumulative FY minus prior tax!
         taxableBase = nextFyCum;
-        const totalCumTax = computeTaxWithOptionalLdc(
-          nextFyCum,
-          effectiveRate,
-        );
+        const totalCumTax = computeTaxWithOptionalLdc(nextFyCum, effectiveRate);
         taxAmount = Decimal.max(
           new Decimal(0),
           totalCumTax.minus(prevFyTax),
@@ -1092,10 +1092,7 @@ export function computeTdsOrTcs(args: {
       } else if (aggLim.gt(0) && prevFy.lte(aggLim)) {
         // Annual threshold crossed on this payment: catch-up on whole cumulative FY minus prior tax
         taxableBase = nextFyCum;
-        const totalCumTax = computeTaxWithOptionalLdc(
-          nextFyCum,
-          effectiveRate,
-        );
+        const totalCumTax = computeTaxWithOptionalLdc(nextFyCum, effectiveRate);
         taxAmount = Decimal.max(
           new Decimal(0),
           totalCumTax.minus(prevFyTax),
@@ -1121,9 +1118,7 @@ export function computeTdsOrTcs(args: {
     kind: args.kind,
     baseAmount: formatMoney(base),
     taxableBase: formatMoney(taxableBase),
-    ratePercent: thresholdCrossed
-      ? formatMoney(effectiveRate)
-      : "0.00",
+    ratePercent: thresholdCrossed ? formatMoney(effectiveRate) : "0.00",
     taxAmount: formatMoney(taxAmount),
     thresholdCrossed,
     exemptReason: null,

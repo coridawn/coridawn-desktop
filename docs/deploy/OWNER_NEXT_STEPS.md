@@ -30,11 +30,11 @@ All three Vercel Hobby projects are pre-created in team `coridawn` (`team_5HKg4e
 
 Add the remaining secret/account values (**Production** target only):
 
-| Project (`ID`) | Env Variables You Must Add / Populate |
-|---|---|
-| **`coridawn-website`** (`prj_yuuDvJtM7ZVA5AKQ1ubclIxLi2AN`) | All required defaults already set (`ROOT_DOMAIN=coridawn.com`, `SITE_INDEXING=off`). |
-| **`coridawn-auth`** (`prj_i18JVlJWDPW1e43fguCIqvHn5AXO`) | `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `AUTH_FROM_EMAIL` (e.g. `Coridawn Auth <auth@send.coridawn.com>`), `RESEND_FROM_DOMAIN` (`send.coridawn.com`), `SIGNUP_ALLOWLIST` (comma-separated beta emails). Ensure `BETTER_AUTH_SECRET` matches `coridawn-desktop` if you rotate it. |
-| **`coridawn-desktop`** (`prj_ic9z9OC6xpAeC6p6WWIh9jkmZnBK`) | `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `AUTH_FROM_EMAIL`, `RESEND_FROM_DOMAIN`, `SIGNUP_ALLOWLIST`, `INTERNAL_API_SECRET` (optional), and optional AI keys (`GEMINI_API_KEY`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`) if testing AI features. Keep `PROD_ENABLED=false`. |
+| Project (`ID`)                                              | Env Variables You Must Add / Populate                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`coridawn-website`** (`prj_yuuDvJtM7ZVA5AKQ1ubclIxLi2AN`) | All required defaults already set (`ROOT_DOMAIN=coridawn.com`, `SITE_INDEXING=off`).                                                                                                                                                                                                                                    |
+| **`coridawn-auth`** (`prj_i18JVlJWDPW1e43fguCIqvHn5AXO`)    | `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `AUTH_FROM_EMAIL` (e.g. `Coridawn Auth <auth@send.coridawn.com>`), `RESEND_FROM_DOMAIN` (`send.coridawn.com`), `SIGNUP_ALLOWLIST` (comma-separated beta emails). Ensure `BETTER_AUTH_SECRET` matches `coridawn-desktop` if you rotate it. |
+| **`coridawn-desktop`** (`prj_ic9z9OC6xpAeC6p6WWIh9jkmZnBK`) | `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `AUTH_FROM_EMAIL`, `RESEND_FROM_DOMAIN`, `SIGNUP_ALLOWLIST`, `INTERNAL_API_SECRET` (optional), and optional AI keys (`GEMINI_API_KEY`, `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`) if testing AI features. Keep `PROD_ENABLED=false`.         |
 
 ---
 
@@ -93,7 +93,7 @@ Vercel domain configuration lookup (`get_domain_config`) already attached all th
    - `www` -> `CNAME` -> `ee23613ce57bbede.vercel-dns-017.com`
    - `accounts` -> `CNAME` -> `fb5d22d168c9e918.vercel-dns-017.com`
    - `app` -> `CNAME` -> `508b6cd73d04c155.vercel-dns-017.com`
-   *(Keep `TRUST_CLOUDFLARE_PROXY=0` while grey-clouded; only set `=1` if you later switch specific records to orange cloud.)*
+     _(Keep `TRUST_CLOUDFLARE_PROXY=0` while grey-clouded; only set `=1` if you later switch specific records to orange cloud.)_
 2. **Apex `coridawn.com` Redirect (`coridawn.com/*` -> `https://www.coridawn.com/$1`):**
    - Create a **Proxied (Orange Cloud)** placeholder record at apex `@` (`A` `192.0.2.1` or `AAAA` `100::`) so Cloudflare edge receives apex HTTP requests.
    - Add a Cloudflare **Redirect Rule** (`301` / Permanent, preserve path & query string): when Hostname equals `coridawn.com` -> redirect to `https://www.coridawn.com${uri.path}`.
@@ -156,5 +156,5 @@ git merge coridawn/main
 
 - On **GitHub Free**, organization **private** repositories include Dependabot alerts/updates, while **branch rulesets** (`Require pull request`, `Require status checks`, `Block force pushes`) and **GitHub Secret Scanning / Push Protection** on private repos require **GitHub Team** (or making a repo public).
 - **Click-path once on GitHub Team** (`coridawn` org -> per repo Settings):
-  1. *Code security* -> Enable **Secret scanning** + **Push protection**.
-  2. *Rules -> Rulesets -> New branch ruleset* targeting `main`: Enable **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (allowed merge method: merge commits), **Require status checks to pass** (`checks`).
+  1. _Code security_ -> Enable **Secret scanning** + **Push protection**.
+  2. _Rules -> Rulesets -> New branch ruleset_ targeting `main`: Enable **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (allowed merge method: merge commits), **Require status checks to pass** (`checks`).

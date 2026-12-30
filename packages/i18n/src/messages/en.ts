@@ -70,8 +70,10 @@ export const en = {
     hardBlockTitle: "Already exists in your books",
     softWarningTitle: "Similar record found",
     variantNoticeTitle: "Possible size or variant sibling",
-    hardBlockBody: "A matching master with this {field} is already saved ({label}).",
-    softWarningBody: "This looks close to {label}. Review before creating a duplicate.",
+    hardBlockBody:
+      "A matching master with this {field} is already saved ({label}).",
+    softWarningBody:
+      "This looks close to {label}. Review before creating a duplicate.",
     openExisting: "Open existing",
     useExisting: "Use existing",
     renameAction: "Rename",
@@ -107,13 +109,15 @@ export const en = {
     actionUpdateExisting: "Update existing",
     actionCreateAnyway: "Create anyway",
     emptyTitle: "No matching rows",
-    emptyBody: "Adjust your filter chips or search query to inspect other rows.",
+    emptyBody:
+      "Adjust your filter chips or search query to inspect other rows.",
     errorRetry: "Retry check",
   },
   catalogWorkbook: {
     exportCatalog: "Export catalog (.xlsx)",
     downloadCatalogTemplate: "Download dynamic catalog (.xlsx)",
-    invalidMetaError: "Workbook signature verification failed. Download an official Coridawn template.",
+    invalidMetaError:
+      "Workbook signature verification failed. Download an official Coridawn template.",
   },
   formSystem: {
     unsavedChanges: "Unsaved changes",
@@ -141,7 +145,8 @@ export const en = {
     readOnlyNote: "Read-only access: viewing team tasks.",
     openBoard: "Open Work Hub",
     noTasksTitle: "All caught up",
-    noTasksBody: "No matching tasks right now. Create a task or sync daily signals.",
+    noTasksBody:
+      "No matching tasks right now. Create a task or sync daily signals.",
   },
   sidekickPal: {
     label: "Sidekick Pal",
@@ -174,9 +179,11 @@ export const en = {
   },
   stockSync: {
     openingDistributionTitle: "Opening stock by branch & godown",
-    openingDistributionDesc: "Allocate initial stock across godowns, batches, manufacturing and expiry dates.",
+    openingDistributionDesc:
+      "Allocate initial stock across godowns, batches, manufacturing and expiry dates.",
     openingDateLabel: "Opening stock as-on date",
-    openingLockedNotice: "Opening stock rows are locked because stock movements or vouchers exist for this item. Use Count stock or Stock adjustments to modify quantities safely.",
+    openingLockedNotice:
+      "Opening stock rows are locked because stock movements or vouchers exist for this item. Use Count stock or Stock adjustments to modify quantities safely.",
     goToStockAdjustments: "Adjust stock",
     branchLabel: "Branch / GSTIN",
     godownLabel: "Godown / Warehouse",
@@ -187,14 +194,16 @@ export const en = {
     weightedAvgRateLabel: "Weighted avg rate",
     totalValueLabel: "Total opening value",
     reorderPolicyTitle: "Reorder & replenishment policy",
-    reorderPolicyDesc: "Configure reorder trigger threshold, MOQ floor, and max order cap.",
+    reorderPolicyDesc:
+      "Configure reorder trigger threshold, MOQ floor, and max order cap.",
     reorderLevelLabel: "Reorder level",
     reorderMinOrderLabel: "Min order qty (MOQ)",
     reorderMaxOrderLabel: "Max order qty (Cap)",
     suggestedOrderLabel: "Suggested order",
     capExceededLabel: "Cap exceeded",
     batchExpiryTitle: "Batch, expiry & traceability",
-    batchExpiryDesc: "Control lot numbers, manufacturing shelf life, and expiry alert windows (FEFO).",
+    batchExpiryDesc:
+      "Control lot numbers, manufacturing shelf life, and expiry alert windows (FEFO).",
     shelfLifeLabel: "Shelf life (days)",
     expiryAlertLabel: "Expiry alert window (days)",
     expiredBadge: "Expired",
@@ -217,7 +226,8 @@ export const en = {
     batchNoLabel: "Batch / Lot #",
     mfgDateLabel: "Mfg date",
     expiryDateLabel: "Expiry date",
-    expiryBeforeMfgError: "Expiry date cannot be earlier than manufacturing date",
+    expiryBeforeMfgError:
+      "Expiry date cannot be earlier than manufacturing date",
     pickFefoBatch: "Pick batch (FEFO)",
     fefoNoBatches: "No stocked batches found",
     fefoRetry: "Retry",

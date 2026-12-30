@@ -124,33 +124,33 @@ export function GrnPrint({
                     .toString()
                 : null;
               return (
-              <TableRow key={line.key}>
-                <TableCell className="py-2 pr-2 tabular-nums">
-                  {idx + 1}
-                </TableCell>
-                <TableCell className="py-2 pr-4 font-medium">
-                  {line.itemName}
-                </TableCell>
-                <TableCell className="py-2 pr-4 tabular-nums">
-                  {line.batchNo || "—"}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right tabular-nums">
-                  {line.receivedQty} {line.unitSymbol || ""}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right font-semibold tabular-nums">
-                  <div>
-                    {line.acceptedQty} {line.unitSymbol || ""}
-                  </div>
-                  {showBase && baseAccepted && (
-                    <div className="text-[11px] font-normal text-stone-500">
-                      (= {baseAccepted} {baseSym})
+                <TableRow key={line.key}>
+                  <TableCell className="py-2 pr-2 tabular-nums">
+                    {idx + 1}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 font-medium">
+                    {line.itemName}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 tabular-nums">
+                    {line.batchNo || "—"}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 text-right tabular-nums">
+                    {line.receivedQty} {line.unitSymbol || ""}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 text-right font-semibold tabular-nums">
+                    <div>
+                      {line.acceptedQty} {line.unitSymbol || ""}
                     </div>
-                  )}
-                </TableCell>
-                <TableCell className="py-2 text-right tabular-nums">
-                  {line.rejectedQty} {line.unitSymbol || ""}
-                </TableCell>
-              </TableRow>
+                    {showBase && baseAccepted && (
+                      <div className="text-[11px] font-normal text-stone-500">
+                        (= {baseAccepted} {baseSym})
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-2 text-right tabular-nums">
+                    {line.rejectedQty} {line.unitSymbol || ""}
+                  </TableCell>
+                </TableRow>
               );
             })}
           </TableBody>

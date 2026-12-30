@@ -1,4 +1,11 @@
-import { CpcDecimal, HUNDRED, ZERO, formatMoney, formatPct, toDecimal } from "./decimal";
+import {
+  CpcDecimal,
+  HUNDRED,
+  ZERO,
+  formatMoney,
+  formatPct,
+  toDecimal,
+} from "./decimal";
 
 /**
  * Dual-Method Fixed Asset Register Depreciation Calculator:
@@ -79,14 +86,18 @@ export function calculateBookAssetDepreciation(
     if (input.method === "SLM") {
       const life = toDecimal(input.usefulLifeYears ?? "0");
       if (life.lte(ZERO)) {
-        throw new Error(`usefulLifeYears must be > 0 for SLM asset ${input.assetCode}.`);
+        throw new Error(
+          `usefulLifeYears must be > 0 for SLM asset ${input.assetCode}.`,
+        );
       }
       const annualDep = cost.minus(salvage).div(life);
       rawDep = annualDep.mul(proRataFactor);
     } else {
       const ratePct = toDecimal(input.annualRatePct ?? "0");
       if (ratePct.lt(ZERO)) {
-        throw new Error(`annualRatePct cannot be negative for WDV asset ${input.assetCode}.`);
+        throw new Error(
+          `annualRatePct cannot be negative for WDV asset ${input.assetCode}.`,
+        );
       }
       rawDep = openingWdv.mul(ratePct).div(HUNDRED).mul(proRataFactor);
     }
@@ -225,7 +236,10 @@ export function calculateTaxBlockDepreciation(
   const halfEligible = addHalf.gt(netPoolRaw) ? netPoolRaw : addHalf;
   const fullEligible = netPoolRaw.minus(halfEligible);
 
-  const depFull = fullEligible.mul(ratePct).div(HUNDRED).toDecimalPlaces(2, CpcDecimal.ROUND_HALF_UP);
+  const depFull = fullEligible
+    .mul(ratePct)
+    .div(HUNDRED)
+    .toDecimalPlaces(2, CpcDecimal.ROUND_HALF_UP);
   const depHalf = halfEligible
     .mul(ratePct)
     .mul(halfMult)

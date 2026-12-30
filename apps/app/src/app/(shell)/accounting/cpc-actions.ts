@@ -1098,8 +1098,10 @@ export async function suggestPeriodEndAllocationDraftAction(opts?: {
   preferredDriver?: "revenue" | "direct_cost" | "equal";
 }): Promise<GateResult<PeriodEndAllocationDraftSuggestion>> {
   const gate = await readGate();
-  return attempt(gate, "suggest period-end overhead allocation draft", (scope) =>
-    suggestPeriodEndAllocationDraft(scope, opts),
+  return attempt(
+    gate,
+    "suggest period-end overhead allocation draft",
+    (scope) => suggestPeriodEndAllocationDraft(scope, opts),
   );
 }
 
@@ -1112,66 +1114,70 @@ export async function exportCpcWorkbookXlsxAction(opts?: {
   includeNetZeroPairs?: boolean;
 }): Promise<GateResult<{ filename: string; base64: string }>> {
   const gate = await readGate();
-  return attempt(gate, "export CA/CMA audit workbook (.xlsx)", async (scope, tenant) => {
-    const fromDate = opts?.fromDate ?? scope.period.from;
-    const toDate = opts?.toDate ?? scope.period.to;
-    const reportOpts = {
-      fromDate,
-      toDate,
-      allocationMode: opts?.allocationMode ?? ("post_allocation" as const),
-      costCategoryId: opts?.costCategoryId ?? null,
-      postingType: opts?.postingType ?? ("REAL" as const),
-      includeNetZeroPairs: opts?.includeNetZeroPairs ?? true,
-    };
-    const [
-      pcPnl,
-      unitEconomics,
-      ccSummary,
-      ccPnl,
-      ccBreakupMgmt,
-      ccBreakupLedger,
-      matrix,
-      register,
-      reconciliation,
-    ] = await Promise.all([
-      runCpcReport(scope, "pc-pnl", reportOpts),
-      getProfitCentreUnitEconomics(scope, { fromDate, toDate }),
-      runCpcReport(scope, "cc-summary", reportOpts),
-      runCpcReport(scope, "cc-pnl", reportOpts),
-      runCpcReport(scope, "cc-breakup", {
-        ...reportOpts,
-        breakupPresentation: "management",
-      }),
-      runCpcReport(scope, "cc-breakup", {
-        ...reportOpts,
-        breakupPresentation: "ledger",
-      }),
-      runCpcReport(scope, "pc-cc-cross", reportOpts),
-      runCpcReport(scope, "cc-voucher-register", {
-        ...reportOpts,
-        registerFilter: "all",
-      }),
-      verifyCpcGlReconciliation(scope, reportOpts),
-    ]);
-    const out = await generateCpcAuditWorkbookBuffer({
-      companyName: tenant.companyName,
-      fromDate,
-      toDate,
-      pcPnl,
-      unitEconomics,
-      ccSummary,
-      ccPnl,
-      ccBreakupMgmt,
-      ccBreakupLedger,
-      matrix,
-      register,
-      reconciliation,
-    });
-    return {
-      filename: out.filename,
-      base64: out.buffer.toString("base64"),
-    };
-  });
+  return attempt(
+    gate,
+    "export CA/CMA audit workbook (.xlsx)",
+    async (scope, tenant) => {
+      const fromDate = opts?.fromDate ?? scope.period.from;
+      const toDate = opts?.toDate ?? scope.period.to;
+      const reportOpts = {
+        fromDate,
+        toDate,
+        allocationMode: opts?.allocationMode ?? ("post_allocation" as const),
+        costCategoryId: opts?.costCategoryId ?? null,
+        postingType: opts?.postingType ?? ("REAL" as const),
+        includeNetZeroPairs: opts?.includeNetZeroPairs ?? true,
+      };
+      const [
+        pcPnl,
+        unitEconomics,
+        ccSummary,
+        ccPnl,
+        ccBreakupMgmt,
+        ccBreakupLedger,
+        matrix,
+        register,
+        reconciliation,
+      ] = await Promise.all([
+        runCpcReport(scope, "pc-pnl", reportOpts),
+        getProfitCentreUnitEconomics(scope, { fromDate, toDate }),
+        runCpcReport(scope, "cc-summary", reportOpts),
+        runCpcReport(scope, "cc-pnl", reportOpts),
+        runCpcReport(scope, "cc-breakup", {
+          ...reportOpts,
+          breakupPresentation: "management",
+        }),
+        runCpcReport(scope, "cc-breakup", {
+          ...reportOpts,
+          breakupPresentation: "ledger",
+        }),
+        runCpcReport(scope, "pc-cc-cross", reportOpts),
+        runCpcReport(scope, "cc-voucher-register", {
+          ...reportOpts,
+          registerFilter: "all",
+        }),
+        verifyCpcGlReconciliation(scope, reportOpts),
+      ]);
+      const out = await generateCpcAuditWorkbookBuffer({
+        companyName: tenant.companyName,
+        fromDate,
+        toDate,
+        pcPnl,
+        unitEconomics,
+        ccSummary,
+        ccPnl,
+        ccBreakupMgmt,
+        ccBreakupLedger,
+        matrix,
+        register,
+        reconciliation,
+      });
+      return {
+        filename: out.filename,
+        base64: out.buffer.toString("base64"),
+      };
+    },
+  );
 }
 
 export async function getCostCentreDrilldownAction(opts: {
@@ -1361,7 +1367,9 @@ export async function getCentreTimelineAction(opts: {
   );
 }
 
-export async function getVoucherCausalTimelineAction(voucherId: string): Promise<
+export async function getVoucherCausalTimelineAction(
+  voucherId: string,
+): Promise<
   GateResult<{
     voucherNumber: string | null;
     correlationId: string | null;
@@ -1420,8 +1428,10 @@ export async function computeSettlementRatiosAction(
   }>,
 ) {
   const gate = await readGate();
-  return attempt(gate, "compute settlement cost and profit centre ratios", (scope) =>
-    computeWeightedSettlementAnalysisRatios(scope, settledBills),
+  return attempt(
+    gate,
+    "compute settlement cost and profit centre ratios",
+    (scope) => computeWeightedSettlementAnalysisRatios(scope, settledBills),
   );
 }
 

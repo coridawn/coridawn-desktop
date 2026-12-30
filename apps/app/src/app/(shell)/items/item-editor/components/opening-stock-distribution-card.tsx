@@ -87,8 +87,7 @@ export function OpeningStockDistributionCard({
     () => bundle.units.find((u) => u.id === data.unitId),
     [bundle.units, data.unitId],
   );
-  const unitSuffix =
-    baseUnit?.symbol?.trim() || baseUnit?.name?.trim() || "";
+  const unitSuffix = baseUnit?.symbol?.trim() || baseUnit?.name?.trim() || "";
 
   const directGodowns = React.useMemo(
     () =>
@@ -175,7 +174,13 @@ export function OpeningStockDistributionCard({
       }
     }
     return opts;
-  }, [baseUnit, data.unitConversions, bundle.units, unitFactorsByUnitId, unitSuffix]);
+  }, [
+    baseUnit,
+    data.unitConversions,
+    bundle.units,
+    unitFactorsByUnitId,
+    unitSuffix,
+  ]);
 
   const summary = React.useMemo(
     () =>
@@ -621,184 +626,183 @@ export function OpeningStockDistributionCard({
   ) : rows.length > 0 ? (
     <Badge variant="info-light">
       {rows.length} {rows.length === 1 ? "batch" : "batches"} across{" "}
-      {distinctGodownCount}{" "}
-      {distinctGodownCount === 1 ? "godown" : "godowns"}
+      {distinctGodownCount} {distinctGodownCount === 1 ? "godown" : "godowns"}
     </Badge>
   ) : undefined;
 
   const body = (
     <div className="@container/card flex flex-col gap-4">
-        {openingLocked && (
-          <Alert variant="warning">
-            <AlertDescription className="text-xs">
-              {m.openingLockedNotice}
-            </AlertDescription>
-            <AlertAction>
-              <Button
-                size="sm"
-                variant="secondary"
-                render={<Link href="/stock" />}
-              >
-                {m.goToStockAdjustments}
-              </Button>
-            </AlertAction>
-          </Alert>
-        )}
+      {openingLocked && (
+        <Alert variant="warning">
+          <AlertDescription className="text-xs">
+            {m.openingLockedNotice}
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              size="sm"
+              variant="secondary"
+              render={<Link href="/stock" />}
+            >
+              {m.goToStockAdjustments}
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
 
-        <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-opening-date" className="text-foreground">
-              {m.openingDateLabel}
+      <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="item-opening-date" className="text-foreground">
+            {m.openingDateLabel}
+          </Label>
+          <DateField
+            id="item-opening-date"
+            name="openingDate"
+            value={data.openingDate || bundle.booksBeginDate || ""}
+            disabled={openingLocked}
+            onChange={(val) =>
+              dispatch({
+                type: "SET_FIELD",
+                field: "openingDate",
+                value: val || null,
+              })
+            }
+          />
+        </div>
+
+        <div className="flex flex-col justify-end gap-1.5">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface-secondary px-3.5 py-2.5">
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">
+                {m.totalQtyLabel}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {summary.totalQuantity}
+                {unitSuffix ? ` ${unitSuffix}` : ""}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">
+                {m.weightedAvgRateLabel}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                ₹{summary.weightedAverageRate}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">
+                {m.totalValueLabel}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                ₹{summary.totalValue}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <InlineTable<OpeningBalanceFormRow>
+        rows={rows}
+        columns={columns}
+        getRowKey={(row, idx) => row.key ?? `opening-row-${idx}`}
+        onAddRow={openingLocked ? undefined : handleAddRow}
+        addRowLabel="Add batch / godown split"
+        onRemoveRow={openingLocked ? undefined : handleRemoveRow}
+        removeRowLabel="Remove opening balance row"
+        disabled={openingLocked}
+        emptyTitle="No opening stock configured"
+        emptyDescription="Add godown-wise opening quantities, rates, and batch/expiry details when migrating books."
+        emptyActionLabel="Add batch / godown split"
+      />
+
+      {duplicateGroups.length > 0 && !openingLocked && (
+        <Alert variant="warning">
+          <AlertDescription className="text-xs">
+            Duplicate opening rows detected for the same godown and batch
+            number.
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                updateRows(
+                  mergeDuplicateOpeningRows(
+                    rows,
+                    data.openingRate || data.buyingPrice || "0.00",
+                    data.unitId ?? null,
+                    unitFactorsByUnitId,
+                  ),
+                )
+              }
+            >
+              Merge duplicate rows
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
+
+      {errors.openingBalances && (
+        <span className="text-xs font-medium text-destructive">
+          {errors.openingBalances}
+        </span>
+      )}
+      {errors.openingQuantity && (
+        <span className="text-xs font-medium text-destructive">
+          {errors.openingQuantity}
+        </span>
+      )}
+
+      {hasPositiveQty && (
+        <div className="grid grid-cols-1 gap-2.5 border-t border-border-subdued pt-3 @[20rem]/card:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <Label
+              htmlFor="item-opening-po"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Initial Purchase Order (optional)
             </Label>
-            <DateField
-              id="item-opening-date"
-              name="openingDate"
-              value={data.openingDate || bundle.booksBeginDate || ""}
-              disabled={openingLocked}
-              onChange={(val) =>
+            <MasterPickerCombobox
+              id="item-opening-po"
+              label="Purchase Order"
+              value={data.openingPoId ?? null}
+              options={bundle.purchaseOrders ?? []}
+              placeholder="Search PO..."
+              searchPlaceholder="Search PO number..."
+              onSelect={(id) =>
                 dispatch({
                   type: "SET_FIELD",
-                  field: "openingDate",
-                  value: val || null,
+                  field: "openingPoId",
+                  value: id,
                 })
               }
             />
           </div>
-
-          <div className="flex flex-col justify-end gap-1.5">
-            <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface-secondary px-3.5 py-2.5">
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">
-                  {m.totalQtyLabel}
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  {summary.totalQuantity}
-                  {unitSuffix ? ` ${unitSuffix}` : ""}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">
-                  {m.weightedAvgRateLabel}
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  ₹{summary.weightedAverageRate}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">
-                  {m.totalValueLabel}
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  ₹{summary.totalValue}
-                </span>
-              </div>
-            </div>
+          <div className="flex flex-col gap-1">
+            <Label
+              htmlFor="item-opening-grn"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Initial GRN reference (optional)
+            </Label>
+            <MasterPickerCombobox
+              id="item-opening-grn"
+              label="GRN"
+              value={data.openingGrnId ?? null}
+              options={bundle.grns ?? []}
+              placeholder="Search GRN..."
+              searchPlaceholder="Search GRN number..."
+              onSelect={(id) =>
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "openingGrnId",
+                  value: id,
+                })
+              }
+            />
           </div>
         </div>
-
-        <InlineTable<OpeningBalanceFormRow>
-          rows={rows}
-          columns={columns}
-          getRowKey={(row, idx) => row.key ?? `opening-row-${idx}`}
-          onAddRow={openingLocked ? undefined : handleAddRow}
-          addRowLabel="Add batch / godown split"
-          onRemoveRow={openingLocked ? undefined : handleRemoveRow}
-          removeRowLabel="Remove opening balance row"
-          disabled={openingLocked}
-          emptyTitle="No opening stock configured"
-          emptyDescription="Add godown-wise opening quantities, rates, and batch/expiry details when migrating books."
-          emptyActionLabel="Add batch / godown split"
-        />
-
-        {duplicateGroups.length > 0 && !openingLocked && (
-          <Alert variant="warning">
-            <AlertDescription className="text-xs">
-              Duplicate opening rows detected for the same godown and batch
-              number.
-            </AlertDescription>
-            <AlertAction>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  updateRows(
-                    mergeDuplicateOpeningRows(
-                      rows,
-                      data.openingRate || data.buyingPrice || "0.00",
-                      data.unitId ?? null,
-                      unitFactorsByUnitId,
-                    ),
-                  )
-                }
-              >
-                Merge duplicate rows
-              </Button>
-            </AlertAction>
-          </Alert>
-        )}
-
-        {errors.openingBalances && (
-          <span className="text-xs font-medium text-destructive">
-            {errors.openingBalances}
-          </span>
-        )}
-        {errors.openingQuantity && (
-          <span className="text-xs font-medium text-destructive">
-            {errors.openingQuantity}
-          </span>
-        )}
-
-        {hasPositiveQty && (
-          <div className="grid grid-cols-1 gap-2.5 border-t border-border-subdued pt-3 @[20rem]/card:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-opening-po"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Initial Purchase Order (optional)
-              </Label>
-              <MasterPickerCombobox
-                id="item-opening-po"
-                label="Purchase Order"
-                value={data.openingPoId ?? null}
-                options={bundle.purchaseOrders ?? []}
-                placeholder="Search PO..."
-                searchPlaceholder="Search PO number..."
-                onSelect={(id) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "openingPoId",
-                    value: id,
-                  })
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-opening-grn"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Initial GRN reference (optional)
-              </Label>
-              <MasterPickerCombobox
-                id="item-opening-grn"
-                label="GRN"
-                value={data.openingGrnId ?? null}
-                options={bundle.grns ?? []}
-                placeholder="Search GRN..."
-                searchPlaceholder="Search GRN number..."
-                onSelect={(id) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "openingGrnId",
-                    value: id,
-                  })
-                }
-              />
-            </div>
-          </div>
-        )}
+      )}
     </div>
   );
 

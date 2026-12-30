@@ -57,9 +57,9 @@ describe("Forensic Accounting Audit — Kernel & Migration", () => {
     expect(qty.toFixed(4)).toBe("33.0000");
     expect(value.toFixed(2)).toBe("37883.93");
     // Defect: openingRate is rounded to "1148.00", so 33 * 1148.00 = 37884.00 != 37883.93
-    expect(qty.times(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)).toBe(
-      value.toFixed(2),
-    );
+    expect(
+      qty.times(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+    ).toBe(value.toFixed(2));
   });
 
   it("KNOWN_DEFECT_D3: extractEntity(stock_item) allows positive openingQuantity with zero openingRate and zero openingValue", () => {
@@ -108,7 +108,8 @@ describe("Forensic Accounting Audit — Kernel & Migration", () => {
     const fakeTx = {
       select: () => ({
         from: () => ({
-          where: () => Object.assign(Promise.resolve([]), { limit: async () => [] }),
+          where: () =>
+            Object.assign(Promise.resolve([]), { limit: async () => [] }),
         }),
       }),
       insert: () => ({
@@ -153,7 +154,9 @@ describe("Forensic Accounting Audit — Kernel & Migration", () => {
     );
 
     // Expected: a draft must never hold a final Rule-46 serial number ("DRAFT" / draft-prefixed only).
-    expect((res.voucher as { voucherNumber: string }).voucherNumber).toBe("DRAFT");
+    expect((res.voucher as { voucherNumber: string }).voucherNumber).toBe(
+      "DRAFT",
+    );
   });
 
   it("KNOWN_DEFECT_D16: commitGodowns migration drops godown city, state, and address during import", () => {
@@ -196,7 +199,9 @@ describe("Forensic Accounting Audit — Kernel & Migration", () => {
   it("KNOWN_DEFECT_S0_05: kernel reverseVoucher does not reverse stock_movement, bill_allocation, or gst_document rows", () => {
     expect(typeof reverseVoucher).toBe("function");
     const kernelSrc = readRepoFile("packages/kernel/src/index.ts");
-    const revFnStart = kernelSrc.indexOf("export async function reverseVoucher");
+    const revFnStart = kernelSrc.indexOf(
+      "export async function reverseVoucher",
+    );
     const revFnEnd = kernelSrc.indexOf("export async function amendVoucher");
     const revBody = kernelSrc.slice(revFnStart, revFnEnd);
 

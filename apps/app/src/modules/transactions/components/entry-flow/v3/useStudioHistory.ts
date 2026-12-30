@@ -38,7 +38,10 @@ export function useStudioHistory<T>(
   onApplyRef.current = onApplySnapshot;
 
   const syncCounts = React.useCallback(() => {
-    setCounts({ past: pastRef.current.length, future: futureRef.current.length });
+    setCounts({
+      past: pastRef.current.length,
+      future: futureRef.current.length,
+    });
   }, []);
 
   const pushSnapshot = React.useCallback(

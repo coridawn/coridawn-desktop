@@ -19,7 +19,9 @@ import {
 
 const FIRM_STATE_CODE = "07"; // Delhi
 
-const GODOWNS = [{ code: "HQ-DEL", name: "Connaught Place Office (Service)" }] as const;
+const GODOWNS = [
+  { code: "HQ-DEL", name: "Connaught Place Office (Service)" },
+] as const;
 
 const PROJECTS = [
   {
@@ -60,7 +62,8 @@ export function buildServicesAgencyDataset(params: {
   const windows = buildTrailingMonthWindows(params.asOf, params.months);
   const vouchers: DemoGeneratedVoucher[] = [];
   const projectSpend = new Map<string, MoneyDecimal>();
-  for (const p of PROJECTS) projectSpend.set(p.projectCode, new MoneyDecimal(0));
+  for (const p of PROJECTS)
+    projectSpend.set(p.projectCode, new MoneyDecimal(0));
   let seq = 1;
 
   const pushVoucher = (
@@ -164,7 +167,8 @@ export function buildServicesAgencyDataset(params: {
       baseAmount: feeBase,
       ratePercent: is194J ? "10" : "2",
     });
-    const prevSpend = projectSpend.get(project.projectCode) ?? new MoneyDecimal(0);
+    const prevSpend =
+      projectSpend.get(project.projectCode) ?? new MoneyDecimal(0);
     const updatedSpend = prevSpend.plus(feeBase);
     projectSpend.set(project.projectCode, updatedSpend);
 
@@ -174,7 +178,9 @@ export function buildServicesAgencyDataset(params: {
       voucherType: "purchase",
       date: pickDayInMonth(win, 12),
       monthKey: win.monthKey,
-      partyName: is194J ? "Arora Solutions Consultant" : "PixelPrint Studio LLP",
+      partyName: is194J
+        ? "Arora Solutions Consultant"
+        : "PixelPrint Studio LLP",
       narration: is194J
         ? `Technical consulting fee (TDS 194J) — ${project.projectCode}`
         : `Campaign production contractor (TDS 194C) — ${project.projectCode}`,
@@ -207,7 +213,9 @@ export function buildServicesAgencyDataset(params: {
         },
         {
           accountCode: "2050",
-          accountName: is194J ? "Arora Solutions Consultant" : "PixelPrint Studio LLP",
+          accountName: is194J
+            ? "Arora Solutions Consultant"
+            : "PixelPrint Studio LLP",
           debit: "0.00",
           credit: tds.netPayable,
           narration: `Net payable`,
@@ -306,7 +314,8 @@ export function buildServicesAgencyDataset(params: {
       lines: [
         {
           accountCode: i === 1 ? "5710" : "5720",
-          accountName: i === 1 ? "Cloud & SaaS Subscriptions" : "Travel & Conveyance",
+          accountName:
+            i === 1 ? "Cloud & SaaS Subscriptions" : "Travel & Conveyance",
           debit: amt,
           credit: "0.00",
           narration: "AI-suggested draft debit",
@@ -329,8 +338,14 @@ export function buildServicesAgencyDataset(params: {
     projectName: p.projectName,
     costCentreCode: p.costCentreCode,
     profitCentreCode: p.profitCentreCode,
-    budgetAmount: fmtMoney(new MoneyDecimal(p.monthlyBudget).times(Math.ceil(windows.length / PROJECTS.length))),
-    actualAmount: fmtMoney(projectSpend.get(p.projectCode) ?? new MoneyDecimal(0)),
+    budgetAmount: fmtMoney(
+      new MoneyDecimal(p.monthlyBudget).times(
+        Math.ceil(windows.length / PROJECTS.length),
+      ),
+    ),
+    actualAmount: fmtMoney(
+      projectSpend.get(p.projectCode) ?? new MoneyDecimal(0),
+    ),
   }));
 
   return {

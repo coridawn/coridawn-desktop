@@ -64,7 +64,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-100">
         <CardHeader className="p-3 pb-2">
-          <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span>Item Completeness</span>
             <span className="tabular-nums font-semibold text-foreground">
               {completion}%
@@ -167,7 +167,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-100">
         <CardHeader className="p-3 pb-2">
-          <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <SparklesIcon className="size-4 text-ai" />
               <span>Tax Recommendations</span>
@@ -262,7 +262,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-100">
         <CardHeader className="p-3 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Product Media
           </CardTitle>
         </CardHeader>

@@ -47,7 +47,10 @@ function runTier0(input: z.infer<typeof reqSchema>): OnboardingAutofillResult {
   if (/\b(opc|one person)\b/.test(lower)) businessConstitution = "opc";
   else if (/\b(pvt\.?\s*ltd\.?|private\s+limited)\b/.test(lower))
     businessConstitution = "pvt_ltd";
-  else if (/\b(public\s+limited|ltd\.?)\b/.test(lower) && !/\bpvt\b/.test(lower))
+  else if (
+    /\b(public\s+limited|ltd\.?)\b/.test(lower) &&
+    !/\bpvt\b/.test(lower)
+  )
     businessConstitution = "public_ltd";
   else if (/\bllp\b|limited\s+liability\s+partnership/.test(lower))
     businessConstitution = "llp";
@@ -71,7 +74,9 @@ function runTier0(input: z.infer<typeof reqSchema>): OnboardingAutofillResult {
       )
     ) {
       supplyType = "goods";
-    } else if (/\b(enterprises|industries|exports|imports|india)\b/.test(lower)) {
+    } else if (
+      /\b(enterprises|industries|exports|imports|india)\b/.test(lower)
+    ) {
       supplyType = "both";
     }
   }
@@ -161,7 +166,9 @@ export async function POST(req: Request) {
       );
       if (res.ok) {
         const json = (await res.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
         };
         const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
         const aiObj = JSON.parse(text) as {

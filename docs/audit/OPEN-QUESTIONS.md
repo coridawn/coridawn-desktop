@@ -40,7 +40,7 @@ Items requiring product/CA sign-off, statutory interpretation, runtime staging d
    - Status: RESOLVED -> DEC-03
 
 4. **`OQ-04` (RCM Input ITC Recognition Timing — CGST Sec. 16(2) / GSTR-3B Table 3.1(d) & 4(A)(3))**:
-   - `packages/services/src/transactions/flows.ts:871-907` debits `Input CGST/SGST/IGST` **immediately** when an RCM purchase bill is posted (`Cr RCM Output Tax Payable`). Under CGST Act Sec. 16(2), ITC on RCM inward supplies requires tax to be *actually paid in cash* (challan PMT-06 / cash ledger) — though in practice businesses either accrue to a temporary `"RCM ITC Deferred / Unavailed"` asset until RCM tax payment, or claim in the same month's GSTR-3B (once paid before return filing). Confirm whether Coridawn should route RCM purchases through an `"Unclaimed / Deferred RCM ITC"` clearing ledger until cash tax payment is recorded.
+   - `packages/services/src/transactions/flows.ts:871-907` debits `Input CGST/SGST/IGST` **immediately** when an RCM purchase bill is posted (`Cr RCM Output Tax Payable`). Under CGST Act Sec. 16(2), ITC on RCM inward supplies requires tax to be _actually paid in cash_ (challan PMT-06 / cash ledger) — though in practice businesses either accrue to a temporary `"RCM ITC Deferred / Unavailed"` asset until RCM tax payment, or claim in the same month's GSTR-3B (once paid before return filing). Confirm whether Coridawn should route RCM purchases through an `"Unclaimed / Deferred RCM ITC"` clearing ledger until cash tax payment is recorded.
    - Status: RESOLVED -> DEC-04
 
 5. **`OQ-05` (GSTR-1 Table 13 Document Series vs Cancelled & Draft Numbers)**:

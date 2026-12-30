@@ -130,7 +130,7 @@ export function VariantsBomTab() {
       {/* ---------------------------------------------------------------- */}
       <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Product Variants Matrix (SKUs, Colors, Sizes)
           </CardTitle>
         </CardHeader>
@@ -312,7 +312,7 @@ export function VariantsBomTab() {
       {/* ---------------------------------------------------------------- */}
       <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Bill of Materials (BOM / Recipe for Assembly & Manufacturing)
           </CardTitle>
         </CardHeader>

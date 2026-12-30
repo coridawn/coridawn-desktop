@@ -55,7 +55,9 @@ describe("P7-02 Paper-to-Books Pipeline", () => {
       "party",
       "unit",
     ]);
-    expect(draft.missingMasterProposals.every((m) => m.requiresApproval)).toBe(true);
+    expect(draft.missingMasterProposals.every((m) => m.requiresApproval)).toBe(
+      true,
+    );
 
     // Dual-mode explanations present
     expect(draft.founderPlainEnglishSummary).toContain("Bharat Steel Traders");
@@ -63,7 +65,9 @@ describe("P7-02 Paper-to-Books Pipeline", () => {
     expect(draft.caAccountingBreakdown.supplyType).toBe("INTRA_STATE");
     expect(draft.caAccountingBreakdown.balanced).toBe(true);
     expect(draft.caAccountingBreakdown.itcSummary).toBe("eligible");
-    expect(draft.warnings.some((w) => w.includes("handwritten slip"))).toBe(true);
+    expect(draft.warnings.some((w) => w.includes("handwritten slip"))).toBe(
+      true,
+    );
   });
 
   it("splits odd-paisa GST evenly with zero paisa loss (CGST + SGST === exact tax)", () => {
@@ -155,8 +159,12 @@ describe("P7-02 Paper-to-Books Pipeline", () => {
       ],
     });
 
-    expect(draft.caAccountingBreakdown.lineBreakdowns[0]?.gstRatePercent).toBeNull();
-    expect(draft.caAccountingBreakdown.lineBreakdowns[0]?.unresolvedRateWarning).toBe(true);
+    expect(
+      draft.caAccountingBreakdown.lineBreakdowns[0]?.gstRatePercent,
+    ).toBeNull();
+    expect(
+      draft.caAccountingBreakdown.lineBreakdowns[0]?.unresolvedRateWarning,
+    ).toBe(true);
     expect(draft.warnings.some((w) => w.includes("UNRESOLVED"))).toBe(true);
     expect(draft.voucherTotals.balanced).toBe(true);
   });

@@ -162,4 +162,3 @@ export const importMappingPreset = pgTable("import_mapping_preset", {
   columnMap: jsonb("column_map").notNull().default({}),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
-

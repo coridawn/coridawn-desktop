@@ -38,7 +38,8 @@ export default async function SalesOrderDetailPage({
   try {
     detail = await getSalesOrderDetails(scope, id);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load sales order.";
+    const message =
+      err instanceof Error ? err.message : "Failed to load sales order.";
     const isNotFound =
       /not found/i.test(message) ||
       /invalid input syntax for type uuid/i.test(message);

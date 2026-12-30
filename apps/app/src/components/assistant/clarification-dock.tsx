@@ -6,7 +6,11 @@ import { sanitizeToolSlugLeakage } from "@coridawn/ai";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Card } from "@coridawn/ui/components/ui/card";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { CheckIcon, HelpCircleIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  CheckIcon,
+  HelpCircleIcon,
+  XIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export interface ClarificationDockProps {
@@ -26,7 +30,9 @@ export function ClarificationDock({
 }: ClarificationDockProps) {
   const [selectedIdx, setSelectedIdx] = React.useState<number | null>(null);
   const [customText, setCustomText] = React.useState("");
-  const [submittedAnswer, setSubmittedAnswer] = React.useState<string | null>(null);
+  const [submittedAnswer, setSubmittedAnswer] = React.useState<string | null>(
+    null,
+  );
 
   React.useEffect(() => {
     setSelectedIdx(null);
@@ -100,7 +106,10 @@ export function ClarificationDock({
           {sanitizeToolSlugLeakage(clarification.question)}
         </span>
         <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          <CheckIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />
+          <CheckIcon
+            className="size-3.5 shrink-0 text-success"
+            aria-hidden="true"
+          />
           <span>{submittedAnswer}</span>
         </span>
       </div>

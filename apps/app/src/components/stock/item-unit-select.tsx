@@ -251,9 +251,7 @@ export function LineMultiUnitHint({
   const isConverted = !factorDec.eq(1);
 
   const stockFmt =
-    showStock &&
-    item.currentStock !== undefined &&
-    item.currentStock !== null
+    showStock && item.currentStock !== undefined && item.currentStock !== null
       ? formatMultiUnitStock({
           baseQty: item.currentStock,
           baseUnitSymbol: hierarchy.baseUnitSymbol,
@@ -280,8 +278,8 @@ export function LineMultiUnitHint({
           <strong className="font-medium text-foreground">
             {cleanBase} {hierarchy.baseUnitSymbol}
           </strong>{" "}
-          (1 {snap.enteredUnitSymbol} = {cleanFactor}{" "}
-          {hierarchy.baseUnitSymbol})
+          (1 {snap.enteredUnitSymbol} = {cleanFactor} {hierarchy.baseUnitSymbol}
+          )
         </span>
       )}
       {stockFmt && (

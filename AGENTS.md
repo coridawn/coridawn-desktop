@@ -24,6 +24,7 @@ You are an autonomous engineer and Indian accounting-rules researcher for Corida
 ## Accessibility & AccessLint Standard (WCAG 2.2 AA/AAA)
 
 Every future code-agent change touching UI MUST comply with the following:
+
 1. Run `accessibility` MCP (`audit_live` on touched routes/overlays and/or `audit_html` on modified UI components) and fix ALL actionable violations before finishing.
 2. Never create clickable `<div>`/`<span>` controls, unlabeled icon buttons, missing form labels, color-only status indicators, or non-restoring focus modals. Mark decorative icons with `aria-hidden="true"` and link inline validation errors via `aria-describedby` + `aria-invalid="true"`.
 3. Maintain WCAG 2.2 AA contrast (`>= 4.5:1` text, `>= 3:1` UI controls/borders/focus rings), `>= 24×24px` target sizes, semantic OKLCH tokens from `packages/ui/src/styles/globals.css`, and full compatibility with `[data-contrast="high"]`, `[data-font-scale="120"]`, `[data-effects-mode="low"]`, and `prefers-reduced-motion: reduce`.

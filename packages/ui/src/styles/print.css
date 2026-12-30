@@ -253,12 +253,18 @@
     gap: 3px !important;
   }
 
-  [data-template-id="classic-tally-gst"] [data-testid="paper-totals-stack"] .space-y-2,
-  [data-template-id="classic-tally-gst"] [data-testid="paper-totals-stack"] .space-y-0\.5 {
+  [data-template-id="classic-tally-gst"]
+    [data-testid="paper-totals-stack"]
+    .space-y-2,
+  [data-template-id="classic-tally-gst"]
+    [data-testid="paper-totals-stack"]
+    .space-y-0\.5 {
     gap: 1px !important;
   }
 
-  [data-template-id="classic-tally-gst"] [data-testid="paper-details-grid"] > div {
+  [data-template-id="classic-tally-gst"]
+    [data-testid="paper-details-grid"]
+    > div {
     padding: 4px 8px !important;
   }
 

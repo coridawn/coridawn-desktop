@@ -16,10 +16,7 @@ import {
 } from "../../../packages/kernel/src/index";
 import { withBusinessDate } from "../framework/clock";
 import { deterministicUuid } from "../framework/prng";
-import {
-  hasIncompleteDemoSeed,
-  removeDemoCompany,
-} from "../framework/safety";
+import { hasIncompleteDemoSeed, removeDemoCompany } from "../framework/safety";
 import type { DemoCompanySpec } from "../framework/types";
 import { seedDenseFeatureLayers, type DenseLayerCounts } from "./dense-layers";
 import type { DemoCompanyDataset } from "./types";
@@ -90,7 +87,11 @@ function classifyAccountGroupKey(
       partyType: "debtor",
     };
   }
-  if (/\b(creditor|payable\s+vendor|supplier|vendor|sundry creditor)\b/.test(lower)) {
+  if (
+    /\b(creditor|payable\s+vendor|supplier|vendor|sundry creditor)\b/.test(
+      lower,
+    )
+  ) {
     return {
       reservedKey: "sundry_creditors",
       isParty: true,
@@ -103,32 +104,64 @@ function classifyAccountGroupKey(
   if (/\b(bank|hdfc|icici|sbi|axis|kotak|upi)\b/.test(lower)) {
     return { reservedKey: "bank_accounts", isParty: false, partyType: null };
   }
-  if (/\b(input\s*(?:cgst|sgst|igst|gst)|itc|tds\s*receivable|advance)\b/.test(lower)) {
+  if (
+    /\b(input\s*(?:cgst|sgst|igst|gst)|itc|tds\s*receivable|advance)\b/.test(
+      lower,
+    )
+  ) {
     return { reservedKey: "current_assets", isParty: false, partyType: null };
   }
   if (/\b(inventory|stock|raw\s*material|finished\s*goods|wip)\b/.test(lower)) {
     return { reservedKey: "stock_in_hand", isParty: false, partyType: null };
   }
-  if (/\b(output\s*(?:cgst|sgst|igst|gst)|gst\s*payable|rcm|tds\s*payable|duties|tax\s*payable)\b/.test(lower)) {
+  if (
+    /\b(output\s*(?:cgst|sgst|igst|gst)|gst\s*payable|rcm|tds\s*payable|duties|tax\s*payable)\b/.test(
+      lower,
+    )
+  ) {
     return { reservedKey: "duties_and_taxes", isParty: false, partyType: null };
   }
   if (/\b(capital|equity|owner|partner|retained|reserve)\b/.test(lower)) {
     return { reservedKey: "capital_account", isParty: false, partyType: null };
   }
-  if (/\b(sales|revenue|income|advisory\s*fee|retainer|service\s*fee|consulting)\b/.test(lower)) {
+  if (
+    /\b(sales|revenue|income|advisory\s*fee|retainer|service\s*fee|consulting)\b/.test(
+      lower,
+    )
+  ) {
     return { reservedKey: "sales_accounts", isParty: false, partyType: null };
   }
-  if (/\b(purchase|cogs|cost\s*of\s*goods|direct\s*material|raw\s*material\s*consumed)\b/.test(lower)) {
-    return { reservedKey: "purchase_accounts", isParty: false, partyType: null };
+  if (
+    /\b(purchase|cogs|cost\s*of\s*goods|direct\s*material|raw\s*material\s*consumed)\b/.test(
+      lower,
+    )
+  ) {
+    return {
+      reservedKey: "purchase_accounts",
+      isParty: false,
+      partyType: null,
+    };
   }
-  if (/\b(salary|salaries|rent|legal|audit|freight|expense|utility|office|software|marketing|commission|depreciation|power)\b/.test(lower)) {
-    return { reservedKey: "indirect_expenses", isParty: false, partyType: null };
+  if (
+    /\b(salary|salaries|rent|legal|audit|freight|expense|utility|office|software|marketing|commission|depreciation|power)\b/.test(
+      lower,
+    )
+  ) {
+    return {
+      reservedKey: "indirect_expenses",
+      isParty: false,
+      partyType: null,
+    };
   }
   if (/^1/.test(code)) {
     return { reservedKey: "current_assets", isParty: false, partyType: null };
   }
   if (/^2/.test(code)) {
-    return { reservedKey: "current_liabilities", isParty: false, partyType: null };
+    return {
+      reservedKey: "current_liabilities",
+      isParty: false,
+      partyType: null,
+    };
   }
   if (/^3/.test(code)) {
     return { reservedKey: "capital_account", isParty: false, partyType: null };
@@ -229,8 +262,7 @@ export async function seedTrioCompany(
       tradeName: dataset.tradeName,
       handle: dataset.slug,
       ownerUserId,
-      businessType:
-        dataset.key === "services_agency" ? "llp" : "pvt_ltd",
+      businessType: dataset.key === "services_agency" ? "llp" : "pvt_ltd",
       multiGodownEnabled: dataset.godowns.length > 1,
       gstin: dataset.gstin,
       pan: dataset.gstin.length >= 12 ? dataset.gstin.slice(2, 12) : null,
@@ -313,7 +345,9 @@ export async function seedTrioCompany(
       }
       const fallbackGroupId = gRows[0]?.id;
       if (!fallbackGroupId) {
-        throw new Error(`No default account groups seeded for ${dataset.slug}.`);
+        throw new Error(
+          `No default account groups seeded for ${dataset.slug}.`,
+        );
       }
 
       const existingAccRows = await tx.execute<{
@@ -363,11 +397,12 @@ export async function seedTrioCompany(
             accountGroupId: groupId,
             name: acc.name,
             code: acc.code || null,
-            ledgerKind: cls.partyType === "debtor"
-              ? "customer"
-              : cls.partyType === "creditor"
-                ? "supplier"
-                : "general",
+            ledgerKind:
+              cls.partyType === "debtor"
+                ? "customer"
+                : cls.partyType === "creditor"
+                  ? "supplier"
+                  : "general",
             isParty: cls.isParty,
             partyType: cls.partyType,
             createdAt: nowDate,

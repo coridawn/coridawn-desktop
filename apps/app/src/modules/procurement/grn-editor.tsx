@@ -453,8 +453,8 @@ export function GrnEditor({
     }
   }, [isReadOnly, grnGodownSuggestion, godownId, aiGodownFilled]);
 
-    // Keep document header Default CC/PC unselected until user sets them explicitly
-    // so item/stock-group controlling masters are never overridden by stale defaults.
+  // Keep document header Default CC/PC unselected until user sets them explicitly
+  // so item/stock-group controlling masters are never overridden by stale defaults.
 
   // Restore draft for new standalone GRN
   useEffect(() => {
@@ -634,8 +634,7 @@ export function GrnEditor({
       }
     }
     if (!cpcContext?.enabled || !nextId) return;
-    const fullSupplier =
-      masters.suppliers.find((s) => s.id === nextId) ?? null;
+    const fullSupplier = masters.suppliers.find((s) => s.id === nextId) ?? null;
     if (!fullSupplier) return;
     const supplierPcDefault =
       fullSupplier.defaultProfitCentreId ??
@@ -658,7 +657,8 @@ export function GrnEditor({
         const fullItem = l.stockItemId
           ? (masters.stockItems.find((x) => x.id === l.stockItemId) ?? null)
           : null;
-        const isStock = !fullItem || !fullItem.itemType || fullItem.itemType === "stock";
+        const isStock =
+          !fullItem || !fullItem.itemType || fullItem.itemType === "stock";
         const lineGodown =
           masters.godowns.find((g) => g.id === (l.godownId || godownId)) ??
           null;
@@ -683,7 +683,8 @@ export function GrnEditor({
           ...(!l.profitCentreManual && sug.profitCentre?.id
             ? {
                 profitCentreId: sug.profitCentre.id,
-                profitCentreAiFilled: sug.profitCentre.confidenceLabel !== "Rule",
+                profitCentreAiFilled:
+                  sug.profitCentre.confidenceLabel !== "Rule",
               }
             : {}),
           ...(!isStock && !l.costCentreManual && sug.costCentre?.id
@@ -808,16 +809,12 @@ export function GrnEditor({
     if (!item) return;
     setIsDirty(true);
     const currentLine = lines[idx];
-    const filled = autofillItemLine(
-      item,
-      "grn",
-      currentLine?.rate ?? "0.00",
-    );
-    const fullItem =
-      masters.stockItems.find((i) => i.id === item.id) ?? item;
+    const filled = autofillItemLine(item, "grn", currentLine?.rate ?? "0.00");
+    const fullItem = masters.stockItems.find((i) => i.id === item.id) ?? item;
     const lineGodown =
-      masters.godowns.find((g) => g.id === (currentLine?.godownId || godownId)) ??
-      selectedGodownObj;
+      masters.godowns.find(
+        (g) => g.id === (currentLine?.godownId || godownId),
+      ) ?? selectedGodownObj;
     const explicitHeaderCcId = userTouchedCcRef.current ? costCentreId : null;
     const explicitHeaderPcId = userTouchedPcRef.current ? profitCentreId : null;
     const lineSug = cpcContext?.enabled
@@ -1179,7 +1176,9 @@ export function GrnEditor({
                 data-primary-cta=""
                 render={
                   <Link
-                    href={hrefFor(`/purchases/bills/new?grnId=${initialGrn.id}`)}
+                    href={hrefFor(
+                      `/purchases/bills/new?grnId=${initialGrn.id}`,
+                    )}
                   />
                 }
               >
@@ -1859,7 +1858,9 @@ export function GrnEditor({
                             inputMode="decimal"
                             className="text-right tabular-nums"
                             value={line.receivedQty}
-                            onChange={(e) => updateReceived(idx, e.target.value)}
+                            onChange={(e) =>
+                              updateReceived(idx, e.target.value)
+                            }
                             disabled={isReadOnly}
                           />
                         </div>
@@ -1872,7 +1873,9 @@ export function GrnEditor({
                             aria-invalid={diag.sumMismatch || undefined}
                             className="text-right tabular-nums"
                             value={line.acceptedQty}
-                            onChange={(e) => updateAccepted(idx, e.target.value)}
+                            onChange={(e) =>
+                              updateAccepted(idx, e.target.value)
+                            }
                             disabled={isReadOnly}
                           />
                         </div>
@@ -1885,7 +1888,9 @@ export function GrnEditor({
                             aria-invalid={diag.sumMismatch || undefined}
                             className="text-right tabular-nums"
                             value={line.rejectedQty}
-                            onChange={(e) => updateRejected(idx, e.target.value)}
+                            onChange={(e) =>
+                              updateRejected(idx, e.target.value)
+                            }
                             disabled={isReadOnly}
                           />
                         </div>
@@ -1901,7 +1906,9 @@ export function GrnEditor({
                               setIsDirty(true);
                               setLines((p) =>
                                 p.map((x, i) =>
-                                  i === idx ? { ...x, rate: e.target.value } : x,
+                                  i === idx
+                                    ? { ...x, rate: e.target.value }
+                                    : x,
                                 ),
                               );
                             }}
@@ -1913,7 +1920,10 @@ export function GrnEditor({
                           data-grn-line-total=""
                           className="w-28 shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground"
                         >
-                          <Money value={diag.acceptedValue.toFixed(2)} tabular />
+                          <Money
+                            value={diag.acceptedValue.toFixed(2)}
+                            tabular
+                          />
                         </div>
 
                         {!isReadOnly && (
@@ -1978,7 +1988,10 @@ export function GrnEditor({
                                 setLines((p) =>
                                   p.map((x, i) =>
                                     i === idx
-                                      ? { ...x, rejectionReason: e.target.value }
+                                      ? {
+                                          ...x,
+                                          rejectionReason: e.target.value,
+                                        }
                                       : x,
                                   ),
                                 );
@@ -2171,36 +2184,37 @@ export function GrnEditor({
                                   {line.profitCentreSourceLabel}
                                 </span>
                               )}
-                            {line.pendingItemProfitCentreId && pendingPcName && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="tertiary"
-                                className="h-auto shrink-0 px-1.5 py-0.5 text-2xs text-ai"
-                                onClick={() => {
-                                  setIsDirty(true);
-                                  setLines((p) =>
-                                    p.map((x, i) =>
-                                      i === idx
-                                        ? {
-                                            ...x,
-                                            profitCentreId:
-                                              x.pendingItemProfitCentreId ??
-                                              null,
-                                            profitCentreAiFilled: false,
-                                            profitCentreManual: false,
-                                            profitCentreSourceLabel:
-                                              "From item master",
-                                            pendingItemProfitCentreId: null,
-                                          }
-                                        : x,
-                                    ),
-                                  );
-                                }}
-                              >
-                                Update to {pendingPcName}
-                              </Button>
-                            )}
+                            {line.pendingItemProfitCentreId &&
+                              pendingPcName && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="tertiary"
+                                  className="h-auto shrink-0 px-1.5 py-0.5 text-2xs text-ai"
+                                  onClick={() => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.map((x, i) =>
+                                        i === idx
+                                          ? {
+                                              ...x,
+                                              profitCentreId:
+                                                x.pendingItemProfitCentreId ??
+                                                null,
+                                              profitCentreAiFilled: false,
+                                              profitCentreManual: false,
+                                              profitCentreSourceLabel:
+                                                "From item master",
+                                              pendingItemProfitCentreId: null,
+                                            }
+                                          : x,
+                                      ),
+                                    );
+                                  }}
+                                >
+                                  Update to {pendingPcName}
+                                </Button>
+                              )}
                           </div>
                         )}
 
@@ -2296,7 +2310,9 @@ export function GrnEditor({
                               {line.poNumber}
                             </Badge>
                           )}
-                          {line.unitSymbol && <span>Unit: {line.unitSymbol}</span>}
+                          {line.unitSymbol && (
+                            <span>Unit: {line.unitSymbol}</span>
+                          )}
                           {line.pendingQty && (
                             <Badge
                               variant={

@@ -128,7 +128,12 @@ export function buildCashflowForecast(
           deadlineDate: msmeDeadline,
           daysUntilDeadline: daysUntil,
           amount: formatMoney(toDecimal(ap.openAmount)),
-          severity: daysUntil < 0 ? "overdue" : daysUntil <= 15 ? "critical" : "upcoming",
+          severity:
+            daysUntil < 0
+              ? "overdue"
+              : daysUntil <= 15
+                ? "critical"
+                : "upcoming",
         });
       }
       // Prioritize earlier MSME statutory deadline in cash-flow forecast
@@ -150,7 +155,11 @@ export function buildCashflowForecast(
     statOutflows[idx] = statOutflows[idx]!.plus(toDecimal(st.amount));
   }
 
-  const meta: Array<{ label: "0-30 Days" | "31-60 Days" | "61-90 Days"; startDay: number; endDay: number }> = [
+  const meta: Array<{
+    label: "0-30 Days" | "31-60 Days" | "61-90 Days";
+    startDay: number;
+    endDay: number;
+  }> = [
     { label: "0-30 Days", startDay: 0, endDay: 30 },
     { label: "31-60 Days", startDay: 31, endDay: 60 },
     { label: "61-90 Days", startDay: 61, endDay: 90 },

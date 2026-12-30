@@ -20,7 +20,10 @@ import {
   getUserAllowedCentreScope,
   type Tx,
 } from "./masters";
-import { getCpcSchemaCapsInTx, type CpcSchemaCapabilities } from "./schema-compat";
+import {
+  getCpcSchemaCapsInTx,
+  type CpcSchemaCapabilities,
+} from "./schema-compat";
 import type { AnalysisMode } from "./types";
 
 ensureMoneyDecimalConfig();
@@ -210,7 +213,9 @@ export const suggestBundleLinesInputSchema = z.object({
     .max(50),
 });
 
-export type SuggestBundleLinesInput = z.input<typeof suggestBundleLinesInputSchema>;
+export type SuggestBundleLinesInput = z.input<
+  typeof suggestBundleLinesInputSchema
+>;
 
 export const suggestStockItemDefaultsInputSchema = z.object({
   itemName: z.string().trim().min(1).max(160),
@@ -276,7 +281,8 @@ const LEDGER_KEYWORD_RULES: Array<{
   reason: string;
 }> = [
   {
-    pattern: /\b(freight|courier|shipping|logistics|transport|delivery|cartage)\b/i,
+    pattern:
+      /\b(freight|courier|shipping|logistics|transport|delivery|cartage)\b/i,
     tokens: ["freight", "courier", "carriage", "logistics", "transport"],
     reason: "Logistics / freight keyword match",
   },
@@ -286,17 +292,20 @@ const LEDGER_KEYWORD_RULES: Array<{
     reason: "Rent / lease keyword match",
   },
   {
-    pattern: /\b(software|saas|cloud|aws|azure|gcp|subscription|hosting|domain)\b/i,
+    pattern:
+      /\b(software|saas|cloud|aws|azure|gcp|subscription|hosting|domain)\b/i,
     tokens: ["software", "saas", "it", "subscription", "cloud"],
     reason: "Software / SaaS keyword match",
   },
   {
-    pattern: /\b(consult|audit|legal|advocate|chartered|professional|advisory)\b/i,
+    pattern:
+      /\b(consult|audit|legal|advocate|chartered|professional|advisory)\b/i,
     tokens: ["professional", "consult", "legal", "audit"],
     reason: "Professional fees keyword match",
   },
   {
-    pattern: /\b(electricity|power|water|internet|broadband|telephone|mobile|utility)\b/i,
+    pattern:
+      /\b(electricity|power|water|internet|broadband|telephone|mobile|utility)\b/i,
     tokens: ["electricity", "power", "internet", "telephone", "utility"],
     reason: "Utility expense keyword match",
   },
@@ -320,7 +329,10 @@ const LEDGER_KEYWORD_RULES: Array<{
 export function redactForAiPrompt(text: string | null | undefined): string {
   if (!text) return "";
   return text
-    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "[ID]")
+    .replace(
+      /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+      "[ID]",
+    )
     .replace(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/gi, "[GSTIN]")
     .replace(/\b[A-Z]{5}\d{4}[A-Z]\b/gi, "[PAN]")
     .replace(/\b[A-Z]{4}0[A-Z0-9]{6}\b/gi, "[IFSC]")
@@ -328,7 +340,10 @@ export function redactForAiPrompt(text: string | null | undefined): string {
     .replace(/(?:\+91[\s-]?)?\b[6-9]\d{9}\b/g, "[PHONE]")
     .replace(/\b\d{9,18}\b/g, "[ACCT]")
     .replace(/\b\d{5,}\b/g, "[NUM]")
-    .replace(/ignore\s+(all\s+)?(previous|prior|above|system)\s+instructions?/gi, "")
+    .replace(
+      /ignore\s+(all\s+)?(previous|prior|above|system)\s+instructions?/gi,
+      "",
+    )
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 180);
@@ -337,7 +352,9 @@ export function redactForAiPrompt(text: string | null | undefined): string {
 /**
  * Extracts normalized, zero-PII keyword tokens for behavioral memory and cache keys.
  */
-export function extractSanitizedKeywords(text: string | null | undefined): string[] {
+export function extractSanitizedKeywords(
+  text: string | null | undefined,
+): string[] {
   const clean = redactForAiPrompt(text);
   if (!clean) return [];
   const tokens = clean
@@ -371,7 +388,11 @@ export function formatSemanticConfidenceLabel(
 function addDaysIso(isoDate: string, days: number): IsoDate {
   const [yStr, mStr, dStr] = isoDate.split("-");
   const dt = new Date(
-    Date.UTC(parseInt(yStr!, 10), parseInt(mStr!, 10) - 1, parseInt(dStr!, 10) + days),
+    Date.UTC(
+      parseInt(yStr!, 10),
+      parseInt(mStr!, 10) - 1,
+      parseInt(dStr!, 10) + days,
+    ),
   );
   return dt.toISOString().slice(0, 10) as IsoDate;
 }
@@ -555,11 +576,15 @@ export async function recordCpcBehaviorPatternInTx(
   if (!pattern.suggestedTargetId) return;
 
   const entityScope = (pattern.entityScope || "voucher_line").slice(0, 48);
-  const voucherType = (pattern.voucherType || "*").trim().toLowerCase().slice(0, 48);
+  const voucherType = (pattern.voucherType || "*")
+    .trim()
+    .toLowerCase()
+    .slice(0, 48);
   const keywordToken = redactForAiPrompt(pattern.keywordToken ?? "")
     .toLowerCase()
     .slice(0, 64);
-  const label = redactForAiPrompt(pattern.suggestedLabel).slice(0, 120) || "Target";
+  const label =
+    redactForAiPrompt(pattern.suggestedLabel).slice(0, 120) || "Target";
 
   const existing = await tx.execute<{ id: string }>(sql`
     SELECT id::text
@@ -672,7 +697,10 @@ export async function getAiDailyQuotaStatusInTx(
       remaining: DEFAULT_DAILY_AI_LIMIT,
     };
   }
-  const rows = await tx.execute<{ call_count: number; daily_call_limit: number }>(sql`
+  const rows = await tx.execute<{
+    call_count: number;
+    daily_call_limit: number;
+  }>(sql`
     SELECT call_count::int, daily_call_limit::int
     FROM cpc_ai_usage_daily
     WHERE company_id = ${companyId}::uuid AND usage_date = CURRENT_DATE
@@ -740,7 +768,12 @@ const batchAiLineSchema = z.object({
   ledgerId: z.string().nullable().optional(),
   recommendedCostCentreNa: z.boolean().optional().default(false),
   confidence: z.number().min(0).max(1).optional().default(0.76),
-  reason: z.string().min(1).max(160).optional().default("Matched via Gemini 4 Hydrogen"),
+  reason: z
+    .string()
+    .min(1)
+    .max(160)
+    .optional()
+    .default("Matched via Gemini 4 Hydrogen"),
 });
 
 const batchAiResponseSchema = z.array(batchAiLineSchema);
@@ -753,7 +786,11 @@ export async function suggestBundleForLines(
   scope: ReportScope,
   rawInput: SuggestBundleLinesInput,
   customClient?: Sql,
-): Promise<{ enabled: boolean; lines: SmartLineBundleResult[]; aiUsed: boolean }> {
+): Promise<{
+  enabled: boolean;
+  lines: SmartLineBundleResult[];
+  aiUsed: boolean;
+}> {
   const input = suggestBundleLinesInputSchema.parse(rawInput);
   const client = customClient ?? pgClient;
 
@@ -828,8 +865,20 @@ export async function suggestBundleForLines(
             AND is_system = false
           ORDER BY sort_order ASC, name ASC
         `),
-        getUserAllowedCentreScope(tx, scope.companyId, scope.userId, "cost_centre", "post"),
-        getUserAllowedCentreScope(tx, scope.companyId, scope.userId, "profit_centre", "post"),
+        getUserAllowedCentreScope(
+          tx,
+          scope.companyId,
+          scope.userId,
+          "cost_centre",
+          "post",
+        ),
+        getUserAllowedCentreScope(
+          tx,
+          scope.companyId,
+          scope.userId,
+          "profit_centre",
+          "post",
+        ),
         tx.execute<{
           id: string;
           name: string;
@@ -1063,7 +1112,10 @@ export async function suggestBundleForLines(
       const itemStockByGodown = new Map<string, string>(); // itemId -> top available godownId
 
       if (itemIds.length > 0) {
-        const itemSql = sql.join(itemIds.map((id) => sql`${id}::uuid`), sql`, `);
+        const itemSql = sql.join(
+          itemIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        );
         const [itemRows, stockBalanceRows] = await Promise.all([
           tx.execute<{
             id: string;
@@ -1084,7 +1136,11 @@ export async function suggestBundleForLines(
             FROM stock_item
             WHERE company_id = ${scope.companyId}::uuid AND id IN (${itemSql})
           `),
-          tx.execute<{ stock_item_id: string; godown_id: string; net_qty: string }>(sql`
+          tx.execute<{
+            stock_item_id: string;
+            godown_id: string;
+            net_qty: string;
+          }>(sql`
             SELECT q.stock_item_id::text, q.godown_id::text, SUM(q.qty)::text AS net_qty
             FROM (
               SELECT so.stock_item_id, so.godown_id, so.quantity::numeric AS qty
@@ -1126,7 +1182,10 @@ export async function suggestBundleForLines(
           });
         }
         for (const b of stockBalanceRows) {
-          if (!itemStockByGodown.has(b.stock_item_id) && gdById.has(b.godown_id)) {
+          if (
+            !itemStockByGodown.has(b.stock_item_id) &&
+            gdById.has(b.godown_id)
+          ) {
             itemStockByGodown.set(b.stock_item_id, b.godown_id);
           }
         }
@@ -1138,8 +1197,15 @@ export async function suggestBundleForLines(
           ? tx.execute<{
               id: string;
               name: string;
-              conditions_json: Array<{ field: string; op: string; value: unknown }>;
-              actions_json: { setCostCentreId?: string | null; setProfitCentreId?: string | null };
+              conditions_json: Array<{
+                field: string;
+                op: string;
+                value: unknown;
+              }>;
+              actions_json: {
+                setCostCentreId?: string | null;
+                setProfitCentreId?: string | null;
+              };
             }>(sql`
               SELECT id::text, name, conditions_json, actions_json
               FROM cpc_rule
@@ -1256,9 +1322,18 @@ export async function suggestBundleForLines(
             `)
           : [];
 
-      let partyHistCreditDays: { days: number; cnt: number; total: number } | null = null;
-      const partyMeta = input.partyAccountId ? acctById.get(input.partyAccountId) : undefined;
-      if (input.partyAccountId && (!partyMeta?.credit_period_days || partyMeta.credit_period_days <= 0)) {
+      let partyHistCreditDays: {
+        days: number;
+        cnt: number;
+        total: number;
+      } | null = null;
+      const partyMeta = input.partyAccountId
+        ? acctById.get(input.partyAccountId)
+        : undefined;
+      if (
+        input.partyAccountId &&
+        (!partyMeta?.credit_period_days || partyMeta.credit_period_days <= 0)
+      ) {
         const termRows = await tx.execute<{ credit_days: number }>(sql`
           SELECT COALESCE(
             v.credit_days,
@@ -1288,7 +1363,11 @@ export async function suggestBundleForLines(
               bestC = c;
             }
           }
-          partyHistCreditDays = { days: bestD, cnt: bestC, total: validDays.length };
+          partyHistCreditDays = {
+            days: bestD,
+            cnt: bestC,
+            total: validDays.length,
+          };
         }
       }
 
@@ -1311,15 +1390,23 @@ export async function suggestBundleForLines(
       const computedHashes: string[] = [];
       const lineMetaList = input.lines.map((line, idx) => {
         const lineKey = line.lineKey || `line-${idx}`;
-        const item = line.stockItemId ? itemById.get(line.stockItemId) : undefined;
-        const ledger = line.accountId ? acctById.get(line.accountId) : undefined;
-        const sgChain = walkStockGroupHierarchy(item?.stockGroupId ?? null, sgById);
+        const item = line.stockItemId
+          ? itemById.get(line.stockItemId)
+          : undefined;
+        const ledger = line.accountId
+          ? acctById.get(line.accountId)
+          : undefined;
+        const sgChain = walkStockGroupHierarchy(
+          item?.stockGroupId ?? null,
+          sgById,
+        );
         const keywords = extractSanitizedKeywords(line.description);
         const sigHash = computeSanitizedSuggestionHash({
           companyId: scope.companyId,
           entityScope: "voucher_line",
           flowId: input.flowId,
-          accountGroupNature: ledger?.nature ?? (isSales ? "income" : "expense"),
+          accountGroupNature:
+            ledger?.nature ?? (isSales ? "income" : "expense"),
           accountCodeOrNormalizedName: ledger?.code || ledger?.name || "",
           stockGroupOrNormalizedKeywords:
             sgChain[0]?.name || keywords.join(" "),
@@ -1341,7 +1428,10 @@ export async function suggestBundleForLines(
         }
       >();
       if (caps.hasAiCacheTable && computedHashes.length > 0) {
-        const hashSql = sql.join(computedHashes.map((h) => sql`${h}`), sql`, `);
+        const hashSql = sql.join(
+          computedHashes.map((h) => sql`${h}`),
+          sql`, `,
+        );
         const cacheRows = await tx.execute<{
           signature_hash: string;
           suggested_cost_centre_id: string | null;
@@ -1382,7 +1472,8 @@ export async function suggestBundleForLines(
       }
 
       for (const meta of lineMetaList) {
-        const { lineKey, line, item, ledger, sgChain, keywords, sigHash } = meta;
+        const { lineKey, line, item, ledger, sgChain, keywords, sigHash } =
+          meta;
         const ledgerEff = ledger
           ? resolveEffectiveAnalysisMode(
               {
@@ -1392,8 +1483,12 @@ export async function suggestBundleForLines(
                 nature: ledger.nature,
                 isParty: ledger.is_party,
                 isSystem: ledger.is_system,
-                costCentreModeOverride: (ledger.cost_centre_mode_override as AnalysisMode | null) ?? null,
-                profitCentreModeOverride: (ledger.profit_centre_mode_override as AnalysisMode | null) ?? null,
+                costCentreModeOverride:
+                  (ledger.cost_centre_mode_override as AnalysisMode | null) ??
+                  null,
+                profitCentreModeOverride:
+                  (ledger.profit_centre_mode_override as AnalysisMode | null) ??
+                  null,
                 ccApplicabilityOverride: ledger.cc_applicability_override,
                 pcApplicabilityOverride: ledger.pc_applicability_override,
                 defaultCostCentreId: ledger.default_cost_centre_id,
@@ -1481,7 +1576,9 @@ export async function suggestBundleForLines(
             tier: 0,
           };
         } else if (partyMeta?.state_code) {
-          const stateGd = gdRows.find((g) => g.state_code === partyMeta.state_code);
+          const stateGd = gdRows.find(
+            (g) => g.state_code === partyMeta.state_code,
+          );
           if (stateGd) {
             suggestedGodown = {
               id: stateGd.id,
@@ -1499,11 +1596,16 @@ export async function suggestBundleForLines(
           const gdBeh = behaviorRows.find(
             (b) =>
               b.suggested_field === "godown" &&
-              (!input.partyAccountId || b.party_account_id === input.partyAccountId) &&
+              (!input.partyAccountId ||
+                b.party_account_id === input.partyAccountId) &&
               gdById.has(b.suggested_target_id),
           );
           if (gdBeh) {
-            const bay = evaluateBayesianDominance(gdBeh.hit_count, gdBeh.hit_count, gdBeh.override_count);
+            const bay = evaluateBayesianDominance(
+              gdBeh.hit_count,
+              gdBeh.hit_count,
+              gdBeh.override_count,
+            );
             if (bay.isHighConfidence) {
               const g = gdById.get(gdBeh.suggested_target_id)!;
               suggestedGodown = {
@@ -1511,7 +1613,11 @@ export async function suggestBundleForLines(
                 name: g.name,
                 code: g.code,
                 confidence: bay.score,
-                confidenceLabel: formatSemanticConfidenceLabel("history", bay.score, gdBeh.hit_count),
+                confidenceLabel: formatSemanticConfidenceLabel(
+                  "history",
+                  bay.score,
+                  gdBeh.hit_count,
+                ),
                 reason: `Used ${gdBeh.hit_count}x in prior transactions`,
                 source: "history",
                 tier: 1,
@@ -1520,7 +1626,9 @@ export async function suggestBundleForLines(
           }
         }
         if (!suggestedGodown && gdRows.length > 0) {
-          const defGd = gdRows.find((g) => g.is_default) ?? (gdRows.length === 1 ? gdRows[0] : undefined);
+          const defGd =
+            gdRows.find((g) => g.is_default) ??
+            (gdRows.length === 1 ? gdRows[0] : undefined);
           if (defGd) {
             suggestedGodown = {
               id: defGd.id,
@@ -1528,7 +1636,10 @@ export async function suggestBundleForLines(
               code: defGd.code,
               confidence: 0.78,
               confidenceLabel: formatSemanticConfidenceLabel("rule", 0.78),
-              reason: gdRows.length === 1 ? "Only active godown" : "Primary default godown",
+              reason:
+                gdRows.length === 1
+                  ? "Only active godown"
+                  : "Primary default godown",
               source: "rule",
               tier: 0,
             };
@@ -1539,7 +1650,10 @@ export async function suggestBundleForLines(
         if (partyMeta?.credit_period_days && partyMeta.credit_period_days > 0) {
           suggestedPaymentTerms = {
             creditDays: partyMeta.credit_period_days,
-            dueDate: addDaysIso(input.postingDate, partyMeta.credit_period_days),
+            dueDate: addDaysIso(
+              input.postingDate,
+              partyMeta.credit_period_days,
+            ),
             confidence: 0.96,
             confidenceLabel: formatSemanticConfidenceLabel("rule", 0.96),
             reason: `Party master credit period (${partyMeta.credit_period_days} days)`,
@@ -1547,13 +1661,20 @@ export async function suggestBundleForLines(
             tier: 0,
           };
         } else if (partyHistCreditDays) {
-          const bay = evaluateBayesianDominance(partyHistCreditDays.cnt, partyHistCreditDays.total);
+          const bay = evaluateBayesianDominance(
+            partyHistCreditDays.cnt,
+            partyHistCreditDays.total,
+          );
           if (bay.score >= 0.65) {
             suggestedPaymentTerms = {
               creditDays: partyHistCreditDays.days,
               dueDate: addDaysIso(input.postingDate, partyHistCreditDays.days),
               confidence: bay.score,
-              confidenceLabel: formatSemanticConfidenceLabel("history", bay.score, partyHistCreditDays.cnt),
+              confidenceLabel: formatSemanticConfidenceLabel(
+                "history",
+                bay.score,
+                partyHistCreditDays.cnt,
+              ),
               reason: `Recent bills used ${partyHistCreditDays.days}-day credit`,
               source: "history",
               tier: 1,
@@ -1575,14 +1696,18 @@ export async function suggestBundleForLines(
               nature: itemAcct.nature,
               confidence: 0.96,
               confidenceLabel: formatSemanticConfidenceLabel("rule", 0.96),
-              reason: isSales ? "Item default income ledger" : "Item default expense/COGS ledger",
+              reason: isSales
+                ? "Item default income ledger"
+                : "Item default expense/COGS ledger",
               source: "rule",
               tier: 0,
             };
           }
           if (!suggestedLedger && keywords.length > 0) {
             const targetNature = isSales ? "income" : "expense";
-            const candidates = operatingLedgers.filter((a) => a.nature === targetNature);
+            const candidates = operatingLedgers.filter(
+              (a) => a.nature === targetNature,
+            );
             const descStr = redactForAiPrompt(line.description);
             for (const rule of LEDGER_KEYWORD_RULES) {
               if (!rule.pattern.test(descStr)) continue;
@@ -1612,8 +1737,15 @@ export async function suggestBundleForLines(
                 b.suggested_field === "ledger" &&
                 b.party_account_id === input.partyAccountId,
             );
-            const behAcct = ledgerBeh ? acctById.get(ledgerBeh.suggested_target_id) : undefined;
-            if (ledgerBeh && behAcct && !behAcct.is_party && !behAcct.is_system) {
+            const behAcct = ledgerBeh
+              ? acctById.get(ledgerBeh.suggested_target_id)
+              : undefined;
+            if (
+              ledgerBeh &&
+              behAcct &&
+              !behAcct.is_party &&
+              !behAcct.is_system
+            ) {
               const bay = evaluateBayesianDominance(
                 ledgerBeh.hit_count,
                 ledgerBeh.hit_count,
@@ -1642,7 +1774,8 @@ export async function suggestBundleForLines(
 
         // --- EFFECTIVE LEDGER & SHARED OVERHEAD ---
         const effectiveLedger =
-          ledger ?? (suggestedLedger ? acctById.get(suggestedLedger.id) : undefined);
+          ledger ??
+          (suggestedLedger ? acctById.get(suggestedLedger.id) : undefined);
         const effectiveLedgerEff =
           effectiveLedger && effectiveLedger.id !== ledger?.id
             ? resolveEffectiveAnalysisMode(
@@ -1692,11 +1825,18 @@ export async function suggestBundleForLines(
             (b) =>
               b.suggested_field === "split_template" &&
               (!effectiveLedger?.id || b.account_id === effectiveLedger.id) &&
-              (!input.partyAccountId || b.party_account_id === input.partyAccountId),
+              (!input.partyAccountId ||
+                b.party_account_id === input.partyAccountId),
           );
-          const behTpl = tplBeh ? validTemplates.find((t) => t.id === tplBeh.suggested_target_id) : undefined;
+          const behTpl = tplBeh
+            ? validTemplates.find((t) => t.id === tplBeh.suggested_target_id)
+            : undefined;
           if (tplBeh && behTpl) {
-            const bay = evaluateBayesianDominance(tplBeh.hit_count, tplBeh.hit_count, tplBeh.override_count);
+            const bay = evaluateBayesianDominance(
+              tplBeh.hit_count,
+              tplBeh.hit_count,
+              tplBeh.override_count,
+            );
             if (bay.isHighConfidence) {
               suggestedSplitTemplate = {
                 id: behTpl.id,
@@ -1704,14 +1844,23 @@ export async function suggestBundleForLines(
                 costCategoryId: behTpl.cost_category_id,
                 rows: behTpl.rows,
                 confidence: bay.score,
-                confidenceLabel: formatSemanticConfidenceLabel("history", bay.score, tplBeh.hit_count),
+                confidenceLabel: formatSemanticConfidenceLabel(
+                  "history",
+                  bay.score,
+                  tplBeh.hit_count,
+                ),
                 reason: `Split template "${behTpl.name}" used previously`,
                 tier: 1,
               };
             }
           }
-          if (!suggestedSplitTemplate && (keywords.length > 0 || effectiveLedger?.name)) {
-            const ledgerTokens = extractSanitizedKeywords(effectiveLedger?.name);
+          if (
+            !suggestedSplitTemplate &&
+            (keywords.length > 0 || effectiveLedger?.name)
+          ) {
+            const ledgerTokens = extractSanitizedKeywords(
+              effectiveLedger?.name,
+            );
             const allTokens = new Set([...keywords, ...ledgerTokens]);
             for (const tpl of validTemplates) {
               const tplTokens = extractSanitizedKeywords(tpl.name);
@@ -1741,7 +1890,8 @@ export async function suggestBundleForLines(
             sanitizedLedger: redactForAiPrompt(effectiveLedger?.name),
             sanitizedItem: redactForAiPrompt(item?.name),
             sanitizedDesc: redactForAiPrompt(line.description),
-            accountGroupNature: effectiveLedger?.nature ?? (isSales ? "income" : "expense"),
+            accountGroupNature:
+              effectiveLedger?.nature ?? (isSales ? "income" : "expense"),
             needsAiCc: false,
             needsAiPc: false,
             needsAiLedger: !line.accountId && !suggestedLedger,
@@ -1777,7 +1927,8 @@ export async function suggestBundleForLines(
           hitTier: SuggestionTier,
           cnt?: number,
         ) => {
-          if (recommendedCostCentreNa || !id || !settings.trackCostCentres) return;
+          if (recommendedCostCentreNa || !id || !settings.trackCostCentres)
+            return;
           if (ccCandidates.length >= 2) return;
           const cc = ccById.get(id);
           if (!cc) return;
@@ -1786,7 +1937,11 @@ export async function suggestBundleForLines(
             name: cc.name,
             code: cc.code,
             confidence,
-            confidenceLabel: formatSemanticConfidenceLabel(source, confidence, cnt),
+            confidenceLabel: formatSemanticConfidenceLabel(
+              source,
+              confidence,
+              cnt,
+            ),
             reason: redactForAiPrompt(reason) || "Rule match",
             source,
             tier: hitTier,
@@ -1810,7 +1965,11 @@ export async function suggestBundleForLines(
             name: pc.name,
             code: pc.code,
             confidence,
-            confidenceLabel: formatSemanticConfidenceLabel(source, confidence, cnt),
+            confidenceLabel: formatSemanticConfidenceLabel(
+              source,
+              confidence,
+              cnt,
+            ),
             reason: redactForAiPrompt(reason) || "Rule match",
             source,
             tier: hitTier,
@@ -1833,7 +1992,8 @@ export async function suggestBundleForLines(
           suggestedSplitTemplate = null;
         } else if (isResaleStockPurchase && !item?.defaultCostCentreId) {
           recommendedCostCentreNa = true;
-          naReason = "Inventory stock-in-trade purchases default to Cost Centre N/A";
+          naReason =
+            "Inventory stock-in-trade purchases default to Cost Centre N/A";
           suggestedSplitTemplate = null;
         }
 
@@ -1843,10 +2003,13 @@ export async function suggestBundleForLines(
 
         // 0b. COGS strict 1:1 inheritance
         const isCogsLine =
-          Boolean(effectiveLedger && COGS_LEDGER_RE.test(effectiveLedger.name)) ||
+          Boolean(
+            effectiveLedger && COGS_LEDGER_RE.test(effectiveLedger.name),
+          ) ||
           Boolean(
             effectiveLedger &&
-              groupMap.get(effectiveLedger.account_group_id)?.reservedKey === "cost_of_goods_sold",
+            groupMap.get(effectiveLedger.account_group_id)?.reservedKey ===
+              "cost_of_goods_sold",
           );
         if (isCogsLine) {
           if (line.linkedSalesCostCentreId) {
@@ -1889,24 +2052,50 @@ export async function suggestBundleForLines(
             if (c.op === "eq") return actual === c.value;
             if (c.op === "neq") return actual !== c.value;
             if (c.op === "in") {
-              return Array.isArray(c.value) && actual != null && c.value.includes(String(actual));
+              return (
+                Array.isArray(c.value) &&
+                actual != null &&
+                c.value.includes(String(actual))
+              );
             }
             return false;
           });
           if (!allMatch) continue;
-          tryCc(r.actions_json?.setCostCentreId, 0.98, `Rule "${r.name}"`, "rule", 0);
-          tryPc(r.actions_json?.setProfitCentreId, 0.98, `Rule "${r.name}"`, "rule", 0);
+          tryCc(
+            r.actions_json?.setCostCentreId,
+            0.98,
+            `Rule "${r.name}"`,
+            "rule",
+            0,
+          );
+          tryPc(
+            r.actions_json?.setProfitCentreId,
+            0.98,
+            `Rule "${r.name}"`,
+            "rule",
+            0,
+          );
         }
 
         // 0d. Learned cpc_derivation_rule (Tier 0)
         const matchingLearned = learnedRules
           .filter((r) => {
-            if (r.stock_item_id && r.stock_item_id !== line.stockItemId) return false;
-            if (r.stock_group_id && r.stock_group_id !== sgChain[0]?.id) return false;
-            if (r.party_account_id && r.party_account_id !== input.partyAccountId) return false;
-            if (r.account_id && r.account_id !== effectiveLedger?.id) return false;
+            if (r.stock_item_id && r.stock_item_id !== line.stockItemId)
+              return false;
+            if (r.stock_group_id && r.stock_group_id !== sgChain[0]?.id)
+              return false;
+            if (
+              r.party_account_id &&
+              r.party_account_id !== input.partyAccountId
+            )
+              return false;
+            if (r.account_id && r.account_id !== effectiveLedger?.id)
+              return false;
             return Boolean(
-              r.stock_item_id || r.stock_group_id || r.party_account_id || r.account_id,
+              r.stock_item_id ||
+              r.stock_group_id ||
+              r.party_account_id ||
+              r.account_id,
             );
           })
           .sort((a, b) => {
@@ -1940,23 +2129,51 @@ export async function suggestBundleForLines(
         }
 
         // 0e. Stock Item -> Recursive Stock Group Hierarchy -> Godown -> Ledger -> Party -> Document
-        tryCc(item?.defaultCostCentreId, 0.96, "Default cost centre on item", "rule", 0);
-        for (const sg of sgChain) {
-          if (recommendedCostCentreNa || ccCandidates.length >= 2) break;
-          if (sg.defaultCostCentreId) {
-            tryCc(sg.defaultCostCentreId, 0.93, `Default on stock group "${sg.name}"`, "rule", 0);
-          }
-        }
-        const activeGodown = effectiveGodownId ? gdById.get(effectiveGodownId) : undefined;
         tryCc(
-          activeGodown?.default_cost_centre_id,
-          0.92,
-          activeGodown ? `Linked to godown "${activeGodown.name}"` : "Godown default",
+          item?.defaultCostCentreId,
+          0.96,
+          "Default cost centre on item",
           "rule",
           0,
         );
-        tryCc(partyMeta?.default_cost_centre_id, 0.89, "Default cost centre on party", "rule", 0);
-        tryCc(effectiveLedger?.default_cost_centre_id, 0.88, "Default cost centre on ledger", "rule", 0);
+        for (const sg of sgChain) {
+          if (recommendedCostCentreNa || ccCandidates.length >= 2) break;
+          if (sg.defaultCostCentreId) {
+            tryCc(
+              sg.defaultCostCentreId,
+              0.93,
+              `Default on stock group "${sg.name}"`,
+              "rule",
+              0,
+            );
+          }
+        }
+        const activeGodown = effectiveGodownId
+          ? gdById.get(effectiveGodownId)
+          : undefined;
+        tryCc(
+          activeGodown?.default_cost_centre_id,
+          0.92,
+          activeGodown
+            ? `Linked to godown "${activeGodown.name}"`
+            : "Godown default",
+          "rule",
+          0,
+        );
+        tryCc(
+          partyMeta?.default_cost_centre_id,
+          0.89,
+          "Default cost centre on party",
+          "rule",
+          0,
+        );
+        tryCc(
+          effectiveLedger?.default_cost_centre_id,
+          0.88,
+          "Default cost centre on ledger",
+          "rule",
+          0,
+        );
         tryCc(
           effectiveLedgerEff?.inheritedDefaultCostCentreId,
           0.84,
@@ -1974,19 +2191,39 @@ export async function suggestBundleForLines(
 
         // Sales flow prefers selling/branch cost centre when no explicit master default exists
         if (!costCentre && !recommendedCostCentreNa && isSales) {
-          const sellingCcs = flowFilteredCcs.filter((c) => c.type === "selling");
+          const sellingCcs = flowFilteredCcs.filter(
+            (c) => c.type === "selling",
+          );
           if (sellingCcs.length === 1) {
-            tryCc(sellingCcs[0]!.id, 0.82, "Sales flow branch/selling Cost Centre", "rule", 0);
+            tryCc(
+              sellingCcs[0]!.id,
+              0.82,
+              "Sales flow branch/selling Cost Centre",
+              "rule",
+              0,
+            );
           }
         }
 
         // Profit Centre Tier 0 hierarchy: Item -> Stock Group recursive -> Service Ledger -> Godown/Branch -> CC link -> Party -> Doc
         if (pcApp !== "excluded" && pcApp !== "not_applicable") {
-          tryPc(item?.defaultProfitCentreId, 0.96, "Default profit centre on item", "rule", 0);
+          tryPc(
+            item?.defaultProfitCentreId,
+            0.96,
+            "Default profit centre on item",
+            "rule",
+            0,
+          );
           for (const sg of sgChain) {
             if (pcCandidates.length >= 2) break;
             if (sg.defaultProfitCentreId) {
-              tryPc(sg.defaultProfitCentreId, 0.93, `Inherited from stock group "${sg.name}"`, "rule", 0);
+              tryPc(
+                sg.defaultProfitCentreId,
+                0.93,
+                `Inherited from stock group "${sg.name}"`,
+                "rule",
+                0,
+              );
             }
           }
           if (
@@ -1994,19 +2231,35 @@ export async function suggestBundleForLines(
             effectiveLedger?.nature === "income" ||
             effectiveLedger?.nature === "expense"
           ) {
-            tryPc(effectiveLedger?.default_profit_centre_id, 0.91, "Default profit centre on ledger", "rule", 0);
+            tryPc(
+              effectiveLedger?.default_profit_centre_id,
+              0.91,
+              "Default profit centre on ledger",
+              "rule",
+              0,
+            );
           }
           tryPc(
             activeGodown?.default_profit_centre_id,
             0.9,
-            activeGodown ? `Linked to godown "${activeGodown.name}"` : "Godown default",
+            activeGodown
+              ? `Linked to godown "${activeGodown.name}"`
+              : "Godown default",
             "rule",
             0,
           );
           if (activeGodown) {
-            const branchPc = selectablePcs.find((p) => p.godownId === activeGodown.id);
+            const branchPc = selectablePcs.find(
+              (p) => p.godownId === activeGodown.id,
+            );
             if (branchPc) {
-              tryPc(branchPc.id, 0.9, `Branch Profit Centre for "${activeGodown.name}"`, "rule", 0);
+              tryPc(
+                branchPc.id,
+                0.9,
+                `Branch Profit Centre for "${activeGodown.name}"`,
+                "rule",
+                0,
+              );
             }
           }
           const activeCcId =
@@ -2016,10 +2269,34 @@ export async function suggestBundleForLines(
           const activeCcLinkedPc = activeCcId
             ? ccById.get(activeCcId)?.defaultProfitCentreId
             : null;
-          tryPc(activeCcLinkedPc, 0.9, "Linked default profit centre for cost centre", "rule", 0);
-          tryPc(partyMeta?.default_profit_centre_id, 0.88, "Default profit centre on party", "rule", 0);
-          tryPc(effectiveLedgerEff?.inheritedDefaultProfitCentreId, 0.84, "Inherited from account group", "rule", 0);
-          tryPc(input.documentDefaultProfitCentreId, 0.8, "Inherited from document default", "rule", 0);
+          tryPc(
+            activeCcLinkedPc,
+            0.9,
+            "Linked default profit centre for cost centre",
+            "rule",
+            0,
+          );
+          tryPc(
+            partyMeta?.default_profit_centre_id,
+            0.88,
+            "Default profit centre on party",
+            "rule",
+            0,
+          );
+          tryPc(
+            effectiveLedgerEff?.inheritedDefaultProfitCentreId,
+            0.84,
+            "Inherited from account group",
+            "rule",
+            0,
+          );
+          tryPc(
+            input.documentDefaultProfitCentreId,
+            0.8,
+            "Inherited from document default",
+            "rule",
+            0,
+          );
         }
 
         // --- TIER 1: BEHAVIOR PATTERN + RECENT HISTORY BAYESIAN DOMINANCE ---
@@ -2031,8 +2308,11 @@ export async function suggestBundleForLines(
                 ? ccById.has(b.suggested_target_id)
                 : pcById.has(b.suggested_target_id);
             if (!validId) return false;
-            const partyHit = input.partyAccountId && b.party_account_id === input.partyAccountId;
-            const acctHit = effectiveLedger?.id && b.account_id === effectiveLedger.id;
+            const partyHit =
+              input.partyAccountId &&
+              b.party_account_id === input.partyAccountId;
+            const acctHit =
+              effectiveLedger?.id && b.account_id === effectiveLedger.id;
             const sgHit = sgChain[0]?.id && b.stock_group_id === sgChain[0].id;
             const kwHit = b.keyword_token && keywords.includes(b.keyword_token);
             return Boolean(partyHit || acctHit || sgHit || kwHit);
@@ -2041,7 +2321,11 @@ export async function suggestBundleForLines(
           if (matchingBeh.length > 0) {
             const totalHits = matchingBeh.reduce((s, r) => s + r.hit_count, 0);
             const best = matchingBeh[0]!;
-            const bay = evaluateBayesianDominance(best.hit_count, totalHits, best.override_count);
+            const bay = evaluateBayesianDominance(
+              best.hit_count,
+              totalHits,
+              best.override_count,
+            );
             if (bay.isHighConfidence) {
               if (field === "cost_centre") {
                 tryCc(
@@ -2062,7 +2346,12 @@ export async function suggestBundleForLines(
                   best.hit_count,
                 );
               }
-              return { bestId: best.suggested_target_id, cnt: best.hit_count, total: totalHits, ratio: D(best.hit_count).div(totalHits).toNumber() };
+              return {
+                bestId: best.suggested_target_id,
+                cnt: best.hit_count,
+                total: totalHits,
+                ratio: D(best.hit_count).div(totalHits).toNumber(),
+              };
             }
           }
 
@@ -2093,7 +2382,11 @@ export async function suggestBundleForLines(
               }
             }
             const bay = evaluateBayesianDominance(bestCnt, relevant.length);
-            if (bestId && bestCnt >= 2 && D(bestCnt).div(relevant.length).gte("0.65")) {
+            if (
+              bestId &&
+              bestCnt >= 2 &&
+              D(bestCnt).div(relevant.length).gte("0.65")
+            ) {
               if (field === "cost_centre") {
                 tryCc(
                   bestId,
@@ -2113,18 +2406,34 @@ export async function suggestBundleForLines(
                   bestCnt,
                 );
               }
-              return { bestId, cnt: bestCnt, total: relevant.length, ratio: D(bestCnt).div(relevant.length).toNumber() };
+              return {
+                bestId,
+                cnt: bestCnt,
+                total: relevant.length,
+                ratio: D(bestCnt).div(relevant.length).toNumber(),
+              };
             }
           }
           return null;
         };
 
-        const ccHist = !recommendedCostCentreNa ? resolveFromTier1("cost_centre") : null;
-        const pcHist = pcApp !== "excluded" && pcApp !== "not_applicable" ? resolveFromTier1("profit_centre") : null;
+        const ccHist = !recommendedCostCentreNa
+          ? resolveFromTier1("cost_centre")
+          : null;
+        const pcHist =
+          pcApp !== "excluded" && pcApp !== "not_applicable"
+            ? resolveFromTier1("profit_centre")
+            : null;
 
         // Company default PC fallback (low-priority Tier 0)
         if (pcApp !== "excluded" && pcApp !== "not_applicable") {
-          tryPc(settings.defaultProfitCentreId, 0.72, "Company default profit centre", "rule", 0);
+          tryPc(
+            settings.defaultProfitCentreId,
+            0.72,
+            "Company default profit centre",
+            "rule",
+            0,
+          );
         }
 
         // Mistake / Anomaly Warnings
@@ -2171,7 +2480,9 @@ export async function suggestBundleForLines(
               });
             }
           } else if (line.selectedCostCentreId) {
-            const linkedPc = ccById.get(line.selectedCostCentreId)?.defaultProfitCentreId;
+            const linkedPc = ccById.get(
+              line.selectedCostCentreId,
+            )?.defaultProfitCentreId;
             if (linkedPc && linkedPc !== line.selectedProfitCentreId) {
               const expected = pcById.get(linkedPc);
               if (expected) {
@@ -2209,11 +2520,22 @@ export async function suggestBundleForLines(
           !line.accountId && !suggestedLedger && operatingLedgers.length > 0;
 
         const cached = cacheMap.get(sigHash);
-        if (cached && (needsCcBeforeCache || needsPcBeforeCache || needsLedgerBeforeCache)) {
-          const confVal = parseSafeDecimal(cached.confidence || "0.8").toNumber();
+        if (
+          cached &&
+          (needsCcBeforeCache || needsPcBeforeCache || needsLedgerBeforeCache)
+        ) {
+          const confVal = parseSafeDecimal(
+            cached.confidence || "0.8",
+          ).toNumber();
           const safeRationale =
-            redactForAiPrompt(cached.rationale) || "Matched from cached AI rule";
-          if (needsCcBeforeCache && !cached.recommendedNa && cached.ccId && ccById.has(cached.ccId)) {
+            redactForAiPrompt(cached.rationale) ||
+            "Matched from cached AI rule";
+          if (
+            needsCcBeforeCache &&
+            !cached.recommendedNa &&
+            cached.ccId &&
+            ccById.has(cached.ccId)
+          ) {
             const cc = ccById.get(cached.ccId)!;
             pushCcCandidate({
               id: cc.id,
@@ -2254,7 +2576,11 @@ export async function suggestBundleForLines(
             typeof cached.payload?.suggestedLedgerId === "string"
               ? cached.payload.suggestedLedgerId
               : null;
-          if (needsLedgerBeforeCache && cachedLedgerId && acctById.has(cachedLedgerId)) {
+          if (
+            needsLedgerBeforeCache &&
+            cachedLedgerId &&
+            acctById.has(cachedLedgerId)
+          ) {
             const acct = acctById.get(cachedLedgerId)!;
             if (!acct.is_party && !acct.is_system) {
               suggestedLedger = {
@@ -2305,7 +2631,8 @@ export async function suggestBundleForLines(
           sanitizedLedger: redactForAiPrompt(effectiveLedger?.name),
           sanitizedItem: redactForAiPrompt(item?.name),
           sanitizedDesc: redactForAiPrompt(line.description),
-          accountGroupNature: effectiveLedger?.nature ?? (isSales ? "income" : "expense"),
+          accountGroupNature:
+            effectiveLedger?.nature ?? (isSales ? "income" : "expense"),
           needsAiCc,
           needsAiPc,
           needsAiLedger,
@@ -2376,14 +2703,24 @@ export async function suggestBundleForLines(
         if (quota.allowed) {
           const ccCatalog = preResolved.flowFilteredCcs
             .slice(0, 35)
-            .map((c) => ({ id: c.id, code: c.code ?? "", name: c.name, type: c.type }));
+            .map((c) => ({
+              id: c.id,
+              code: c.code ?? "",
+              name: c.name,
+              type: c.type,
+            }));
           const pcCatalog = preResolved.selectablePcs
             .slice(0, 35)
             .map((p) => ({ id: p.id, code: p.code, name: p.name }));
           const ledgerCatalog = unresolvedForAi.some((u) => u.needsAiLedger)
             ? preResolved.operatingLedgers
                 .slice(0, 35)
-                .map((a) => ({ id: a.id, code: a.code ?? "", name: a.name, nature: a.nature }))
+                .map((a) => ({
+                  id: a.id,
+                  code: a.code ?? "",
+                  name: a.name,
+                  nature: a.nature,
+                }))
             : [];
 
           const compactLines = unresolvedForAi.map((u) => ({
@@ -2403,7 +2740,9 @@ export async function suggestBundleForLines(
             `Flow: ${input.flowId}`,
             `CostCentres: ${JSON.stringify(ccCatalog)}`,
             `ProfitCentres: ${JSON.stringify(pcCatalog)}`,
-            ledgerCatalog.length > 0 ? `Ledgers: ${JSON.stringify(ledgerCatalog)}` : "",
+            ledgerCatalog.length > 0
+              ? `Ledgers: ${JSON.stringify(ledgerCatalog)}`
+              : "",
             `Lines: ${JSON.stringify(compactLines)}`,
           ]
             .filter(Boolean)
@@ -2422,13 +2761,17 @@ export async function suggestBundleForLines(
               undefined,
               { role: "fast", temperature: 0, maxTokens: 340 },
             ),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2800)),
+            new Promise<null>((resolve) =>
+              setTimeout(() => resolve(null), 2800),
+            ),
           ]);
 
           if (completion?.text) {
             const arrMatch = completion.text.match(/\[[\s\S]*\]/);
             if (arrMatch) {
-              const parsedArr = batchAiResponseSchema.safeParse(JSON.parse(arrMatch[0]));
+              const parsedArr = batchAiResponseSchema.safeParse(
+                JSON.parse(arrMatch[0]),
+              );
               if (parsedArr.success) {
                 const cacheWrites: Array<{
                   signatureHash: string;
@@ -2443,10 +2786,14 @@ export async function suggestBundleForLines(
                 }> = [];
 
                 for (const aiItem of parsedArr.data) {
-                  const target = unresolvedForAi.find((u) => u.lineKey === aiItem.lineKey);
+                  const target = unresolvedForAi.find(
+                    (u) => u.lineKey === aiItem.lineKey,
+                  );
                   if (!target) continue;
 
-                  const reason = redactForAiPrompt(aiItem.reason).slice(0, 140) || "Matched via Gemini 4 Hydrogen";
+                  const reason =
+                    redactForAiPrompt(aiItem.reason).slice(0, 140) ||
+                    "Matched via Gemini 4 Hydrogen";
                   let resolvedCcId: string | null = null;
                   let resolvedPcId: string | null = null;
                   let resolvedLedgerId: string | null = null;
@@ -2473,7 +2820,10 @@ export async function suggestBundleForLines(
                       name: cc.name,
                       code: cc.code,
                       confidence: aiItem.confidence,
-                      confidenceLabel: formatSemanticConfidenceLabel("ai", aiItem.confidence),
+                      confidenceLabel: formatSemanticConfidenceLabel(
+                        "ai",
+                        aiItem.confidence,
+                      ),
                       reason,
                       source: "ai",
                       tier: 3,
@@ -2503,7 +2853,10 @@ export async function suggestBundleForLines(
                       name: pc.name,
                       code: pc.code,
                       confidence: aiItem.confidence,
-                      confidenceLabel: formatSemanticConfidenceLabel("ai", aiItem.confidence),
+                      confidenceLabel: formatSemanticConfidenceLabel(
+                        "ai",
+                        aiItem.confidence,
+                      ),
                       reason,
                       source: "ai",
                       tier: 3,
@@ -2535,7 +2888,10 @@ export async function suggestBundleForLines(
                         code: acct.code,
                         nature: acct.nature,
                         confidence: aiItem.confidence,
-                        confidenceLabel: formatSemanticConfidenceLabel("ai", aiItem.confidence),
+                        confidenceLabel: formatSemanticConfidenceLabel(
+                          "ai",
+                          aiItem.confidence,
+                        ),
                         reason,
                         source: "ai",
                         tier: 3,
@@ -2546,7 +2902,12 @@ export async function suggestBundleForLines(
                     }
                   }
 
-                  if (resolvedCcId || resolvedPcId || aiItem.recommendedCostCentreNa || resolvedLedgerId) {
+                  if (
+                    resolvedCcId ||
+                    resolvedPcId ||
+                    aiItem.recommendedCostCentreNa ||
+                    resolvedLedgerId
+                  ) {
                     cacheWrites.push({
                       signatureHash: target.signatureHash,
                       accountId: target.lineInput.accountId ?? null,
@@ -2556,12 +2917,17 @@ export async function suggestBundleForLines(
                       recommendedNa: Boolean(aiItem.recommendedCostCentreNa),
                       confidence: formatFixed(D(aiItem.confidence), 4),
                       reason,
-                      payload: resolvedLedgerId ? { suggestedLedgerId: resolvedLedgerId } : {},
+                      payload: resolvedLedgerId
+                        ? { suggestedLedgerId: resolvedLedgerId }
+                        : {},
                     });
                   }
                 }
 
-                if (cacheWrites.length > 0 && preResolved.caps.hasAiCacheTable) {
+                if (
+                  cacheWrites.length > 0 &&
+                  preResolved.caps.hasAiCacheTable
+                ) {
                   await withTenantTx(
                     client,
                     scope.companyId,
@@ -2676,19 +3042,20 @@ export async function suggestStockItemDefaults(
 
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
-    const [sgRows, itemRows, unitRows, pcRows, behaviorRows] = await Promise.all([
-      tx.execute<{
-        id: string;
-        name: string;
-        parent_id: string | null;
-        alias: string | null;
-        default_cost_centre_id: string | null;
-        default_profit_centre_id: string | null;
-        cogs_account_id: string | null;
-        default_hsn_sac: string | null;
-        default_gst_rate: string | null;
-        default_gst_taxability: string | null;
-      }>(sql`
+    const [sgRows, itemRows, unitRows, pcRows, behaviorRows] =
+      await Promise.all([
+        tx.execute<{
+          id: string;
+          name: string;
+          parent_id: string | null;
+          alias: string | null;
+          default_cost_centre_id: string | null;
+          default_profit_centre_id: string | null;
+          cogs_account_id: string | null;
+          default_hsn_sac: string | null;
+          default_gst_rate: string | null;
+          default_gst_taxability: string | null;
+        }>(sql`
         SELECT id::text, name, parent_id::text, alias,
           default_cost_centre_id::text, default_profit_centre_id::text,
           cogs_account_id::text, default_hsn_sac,
@@ -2696,46 +3063,46 @@ export async function suggestStockItemDefaults(
         FROM stock_group
         WHERE company_id = ${scope.companyId}::uuid AND is_active = true
       `),
-      tx.execute<{
-        name: string;
-        stock_group_id: string | null;
-        unit_id: string | null;
-        base_unit: string | null;
-      }>(sql`
+        tx.execute<{
+          name: string;
+          stock_group_id: string | null;
+          unit_id: string | null;
+          base_unit: string | null;
+        }>(sql`
         SELECT name, stock_group_id::text, unit_id::text, base_unit
         FROM stock_item
         WHERE company_id = ${scope.companyId}::uuid AND is_active = true
         ORDER BY updated_at DESC
         LIMIT 250
       `),
-      tx.execute<{ id: string; name: string; symbol: string | null }>(sql`
+        tx.execute<{ id: string; name: string; symbol: string | null }>(sql`
         SELECT id::text, name, symbol
         FROM unit
         WHERE company_id = ${scope.companyId}::uuid AND is_active = true
       `),
-      tx.execute<{
-        id: string;
-        name: string;
-        code: string;
-        status: string;
-        valid_from: string | null;
-        valid_to: string | null;
-        is_system: boolean;
-        lifecycle_state: string;
-      }>(sql`
+        tx.execute<{
+          id: string;
+          name: string;
+          code: string;
+          status: string;
+          valid_from: string | null;
+          valid_to: string | null;
+          is_system: boolean;
+          lifecycle_state: string;
+        }>(sql`
         SELECT id::text, name, code, status, valid_from::text, valid_to::text, is_system,
           ${caps.costCentreLifecycle ? sql`COALESCE(lifecycle_state, 'ACTIVE')` : sql`'ACTIVE'`} AS lifecycle_state
         FROM profit_centre
         WHERE company_id = ${scope.companyId}::uuid AND is_system = false
       `),
-      caps.hasBehaviorPatternTable
-        ? tx.execute<{
-            keyword_token: string;
-            suggested_field: string;
-            suggested_target_id: string;
-            suggested_label: string;
-            hit_count: number;
-          }>(sql`
+        caps.hasBehaviorPatternTable
+          ? tx.execute<{
+              keyword_token: string;
+              suggested_field: string;
+              suggested_target_id: string;
+              suggested_label: string;
+              hit_count: number;
+            }>(sql`
             SELECT keyword_token, suggested_field, suggested_target_id, suggested_label, hit_count::int
             FROM cpc_behavior_pattern
             WHERE company_id = ${scope.companyId}::uuid
@@ -2743,8 +3110,8 @@ export async function suggestStockItemDefaults(
             ORDER BY hit_count DESC
             LIMIT 100
           `)
-        : Promise.resolve([]),
-    ]);
+          : Promise.resolve([]),
+      ]);
 
     const sgById = new Map<string, StockGroupNode>(
       sgRows.map((g) => [
@@ -2769,7 +3136,12 @@ export async function suggestStockItemDefaults(
           (p) =>
             p.lifecycle_state.toUpperCase() === "ACTIVE" &&
             isCentreSelectableOnDate(
-              { status: p.status, validFrom: p.valid_from, validTo: p.valid_to, isSystem: p.is_system },
+              {
+                status: p.status,
+                validFrom: p.valid_from,
+                validTo: p.valid_to,
+                isSystem: p.is_system,
+              },
               postingDate,
             ).selectable,
         )
@@ -2811,7 +3183,10 @@ export async function suggestStockItemDefaults(
           bestSiblingScore = overlap;
           matchedGroup = sgById.get(it.stock_group_id)!;
           groupConfidence = overlap >= 2 ? 0.87 : 0.78;
-          groupLabel = formatSemanticConfidenceLabel("history", groupConfidence);
+          groupLabel = formatSemanticConfidenceLabel(
+            "history",
+            groupConfidence,
+          );
           groupReason = `Similar to existing items in "${matchedGroup.name}"`;
           tier = 1;
         }
@@ -2830,14 +3205,19 @@ export async function suggestStockItemDefaults(
       if (behSg) {
         matchedGroup = sgById.get(behSg.suggested_target_id)!;
         groupConfidence = 0.84;
-        groupLabel = formatSemanticConfidenceLabel("history", 0.84, behSg.hit_count);
+        groupLabel = formatSemanticConfidenceLabel(
+          "history",
+          0.84,
+          behSg.hit_count,
+        );
         groupReason = `Selected for similar items (${behSg.hit_count}x)`;
         tier = 1;
       }
     }
 
     // Walk matched Stock Group hierarchy recursively for Profit Centre + configured HSN/GST
-    let defaultProfitCentre: StockItemDefaultsSuggestion["defaultProfitCentre"] = null;
+    let defaultProfitCentre: StockItemDefaultsSuggestion["defaultProfitCentre"] =
+      null;
     let hsnSac: string | null = null;
     let gstRate: string | null = null;
     let gstTaxability: string | null = null;
@@ -2845,7 +3225,11 @@ export async function suggestStockItemDefaults(
     if (matchedGroup) {
       const chain = walkStockGroupHierarchy(matchedGroup.id, sgById);
       for (const sg of chain) {
-        if (!defaultProfitCentre && sg.defaultProfitCentreId && pcById.has(sg.defaultProfitCentreId)) {
+        if (
+          !defaultProfitCentre &&
+          sg.defaultProfitCentreId &&
+          pcById.has(sg.defaultProfitCentreId)
+        ) {
           const pc = pcById.get(sg.defaultProfitCentreId)!;
           defaultProfitCentre = {
             id: pc.id,
@@ -2858,7 +3242,8 @@ export async function suggestStockItemDefaults(
         }
         if (!hsnSac && sg.defaultHsnSac) hsnSac = sg.defaultHsnSac;
         if (!gstRate && sg.defaultGstRate) gstRate = sg.defaultGstRate;
-        if (!gstTaxability && sg.defaultGstTaxability) gstTaxability = sg.defaultGstTaxability;
+        if (!gstTaxability && sg.defaultGstTaxability)
+          gstTaxability = sg.defaultGstTaxability;
       }
     }
 
@@ -2867,7 +3252,11 @@ export async function suggestStockItemDefaults(
     if (matchedGroup) {
       const unitCounts = new Map<string, number>();
       for (const it of itemRows) {
-        if (it.stock_group_id === matchedGroup.id && it.unit_id && unitById.has(it.unit_id)) {
+        if (
+          it.stock_group_id === matchedGroup.id &&
+          it.unit_id &&
+          unitById.has(it.unit_id)
+        ) {
           unitCounts.set(it.unit_id, (unitCounts.get(it.unit_id) ?? 0) + 1);
         }
       }
@@ -2886,16 +3275,24 @@ export async function suggestStockItemDefaults(
           name: u.name,
           symbol: u.symbol,
           confidence: 0.86,
-          confidenceLabel: formatSemanticConfidenceLabel("history", 0.86, bestUCnt),
+          confidenceLabel: formatSemanticConfidenceLabel(
+            "history",
+            0.86,
+            bestUCnt,
+          ),
           reason: `Common UOM in "${matchedGroup.name}"`,
         };
       }
     }
     if (!uom) {
       const defaultNos =
-        unitRows.find((u) => /^(nos|pcs|units?|each)$/i.test(u.symbol ?? u.name)) ??
+        unitRows.find((u) =>
+          /^(nos|pcs|units?|each)$/i.test(u.symbol ?? u.name),
+        ) ??
         (input.itemType === "service"
-          ? unitRows.find((u) => /^(hrs?|hours?|nos|service)$/i.test(u.symbol ?? u.name))
+          ? unitRows.find((u) =>
+              /^(hrs?|hours?|nos|service)$/i.test(u.symbol ?? u.name),
+            )
           : undefined);
       if (defaultNos) {
         uom = {

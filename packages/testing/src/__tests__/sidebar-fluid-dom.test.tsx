@@ -21,10 +21,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/link", () => ({
   default: ({
     href,
+    prefetch: _prefetch,
     children,
     ...rest
   }: {
     href: string;
+    prefetch?: boolean;
     children: React.ReactNode;
   }) => React.createElement("a", { href, ...rest }, children),
 }));
@@ -62,7 +64,9 @@ vi.mock("@/components/shell/popovers/sidebar-row-menu", () => ({
 }));
 
 import { PrimarySidebar } from "@/components/shell/primary-sidebar";
+import { SectionSidebar } from "@/components/shell/section-sidebar";
 import { SettingsSidebar } from "@/components/shell/settings-sidebar";
+import { FrameHeader } from "@/components/shell/frame-header";
 import { ShellProvider } from "@/components/shell/shell-context";
 
 const TRIAL_SUMMARY = {
@@ -79,98 +83,109 @@ const DEMO_TENANT = {
   handle: "apex",
   companyName: "Apex Distributors",
   role: "owner",
-  isDemo: true,
+  isDemo: false,
 } as never;
 
-function renderSidebar(node: React.ReactElement): string {
+function renderWithShell(node: React.ReactElement): string {
   return renderToStaticMarkup(
     React.createElement(
       TooltipProvider,
       null,
-      React.createElement(
-        ShellProvider,
-        { companyHandle: "apex", children: node },
-      ),
+      React.createElement(ShellProvider, {
+        companyHandle: "apex",
+        children: node,
+      }),
     ),
   );
 }
 
-describe("Fluid Sidebar & Living Trial Aurora Dock DOM Contracts", () => {
+describe("QuickBooks-style Labeled Primary Rail, Top Utility Bar & Contextual Secondary Sidebar DOM Contracts", () => {
   beforeEach(() => {
     mockPathname = "/sales/invoices";
   });
 
-  it("renders expanded PrimarySidebar with sliding indicators, single aria-current on active sub-item, inert closed accordions, and 4-blob Chalkhill trial dock", () => {
-    const html = renderSidebar(
+  it("renders 76px Chalkhill Dock PrimarySidebar with + New, Home, Apps, Reports, recessed Pinned Dock, and Customize", () => {
+    mockPathname = "/";
+    const html = renderWithShell(
       React.createElement(PrimarySidebar, {
         initialTenant: DEMO_TENANT,
         initialBillingSummary: TRIAL_SUMMARY,
-      }),
-    );
-
-    expect(html).toContain("shell-sidebar-width");
-    expect(html).toContain('data-slot="shell-nav-active-indicator"');
-    expect(html).not.toContain('data-slot="shell-nav-hover-indicator"');
-    expect(html).toContain('data-fade-top="false"');
-    expect(html).toContain('data-fade-bottom="false"');
-
-    // Only one canonical aria-current="page" (on the open active nested child Invoices, not duplicated on Sales parent)
-    const currentPageMatches = html.match(/aria-current="page"/g) ?? [];
-    expect(currentPageMatches).toHaveLength(1);
-    expect(html).toContain('id="nav-sub-sales" data-open="true"');
-    expect(html).toContain('id="nav-sub-purchases" data-open="false"');
-    expect(html).toMatch(/id="nav-sub-purchases"[^>]*inert=""/);
-
-    // Living Chalkhill fluid aurora trial dock
-    expect(html).toContain("shell-trial-dock");
-    expect(html).toContain('data-slot="shell-trial-fluid"');
-    expect((html.match(/shell-trial-blob-/g) ?? []).length).toBe(4);
-    expect(html).toContain('data-testid="sidebar-trial-status"');
-    expect(html).toContain("Pro Trial");
-    expect(html).toContain("14d left");
-    expect(html).toContain('data-testid="sidebar-billing-pill"');
-    expect(html).toContain("Subscribe for ₹20");
-    expect(html).toContain("shell-trial-cta");
-  });
-
-  it("renders collapsed rail PrimarySidebar with ambient fluid halo Subscribe icon button", () => {
-    const html = renderSidebar(
-      React.createElement(PrimarySidebar, {
-        initialTenant: DEMO_TENANT,
-        initialBillingSummary: TRIAL_SUMMARY,
-        forceRail: true,
       }),
     );
 
     expect(html).toContain('data-rail="true"');
     expect(html).toContain("w-nav-rail");
-    expect(html).toContain("shell-trial-rail-halo");
-    expect(html).toContain('data-testid="sidebar-billing-pill"');
-    expect(html).toContain('aria-label="Subscribe for ₹20"');
-    expect(html).toContain('data-slot="shell-nav-active-indicator"');
+    expect(html).toContain('data-create-menu-trigger="rail"');
+    expect(html).toContain('data-rail-item="home"');
+    expect(html).toContain('data-all-apps-trigger="rail"');
+    expect(html).toContain('data-rail-item="reports"');
+    expect(html).toContain('data-rail-pinned-dock="true"');
+    expect(html).toContain('data-rail-pinned="true"');
+    expect(html).toContain('data-rail-pinned-item="sales"');
+    expect(html).toContain('data-rail-pinned-item="purchases"');
+    expect(html).toContain('data-rail-pinned-item="accounting"');
+    expect(html).toContain('data-rail-pinned-item="inventory"');
+    expect(html).toContain('data-rail-customize="true"');
+    // Bookmarks moved to top bar
+    expect(html).not.toContain('data-bookmarks-trigger="rail"');
+
+    // Outer rail buttons clear Button tertiary translucent-black fills and move focus ring onto [data-rail-icon-slot]
+    expect(html).toContain("active:bg-transparent");
+    expect(html).toContain("data-pressed:bg-transparent");
+    expect(html).toContain("data-[popup-open]:bg-transparent");
+    expect(html).toContain("group-focus-visible:outline-ring");
+
+    // Home is active on "/"
+    const currentPageMatches = html.match(/aria-current="page"/g) ?? [];
+    expect(currentPageMatches).toHaveLength(1);
   });
 
-  it("hides trial aurora for active paid subscriptions", () => {
-    const html = renderSidebar(
-      React.createElement(PrimarySidebar, {
+  it("keeps SectionSidebar closed on Home and renders 216px medallion SectionSidebar on multi-page modules", () => {
+    mockPathname = "/";
+    const homeSecondaryHtml = renderWithShell(
+      React.createElement(SectionSidebar),
+    );
+    expect(homeSecondaryHtml).toBe("");
+
+    mockPathname = "/sales/invoices";
+    const salesSecondaryHtml = renderWithShell(
+      React.createElement(SectionSidebar),
+    );
+    expect(salesSecondaryHtml).toContain("w-nav-secondary");
+    expect(salesSecondaryHtml).toContain('data-secondary-header="sales"');
+    expect(salesSecondaryHtml).toContain('data-module="sales"');
+    expect(salesSecondaryHtml).toContain("Sales &amp; Billing");
+    expect(salesSecondaryHtml).toContain('data-secondary-collapse="true"');
+    expect(salesSecondaryHtml).toContain("Invoices");
+    expect(
+      (salesSecondaryHtml.match(/aria-current="page"/g) ?? []).length,
+    ).toBe(1);
+  });
+
+  it("renders FrameHeader top utility bar with butterfly mark, company switcher, FY chip, search pill, trial chip, bookmarks, settings link, and user menu", () => {
+    const html = renderWithShell(
+      React.createElement(FrameHeader, {
         initialTenant: DEMO_TENANT,
-        initialBillingSummary: {
-          planDisplayName: "Growth",
-          trialDaysLeft: 0,
-          isTrial: false,
-          isWriteBlocked: false,
-          status: "active",
-        } as never,
+        initialBillingSummary: TRIAL_SUMMARY,
       }),
     );
 
-    expect(html).not.toContain('data-slot="shell-trial-fluid"');
-    expect(html).toContain("Growth Plan");
+    expect(html).toContain('data-rail-brand="true"');
+    expect(html).toContain('data-testid="company-switcher-mock"');
+    expect(html).toContain('data-testid="topbar-fy-chip"');
+    expect(html).toContain('data-global-search-pill="true"');
+    expect(html).toContain("Ctrl K");
+    expect(html).toContain('data-bookmarks-trigger="topbar"');
+    expect(html).toContain('data-topbar-settings="true"');
+    expect(html).toContain('data-testid="topbar-billing-chip"');
+    expect(html).toContain("Pro Trial");
+    expect(html).toContain("14d");
+    expect(html).toContain('data-testid="user-menu-mock"');
   });
 
   it("renders SettingsSidebar with back-label-stage slot roll, secondary-nav-stagger, and sliding indicators", () => {
     mockPathname = "/settings/appearance";
-    const html = renderSidebar(
+    const html = renderWithShell(
       React.createElement(SettingsSidebar, {
         initialTenant: DEMO_TENANT,
         widthClassName: "w-nav-secondary",
@@ -187,5 +202,12 @@ describe("Fluid Sidebar & Living Trial Aurora Dock DOM Contracts", () => {
     expect(html).not.toContain('data-slot="shell-nav-hover-indicator"');
     expect((html.match(/aria-current="page"/g) ?? []).length).toBe(1);
     expect(html).toContain("w-nav-secondary");
+    expect(html).toContain('data-slot="input-group"');
+    expect(html).toContain('data-slot="input-group-addon"');
+    expect(html).toContain('data-slot="input"');
+    expect(html).toContain('aria-label="Search settings"');
+    expect(html).toContain("bg-card");
+    expect(html).toContain("shadow-input-strong");
+    expect(html).not.toContain("pl-8");
   });
 });

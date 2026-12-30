@@ -97,35 +97,32 @@ export function MasterPickerCombobox({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [dialogError, setDialogError] = React.useState<string | null>(null);
 
-  const unifiedOptions = React.useMemo<UnifiedComboboxOption<MasterOption>[]>(
-    () => {
-      const seen = new Set<string>();
-      const list: UnifiedComboboxOption<MasterOption>[] = [];
-      for (const opt of options) {
-        if (seen.has(opt.id)) continue;
-        seen.add(opt.id);
-        const trimmedName = opt.name.trim();
-        const trimmedSymbol = opt.symbol?.trim() ?? "";
-        const appendSymbol =
-          trimmedSymbol.length > 0 &&
-          trimmedSymbol.toLowerCase() !== trimmedName.toLowerCase();
-        list.push({
-          value: opt.id,
-          label:
-            variant === "pill"
-              ? trimmedName
-              : `${trimmedName}${appendSymbol ? ` (${trimmedSymbol})` : ""}`,
-          badge: opt.meta ?? undefined,
-          keywords: [trimmedName, trimmedSymbol, opt.meta ?? ""].filter(
-            Boolean,
-          ),
-          meta: opt,
-        });
-      }
-      return list;
-    },
-    [options, variant],
-  );
+  const unifiedOptions = React.useMemo<
+    UnifiedComboboxOption<MasterOption>[]
+  >(() => {
+    const seen = new Set<string>();
+    const list: UnifiedComboboxOption<MasterOption>[] = [];
+    for (const opt of options) {
+      if (seen.has(opt.id)) continue;
+      seen.add(opt.id);
+      const trimmedName = opt.name.trim();
+      const trimmedSymbol = opt.symbol?.trim() ?? "";
+      const appendSymbol =
+        trimmedSymbol.length > 0 &&
+        trimmedSymbol.toLowerCase() !== trimmedName.toLowerCase();
+      list.push({
+        value: opt.id,
+        label:
+          variant === "pill"
+            ? trimmedName
+            : `${trimmedName}${appendSymbol ? ` (${trimmedSymbol})` : ""}`,
+        badge: opt.meta ?? undefined,
+        keywords: [trimmedName, trimmedSymbol, opt.meta ?? ""].filter(Boolean),
+        meta: opt,
+      });
+    }
+    return list;
+  }, [options, variant]);
 
   const openCreateDialog = (initialName: string = "") => {
     setCreateName(initialName);
@@ -194,9 +191,7 @@ export function MasterPickerCombobox({
         }
         creatable={Boolean(onCreate)}
         createLabel={(q) =>
-          q
-            ? `Add "${q}"`
-            : `Add new ${label?.toLowerCase() || "record"}`
+          q ? `Add "${q}"` : `Add new ${label?.toLowerCase() || "record"}`
         }
         onCreate={onCreate ? (q) => openCreateDialog(q) : undefined}
         size={size}

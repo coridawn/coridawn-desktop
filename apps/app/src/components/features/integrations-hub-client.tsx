@@ -4,10 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  Alert,
-  AlertDescription,
-} from "@coridawn/ui/components/ui/alert";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import {
   CheckCircle2Icon,
   CopyIcon,
@@ -145,10 +142,7 @@ export function IntegrationsHubClient({
                     className="gap-1.5"
                   >
                     <span>Configure Sync</span>
-                    <ExternalLinkIcon
-                      className="size-3.5"
-                      aria-hidden="true"
-                    />
+                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                 ) : (
                   <Button
@@ -158,10 +152,7 @@ export function IntegrationsHubClient({
                     className="gap-1.5"
                   >
                     <span>View Draft Inbox</span>
-                    <ExternalLinkIcon
-                      className="size-3.5"
-                      aria-hidden="true"
-                    />
+                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                 )}
               </div>

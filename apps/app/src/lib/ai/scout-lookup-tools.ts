@@ -187,7 +187,12 @@ export function createScoutLiveLookupTools(
       description:
         "Verify an Indian 15-character GSTIN and fetch legal name, trade name, state code, registration type, and active/cancelled status.",
       inputSchema: z.object({
-        gstin: z.string().trim().min(10).max(20).describe("15-char Indian GSTIN"),
+        gstin: z
+          .string()
+          .trim()
+          .min(10)
+          .max(20)
+          .describe("15-char Indian GSTIN"),
       }),
       execute: async (input) => {
         const key = stableKey("lookup_gstin", input);
@@ -223,7 +228,12 @@ export function createScoutLiveLookupTools(
       description:
         "Look up an Indian bank IFSC code to retrieve bank name, branch, city, district, and state.",
       inputSchema: z.object({
-        ifsc: z.string().trim().min(4).max(16).describe("11-char Indian IFSC code"),
+        ifsc: z
+          .string()
+          .trim()
+          .min(4)
+          .max(16)
+          .describe("11-char Indian IFSC code"),
       }),
       execute: async (input) => {
         const key = stableKey("lookup_ifsc", input);

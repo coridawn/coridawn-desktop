@@ -10,6 +10,8 @@ export {
   formatMoney,
 } from "../shared/decimal";
 
-export function formatPct(value: Parameters<typeof sharedFormatPct>[0]): string {
+export function formatPct(
+  value: Parameters<typeof sharedFormatPct>[0],
+): string {
   return sharedFormatPct(value, 2);
 }

@@ -99,7 +99,7 @@ export function ContraPaper({
       <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr] rounded-xl border border-paper-border/90 bg-paper-accent/50 p-4">
         {/* Source Account (Transfer From) */}
         <div className="flex flex-col gap-2 rounded-lg bg-paper p-3.5 shadow-2xs">
-          <span className="text-caption font-semibold uppercase tracking-wider text-destructive">
+          <span className="text-caption font-semibold text-destructive">
             Transfer From (Source)
           </span>
           <Combobox
@@ -165,7 +165,7 @@ export function ContraPaper({
 
         {/* Destination Account (Transfer To) */}
         <div className="flex flex-col gap-2 rounded-lg bg-paper p-3.5 shadow-2xs">
-          <span className="text-caption font-semibold uppercase tracking-wider text-success-foreground">
+          <span className="text-caption font-semibold text-success-foreground">
             Transfer To (Destination)
           </span>
           <Combobox
@@ -228,7 +228,7 @@ export function ContraPaper({
       {/* 3. Massive Amount & Reference Card */}
       <div className="flex flex-col gap-4 rounded-lg bg-paper p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
         <div className="flex flex-col gap-1">
-          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
+          <span className="text-caption font-semibold text-paper-muted">
             Transfer Amount
           </span>
           <div className="flex items-center gap-2">

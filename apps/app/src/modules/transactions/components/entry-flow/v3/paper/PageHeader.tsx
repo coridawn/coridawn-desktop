@@ -355,7 +355,7 @@ export function PageHeader({
           ) : (
             <div
               aria-hidden="true"
-              className="flex size-14 shrink-0 items-center justify-center rounded-card border border-paper-border bg-paper-accent text-sm font-bold tracking-wider uppercase text-paper-foreground"
+              className="flex size-14 shrink-0 items-center justify-center rounded-card border border-paper-border bg-paper-accent text-sm font-boldr text-paper-foreground"
             >
               {companyMonogram}
             </div>

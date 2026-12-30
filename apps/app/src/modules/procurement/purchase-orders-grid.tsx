@@ -293,9 +293,7 @@ export function PurchaseOrdersGrid({
                   size="sm"
                   variant="secondary"
                   render={
-                    <Link
-                      href={hrefFor(`/purchases/grn/new?poId=${r.id}`)}
-                    />
+                    <Link href={hrefFor(`/purchases/grn/new?poId=${r.id}`)} />
                   }
                 >
                   Receive

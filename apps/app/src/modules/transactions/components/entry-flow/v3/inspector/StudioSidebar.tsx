@@ -66,7 +66,7 @@ export function StudioSidebar({
 }: StudioSidebarProps) {
   const hiddenSections = sections.filter((s) => !s.visible && s.canHide);
   const selectedSection = selectedSectionId
-    ? sections.find((s) => s.id === selectedSectionId) ?? null
+    ? (sections.find((s) => s.id === selectedSectionId) ?? null)
     : null;
 
   return (
@@ -247,7 +247,10 @@ export function StudioSidebar({
                                 onClick={() => onMoveSection(section.id, "up")}
                                 className="size-5 rounded text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-30"
                               >
-                                <ArrowUpIcon className="size-3" aria-hidden="true" />
+                                <ArrowUpIcon
+                                  className="size-3"
+                                  aria-hidden="true"
+                                />
                               </Button>
                               <Button
                                 type="button"
@@ -286,7 +289,10 @@ export function StudioSidebar({
                               className="size-6 rounded text-muted-foreground hover:bg-card hover:text-foreground"
                             >
                               {section.visible ? (
-                                <EyeIcon className="size-3.5" aria-hidden="true" />
+                                <EyeIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               ) : (
                                 <EyeOffIcon
                                   className="size-3.5"
@@ -315,7 +321,8 @@ export function StudioSidebar({
             <div className="flex-1 overflow-y-auto p-3">
               {themeContent ?? (
                 <p className="text-xs text-muted-foreground">
-                  Choose a template, accent color, and paper density to customize this document.
+                  Choose a template, accent color, and paper density to
+                  customize this document.
                 </p>
               )}
             </div>

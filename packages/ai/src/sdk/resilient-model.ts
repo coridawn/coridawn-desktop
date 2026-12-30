@@ -1,7 +1,4 @@
-import {
-  categorizeAiError,
-  extractRetryAfterMs,
-} from "../env-sanitize";
+import { categorizeAiError, extractRetryAfterMs } from "../env-sanitize";
 import type { AiSdkThinkingLevel } from "../thinking-level";
 import {
   extractHttpStatusFromError,
@@ -102,8 +99,7 @@ export function computeStepBackoffMs(
 function isToolFollowUpPrompt(prompt: unknown): boolean {
   if (!Array.isArray(prompt) || prompt.length === 0) return false;
   const last = prompt[prompt.length - 1] as
-    | { role?: unknown; content?: unknown }
-    | undefined;
+    { role?: unknown; content?: unknown } | undefined;
   if (!last) return false;
   if (last.role === "tool") return true;
   if (Array.isArray(last.content)) {
@@ -211,8 +207,7 @@ type V4LikeModel = {
   readonly provider: string;
   readonly modelId: string;
   supportedUrls:
-    | PromiseLike<Record<string, RegExp[]>>
-    | Record<string, RegExp[]>;
+    PromiseLike<Record<string, RegExp[]>> | Record<string, RegExp[]>;
   doGenerate: (options: Record<string, unknown>) => PromiseLike<unknown>;
   doStream: (options: Record<string, unknown>) => PromiseLike<{
     stream: ReadableStream<Record<string, unknown>>;
@@ -238,7 +233,9 @@ export function createResilientLanguageModel(
   getSnapshot: () => ResilientModelSnapshot;
 } {
   if (candidates.length === 0) {
-    throw new Error("createResilientLanguageModel requires at least one candidate.");
+    throw new Error(
+      "createResilientLanguageModel requires at least one candidate.",
+    );
   }
 
   const primary = candidates[0]!;
@@ -266,10 +263,7 @@ export function createResilientLanguageModel(
     totalTokens: 0,
   };
 
-  function addUsage(
-    candidate: ResolvedModelTarget,
-    rawUsage: unknown,
-  ): void {
+  function addUsage(candidate: ResolvedModelTarget, rawUsage: unknown): void {
     const delta = extractV4Usage(rawUsage);
     if (
       delta.inputTokens === 0 &&
@@ -400,7 +394,8 @@ export function createResilientLanguageModel(
     specificationVersion: "v4",
     provider: primary.providerLabel,
     modelId: primary.modelId,
-    supportedUrls: (primary.model as unknown as V4LikeModel).supportedUrls ?? {},
+    supportedUrls:
+      (primary.model as unknown as V4LikeModel).supportedUrls ?? {},
 
     async doGenerate(baseOptions: Record<string, unknown>) {
       const ordered = orderCandidatesForStep();

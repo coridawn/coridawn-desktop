@@ -10,8 +10,8 @@ Location: `packages/ui` and `apps/app/src/modules/transactions/components/entry-
 
 All components installed in `packages/ui/src/components/ui/*` and `components/reui/*` mapped to their target roles in the redesigned Voucher Entry Studio:
 
-| Installed Component | Source                                        | Target Role in Voucher Entry v2                                                                                    |
-| ------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Installed Component | Source                                     | Target Role in Voucher Entry v2                                                                                    |
+| ------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `button.tsx`        | `@coridawn/ui/components/ui/button`        | Primary action (`Post`), secondary actions (`Save draft`, `Cancel`), split dropdown buttons, ghost icon triggers   |
 | `card.tsx`          | `@coridawn/ui/components/ui/card`          | Right rail Polaris-grade setting cards (`RailCard`) with 12px radius, hairline border, calm background             |
 | `date-selector.tsx` | `@coridawn/ui/components/ui/date-selector` | Document issue date and due date picking with calendar popover and typed input                                     |
@@ -48,10 +48,10 @@ All components installed in `packages/ui/src/components/ui/*` and `components/re
 | -------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `<input type="date">`                  | Clipped browser-native date pickers, inconsistent OS UI | Custom `DatePicker` composed of `Popover`, `Calendar`, and `Input` with shortcuts (`t`, `y`, `+7`, `+30`) and presets |
 | `<input type="file">`                  | Native `Browse… No files selected` styling              | Styled `FileUpload` / dropzone with drag-and-drop and chip previews                                                   |
-| `<input type="checkbox">`              | Inconsistent browser checkboxes                         | `@coridawn/ui/components/ui/checkbox`                                                                              |
-| Native `<select>`                      | Unstyled browser dropdowns without design tokens        | `@coridawn/ui/components/ui/select` or `combobox`                                                                  |
-| Native `<textarea>` with resize handle | Resizable boxes distorting document layout              | Auto-growing `@coridawn/ui/components/ui/textarea` without resize handles                                          |
-| Raw `<table>`                          | Breaks token consistency and padding                    | `@coridawn/ui/components/ui/table` (`Table`, `TableHeader`, `TableRow`, `TableCell`)                               |
+| `<input type="checkbox">`              | Inconsistent browser checkboxes                         | `@coridawn/ui/components/ui/checkbox`                                                                                 |
+| Native `<select>`                      | Unstyled browser dropdowns without design tokens        | `@coridawn/ui/components/ui/select` or `combobox`                                                                     |
+| Native `<textarea>` with resize handle | Resizable boxes distorting document layout              | Auto-growing `@coridawn/ui/components/ui/textarea` without resize handles                                             |
+| Raw `<table>`                          | Breaks token consistency and padding                    | `@coridawn/ui/components/ui/table` (`Table`, `TableHeader`, `TableRow`, `TableCell`)                                  |
 | Ad-hoc `div` clickable buttons         | Inaccessible, lacks focus ring and keyboard controls    | Base UI `Button` or Base UI accessible triggers with `render`                                                         |
 | ALL-CAPS accordion bars in paper       | Makes an invoice look like a form                       | Flat FreshBooks document flow; accordions move to the right rail                                                      |
 

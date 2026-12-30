@@ -68,7 +68,7 @@ export function buildValidFieldValue(
   }
 
   if (spec.kind === "date") {
-    const day = String(((seed % 20) + 10)).padStart(2, "0");
+    const day = String((seed % 20) + 10).padStart(2, "0");
     return `2026-04-${day}`;
   }
 
@@ -86,7 +86,9 @@ export function buildValidFieldValue(
 
   if (spec.kind === "rate") {
     if (keyLower.includes("gst") || keyLower.includes("rate")) {
-      return keyLower.includes("gst") ? "18.00" : stableNumericString(seed, spec.precision ?? 2, 50);
+      return keyLower.includes("gst")
+        ? "18.00"
+        : stableNumericString(seed, spec.precision ?? 2, 50);
     }
     return stableNumericString(seed, spec.precision ?? 2, 50);
   }
@@ -108,7 +110,13 @@ export function buildValidFieldValue(
   if (spec.kind === "json") {
     if (keyLower === "tags") return [`tag-${String(seed)}`];
     if (keyLower === "attachments" || keyLower === "media") return [];
-    if (keyLower === "variants" || keyLower === "bomcomponents" || keyLower === "taxslabs" || keyLower === "suppliers") return [];
+    if (
+      keyLower === "variants" ||
+      keyLower === "bomcomponents" ||
+      keyLower === "taxslabs" ||
+      keyLower === "suppliers"
+    )
+      return [];
     if (keyLower === "packeddimensions") {
       return { length: "10", width: "10", height: "5", unit: "cm" };
     }
@@ -116,7 +124,12 @@ export function buildValidFieldValue(
       return { vehicleNo: "MH01AB0001", transporterName: "Synth Freight" };
     }
     if (keyLower === "billingaddress" || keyLower === "shippingaddress") {
-      return { line1: "101 Synthetic Lane", city: "Mumbai", stateCode: "27", pincode: "400001" };
+      return {
+        line1: "101 Synthetic Lane",
+        city: "Mumbai",
+        stateCode: "27",
+        pincode: "400001",
+      };
     }
     return { source: "p1-4-parity", seed };
   }
@@ -261,7 +274,8 @@ export function compareRoundTripValue(
   }
 
   if (spec.kind === "json") {
-    const ok = JSON.stringify(expected ?? null) === JSON.stringify(actual ?? null);
+    const ok =
+      JSON.stringify(expected ?? null) === JSON.stringify(actual ?? null);
     return ok
       ? { ok: true }
       : {

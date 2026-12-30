@@ -24,7 +24,11 @@ import {
   type IllustrationName,
 } from "@coridawn/ui/components/ui/illustration";
 import { useCompanyHref } from "@/lib/company-urls";
-import { BILLING_PLANS, PLAN_BY_ID, type PlanId } from "@/modules/billing/types";
+import {
+  BILLING_PLANS,
+  PLAN_BY_ID,
+  type PlanId,
+} from "@/modules/billing/types";
 
 interface PlansClientProps {
   currentPlanId: PlanId;
@@ -334,13 +338,7 @@ function formatWholeINR(val: string): string {
   return formatINR(val).replace(/\.00$/, "");
 }
 
-function TooltipLabel({
-  label,
-  tooltip,
-}: {
-  label: string;
-  tooltip?: string;
-}) {
+function TooltipLabel({ label, tooltip }: { label: string; tooltip?: string }) {
   if (!tooltip) {
     return <span>{label}</span>;
   }
@@ -409,8 +407,7 @@ export function PlansClient({
         if (!entry) return;
         const rootTop = entry.rootBounds?.top ?? 0;
         setPastCards(
-          !entry.isIntersecting &&
-            entry.boundingClientRect.top <= rootTop + 8,
+          !entry.isIntersecting && entry.boundingClientRect.top <= rootTop + 8,
         );
       },
       { root: scrollRoot ?? null, threshold: 0 },
@@ -522,7 +519,6 @@ export function PlansClient({
                     shape="pill"
                     inlineSize="fill"
                     size="md"
-                    className="cd-btn-tactile-pill"
                     data-testid={`choose-plan-${plan.id}`}
                     render={<Link href={planCheckoutHref(plan.id)} />}
                   >
@@ -631,7 +627,6 @@ export function PlansClient({
                               variant="primary"
                               size="sm"
                               shape="pill"
-                              className="cd-btn-tactile-pill"
                               render={<Link href={planCheckoutHref(plan.id)} />}
                             >
                               Choose {plan.displayName}

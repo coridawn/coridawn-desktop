@@ -43,7 +43,9 @@ describe("multi-entity consolidation & IC eliminations", () => {
 
     expect(elims.mismatches).toEqual([]);
     expect(elims.drafts).toHaveLength(3);
-    expect(elims.drafts.every((d) => d.status === "draft" && d.isBalanced)).toBe(true);
+    expect(
+      elims.drafts.every((d) => d.status === "draft" && d.isBalanced),
+    ).toBe(true);
     expect(elims.totalEliminatedAmount).toBe("155000.00");
 
     const consolidated = buildConsolidatedStatements(
@@ -54,10 +56,34 @@ describe("multi-entity consolidation & IC eliminations", () => {
           entityName: "Coridawn MH",
           gstin: "27SYNTH0000A1Z5",
           lines: [
-            { accountCode: "CASH", accountName: "Cash", classification: "asset", debitBalance: "200000.00", creditBalance: "0.00" },
-            { accountCode: "IC_AR", accountName: "IC Receivable", classification: "asset", debitBalance: "50000.00", creditBalance: "0.00" },
-            { accountCode: "EQUITY", accountName: "Share Capital", classification: "equity", debitBalance: "0.00", creditBalance: "150000.00" },
-            { accountCode: "IC_SALES", accountName: "IC Sales", classification: "revenue", debitBalance: "0.00", creditBalance: "100000.00" },
+            {
+              accountCode: "CASH",
+              accountName: "Cash",
+              classification: "asset",
+              debitBalance: "200000.00",
+              creditBalance: "0.00",
+            },
+            {
+              accountCode: "IC_AR",
+              accountName: "IC Receivable",
+              classification: "asset",
+              debitBalance: "50000.00",
+              creditBalance: "0.00",
+            },
+            {
+              accountCode: "EQUITY",
+              accountName: "Share Capital",
+              classification: "equity",
+              debitBalance: "0.00",
+              creditBalance: "150000.00",
+            },
+            {
+              accountCode: "IC_SALES",
+              accountName: "IC Sales",
+              classification: "revenue",
+              debitBalance: "0.00",
+              creditBalance: "100000.00",
+            },
           ],
         },
         {
@@ -65,12 +91,48 @@ describe("multi-entity consolidation & IC eliminations", () => {
           entityName: "Coridawn KA",
           gstin: "29SYNTH0000B1Z4",
           lines: [
-            { accountCode: "INV", accountName: "Inventory", classification: "asset", debitBalance: "20000.00", creditBalance: "0.00" },
-            { accountCode: "SALES", accountName: "External Sales", classification: "revenue", debitBalance: "0.00", creditBalance: "70000.00" },
-            { accountCode: "COGS", accountName: "COGS", classification: "cogs", debitBalance: "100000.00", creditBalance: "0.00" },
-            { accountCode: "IC_PURCHASE", accountName: "IC Purchase", classification: "cogs", debitBalance: "100000.00", creditBalance: "0.00" },
-            { accountCode: "IC_AP", accountName: "IC Payable", classification: "liability", debitBalance: "0.00", creditBalance: "50000.00" },
-            { accountCode: "EQUITY", accountName: "Share Capital", classification: "equity", debitBalance: "0.00", creditBalance: "100000.00" },
+            {
+              accountCode: "INV",
+              accountName: "Inventory",
+              classification: "asset",
+              debitBalance: "20000.00",
+              creditBalance: "0.00",
+            },
+            {
+              accountCode: "SALES",
+              accountName: "External Sales",
+              classification: "revenue",
+              debitBalance: "0.00",
+              creditBalance: "70000.00",
+            },
+            {
+              accountCode: "COGS",
+              accountName: "COGS",
+              classification: "cogs",
+              debitBalance: "100000.00",
+              creditBalance: "0.00",
+            },
+            {
+              accountCode: "IC_PURCHASE",
+              accountName: "IC Purchase",
+              classification: "cogs",
+              debitBalance: "100000.00",
+              creditBalance: "0.00",
+            },
+            {
+              accountCode: "IC_AP",
+              accountName: "IC Payable",
+              classification: "liability",
+              debitBalance: "0.00",
+              creditBalance: "50000.00",
+            },
+            {
+              accountCode: "EQUITY",
+              accountName: "Share Capital",
+              classification: "equity",
+              debitBalance: "0.00",
+              creditBalance: "100000.00",
+            },
           ],
         },
       ],

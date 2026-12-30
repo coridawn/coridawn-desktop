@@ -56,7 +56,7 @@ export function Stack({
   ]);
 
   const flexDirection = (
-    respDir ? respDir.fallback ?? "column" : mapDirectionToFlex(direction)
+    respDir ? (respDir.fallback ?? "column") : mapDirectionToFlex(direction)
   ) as React.CSSProperties["flexDirection"];
 
   return (

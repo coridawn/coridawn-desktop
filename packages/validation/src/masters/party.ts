@@ -32,10 +32,7 @@ export const partyFormSchema = z
       .optional()
       .nullable(),
     msmeNumber: z.string().trim().max(40).optional().nullable(),
-    msmeCategory: z
-      .enum(["micro", "small", "medium"])
-      .optional()
-      .nullable(),
+    msmeCategory: z.enum(["micro", "small", "medium"]).optional().nullable(),
     address: z.string().trim().max(500).optional().nullable(),
     addressLine1: z.string().trim().max(300).optional().nullable(),
     addressLine2: z.string().trim().max(200).optional().nullable(),

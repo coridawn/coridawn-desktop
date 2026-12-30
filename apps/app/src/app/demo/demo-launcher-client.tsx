@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  TryLiveDemoCard,
-  type DemoWorkspaceItem,
-} from "@/features/demo";
+import { TryLiveDemoCard, type DemoWorkspaceItem } from "@/features/demo";
 
 export function DemoLauncherClient({
   nextResetAtIso,

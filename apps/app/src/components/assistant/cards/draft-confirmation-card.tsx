@@ -132,135 +132,133 @@ export function DraftConfirmationCard({
       </div>
 
       <div className="flex flex-col gap-3 px-3.5 py-3">
-
-      {entity === "voucher" && (
-        <div className="space-y-2 text-xs">
-          <div className="grid grid-cols-2 gap-2 text-muted-foreground">
-            <div>
-              <span className="text-xs block">Customer / Party</span>
-              <span className="font-medium text-foreground">
-                {data.party || "Direct Counter"}
-              </span>
-            </div>
-            {(data.voucherNumber || data.voucherId) && (
+        {entity === "voucher" && (
+          <div className="space-y-2 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-muted-foreground">
               <div>
-                <span className="text-xs block">Voucher Reference</span>
-                <span className="tabular-nums text-foreground">
-                  {sanitizeEntityDisplayLabel(
-                    typeof data.voucherNumber === "string"
-                      ? data.voucherNumber
-                      : typeof data.voucherId === "string"
-                        ? data.voucherId
-                        : undefined,
-                    "Draft Voucher",
-                  )}
+                <span className="text-xs block">Customer / Party</span>
+                <span className="font-medium text-foreground">
+                  {data.party || "Direct Counter"}
                 </span>
+              </div>
+              {(data.voucherNumber || data.voucherId) && (
+                <div>
+                  <span className="text-xs block">Voucher Reference</span>
+                  <span className="tabular-nums text-foreground">
+                    {sanitizeEntityDisplayLabel(
+                      typeof data.voucherNumber === "string"
+                        ? data.voucherNumber
+                        : typeof data.voucherId === "string"
+                          ? data.voucherId
+                          : undefined,
+                      "Draft Voucher",
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {Array.isArray(data.items) && data.items.length > 0 && (
+              <div className="mt-2">
+                <Table borderless className="text-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Description</TableHead>
+                      <TableHead className="text-right">Qty</TableHead>
+                      <TableHead className="text-right">Rate</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.items.map(
+                      (it: DraftConfirmationLineItem, idx: number) => (
+                        <TableRow key={idx}>
+                          <TableCell className="px-2.5 py-1.5 text-foreground">
+                            {it.description}
+                          </TableCell>
+                          <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
+                            {it.quantity}
+                          </TableCell>
+                          <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
+                            <Money value={String(it.rate ?? "0")} tabular />
+                          </TableCell>
+                        </TableRow>
+                      ),
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             )}
           </div>
+        )}
 
-          {Array.isArray(data.items) && data.items.length > 0 && (
-            <div className="mt-2">
-              <Table borderless className="text-table">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="text-right">Rate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.items.map(
-                    (it: DraftConfirmationLineItem, idx: number) => (
-                      <TableRow key={idx}>
-                        <TableCell className="px-2.5 py-1.5 text-foreground">
-                          {it.description}
-                        </TableCell>
-                        <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
-                          {it.quantity}
-                        </TableCell>
-                        <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
-                          <Money value={String(it.rate ?? "0")} tabular />
-                        </TableCell>
-                      </TableRow>
-                    ),
-                  )}
-                </TableBody>
-              </Table>
+        {entity === "item" && (
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                Item Name
+              </span>
+              <span className="font-medium text-foreground">{data.name}</span>
             </div>
-          )}
-        </div>
-      )}
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                HSN / SAC
+              </span>
+              <span className="tabular-nums text-foreground">
+                {data.hsnSac || "—"}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                GST Rate
+              </span>
+              <span className="font-medium text-foreground">
+                {data.igstRate || 18}%
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                Selling Price
+              </span>
+              <span className="font-medium text-foreground">
+                <Money
+                  value={String(data.standardSellingPrice || "0.00")}
+                  tabular
+                />
+              </span>
+            </div>
+          </div>
+        )}
 
-      {entity === "item" && (
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Item Name
-            </span>
-            <span className="font-medium text-foreground">{data.name}</span>
+        {entity === "party" && (
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                Party Name
+              </span>
+              <span className="font-medium text-foreground">{data.name}</span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">Side</span>
+              <span className="font-medium text-foreground capitalize">
+                {data.side === "debtor" ? "Customer" : "Supplier"}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">GSTIN</span>
+              <span className="tabular-nums text-foreground">
+                {data.gstin || "Unregistered"}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                State Code
+              </span>
+              <span className="tabular-nums text-foreground">
+                {data.stateCode || "27"}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              HSN / SAC
-            </span>
-            <span className="tabular-nums text-foreground">
-              {data.hsnSac || "—"}
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              GST Rate
-            </span>
-            <span className="font-medium text-foreground">
-              {data.igstRate || 18}%
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Selling Price
-            </span>
-            <span className="font-medium text-foreground">
-              <Money
-                value={String(data.standardSellingPrice || "0.00")}
-                tabular
-              />
-            </span>
-          </div>
-        </div>
-      )}
-
-      {entity === "party" && (
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Party Name
-            </span>
-            <span className="font-medium text-foreground">{data.name}</span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">Side</span>
-            <span className="font-medium text-foreground capitalize">
-              {data.side === "debtor" ? "Customer" : "Supplier"}
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">GSTIN</span>
-            <span className="tabular-nums text-foreground">
-              {data.gstin || "Unregistered"}
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              State Code
-            </span>
-            <span className="tabular-nums text-foreground">
-              {data.stateCode || "27"}
-            </span>
-          </div>
-        </div>
-      )}
-
+        )}
       </div>
 
       {/* Action Buttons */}

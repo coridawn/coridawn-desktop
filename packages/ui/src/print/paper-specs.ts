@@ -164,7 +164,9 @@ export const PRINT_PAPER_LIST: readonly PrintPaperSpec[] = [
   PRINT_PAPER_SPECS["thermal-58"],
 ];
 
-export function getPrintPaperSpec(id: string | null | undefined): PrintPaperSpec {
+export function getPrintPaperSpec(
+  id: string | null | undefined,
+): PrintPaperSpec {
   if (id && id in PRINT_PAPER_SPECS) {
     return PRINT_PAPER_SPECS[id as PrintPaperId];
   }

@@ -783,7 +783,7 @@ export function ComplianceScreen({
 
           {runs.length > 0 && (
             <FramePanel className="flex flex-col gap-2 p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-xs font-semibold text-muted-foreground">
                 Saved Reconciliation Runs
               </h3>
               <ul className="flex flex-col gap-1.5 text-xs">

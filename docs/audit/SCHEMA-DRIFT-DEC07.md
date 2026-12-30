@@ -8,6 +8,7 @@ All 19 tables had zero `CREATE TABLE` statements in `packages/db/drizzle/*.sql` 
 `packages/db/migrations/*.sql` and zero codebase references outside `packages/db/src/schema/`.
 
 ### Removed `packages/db/src/schema/party.ts` (12 tables)
+
 1. `party`
 2. `party_address`
 3. `party_contact`
@@ -22,6 +23,7 @@ All 19 tables had zero `CREATE TABLE` statements in `packages/db/drizzle/*.sql` 
 12. `voucher_tag`
 
 ### Removed unused draft tables from `packages/db/src/schema/tax.ts` (7 tables)
+
 13. `tax_category`
 14. `tax_template`
 15. `company_gst_registration`

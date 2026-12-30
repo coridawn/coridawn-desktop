@@ -342,10 +342,7 @@ export function InventoryTab() {
 
       {/* Batch, Expiry & Traceability */}
       <FormCard id="card-batch-expiry">
-        <FormCardHeader
-          title={m.batchExpiryTitle}
-          info={m.batchExpiryDesc}
-        />
+        <FormCardHeader title={m.batchExpiryTitle} info={m.batchExpiryDesc} />
         <FormCardBody className="@container/card flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col">

@@ -221,9 +221,7 @@ export const voucher = pgTable(
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelledBy: text("cancelled_by"),
     noteReasonCode: text("note_reason_code"),
-    originalInvoiceLinks: jsonb("original_invoice_links")
-      .notNull()
-      .default([]),
+    originalInvoiceLinks: jsonb("original_invoice_links").notNull().default([]),
     referenceId: uuid("reference_id"),
     sourceVoucherId: uuid("source_voucher_id"),
     createdBy: text("created_by").notNull(),

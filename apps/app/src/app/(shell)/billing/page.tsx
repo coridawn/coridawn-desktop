@@ -54,7 +54,9 @@ export default async function BillingPage({
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 pt-5 pb-20">
         <SceneHeader
           description="Your active plan tier, seat & company slots, Cashfree AutoPay, and GST tax receipts."
-          icon={<WalletIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <WalletIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title={billingOn ? "Plan & billing" : "Plan"}
         />
 

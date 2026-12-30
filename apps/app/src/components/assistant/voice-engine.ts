@@ -45,8 +45,7 @@ export const SCOUT_VOICE_PRESETS: readonly ScoutVoicePreset[] = [
     voiceName: "Kore",
     accentPrompt:
       "Speak in crisp, neutral international English at a brisk, helpful pace.",
-    sampleLine:
-      "Hello! I am Aria, your fast real-time accounting co-pilot.",
+    sampleLine: "Hello! I am Aria, your fast real-time accounting co-pilot.",
   },
   {
     id: "clara",
@@ -259,7 +258,9 @@ export async function listAudioInputDevices(): Promise<
   ) {
     return [];
   }
-  const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  const devices = await navigator.mediaDevices
+    .enumerateDevices()
+    .catch(() => []);
   return devices
     .filter((d) => d.kind === "audioinput")
     .map((d, idx) => ({
@@ -480,8 +481,7 @@ interface SpeechRecognitionInstance {
 }
 
 function getSpeechRecognitionCtor():
-  | (new () => SpeechRecognitionInstance)
-  | undefined {
+  (new () => SpeechRecognitionInstance) | undefined {
   if (typeof window === "undefined") return undefined;
   return (
     (
@@ -518,9 +518,14 @@ async function openMicStream(deviceId?: string): Promise<MediaStream> {
   };
 
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    return await navigator.mediaDevices.getUserMedia({
+      audio: audioConstraints,
+    });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "OverconstrainedError") {
+    if (
+      error instanceof DOMException &&
+      error.name === "OverconstrainedError"
+    ) {
       return await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -965,7 +970,12 @@ export async function startScoutVoiceCallAudio(options: {
       ambientSum += bands.energy;
       ambientCount += 1;
       calibratedFloor = Math.min(0.25, ambientSum / ambientCount);
-    } else if (!recordingSpeech && !assistantSpeaking && !muted && bands.energy < calibratedFloor + 0.03) {
+    } else if (
+      !recordingSpeech &&
+      !assistantSpeaking &&
+      !muted &&
+      bands.energy < calibratedFloor + 0.03
+    ) {
       calibratedFloor = calibratedFloor * 0.992 + bands.energy * 0.008;
     }
 

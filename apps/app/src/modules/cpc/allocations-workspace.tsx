@@ -769,7 +769,10 @@ export function AllocationsWorkspace({
               ) : skfValues.length === 0 ? (
                 <Empty className="py-10">
                   <EmptyHeader>
-                    <Illustration name="accounting-allocations-empty" size="sm" />
+                    <Illustration
+                      name="accounting-allocations-empty"
+                      size="sm"
+                    />
                     <EmptyTitle>
                       No driver values recorded for {periodMonth}
                     </EmptyTitle>
@@ -843,7 +846,10 @@ export function AllocationsWorkspace({
               {runs.length === 0 ? (
                 <Empty className="py-10">
                   <EmptyHeader>
-                    <Illustration name="accounting-allocations-empty" size="sm" />
+                    <Illustration
+                      name="accounting-allocations-empty"
+                      size="sm"
+                    />
                     <EmptyTitle>No allocation runs posted yet</EmptyTitle>
                     <EmptyDescription>
                       Preview and post an allocation cycle to track allocation

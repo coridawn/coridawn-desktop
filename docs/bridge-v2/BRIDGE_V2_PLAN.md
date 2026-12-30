@@ -8,30 +8,30 @@
 
 Every TallyPrime protocol claim below is tagged **`[VERIFIED]`** (citing repo code, `docs/import-tally.md`, or fetched official TallyHelp docs) or **`[ASSUMPTION]`** in this register.
 
-| ID | Assumption | Risk | Validation Task | Owner / Phase |
-|---|---|---|---|---|
-| `ASM-01` | Inline TDL `<SYSTEM TYPE="Formulae" NAME="AlterIdFilter"><![CDATA[$ALTERID > N]]></SYSTEM>` works reliably on TallyPrime 3.x–6.x for both Masters and Vouchers (note: on 2026-10-29, `$Date` TDL filter silently returned 0 rows per `docs/import-tally.md:184`) | **High** | Run live XML probe against `NBT Group (100000)` and `Nav Bharat Trading Corporation (900005)` in Phase `B0`; keep lightweight index-diff fallback ready | Eng / `B0` |
-| `ASM-02` | `ALTERID` increments monotonically on every master or voucher alter/cancel inside a company, and does not reset silently on normal edits (may reset on Tally Rewrite/Split/Backup restore) | **Medium** | Test create, alter, cancel, and company-split/rewrite behaviour against test company in `B0`; detect `maxAlterId < cursor` as reset trigger | Eng / `B0` |
-| `ASM-03` | `MASTERID` and `GUID` remain stable across TallyPrime sessions; `GUID` is unique per object within a company except rare copy/split edge cases | **Medium** | Verify `GUID` + `MASTERID` uniqueness across all 3 live test companies in `B0` | Eng / `B0` |
-| `ASM-04` | Outbound `<VOUCHER ACTION="Create|Alter|Cancel">` with `<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>` preserves `<REMOTEID>` on subsequent exports for loop prevention | **High** | Test round-trip write + re-export on cloned `ISP_` company in `B6` (fallback: match `<NARRATION>` tag `[CD:<shortId>]` + `bridge_entity_map`) | Eng / `B6` |
-| `ASM-05` | TallyPrime 3.x–6.x Silver allows local HTTP XML requests on `localhost:9000` without blocking UI when throttled at `>= 150ms` and `<= 25 MB` per response | **Low** | Load-test `Nav Bharat Trading Corporation - PG (900004)` / simulator in `B0` & `H` | Eng / `B0`, `H` |
-| `ASM-06` | `Profit & Loss A/c` root-level ledger has no `<PARENT>` in Tally XML exports (`docs/import-tally.md:172-174`) across all TallyPrime editions | **Low** | Confirmed in `Nav Bharat Trading Corporation (Demo)`; verify across `100000`, `900004`, `900005` in `B0` | Eng / `B0` |
-| `ASM-07` | Tally Solutions EULA/ToS permits user-initiated local XML/HTTP integration on the customer's licensed TallyPrime workstation | **Medium** | Owner legal/ToS review prior to public marketing or GA | Owner / Pre-GA |
+| ID       | Assumption                                                                                                                                                                                                                                                       | Risk       | Validation Task                                                                                                                                         | Owner / Phase   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `ASM-01` | Inline TDL `<SYSTEM TYPE="Formulae" NAME="AlterIdFilter"><![CDATA[$ALTERID > N]]></SYSTEM>` works reliably on TallyPrime 3.x–6.x for both Masters and Vouchers (note: on 2026-10-29, `$Date` TDL filter silently returned 0 rows per `docs/import-tally.md:184`) | **High**   | Run live XML probe against `NBT Group (100000)` and `Nav Bharat Trading Corporation (900005)` in Phase `B0`; keep lightweight index-diff fallback ready | Eng / `B0`      |
+| `ASM-02` | `ALTERID` increments monotonically on every master or voucher alter/cancel inside a company, and does not reset silently on normal edits (may reset on Tally Rewrite/Split/Backup restore)                                                                       | **Medium** | Test create, alter, cancel, and company-split/rewrite behaviour against test company in `B0`; detect `maxAlterId < cursor` as reset trigger             | Eng / `B0`      |
+| `ASM-03` | `MASTERID` and `GUID` remain stable across TallyPrime sessions; `GUID` is unique per object within a company except rare copy/split edge cases                                                                                                                   | **Medium** | Verify `GUID` + `MASTERID` uniqueness across all 3 live test companies in `B0`                                                                          | Eng / `B0`      |
+| `ASM-04` | Outbound `<VOUCHER ACTION="Create                                                                                                                                                                                                                                | Alter      | Cancel">`with`<REMOTEID>CORIDAWN_REF:<uuid></REMOTEID>`preserves`<REMOTEID>` on subsequent exports for loop prevention                                  | **High**        | Test round-trip write + re-export on cloned `ISP_` company in `B6` (fallback: match `<NARRATION>` tag `[CD:<shortId>]` + `bridge_entity_map`) | Eng / `B6` |
+| `ASM-05` | TallyPrime 3.x–6.x Silver allows local HTTP XML requests on `localhost:9000` without blocking UI when throttled at `>= 150ms` and `<= 25 MB` per response                                                                                                        | **Low**    | Load-test `Nav Bharat Trading Corporation - PG (900004)` / simulator in `B0` & `H`                                                                      | Eng / `B0`, `H` |
+| `ASM-06` | `Profit & Loss A/c` root-level ledger has no `<PARENT>` in Tally XML exports (`docs/import-tally.md:172-174`) across all TallyPrime editions                                                                                                                     | **Low**    | Confirmed in `Nav Bharat Trading Corporation (Demo)`; verify across `100000`, `900004`, `900005` in `B0`                                                | Eng / `B0`      |
+| `ASM-07` | Tally Solutions EULA/ToS permits user-initiated local XML/HTTP integration on the customer's licensed TallyPrime workstation                                                                                                                                     | **Medium** | Owner legal/ToS review prior to public marketing or GA                                                                                                  | Owner / Pre-GA  |
 
 ---
 
 ## 1. DECISIONS Register
 
-| ID | Decision | Options Considered | Choice | Why | Accepted Failure Mode |
-|---|---|---|---|---|---|
-| `DEC-01` | Agent location & direction of connection | (A) Local Go agent, outbound HTTPS; (B) Browser `fetch("http://localhost:9000")`; (C) Cloud VPN/ngrok tunnel; (D) Server-direct (`apps/app/src/app/api/erp-bridge/tally/route.ts`) | **(A) Local Go agent, outbound-only HTTPS** | Works from Vercel cloud (`bom1`), survives browser mixed-content/PNA blocks, no inbound firewall ports, runs scheduled background syncs without open browser tab | Requires Windows binary install (~15 MB) & code signing before GA |
-| `DEC-02` | Agent -> Cloud transport on Vercel Hobby | (A) Adaptive HTTPS short-polling; (B) WebSockets; (C) Long-polling 55s | **(A) Adaptive HTTPS short-polling** (5s active / 30s idle / 60s Tally offline + jitter) | Vercel Hobby has no WebSockets, `maxDuration: 60` (`apps/app/vercel.json:9`), and Supavisor `:6543` cannot hold idle DB slots; 0 extra paid services | Up to 30s pickup latency for manual "Sync Now" when idle (mitigated by 5s active mode) |
-| `DEC-03` | Browser -> Cloud realtime updates | (A) Bounded 45s SSE + 3s poll fallback; (B) Unbounded SSE (`work/stream` style); (C) Pure polling | **(A) Bounded 45s SSE + 3s poll fallback** | Mirrors proven `capture/sessions/[id]/stream/route.ts:52` pattern; never hits Vercel 60s hard timeout; degrades cleanly under Cloudflare proxy | Reconnects every 45s while Bridge tab is open |
-| `DEC-04` | Job queue & locking mechanism | (A) Postgres tables + `FOR UPDATE SKIP LOCKED` short tx; (B) Session advisory locks (`tick.ts:72`); (C) Paid Redis/QStash | **(A) Postgres + `FOR UPDATE SKIP LOCKED` short tx** | Zero new paid infra; works safely through Supavisor `:6543` transaction pooling (`docs/deploy/DATABASE.md:6`) with `FORCE RLS` | High-frequency polling (>1,000 concurrent online agents) will need Pro/QStash trigger in future |
-| `DEC-05` | Release 1 vs Release 2 sync direction | (A) R1 Tally->Coridawn, R2 bidirectional; (B) Day-1 bidirectional | **(A) R1 Tally->Coridawn, R2 Coridawn->Tally behind flag** | Prevents silent double-posting or corrupting live customer Tally books before cursor/loop/deletion semantics are field-proven | Users needing Tally write-back wait for R2 (`B6`) |
-| `DEC-06` | Silent opening balance auto-plug | (A) Auto-plug (`autoBalanceOpening: true` in `api/import/[jobId]/run/route.ts:110`); (B) Explicit user action (`UR-006`) | **(B) Remove silent auto-plug; explicit user CTA** | Complies with `UR-006` (`docs/ca-signoff.md:91`) and `docs/PARITY.md:31`; prevents hidden suspense postings | Users with imbalanced Tally openings must click "Park difference in Suspense A/c" |
-| `DEC-07` | Tally.ERP 9 live agent support | (A) Support Tally.ERP 9 in agent; (B) TallyPrime 3.x–6.x only for live agent, XML upload for ERP 9 | **(B) Live agent = TallyPrime only; ERP 9 = XML upload** | ERP 9 rejects `TALLYREQUEST=Export TYPE=Collection` or diverges in TDL (`docs/import-tally.md:141`); saves testing matrix | ERP 9 users must export XML manually and upload in Import Hub |
-| `DEC-08` | Default batch approval mode | (A) `manual` (default); (B) `auto_valid` on day 1 | **(A) `manual` default; opt-in `auto_valid` with value cap** | Protects ledger integrity during onboarding & early syncs; matches `CAS-021` human-confirmation ethos | Requires user click in Approval Inbox until they enable Auto-Approve |
+| ID       | Decision                                 | Options Considered                                                                                                                                                                 | Choice                                                                                   | Why                                                                                                                                                              | Accepted Failure Mode                                                                           |
+| -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `DEC-01` | Agent location & direction of connection | (A) Local Go agent, outbound HTTPS; (B) Browser `fetch("http://localhost:9000")`; (C) Cloud VPN/ngrok tunnel; (D) Server-direct (`apps/app/src/app/api/erp-bridge/tally/route.ts`) | **(A) Local Go agent, outbound-only HTTPS**                                              | Works from Vercel cloud (`bom1`), survives browser mixed-content/PNA blocks, no inbound firewall ports, runs scheduled background syncs without open browser tab | Requires Windows binary install (~15 MB) & code signing before GA                               |
+| `DEC-02` | Agent -> Cloud transport on Vercel Hobby | (A) Adaptive HTTPS short-polling; (B) WebSockets; (C) Long-polling 55s                                                                                                             | **(A) Adaptive HTTPS short-polling** (5s active / 30s idle / 60s Tally offline + jitter) | Vercel Hobby has no WebSockets, `maxDuration: 60` (`apps/app/vercel.json:9`), and Supavisor `:6543` cannot hold idle DB slots; 0 extra paid services             | Up to 30s pickup latency for manual "Sync Now" when idle (mitigated by 5s active mode)          |
+| `DEC-03` | Browser -> Cloud realtime updates        | (A) Bounded 45s SSE + 3s poll fallback; (B) Unbounded SSE (`work/stream` style); (C) Pure polling                                                                                  | **(A) Bounded 45s SSE + 3s poll fallback**                                               | Mirrors proven `capture/sessions/[id]/stream/route.ts:52` pattern; never hits Vercel 60s hard timeout; degrades cleanly under Cloudflare proxy                   | Reconnects every 45s while Bridge tab is open                                                   |
+| `DEC-04` | Job queue & locking mechanism            | (A) Postgres tables + `FOR UPDATE SKIP LOCKED` short tx; (B) Session advisory locks (`tick.ts:72`); (C) Paid Redis/QStash                                                          | **(A) Postgres + `FOR UPDATE SKIP LOCKED` short tx**                                     | Zero new paid infra; works safely through Supavisor `:6543` transaction pooling (`docs/deploy/DATABASE.md:6`) with `FORCE RLS`                                   | High-frequency polling (>1,000 concurrent online agents) will need Pro/QStash trigger in future |
+| `DEC-05` | Release 1 vs Release 2 sync direction    | (A) R1 Tally->Coridawn, R2 bidirectional; (B) Day-1 bidirectional                                                                                                                  | **(A) R1 Tally->Coridawn, R2 Coridawn->Tally behind flag**                               | Prevents silent double-posting or corrupting live customer Tally books before cursor/loop/deletion semantics are field-proven                                    | Users needing Tally write-back wait for R2 (`B6`)                                               |
+| `DEC-06` | Silent opening balance auto-plug         | (A) Auto-plug (`autoBalanceOpening: true` in `api/import/[jobId]/run/route.ts:110`); (B) Explicit user action (`UR-006`)                                                           | **(B) Remove silent auto-plug; explicit user CTA**                                       | Complies with `UR-006` (`docs/ca-signoff.md:91`) and `docs/PARITY.md:31`; prevents hidden suspense postings                                                      | Users with imbalanced Tally openings must click "Park difference in Suspense A/c"               |
+| `DEC-07` | Tally.ERP 9 live agent support           | (A) Support Tally.ERP 9 in agent; (B) TallyPrime 3.x–6.x only for live agent, XML upload for ERP 9                                                                                 | **(B) Live agent = TallyPrime only; ERP 9 = XML upload**                                 | ERP 9 rejects `TALLYREQUEST=Export TYPE=Collection` or diverges in TDL (`docs/import-tally.md:141`); saves testing matrix                                        | ERP 9 users must export XML manually and upload in Import Hub                                   |
+| `DEC-08` | Default batch approval mode              | (A) `manual` (default); (B) `auto_valid` on day 1                                                                                                                                  | **(A) `manual` default; opt-in `auto_valid` with value cap**                             | Protects ledger integrity during onboarding & early syncs; matches `CAS-021` human-confirmation ethos                                                            | Requires user click in Approval Inbox until they enable Auto-Approve                            |
 
 ---
 
@@ -51,13 +51,13 @@ Every TallyPrime protocol claim below is tagged **`[VERIFIED]`** (citing repo co
 
 ### Alternative Comparison
 
-| Criterion | Local Go Agent (Outbound HTTPS) **[CHOSEN]** | Browser-Direct (`fetch localhost:9000`) | Server-Direct (`erp-bridge/tally`) | Cloud Tunnel / Reverse Proxy |
-|---|---|---|---|---|
-| Works from Vercel cloud (`bom1`) | **Yes** | Partial (blocked by HTTPS->HTTP Mixed Content & Chrome PNA) | **No** (`route.ts:59` loopback only) | Yes, high setup |
-| Background scheduled sync (tab closed) | **Yes** (tray/service) | **No** | **No** | Yes |
-| Inbound firewall / NAT changes | **None** | None | N/A | Required or relay tunnel |
-| Tally XML >25 MB adaptive split | **Yes** (`client.go:684`) | Browser memory pressure | 60s Vercel timeout | 60s Vercel timeout |
-| Security boundary | Ed25519 signed + DPAPI key | CORS-hostile | Unreachable from cloud | Exposes port 9000 |
+| Criterion                              | Local Go Agent (Outbound HTTPS) **[CHOSEN]** | Browser-Direct (`fetch localhost:9000`)                     | Server-Direct (`erp-bridge/tally`)   | Cloud Tunnel / Reverse Proxy |
+| -------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- | ------------------------------------ | ---------------------------- |
+| Works from Vercel cloud (`bom1`)       | **Yes**                                      | Partial (blocked by HTTPS->HTTP Mixed Content & Chrome PNA) | **No** (`route.ts:59` loopback only) | Yes, high setup              |
+| Background scheduled sync (tab closed) | **Yes** (tray/service)                       | **No**                                                      | **No**                               | Yes                          |
+| Inbound firewall / NAT changes         | **None**                                     | None                                                        | N/A                                  | Required or relay tunnel     |
+| Tally XML >25 MB adaptive split        | **Yes** (`client.go:684`)                    | Browser memory pressure                                     | 60s Vercel timeout                   | 60s Vercel timeout           |
+| Security boundary                      | Ed25519 signed + DPAPI key                   | CORS-hostile                                                | Unreachable from cloud               | Exposes port 9000            |
 
 ### Transport & Hosting Fit (Vercel Hobby -> Pro Path)
 
@@ -72,25 +72,28 @@ Every TallyPrime protocol claim below is tagged **`[VERIFIED]`** (citing repo co
 - **Pro-Ready Upgrade Path:** When upgrading to Vercel Pro (`maxDuration: 300s`, hourly/minute crons) or adding Upstash Redis/QStash (`qstash.ts` already exists): agent polling can switch to 25s long-poll or QStash-scheduled sync reminders without changing the Postgres job/batch contract.
 
 ### Queue & State in Postgres (Supavisor-Safe)
+
 - **Zero session advisory locks** (fixes `tick.ts:72` pooler hazard). Every queue claim runs inside a `< 200ms` transaction via `FOR UPDATE SKIP LOCKED` on `bridge_sync_job` with `lease_expires_at = NOW() + interval '90 seconds'`.
 - All tables enforce `ENABLE` + `FORCE ROW LEVEL SECURITY` (`company_id = current_setting('app.company_id', true)::uuid`), `GRANT SELECT, INSERT, UPDATE, DELETE TO app` (`scripts/db-check.ts:68-98`).
 
 ### Agent Packaging, Windows Lifecycle & Code Signing
+
 - **Binary:** Single static Go `1.22+` Windows `amd64` (and `arm64`) binary (`CGO_ENABLED=0`), `< 15 MB`.
 - **Execution Modes:**
-  1. **Tray App (Default, Silver/Single-User):** Per-user install to `%LOCALAPPDATA%\Coridawn\TallyBridge\` (no UAC admin prompt), `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` autostart, Windows tray icon (`Shell_NotifyIcon`) showing Green (Connected), Amber (Wrong Company / Needs Attention), Grey (Tally Closed / Paused), Red (Auth/Sync Error), with menu: *Open Bridge in Browser*, *Sync Now*, *Pause Sync*, *Diagnostics*, *Quit*.
+  1. **Tray App (Default, Silver/Single-User):** Per-user install to `%LOCALAPPDATA%\Coridawn\TallyBridge\` (no UAC admin prompt), `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` autostart, Windows tray icon (`Shell_NotifyIcon`) showing Green (Connected), Amber (Wrong Company / Needs Attention), Grey (Tally Closed / Paused), Red (Auth/Sync Error), with menu: _Open Bridge in Browser_, _Sync Now_, _Pause Sync_, _Diagnostics_, _Quit_.
   2. **Windows Service Mode (Optional, Gold/Server):** `coridawn-bridge.exe --service install` runs under LocalService/dedicated user on the Tally Server machine.
 - **Installer & Clean Uninstall:** Inno Setup per-user `.exe` (or WiX `.msi`). Uninstaller stops tray/service, calls `POST /api/bridge/v2/devices/self-revoke` (best effort), wipes `%LOCALAPPDATA%\Coridawn\TallyBridge\`, and removes Run key.
 - **Auto-Update:** Checks `GET /api/bridge/v2/releases/latest` every 6h; downloads binary + SHA-256 + Ed25519 manifest signature verified against embedded Coridawn release public key; swaps executable via `.old` rename + health-check rollback if new binary crashes within 30s.
 - **Code-Signing Cost Comparison:**
 
-| Option | Approx. Cost | Windows SmartScreen UX | Recommendation |
-|---|---|---|---|
-| **Unsigned binary** | \$0 | "Windows protected your PC" SmartScreen warning | Internal owner testing (`B0–B5`) **only** |
-| **Azure Trusted Signing** | ~\$9.99/mo (US\$120/yr) + org identity vetting | Instant SmartScreen reputation via Microsoft root | **Recommended for Private Beta & GA** |
-| **EV Authenticode (DigiCert/Sectigo)** | ~\$300–\$600/yr + hardware token/HSM | Instant SmartScreen reputation | Fallback if Azure Trusted Signing unavailable in India org |
+| Option                                 | Approx. Cost                                   | Windows SmartScreen UX                            | Recommendation                                             |
+| -------------------------------------- | ---------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| **Unsigned binary**                    | \$0                                            | "Windows protected your PC" SmartScreen warning   | Internal owner testing (`B0–B5`) **only**                  |
+| **Azure Trusted Signing**              | ~\$9.99/mo (US\$120/yr) + org identity vetting | Instant SmartScreen reputation via Microsoft root | **Recommended for Private Beta & GA**                      |
+| **EV Authenticode (DigiCert/Sectigo)** | ~\$300–\$600/yr + hardware token/HSM           | Instant SmartScreen reputation                    | Fallback if Azure Trusted Signing unavailable in India org |
 
 ### Tally Closed or Wrong Company Behavior
+
 - Bound by `(tally_company_guid, tally_company_name)` in `bridge_company_binding`.
 - Every 15s locally, agent runs `Ping()` (`HTTP GET localhost:9000`, `[VERIFIED]`) then `ListCompanies()` (`ISP_Companies`, `[VERIFIED]`).
   - Tally unreachable -> reports `tally_status = 'offline'`, pauses sync jobs cleanly (does not burn retry budget), displays `"TallyPrime is closed — open TallyPrime on this PC to sync."`
@@ -102,6 +105,7 @@ Every TallyPrime protocol claim below is tagged **`[VERIFIED]`** (citing repo co
 ## 4. (b) Security Model
 
 ### Pairing, Keys, Request Signing & Replay Protection
+
 1. **Device Pairing (Replaces weak `0011:111` `md5(random())` & missing expiry check `0011:161`):**
    - Web user (Owner/Admin only, `writeGate("bridge:pair")`) requests `POST /api/bridge/v2/pair`.
    - Server generates an **8-character Crockford Base32 code** (`40 bits` CSPRNG entropy, e.g. `K7M9-P2XQ`), stores `sha256(code)` in `bridge_pair_session` with `expires_at = NOW() + interval '10 minutes'`.
@@ -126,23 +130,23 @@ Every TallyPrime protocol claim below is tagged **`[VERIFIED]`** (citing repo co
 
 ### Company-Scoped RBAC (`packages/services/src/security/rbac.ts`)
 
-| Role (`rbac.ts:3-10`) | `bridge:view` | `bridge:sync_trigger` | `bridge:pair` | `bridge:approve` | `bridge:settings` |
-|---|---|---|---|---|---|
-| `owner` | Yes | Yes | Yes | Yes | Yes |
-| `admin` / `accountant` | Yes | Yes | Yes | Yes | Yes |
-| `staff` / `member` | Yes | Yes (dry-run/stage) | No | No | No |
-| `ca_auditor` / `viewer` | Yes | No | No | No | No |
+| Role (`rbac.ts:3-10`)   | `bridge:view` | `bridge:sync_trigger` | `bridge:pair` | `bridge:approve` | `bridge:settings` |
+| ----------------------- | ------------- | --------------------- | ------------- | ---------------- | ----------------- |
+| `owner`                 | Yes           | Yes                   | Yes           | Yes              | Yes               |
+| `admin` / `accountant`  | Yes           | Yes                   | Yes           | Yes              | Yes               |
+| `staff` / `member`      | Yes           | Yes (dry-run/stage)   | No            | No               | No                |
+| `ca_auditor` / `viewer` | Yes           | No                    | No            | No               | No                |
 
 ### STRIDE-Lite Threat Model
 
-| Category | Threat | Mitigation |
-|---|---|---|
-| **Spoofing** | Rogue client guesses 6-digit code or spoofs device ID | 8-char Crockford Base32 (40-bit), 10m TTL, `10/15m` IP rate limit, Ed25519 public-key pinning per device |
-| **Tampering** | MITM alters XML chunk or write-back instruction | TLS 1.2+ mandatory + Ed25519 body SHA-256 signature + `content_hash` verification |
-| **Repudiation** | Dispute over who approved sync or changed Tally books | Immutable `audit_log` (`0013`) records `device_id`, `approved_by`, `batch_id`, before/after diffs, and `rolled_back_by` |
-| **Information Disclosure** | Cross-tenant bleed or stolen PC reading staged Tally data | `ENABLE` + `FORCE RLS` (`NOBYPASSRLS`), zero local XML cache, DPAPI key encryption, 14-day artifact purge, log PII redaction |
-| **Denial of Service** | 500k-voucher XML crashes agent or hits 60s Vercel timeout | Adaptive bisection (`<=25 MB` Tally response), `<=2 MB` gzipped upload chunks, 150ms Tally throttle, circuit breaker (`tally-safety.ts:65`) |
-| **Elevation of Privilege** | Compromised agent posts vouchers or `viewer` approves sync | Agent token cannot commit; `writeGate("bridge:approve")` enforces Owner/Admin; R2 write-back gated by flag + `ISP_` guard + approval |
+| Category                   | Threat                                                     | Mitigation                                                                                                                                  |
+| -------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Spoofing**               | Rogue client guesses 6-digit code or spoofs device ID      | 8-char Crockford Base32 (40-bit), 10m TTL, `10/15m` IP rate limit, Ed25519 public-key pinning per device                                    |
+| **Tampering**              | MITM alters XML chunk or write-back instruction            | TLS 1.2+ mandatory + Ed25519 body SHA-256 signature + `content_hash` verification                                                           |
+| **Repudiation**            | Dispute over who approved sync or changed Tally books      | Immutable `audit_log` (`0013`) records `device_id`, `approved_by`, `batch_id`, before/after diffs, and `rolled_back_by`                     |
+| **Information Disclosure** | Cross-tenant bleed or stolen PC reading staged Tally data  | `ENABLE` + `FORCE RLS` (`NOBYPASSRLS`), zero local XML cache, DPAPI key encryption, 14-day artifact purge, log PII redaction                |
+| **Denial of Service**      | 500k-voucher XML crashes agent or hits 60s Vercel timeout  | Adaptive bisection (`<=25 MB` Tally response), `<=2 MB` gzipped upload chunks, 150ms Tally throttle, circuit breaker (`tally-safety.ts:65`) |
+| **Elevation of Privilege** | Compromised agent posts vouchers or `viewer` approves sync | Agent token cannot commit; `writeGate("bridge:approve")` enforces Owner/Admin; R2 write-back gated by flag + `ISP_` guard + approval        |
 
 ---
 
@@ -344,6 +348,7 @@ CREATE TABLE bridge_event_log (
 ```
 
 ### Entity Identity, Initial vs Incremental Sync & Change Detection
+
 - **Initial Sync (`kind = 'initial'`):** Exports 11 master collections in `ENTITY_ORDER` (`account_group -> unit -> currency -> stock_group -> stock_category -> godown -> cost_centre -> voucher_type -> account -> price_list -> stock_item`, `packages/kernel/src/migration/types.ts:5-18`) + adaptive monthly/bisected vouchers (`client.go:684-711`), builds `bridge_entity_map`, records baseline `master_alter_id_cursor = max(ALTERID)` and `voucher_alter_id_cursor = max(ALTERID)`, and runs Trial Balance tie-out (`control:vouchers`, `control:debit`, `control:credit`, `ledger:<name>`).
 - **Incremental Sync (`kind = 'incremental'`):**
   - **Primary Strategy (`[ASSUMPTION ASM-01]`):** Inline TDL `<SYSTEM TYPE="Formulae" NAME="AlterIdFilter"><![CDATA[$ALTERID > {cursor}]]></SYSTEM>` on each master collection and `Voucher` collection, fetched in `<= 25 MB` slices (bisected by AlterID range `[cursor+1, mid]` if >25 MB).
@@ -351,19 +356,21 @@ CREATE TABLE bridge_event_log (
   - **AlterID Reset Guard (`[ASSUMPTION ASM-02]`):** If Tally's `max(ALTERID) < cursor`, automatically trigger a safe baseline re-index (`reconcile_deletes`) and reset cursors without duplicating existing `GUID` mappings.
 
 ### Dependency Ordering, Chunking, Idempotency & Conflict Policy
+
 - **Ordering:** Topological parent-before-child inside hierarchical masters (`account_group`, `stock_group`, `stock_category`, `godown`, `cost_centre`), followed strictly by `ENTITY_ORDER` (`masters` before `vouchers`).
 - **Chunking:** Tally HTTP responses capped at `25 MiB` (`client.go:53`, bisected down to 1-day + voucher-type slices); cloud uploads capped at `<= 2 MB` gzipped (`~12–18 MB` raw XML) so each `POST /chunks` completes in `< 8s` (well inside Vercel's `60s` limit).
 - **Idempotency Keys:** Chunk upload `UNIQUE (job_id, entity_type, sequence, content_hash)`; staged items `UNIQUE (batch_id, entity_type, source_key)`; job creation `UNIQUE (company_id, idempotency_key)`. Re-sending any chunk or retrying commit is a strict no-op.
 - **Conflict Policy Table (Per Entity):**
 
-| Entity | Unchanged in Coridawn (`hash == last_synced_hash`) | Both Modified (`tally_hash != last && coridawn_dirty`) | Default Conflict Action |
-|---|---|---|---|
-| Masters (`account`, `stock_item`, `unit`, etc.) | Update metadata safely in batch | Surface side-by-side diff (`conflict`) | **Quarantine** (`conflict_policy` overridable to `tally_wins` or `coridawn_wins`) |
-| `draft` Voucher | Update draft in place | Surface diff | **Quarantine** |
-| `posted` Voucher | Never mutate directly! Stage as `amend` (calls `reverseVoucher` + repost via kernel) | Surface diff + period-lock check | **Always Quarantine** (never auto-overwrite posted books) |
-| Cancelled in Tally (`ISCANCELLED=Yes`) | Stage `cancel` (`reverseVoucher` in kernel) | Surface conflict | **Always Quarantine** if modified in Coridawn |
+| Entity                                          | Unchanged in Coridawn (`hash == last_synced_hash`)                                   | Both Modified (`tally_hash != last && coridawn_dirty`) | Default Conflict Action                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Masters (`account`, `stock_item`, `unit`, etc.) | Update metadata safely in batch                                                      | Surface side-by-side diff (`conflict`)                 | **Quarantine** (`conflict_policy` overridable to `tally_wins` or `coridawn_wins`) |
+| `draft` Voucher                                 | Update draft in place                                                                | Surface diff                                           | **Quarantine**                                                                    |
+| `posted` Voucher                                | Never mutate directly! Stage as `amend` (calls `reverseVoucher` + repost via kernel) | Surface diff + period-lock check                       | **Always Quarantine** (never auto-overwrite posted books)                         |
+| Cancelled in Tally (`ISCANCELLED=Yes`)          | Stage `cancel` (`reverseVoucher` in kernel)                                          | Surface conflict                                       | **Always Quarantine** if modified in Coridawn                                     |
 
 ### Loop Prevention, Deletions, Encoding, Retries & Resumability
+
 - **Loop Prevention:** Every item computes canonical `payload_hash` (SHA-256 of normalized fields excluding volatile fields like `ALTERID` and `CLOSINGBALANCE`). If `payload_hash == bridge_entity_map.last_synced_hash`, item is `operation = 'noop'` and skipped. For R2 write-back, Coridawn stamps `<REMOTEID>CORIDAWN_REF:<coridawn_id></REMOTEID>` (`[ASSUMPTION ASM-04]`) and sets `origin = 'coridawn'` + `last_synced_hash`; re-exporting from Tally sees matching hash or `CORIDAWN_REF` and never loops back as new.
 - **Deletions & Cancellations:**
   - `ISCANCELLED=Yes` on a Tally voucher (`[VERIFIED]`, `tally.ts` / `commit.ts`) stages `operation = 'cancel'` -> executes `reverseVoucher()` via `packages/kernel` (preserving `CAS-015` 8-FY retention and `CAS-008` immutable audit trail).
@@ -410,46 +417,46 @@ stateDiagram-v2
 
 ### API Contracts (All Requests Zod-Validated)
 
-| Endpoint | Caller & Auth | Request Shape | Response (`200`) / Key Errors |
-|---|---|---|---|
-| `POST /api/bridge/v2/pair` | Web (Owner/Admin, origin + session) | `{}` | `{ pairSessionId, code: "K7M9-P2XQ", expiresAt }` (`401`, `403`, `429`) |
-| `POST /api/bridge/v2/pair/claim` | Agent (Unauth + DB IP rate limit) | `{ code, deviceName, osVersion, agentVersion, publicKeyPem, fingerprintHash }` | `{ deviceId, companyId, companyName, settings }` (`400`, `404`, `409`, `410`, `429`) |
-| `POST /api/bridge/v2/heartbeat` | Agent (Ed25519 signed) | `{ tallyStatus, openCompanies: [{name, guid, booksBegin}], agentVersion, activePort }` | `{ ok, serverTime, pollIntervalSec, boundCompany: {guid, name} \| null, updateAvailable? }` (`401`, `403`) |
-| `GET /api/bridge/v2/jobs/next` | Agent (Ed25519 signed) | Query `?deviceId=...` | `204` or `{ jobId, kind, binding, cursors: {masterAlterId, voucherAlterId}, resumeFromSeq }` |
-| `POST /api/bridge/v2/jobs/[jobId]/chunks` | Agent (Ed25519 + `Content-Encoding: gzip`) | `?entity=...&sequence=N&contentHash=sha256` (<=2 MB gz) | `{ ok, artifactId, stagedCount, skippedCount }` (`409`, `413`, `422`) |
-| `POST /api/bridge/v2/jobs/[jobId]/complete` | Agent (Ed25519 signed) | `{ tallyCompanyGuid, maxMasterAlterId, maxVoucherAlterId, counts, collections }` | `{ ok, batchId, status, validationSummary }` (`409`, `422`) |
-| `POST /api/bridge/v2/jobs/[jobId]/fail` | Agent (Ed25519 signed) | `{ errorCode, message, retryable }` | `{ ok }` |
-| `GET /api/bridge/v2/status` & `/stream` | Web (`readGate("bridge:view")`) | — | `{ devices, binding, activeJob, pendingBatchesCount, lastSyncAt, health }` / 45s SSE |
-| `POST /api/bridge/v2/sync-now` | Web (`writeGate("bridge:sync_trigger")`) | `{ kind: "initial" \| "incremental" \| "reconcile_deletes", idempotencyKey }` | `{ jobId, status: "queued" }` (`409` if job active) |
-| `GET /api/bridge/v2/batches/[id]` | Web (`readGate("bridge:view")`) | `?status=all\|valid\|quarantined\|conflict` | `{ batch, items, reconciliationControls }` |
-| `POST /api/bridge/v2/batches/[id]/approve` | Web (`writeGate("bridge:approve")`) | `{ mode: "all_valid" \| "strict", idempotencyKey, parkOpeningSuspense?: boolean }` | `{ ok, committedCounts, tieOutStatus }` (`409`, `422`) |
-| `POST /api/bridge/v2/batches/[id]/undo` | Web (`writeGate("bridge:approve")`) | `{ reason }` | `{ ok, reversedVouchers, archivedMasters }` (`409` if referenced) |
-| `POST /api/bridge/v2/batches/[id]/items/[itemId]/fix` | Web (`writeGate("bridge:approve")`) | `{ action: "assign_group" \| "pick_ledger" \| "choose_winner" \| "skip", value }` | `{ ok, item }` |
-| `PUT /api/bridge/v2/settings` | Web (`writeGate("bridge:settings")`) | `{ direction, approvalMode, autoApproveValueCap, conflictPolicy, scheduleIntervalMinutes, quietHoursStartIst, quietHoursEndIst, writebackEnabled }` | `{ ok, settings }` |
-| `GET /api/bridge/v2/writeback/next` & `POST .../ack` | Agent (Ed25519, R2 flagged) | Ack: `{ status: "applied" \| "failed", tallyGuid?, tallyAlterId?, error? }` | `204` or `{ items: [{id, entityType, action, xmlPayload}] }` |
+| Endpoint                                              | Caller & Auth                              | Request Shape                                                                                                                                       | Response (`200`) / Key Errors                                                                              |
+| ----------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `POST /api/bridge/v2/pair`                            | Web (Owner/Admin, origin + session)        | `{}`                                                                                                                                                | `{ pairSessionId, code: "K7M9-P2XQ", expiresAt }` (`401`, `403`, `429`)                                    |
+| `POST /api/bridge/v2/pair/claim`                      | Agent (Unauth + DB IP rate limit)          | `{ code, deviceName, osVersion, agentVersion, publicKeyPem, fingerprintHash }`                                                                      | `{ deviceId, companyId, companyName, settings }` (`400`, `404`, `409`, `410`, `429`)                       |
+| `POST /api/bridge/v2/heartbeat`                       | Agent (Ed25519 signed)                     | `{ tallyStatus, openCompanies: [{name, guid, booksBegin}], agentVersion, activePort }`                                                              | `{ ok, serverTime, pollIntervalSec, boundCompany: {guid, name} \| null, updateAvailable? }` (`401`, `403`) |
+| `GET /api/bridge/v2/jobs/next`                        | Agent (Ed25519 signed)                     | Query `?deviceId=...`                                                                                                                               | `204` or `{ jobId, kind, binding, cursors: {masterAlterId, voucherAlterId}, resumeFromSeq }`               |
+| `POST /api/bridge/v2/jobs/[jobId]/chunks`             | Agent (Ed25519 + `Content-Encoding: gzip`) | `?entity=...&sequence=N&contentHash=sha256` (<=2 MB gz)                                                                                             | `{ ok, artifactId, stagedCount, skippedCount }` (`409`, `413`, `422`)                                      |
+| `POST /api/bridge/v2/jobs/[jobId]/complete`           | Agent (Ed25519 signed)                     | `{ tallyCompanyGuid, maxMasterAlterId, maxVoucherAlterId, counts, collections }`                                                                    | `{ ok, batchId, status, validationSummary }` (`409`, `422`)                                                |
+| `POST /api/bridge/v2/jobs/[jobId]/fail`               | Agent (Ed25519 signed)                     | `{ errorCode, message, retryable }`                                                                                                                 | `{ ok }`                                                                                                   |
+| `GET /api/bridge/v2/status` & `/stream`               | Web (`readGate("bridge:view")`)            | —                                                                                                                                                   | `{ devices, binding, activeJob, pendingBatchesCount, lastSyncAt, health }` / 45s SSE                       |
+| `POST /api/bridge/v2/sync-now`                        | Web (`writeGate("bridge:sync_trigger")`)   | `{ kind: "initial" \| "incremental" \| "reconcile_deletes", idempotencyKey }`                                                                       | `{ jobId, status: "queued" }` (`409` if job active)                                                        |
+| `GET /api/bridge/v2/batches/[id]`                     | Web (`readGate("bridge:view")`)            | `?status=all\|valid\|quarantined\|conflict`                                                                                                         | `{ batch, items, reconciliationControls }`                                                                 |
+| `POST /api/bridge/v2/batches/[id]/approve`            | Web (`writeGate("bridge:approve")`)        | `{ mode: "all_valid" \| "strict", idempotencyKey, parkOpeningSuspense?: boolean }`                                                                  | `{ ok, committedCounts, tieOutStatus }` (`409`, `422`)                                                     |
+| `POST /api/bridge/v2/batches/[id]/undo`               | Web (`writeGate("bridge:approve")`)        | `{ reason }`                                                                                                                                        | `{ ok, reversedVouchers, archivedMasters }` (`409` if referenced)                                          |
+| `POST /api/bridge/v2/batches/[id]/items/[itemId]/fix` | Web (`writeGate("bridge:approve")`)        | `{ action: "assign_group" \| "pick_ledger" \| "choose_winner" \| "skip", value }`                                                                   | `{ ok, item }`                                                                                             |
+| `PUT /api/bridge/v2/settings`                         | Web (`writeGate("bridge:settings")`)       | `{ direction, approvalMode, autoApproveValueCap, conflictPolicy, scheduleIntervalMinutes, quietHoursStartIst, quietHoursEndIst, writebackEnabled }` | `{ ok, settings }`                                                                                         |
+| `GET /api/bridge/v2/writeback/next` & `POST .../ack`  | Agent (Ed25519, R2 flagged)                | Ack: `{ status: "applied" \| "failed", tallyGuid?, tallyAlterId?, error? }`                                                                         | `204` or `{ items: [{id, entityType, action, xmlPayload}] }`                                               |
 
 ### Error Taxonomy
 
-| Code | HTTP | Retryable | User-Facing Message | Remediation |
-|---|---|---|---|---|
-| `BRIDGE_PAIR_EXPIRED` | `410` | No | "This pairing code expired. Generate a new code and try again." | Click "Generate new code" |
-| `BRIDGE_PAIR_USED` | `409` | No | "This pairing code was already used by another device." | Generate new code |
-| `BRIDGE_DEVICE_REVOKED` | `401` | No | "This PC was disconnected from your company." | Re-pair from Bridge settings |
-| `BRIDGE_REPLAY_DETECTED` | `401` | No | "Duplicate or expired security request rejected." | Check Windows clock sync |
-| `TALLY_OFFLINE` | `503` | Yes | "TallyPrime is not responding on port 9000." | Open TallyPrime & enable Connectivity -> Server/Both |
-| `TALLY_WRONG_COMPANY` | `409` | Yes | "A different Tally company is open. Please open {expected} in TallyPrime." | Switch company in TallyPrime |
-| `TALLY_CHUNK_TOO_LARGE` | `413` | Auto | "Export chunk exceeded 2 MB compressed limit; splitting automatically." | Agent bisects automatically |
-| `UNBALANCED_VOUCHER` | `422` | Fixable | "Voucher debits and credits do not match." | Edit/fix in Approval Inbox or fix in Tally |
-| `UNKNOWN_PARENT_GROUP` | `422` | Fixable | "Parent group '{name}' was not found." | Pick a Coridawn group in 1-click fix |
-| `UNKNOWN_LEDGER` | `422` | Fixable | "Ledger '{name}' does not exist in this company." | Create or map ledger in 1-click fix |
-| `PERIOD_LOCKED` | `422` | Fixable | "Date {date} is inside a locked accounting period." | Unlock period in Books settings or skip |
-| `FY_NOT_FOUND` | `422` | Fixable | "No financial year covers {date}." | Create the financial year in Settings -> Books |
-| `OPENING_IMBALANCE` | `422` | Fixable | "Opening balances differ by ₹{diff}." | Fix ledgers or click "Park difference in Suspense A/c" |
-| `SYNC_CONFLICT` | `409` | Fixable | "Record changed in both Tally and Coridawn since last sync." | Choose Tally or Coridawn version in Diff Sheet |
-| `NEGATIVE_OPENING_STOCK` | `422` | Fixable | "Opening stock quantity cannot be negative (AS 2)." | Fix quantity in Tally or skip item |
-| `GSTIN_CHECKSUM_INVALID` | `422` | Warn | "GSTIN {gstin} failed checksum verification." | Review party GSTIN after import |
-| `WRITEBACK_DISABLED` | `403` | No | "Writing back to Tally is turned off for this company." | Enable in Bridge Settings (Release 2) |
-| `POISON_RECORD_DLQ` | `422` | Manual | "This record failed 3 times and was moved to needs-attention." | Inspect error detail & retry or skip |
+| Code                     | HTTP  | Retryable | User-Facing Message                                                        | Remediation                                            |
+| ------------------------ | ----- | --------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `BRIDGE_PAIR_EXPIRED`    | `410` | No        | "This pairing code expired. Generate a new code and try again."            | Click "Generate new code"                              |
+| `BRIDGE_PAIR_USED`       | `409` | No        | "This pairing code was already used by another device."                    | Generate new code                                      |
+| `BRIDGE_DEVICE_REVOKED`  | `401` | No        | "This PC was disconnected from your company."                              | Re-pair from Bridge settings                           |
+| `BRIDGE_REPLAY_DETECTED` | `401` | No        | "Duplicate or expired security request rejected."                          | Check Windows clock sync                               |
+| `TALLY_OFFLINE`          | `503` | Yes       | "TallyPrime is not responding on port 9000."                               | Open TallyPrime & enable Connectivity -> Server/Both   |
+| `TALLY_WRONG_COMPANY`    | `409` | Yes       | "A different Tally company is open. Please open {expected} in TallyPrime." | Switch company in TallyPrime                           |
+| `TALLY_CHUNK_TOO_LARGE`  | `413` | Auto      | "Export chunk exceeded 2 MB compressed limit; splitting automatically."    | Agent bisects automatically                            |
+| `UNBALANCED_VOUCHER`     | `422` | Fixable   | "Voucher debits and credits do not match."                                 | Edit/fix in Approval Inbox or fix in Tally             |
+| `UNKNOWN_PARENT_GROUP`   | `422` | Fixable   | "Parent group '{name}' was not found."                                     | Pick a Coridawn group in 1-click fix                   |
+| `UNKNOWN_LEDGER`         | `422` | Fixable   | "Ledger '{name}' does not exist in this company."                          | Create or map ledger in 1-click fix                    |
+| `PERIOD_LOCKED`          | `422` | Fixable   | "Date {date} is inside a locked accounting period."                        | Unlock period in Books settings or skip                |
+| `FY_NOT_FOUND`           | `422` | Fixable   | "No financial year covers {date}."                                         | Create the financial year in Settings -> Books         |
+| `OPENING_IMBALANCE`      | `422` | Fixable   | "Opening balances differ by ₹{diff}."                                      | Fix ledgers or click "Park difference in Suspense A/c" |
+| `SYNC_CONFLICT`          | `409` | Fixable   | "Record changed in both Tally and Coridawn since last sync."               | Choose Tally or Coridawn version in Diff Sheet         |
+| `NEGATIVE_OPENING_STOCK` | `422` | Fixable   | "Opening stock quantity cannot be negative (AS 2)."                        | Fix quantity in Tally or skip item                     |
+| `GSTIN_CHECKSUM_INVALID` | `422` | Warn      | "GSTIN {gstin} failed checksum verification."                              | Review party GSTIN after import                        |
+| `WRITEBACK_DISABLED`     | `403` | No        | "Writing back to Tally is turned off for this company."                    | Enable in Bridge Settings (Release 2)                  |
+| `POISON_RECORD_DLQ`      | `422` | Manual    | "This record failed 3 times and was moved to needs-attention."             | Inspect error detail & retry or skip                   |
 
 ---
 
@@ -457,24 +464,25 @@ stateDiagram-v2
 
 ### "100% Valid" Rulebook (Executed During `validating` Before Any Book Touch)
 
-| # | Rule | Severity | Enforcement & Reference |
-|---|---|---|---|
-| 1 | Balanced double-entry (`sum(debit) == sum(credit)` via `decimal.js`, except `memorandum`/`stock_journal`) | **Blocker** | `previewVoucher`, `packages/kernel/src/index.ts:246-272` |
-| 2 | Non-empty accounting lines (`lines.length >= 1`) | **Blocker** | `createVoucherSchema`, `kernel/src/index.ts:158-200` |
-| 3 | Valid date inside active/open `fiscal_year` and after `period_lock.locked_upto_date` | **Blocker** | `assertNotPeriodLocked`, `kernel/src/index.ts:765-801` |
-| 4 | All referenced `account_group`, `account`, `unit`, `currency`, `stock_item`, `godown` resolve | **Blocker** | Topological DAG + `bridge_entity_map` (fixes root `Profit & Loss A/c` special mapping to predefined system ledger `CAS-003` instead of quarantining!) |
-| 5 | Party subtree invariant (Debtors under Sundry Debtors, Creditors under Sundry Creditors) | **Blocker** | `PARTY_GROUP_MISMATCH`, `types.ts:132-133` |
-| 6 | Non-negative opening stock qty/rate/value (normalizing Tally debit-negative via `abs()`) | **Blocker** | `UR-006` (`docs/ca-signoff.md:92`), `NEGATIVE_OPENING_STOCK` |
-| 7 | Negative stock policy check (`stock_config.negative_stock`) | **Blocker if `'block'`, Warn if `'warn'`** | `packages/services/src/stock/postings.ts:923-932` |
-| 8 | Opening Trial Balance equals `0.00` difference (no silent auto-plug!) | **Blocker until user confirms Suspense** | `UR-006` (`docs/ca-signoff.md:91`), `DEC-06` |
-| 9 | Tally Trial Balance tie-out (`control:vouchers`, `control:debit`, `control:credit`, `ledger:<name>`) | **Blocker on initial sync** | `commit.ts:1833-2101` |
-| 10 | GSTIN format & Luhn Mod-36 checksum + State Code match | **Warning** (allows import, creates Quick-Fix!) | `CAS-001` (`packages/tax/src/gstin.ts:155-208`) |
-| 11 | Voucher number CGST Rule 46(b) 16-char format on tax invoices | **Warning** | `CAS-011` (`kernel/src/index.ts:25-35`) |
-| 12 | Mandatory Tally fields (voucher type, name, valid decimal strings, valid UOM conversion) | **Blocker** | `MISSING_NAME`, `INVALID_NUMBER`, `MISSING_PARENT_UNIT` |
-| 13 | Duplicate purchase bill guard (`ux_voucher_purchase_dup_guard`) | **Blocker / Conflict** | `kernel.ts:241-245` |
-| 14 | Mandatory Tally export field check (`GSTDetails` / HSN / currency checks) | **Warning** | Enqueues Quick-Fix issues post-commit |
+| #   | Rule                                                                                                      | Severity                                        | Enforcement & Reference                                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Balanced double-entry (`sum(debit) == sum(credit)` via `decimal.js`, except `memorandum`/`stock_journal`) | **Blocker**                                     | `previewVoucher`, `packages/kernel/src/index.ts:246-272`                                                                                              |
+| 2   | Non-empty accounting lines (`lines.length >= 1`)                                                          | **Blocker**                                     | `createVoucherSchema`, `kernel/src/index.ts:158-200`                                                                                                  |
+| 3   | Valid date inside active/open `fiscal_year` and after `period_lock.locked_upto_date`                      | **Blocker**                                     | `assertNotPeriodLocked`, `kernel/src/index.ts:765-801`                                                                                                |
+| 4   | All referenced `account_group`, `account`, `unit`, `currency`, `stock_item`, `godown` resolve             | **Blocker**                                     | Topological DAG + `bridge_entity_map` (fixes root `Profit & Loss A/c` special mapping to predefined system ledger `CAS-003` instead of quarantining!) |
+| 5   | Party subtree invariant (Debtors under Sundry Debtors, Creditors under Sundry Creditors)                  | **Blocker**                                     | `PARTY_GROUP_MISMATCH`, `types.ts:132-133`                                                                                                            |
+| 6   | Non-negative opening stock qty/rate/value (normalizing Tally debit-negative via `abs()`)                  | **Blocker**                                     | `UR-006` (`docs/ca-signoff.md:92`), `NEGATIVE_OPENING_STOCK`                                                                                          |
+| 7   | Negative stock policy check (`stock_config.negative_stock`)                                               | **Blocker if `'block'`, Warn if `'warn'`**      | `packages/services/src/stock/postings.ts:923-932`                                                                                                     |
+| 8   | Opening Trial Balance equals `0.00` difference (no silent auto-plug!)                                     | **Blocker until user confirms Suspense**        | `UR-006` (`docs/ca-signoff.md:91`), `DEC-06`                                                                                                          |
+| 9   | Tally Trial Balance tie-out (`control:vouchers`, `control:debit`, `control:credit`, `ledger:<name>`)      | **Blocker on initial sync**                     | `commit.ts:1833-2101`                                                                                                                                 |
+| 10  | GSTIN format & Luhn Mod-36 checksum + State Code match                                                    | **Warning** (allows import, creates Quick-Fix!) | `CAS-001` (`packages/tax/src/gstin.ts:155-208`)                                                                                                       |
+| 11  | Voucher number CGST Rule 46(b) 16-char format on tax invoices                                             | **Warning**                                     | `CAS-011` (`kernel/src/index.ts:25-35`)                                                                                                               |
+| 12  | Mandatory Tally fields (voucher type, name, valid decimal strings, valid UOM conversion)                  | **Blocker**                                     | `MISSING_NAME`, `INVALID_NUMBER`, `MISSING_PARENT_UNIT`                                                                                               |
+| 13  | Duplicate purchase bill guard (`ux_voucher_purchase_dup_guard`)                                           | **Blocker / Conflict**                          | `kernel.ts:241-245`                                                                                                                                   |
+| 14  | Mandatory Tally export field check (`GSTDetails` / HSN / currency checks)                                 | **Warning**                                     | Enqueues Quick-Fix issues post-commit                                                                                                                 |
 
 ### Staging, Approval Modes, Undo & "NEVER Automated" List
+
 - **Staging & Dry-Run:** Zero rows touch `voucher`, `account`, or `stock_item` until a batch transitions `approved -> committing`. Dry-run preview computes exact counts (`+X new, ~Y updated, !Z conflicts/warnings`) + field-level before/after JSON diff.
 - **3 User Modes (`bridge_company_settings.approval_mode`):**
   1. `manual` (**Default**): Every batch waits in Approval Inbox.
@@ -494,11 +502,11 @@ stateDiagram-v2
 
 ## 7. (e) Sync Direction Recommendation
 
-| Aspect | Release 1: **Tally -> Coridawn** **[RECOMMENDED]** | Release 2: **Coridawn -> Tally** (Flagged) |
-|---|---|---|
-| Scope | Initial onboarding import + scheduled incremental sync + delete detection | Approved Coridawn vouchers/masters written to Tally via `ACTION="Create\|Alter\|Cancel"` |
-| Risk Profile | Safe: Coridawn staging + kernel undo protects books; Tally is read-only | High: Tally has no staging area or batch rollback; XML write errors can trigger blocking Tally UI dialogs (`client.go:431`) |
-| Guardrails Needed | Ed25519 auth, 14-rule gate, `ALTERID` delta cursor | `BRIDGE_WRITEBACK_ENABLED=false` env flag + per-company opt-in + `assertTallyOutboundRequestSafe` (`ISP_` test guard) + `<REMOTEID>` loop prevention + owner certification on cloned `ISP_` company |
+| Aspect            | Release 1: **Tally -> Coridawn** **[RECOMMENDED]**                        | Release 2: **Coridawn -> Tally** (Flagged)                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope             | Initial onboarding import + scheduled incremental sync + delete detection | Approved Coridawn vouchers/masters written to Tally via `ACTION="Create\|Alter\|Cancel"`                                                                                                            |
+| Risk Profile      | Safe: Coridawn staging + kernel undo protects books; Tally is read-only   | High: Tally has no staging area or batch rollback; XML write errors can trigger blocking Tally UI dialogs (`client.go:431`)                                                                         |
+| Guardrails Needed | Ed25519 auth, 14-rule gate, `ALTERID` delta cursor                        | `BRIDGE_WRITEBACK_ENABLED=false` env flag + per-company opt-in + `assertTallyOutboundRequestSafe` (`ISP_` test guard) + `<REMOTEID>` loop prevention + owner certification on cloned `ISP_` company |
 
 **Owner Decision Needed (`OPEN_QUESTIONS.md #1`):** Confirm Release 1 = Tally -> Coridawn, Release 2 = Coridawn -> Tally behind flag.
 
@@ -507,6 +515,7 @@ stateDiagram-v2
 ## 8. (f) UX Spec (Polaris v2 + ReUI Design System)
 
 ### Strict Design System Constraints (Verified `RECON §7`)
+
 - **Containers:** Use `Frame`, `FrameHeader`, `FrameTitle`, `FrameDescription`, `FramePanel`, `FrameFooter` (`@coridawn/ui/components/ui/frame`). **NEVER import `Card` outside `packages/ui`** (`scripts/ui-lint.ts` `no-card-import`).
 - **Components:** `DataGrid` (`@coridawn/ui/components/data-grid`), `Badge` (`@coridawn/ui/components/reui/badge`, `success-light`/`warning-light`/`destructive-light`/`info-light`), `Dialog`/`AlertDialog`, `Accordion`, `Button` (`variant="primary"|"secondary"|"tertiary"`, max 1 `primaryCta` per screen), `Money` (`tabular-nums`), `DateText` (`dd/MM/yyyy`).
 - **Styling & Icons:** 100% Hugeicons via `@coridawn/ui/components/ui/icons`; zero `font-mono` in `<main>` (only inside `Code` / `[data-code]` inside Technical Details accordion); zero raw hex / Tailwind stock greys (`scripts/check-colors.mjs`); zero `border-dashed`; every region has Empty (1 CTA), `Skeleton` loading, and inline Error with Retry.
@@ -515,10 +524,11 @@ stateDiagram-v2
 
 1. **Onboarding Wizard Bridge Step (`apps/accounts` Step 3 unified onto Bridge v2):**
    - Replaces removed `StepBridge` cleanly inside `onboarding-wizard.tsx`.
-   - **Flow:** (1) Click *"Connect TallyPrime"* -> shows 8-char code (`K7M9-P2XQ`) + *"Download Coridawn Bridge (Windows)"* primary CTA + copyable 1-line fallback command. (2) Live SSE status updates: *"Waiting for Bridge..."* -> *"PC connected — choose your Tally company"* -> selects from `openCompanies` -> pulls profile & stages initial data into `BridgeSyncEngine` -> transitions to Review step with `"From Tally"` chips.
-   - **States:** Code expired (*"Code expired — Generate new code"*), Tally closed (*"TallyPrime isn't open on your PC yet"* + 4-step F1->Connectivity checklist).
+   - **Flow:** (1) Click _"Connect TallyPrime"_ -> shows 8-char code (`K7M9-P2XQ`) + _"Download Coridawn Bridge (Windows)"_ primary CTA + copyable 1-line fallback command. (2) Live SSE status updates: _"Waiting for Bridge..."_ -> _"PC connected — choose your Tally company"_ -> selects from `openCompanies` -> pulls profile & stages initial data into `BridgeSyncEngine` -> transitions to Review step with `"From Tally"` chips.
+   - **States:** Code expired (_"Code expired — Generate new code"_), Tally closed (_"TallyPrime isn't open on your PC yet"_ + 4-step F1->Connectivity checklist).
 
 2. **Bridge Status Page (`/settings/bridge` + Command Palette + Home shortcut):**
+
    ```text
    +------------------------------------------------------------------------+
    | FrameHeader: Tally Bridge          [Badge: Connected]   [Sync now (1°)]|
@@ -537,15 +547,15 @@ stateDiagram-v2
    +------------------------------------------------------------------------+
    ```
    - **Plain-Language States:**
-     - *Empty (Not Paired):* `"Connect TallyPrime on your office PC"` + CTA `"Connect TallyPrime"`.
-     - *Tally Closed:* Warning `Alert` — `"TallyPrime is closed on DESKTOP-ACCOUNTS. Open TallyPrime to resume syncing."`
-     - *Wrong Company:* Warning `Alert` — `"TallyPrime currently has 'Demo Co' open instead of 'Nav Bharat Trading'. Switch companies in TallyPrime to sync."`
-     - *Loading:* 4-column `Skeleton` KPI strip + 5-row `DataGrid` skeleton.
-     - *Error:* Inline `Alert` with `"Retry"` button.
+     - _Empty (Not Paired):_ `"Connect TallyPrime on your office PC"` + CTA `"Connect TallyPrime"`.
+     - _Tally Closed:_ Warning `Alert` — `"TallyPrime is closed on DESKTOP-ACCOUNTS. Open TallyPrime to resume syncing."`
+     - _Wrong Company:_ Warning `Alert` — `"TallyPrime currently has 'Demo Co' open instead of 'Nav Bharat Trading'. Switch companies in TallyPrime to sync."`
+     - _Loading:_ 4-column `Skeleton` KPI strip + 5-row `DataGrid` skeleton.
+     - _Error:_ Inline `Alert` with `"Retry"` button.
 
 3. **Approval Inbox, Diff Sheet & 1-Click Fix Suggestions:**
    - Clicking **Preview** opens a right-side `Sheet` or `Dialog` showing summary counts + `DataGrid` of items with `Before` vs `After` column diffs and `Money`/`DateText`.
-   - Clicking **Fix & Retry** on a quarantined row shows plain-language diagnosis + 1-click actions: e.g., *"Ledger 'Freight Inward' doesn't exist yet -> [Create under Indirect Expenses] or [Map to existing ledger]"*; *"Conflict: Invoice #402 edited in both apps -> [Keep Tally version] [Keep Coridawn version]"*.
+   - Clicking **Fix & Retry** on a quarantined row shows plain-language diagnosis + 1-click actions: e.g., _"Ledger 'Freight Inward' doesn't exist yet -> [Create under Indirect Expenses] or [Map to existing ledger]"_; _"Conflict: Invoice #402 edited in both apps -> [Keep Tally version] [Keep Coridawn version]"_.
 
 4. **Bridge Settings (`/settings/bridge?tab=settings` or section inside Bridge page):**
    - Direction (`Tally -> Coridawn` active; `Two-way` disabled badge `"Coming in Release 2"` unless flagged), Schedule (`Every 15m / Hourly / Daily / Manual`), Quiet Hours (`22:00 – 07:00 IST`), Approval Mode (`Manual` / `Auto-approve valid batches under ₹10,00,000` / `Per-entity`), Conflict Preference (`Ask me every time` / `Prefer Tally` / `Prefer Coridawn`), Excluded Groups / Included Voucher Types.
@@ -568,14 +578,14 @@ stateDiagram-v2
 
 ## 9. (g) Performance Budget
 
-| Metric | 1,000 Vouchers | 50,000 Vouchers | 500,000 Vouchers | Measurement Method |
-|---|---|---|---|---|
-| **Time to First Sync (End-to-End)** | **<= 20 s** | **<= 6 min** | **<= 45 min** (resumable chunks) | Harness benchmark against Tally Simulator + `hisab_qa` |
-| **Incremental Sync Latency (<=50 changes)** | **<= 5 s** (after pickup) | **<= 8 s** | **<= 12 s** | Simulator incremental run p95 |
-| **Upload Chunk Throughput** | >= 500 records/s | >= 500 records/s | >= 400 records/s | Vercel `/chunks` p95 `< 8s` per 2 MB gz chunk |
-| **Agent Memory / CPU (Windows)** | <= 60 MB RSS / <= 3% CPU | <= 80 MB RSS / <= 8% CPU | <= 120 MB RSS / <= 12% CPU | Go `pprof` + `runtime.MemStats` under 500k fixture |
-| **Web UI JS Bundle Delta (`/settings/bridge`)** | <= 25 KB gzipped added | <= 25 KB gzipped added | <= 25 KB gzipped added | `pnpm qa:bundle-check` + Next build output |
-| **DB Query p95 & Required Indexes** | `< 25 ms` | `< 40 ms` | `< 80 ms` | `EXPLAIN ANALYZE` on `(company_id, entity_type, tally_guid)`, `(company_id, status, created_at)`, `(batch_id, validation_status)` |
+| Metric                                          | 1,000 Vouchers            | 50,000 Vouchers          | 500,000 Vouchers                 | Measurement Method                                                                                                                |
+| ----------------------------------------------- | ------------------------- | ------------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Time to First Sync (End-to-End)**             | **<= 20 s**               | **<= 6 min**             | **<= 45 min** (resumable chunks) | Harness benchmark against Tally Simulator + `hisab_qa`                                                                            |
+| **Incremental Sync Latency (<=50 changes)**     | **<= 5 s** (after pickup) | **<= 8 s**               | **<= 12 s**                      | Simulator incremental run p95                                                                                                     |
+| **Upload Chunk Throughput**                     | >= 500 records/s          | >= 500 records/s         | >= 400 records/s                 | Vercel `/chunks` p95 `< 8s` per 2 MB gz chunk                                                                                     |
+| **Agent Memory / CPU (Windows)**                | <= 60 MB RSS / <= 3% CPU  | <= 80 MB RSS / <= 8% CPU | <= 120 MB RSS / <= 12% CPU       | Go `pprof` + `runtime.MemStats` under 500k fixture                                                                                |
+| **Web UI JS Bundle Delta (`/settings/bridge`)** | <= 25 KB gzipped added    | <= 25 KB gzipped added   | <= 25 KB gzipped added           | `pnpm qa:bundle-check` + Next build output                                                                                        |
+| **DB Query p95 & Required Indexes**             | `< 25 ms`                 | `< 40 ms`                | `< 80 ms`                        | `EXPLAIN ANALYZE` on `(company_id, entity_type, tally_guid)`, `(company_id, status, created_at)`, `(batch_id, validation_status)` |
 
 ---
 
@@ -586,18 +596,18 @@ stateDiagram-v2
 - **"Copy Diagnostics" Bundle:** `{ generatedAt, appVersion, device: {id, osVersion, agentVersion, tallyStatus}, binding: {tallyCompanyName, masterCursor, voucherCursor, lastSyncAt}, recentEvents: [last 25 redacted bridge_event_log rows], latestBatchSummary }`.
 - **Failure Runbook (Top Scenarios):**
 
-| Symptom | Diagnosis | Resolution |
-|---|---|---|
-| Tally unreachable (`TALLY_OFFLINE`) | Tally closed or Port 9000 disabled | Check `F1 -> Settings -> Connectivity -> Both / 9000` + Windows Defender localhost |
-| `TALLY_WRONG_COMPANY` | Different company loaded in Tally | Load bound company in TallyPrime (can open multiple in Gold) |
-| Stuck `leased` job (>90s) | Agent crashed mid-export | Server auto-requeues expired lease (`lease_expires_at < NOW()`) on next poll |
-| Repeated `401 BRIDGE_CLOCK_SKEW` | PC system clock off by >2 min | Enable Windows "Set time automatically" (NTP) |
-| `OPENING_IMBALANCE` | Tally ledger openings Dr != Cr | Fix in Tally or click "Park difference in Suspense A/c" |
-| Duplicate `voucher` conflict | Same voucher number edited in both apps | Resolve side-by-side in Diff Sheet |
-| `413` / >25 MB Tally response | Busy single day with thousands of vouchers | Agent splits day by `VOUCHERTYPENAME` (`Sales`, `Purchase`, etc.) |
-| `alter_id_cursor` jumped backwards | Tally company restore/rewrite | Agent triggers baseline `reconcile_deletes` & resets cursor safely |
-| Quarantine rate >10% | Missing groups/ledgers in Tally | Use bulk `AccountGroupPicker` in Inbox & Retry |
-| Agent update crash loop | Bad binary swap | Auto-updater detects exit <30s and restores `.old` executable |
+| Symptom                             | Diagnosis                                  | Resolution                                                                         |
+| ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Tally unreachable (`TALLY_OFFLINE`) | Tally closed or Port 9000 disabled         | Check `F1 -> Settings -> Connectivity -> Both / 9000` + Windows Defender localhost |
+| `TALLY_WRONG_COMPANY`               | Different company loaded in Tally          | Load bound company in TallyPrime (can open multiple in Gold)                       |
+| Stuck `leased` job (>90s)           | Agent crashed mid-export                   | Server auto-requeues expired lease (`lease_expires_at < NOW()`) on next poll       |
+| Repeated `401 BRIDGE_CLOCK_SKEW`    | PC system clock off by >2 min              | Enable Windows "Set time automatically" (NTP)                                      |
+| `OPENING_IMBALANCE`                 | Tally ledger openings Dr != Cr             | Fix in Tally or click "Park difference in Suspense A/c"                            |
+| Duplicate `voucher` conflict        | Same voucher number edited in both apps    | Resolve side-by-side in Diff Sheet                                                 |
+| `413` / >25 MB Tally response       | Busy single day with thousands of vouchers | Agent splits day by `VOUCHERTYPENAME` (`Sales`, `Purchase`, etc.)                  |
+| `alter_id_cursor` jumped backwards  | Tally company restore/rewrite              | Agent triggers baseline `reconcile_deletes` & resets cursor safely                 |
+| Quarantine rate >10%                | Missing groups/ledgers in Tally            | Use bulk `AccountGroupPicker` in Inbox & Retry                                     |
+| Agent update crash loop             | Bad binary swap                            | Auto-updater detects exit <30s and restores `.old` executable                      |
 
 ---
 
@@ -620,34 +630,34 @@ stateDiagram-v2
 
 ## 12. (j) Compatibility & Legal/ToS
 
-| Tally Edition / Version | Status | Notes |
-|---|---|---|
-| **TallyPrime 3.x / 4.x / 5.x / 6.x (Silver - Single User)** | **Supported (R1 & R2)** | Localhost `:9000` on same PC; 150ms throttle avoids UI freeze (`[VERIFIED]` on 5.x) |
-| **TallyPrime 3.x / 4.x / 5.x / 6.x (Gold - LAN Multi-User)** | **Supported (R1 & R2)** | Install agent on server/workstation hosting company; supports Windows Service mode |
-| **TallyPrime Server** | **Supported** | High concurrency; same XML/HTTP port `:9000` |
-| **Tally.ERP 9** | **OUT for Live Agent** | Supported via manual XML export file upload only (`DEC-07`, `docs/import-tally.md:141`) |
+| Tally Edition / Version                                      | Status                  | Notes                                                                                   |
+| ------------------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------- |
+| **TallyPrime 3.x / 4.x / 5.x / 6.x (Silver - Single User)**  | **Supported (R1 & R2)** | Localhost `:9000` on same PC; 150ms throttle avoids UI freeze (`[VERIFIED]` on 5.x)     |
+| **TallyPrime 3.x / 4.x / 5.x / 6.x (Gold - LAN Multi-User)** | **Supported (R1 & R2)** | Install agent on server/workstation hosting company; supports Windows Service mode      |
+| **TallyPrime Server**                                        | **Supported**           | High concurrency; same XML/HTTP port `:9000`                                            |
+| **Tally.ERP 9**                                              | **OUT for Live Agent**  | Supported via manual XML export file upload only (`DEC-07`, `docs/import-tally.md:141`) |
 
 - **Required Tally Settings (`main.go:6-11`):** `F1 (Help) -> Settings -> Connectivity -> TallyPrime acts as: Both (or Server)`, `Port: 9000` (configurable), target company open/loaded.
-- **Legal / ToS Flags for Owner (`OPEN_QUESTIONS.md #4`):** Confirm Tally Solutions EULA compatibility for automated customer-initiated XML sync over port 9000, add nominative trademark disclaimer (*"Tally and TallyPrime are trademarks of Tally Solutions Pvt. Ltd.; Coridawn is not affiliated with Tally Solutions"*), and update Terms/Privacy Policy to cover local Windows agent diagnostics.
+- **Legal / ToS Flags for Owner (`OPEN_QUESTIONS.md #4`):** Confirm Tally Solutions EULA compatibility for automated customer-initiated XML sync over port 9000, add nominative trademark disclaimer (_"Tally and TallyPrime are trademarks of Tally Solutions Pvt. Ltd.; Coridawn is not affiliated with Tally Solutions"_), and update Terms/Privacy Policy to cover local Windows agent diagnostics.
 
 ---
 
 ## 13. Top-15 Risk Register (Ranked by Impact × Likelihood)
 
-| Rank | Risk | Impact | Likelihood | Score | Mitigation |
-|---|---|---|---|---|---|
-| 1 | `$ALTERID > N` TDL filter silently returns 0 rows on some TallyPrime builds (`ASM-01`) | High | High | **Critical** | Validate in `B0` on all 3 test companies; implement lightweight `(GUID, ALTERID, DATE)` index-diff fallback |
-| 2 | Sync loop re-imports Coridawn-written vouchers in R2 (`ASM-04`) | High | Medium | **High** | Canonical `payload_hash` check + `bridge_entity_map.origin` + `<REMOTEID>CORIDAWN_REF:...</REMOTEID>` |
-| 3 | Unsigned `.exe` blocked by Windows SmartScreen / Defender | High | High | **High** | Budget Azure Trusted Signing (~\$9.99/mo) before external beta |
-| 4 | Tally freezes or throws modal dialog during heavy export (`client.go:431`) | High | Medium | **High** | Verified `FETCH` lists only, `150ms` throttle, `25 MB` cap, circuit breaker, quiet hours |
-| 5 | Hard-deleted Tally vouchers go unnoticed | High | Medium | **High** | Scheduled `reconcile_deletes` GUID-set sweep surfacing `"Deleted in Tally"` alerts |
-| 6 | Opening balance difference silently plugged (`commit.ts:2443`) | High | Medium | **High** | Remove `autoBalanceOpening: true` default in `B2`; require explicit Suspense button (`UR-006`) |
-| 7 | Vercel 60s timeout or Supavisor `:6543` pooler exhaustion | High | Medium | **High** | `<=2 MB` gz chunks, short `<200ms` tx, no session advisory locks, bounded 45s SSE |
-| 8 | Cross-tenant data leak on new `bridge_*` tables | Critical | Low | **High** | `ENABLE` + `FORCE RLS`, `NOBYPASSRLS` `app` role, automated 2-company isolation tests |
-| 9 | Weak pair token / non-expiring token (`0011:111, 161`) | High | Medium | **High** | Replace with 40-bit Crockford code + Ed25519 keypair + strict `expires_at` + replay nonce |
-| 10 | `account_opening_bill` Dr/Cr inversion (`commit.ts:948`) | Medium | High | **High** | Fix sign normalization in `B0`/`B2` and assert against live company with non-zero bills |
-| 11 | Broken `/api/erp-bridge/tally` phase IDs used in prod (`import-hub-screen.tsx:216`) | High | Medium | **Medium** | Deprecate & route all live sync through unified Bridge v2 engine in `B5` |
-| 12 | Clock skew on customer Windows PC breaks HMAC/Ed25519 | Medium | Medium | **Medium** | ±120s window + explicit `BRIDGE_CLOCK_SKEW` error telling user to sync Windows time |
-| 13 | Duplicate `source_guid` or missing `GUID` on custom Tally records | Medium | Medium | **Medium** | Deterministic fallback `source_key`, unique constraints per batch, duplicate detector |
-| 14 | Auto-updater bricks agent on customer PC | Medium | Low | **Medium** | Ed25519 manifest signature + SHA-256 + 30s health check rollback to `.old` |
-| 15 | Legal/EULA or trademark complaint from Tally branding | Medium | Low | **Low** | Owner legal review + nominative disclaimer before public launch |
+| Rank | Risk                                                                                   | Impact   | Likelihood | Score        | Mitigation                                                                                                  |
+| ---- | -------------------------------------------------------------------------------------- | -------- | ---------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| 1    | `$ALTERID > N` TDL filter silently returns 0 rows on some TallyPrime builds (`ASM-01`) | High     | High       | **Critical** | Validate in `B0` on all 3 test companies; implement lightweight `(GUID, ALTERID, DATE)` index-diff fallback |
+| 2    | Sync loop re-imports Coridawn-written vouchers in R2 (`ASM-04`)                        | High     | Medium     | **High**     | Canonical `payload_hash` check + `bridge_entity_map.origin` + `<REMOTEID>CORIDAWN_REF:...</REMOTEID>`       |
+| 3    | Unsigned `.exe` blocked by Windows SmartScreen / Defender                              | High     | High       | **High**     | Budget Azure Trusted Signing (~\$9.99/mo) before external beta                                              |
+| 4    | Tally freezes or throws modal dialog during heavy export (`client.go:431`)             | High     | Medium     | **High**     | Verified `FETCH` lists only, `150ms` throttle, `25 MB` cap, circuit breaker, quiet hours                    |
+| 5    | Hard-deleted Tally vouchers go unnoticed                                               | High     | Medium     | **High**     | Scheduled `reconcile_deletes` GUID-set sweep surfacing `"Deleted in Tally"` alerts                          |
+| 6    | Opening balance difference silently plugged (`commit.ts:2443`)                         | High     | Medium     | **High**     | Remove `autoBalanceOpening: true` default in `B2`; require explicit Suspense button (`UR-006`)              |
+| 7    | Vercel 60s timeout or Supavisor `:6543` pooler exhaustion                              | High     | Medium     | **High**     | `<=2 MB` gz chunks, short `<200ms` tx, no session advisory locks, bounded 45s SSE                           |
+| 8    | Cross-tenant data leak on new `bridge_*` tables                                        | Critical | Low        | **High**     | `ENABLE` + `FORCE RLS`, `NOBYPASSRLS` `app` role, automated 2-company isolation tests                       |
+| 9    | Weak pair token / non-expiring token (`0011:111, 161`)                                 | High     | Medium     | **High**     | Replace with 40-bit Crockford code + Ed25519 keypair + strict `expires_at` + replay nonce                   |
+| 10   | `account_opening_bill` Dr/Cr inversion (`commit.ts:948`)                               | Medium   | High       | **High**     | Fix sign normalization in `B0`/`B2` and assert against live company with non-zero bills                     |
+| 11   | Broken `/api/erp-bridge/tally` phase IDs used in prod (`import-hub-screen.tsx:216`)    | High     | Medium     | **Medium**   | Deprecate & route all live sync through unified Bridge v2 engine in `B5`                                    |
+| 12   | Clock skew on customer Windows PC breaks HMAC/Ed25519                                  | Medium   | Medium     | **Medium**   | ±120s window + explicit `BRIDGE_CLOCK_SKEW` error telling user to sync Windows time                         |
+| 13   | Duplicate `source_guid` or missing `GUID` on custom Tally records                      | Medium   | Medium     | **Medium**   | Deterministic fallback `source_key`, unique constraints per batch, duplicate detector                       |
+| 14   | Auto-updater bricks agent on customer PC                                               | Medium   | Low        | **Medium**   | Ed25519 manifest signature + SHA-256 + 30s health check rollback to `.old`                                  |
+| 15   | Legal/EULA or trademark complaint from Tally branding                                  | Medium   | Low        | **Low**      | Owner legal review + nominative disclaimer before public launch                                             |

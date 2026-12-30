@@ -208,7 +208,8 @@ export function GodownForm({
   }, [branchesProp]);
 
   const branchOptions = React.useMemo(
-    () => (branchesProp && branchesProp.length > 0 ? branchesProp : loadedBranches),
+    () =>
+      branchesProp && branchesProp.length > 0 ? branchesProp : loadedBranches,
     [branchesProp, loadedBranches],
   );
 

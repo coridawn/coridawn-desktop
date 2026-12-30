@@ -31,7 +31,11 @@ describe("CPC 9-Sheet CA/CMA Audit Workbook (.xlsx) Export", () => {
             nodeType: { text: "Roll-up Group", value: "GROUP_ROLLUP" },
             revenue: { text: "₹11,400.00", value: "11400.00", paise: 1140000 },
             cogs: { text: "₹9,000.00", value: "9000.00", paise: 900000 },
-            rolledNetPnl: { text: "₹2,400.00", value: "2400.00", paise: 240000 },
+            rolledNetPnl: {
+              text: "₹2,400.00",
+              value: "2400.00",
+              paise: 240000,
+            },
           },
         },
         {
@@ -42,7 +46,11 @@ describe("CPC 9-Sheet CA/CMA Audit Workbook (.xlsx) Export", () => {
             nodeType: { text: "Posting Centre", value: "POSTING_CENTRE" },
             revenue: { text: "₹11,400.00", value: "11400.00", paise: 1140000 },
             cogs: { text: "₹9,000.00", value: "9000.00", paise: 900000 },
-            rolledNetPnl: { text: "₹2,400.00", value: "2400.00", paise: 240000 },
+            rolledNetPnl: {
+              text: "₹2,400.00",
+              value: "2400.00",
+              paise: 240000,
+            },
           },
         },
         {
@@ -68,7 +76,10 @@ describe("CPC 9-Sheet CA/CMA Audit Workbook (.xlsx) Export", () => {
       notice: null,
     };
 
-    const emptyRep = (reportId: CpcReportResult["reportId"], title: string): CpcReportResult => ({
+    const emptyRep = (
+      reportId: CpcReportResult["reportId"],
+      title: string,
+    ): CpcReportResult => ({
       reportId,
       title,
       subtitle: "2026-12-01 to 2026-12-14",

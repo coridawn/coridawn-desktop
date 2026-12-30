@@ -5,6 +5,7 @@ import {
   ICON_GROUP_CLASSES,
   type IconColorGroup,
 } from "@coridawn/ui/components/ui/icons";
+import { MODULE_BADGE_IDS, ModuleBadgeIcon } from "@coridawn/ui";
 import { Code } from "@coridawn/ui/components/ui/code";
 import {
   Table,
@@ -60,6 +61,84 @@ export function IconContactSheet() {
         </header>
 
         <div className="mt-6 space-y-6">
+          <section data-module-icons-sheet="true" className="space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <h2 className="text-section text-foreground">
+                Module badge icons (128×128 WebP)
+              </h2>
+              <span
+                data-qty=""
+                className="text-meta tabular-nums text-muted-foreground"
+              >
+                {MODULE_BADGE_IDS.length} modules
+              </span>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="mb-3 text-xs font-medium text-muted-foreground">
+                  Light theme (rail tile 36px / freestanding 20px)
+                </p>
+                <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
+                  {MODULE_BADGE_IDS.map((id) => (
+                    <div
+                      key={id}
+                      className="flex flex-col items-center gap-1.5 rounded-md p-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ModuleBadgeIcon
+                          module={id}
+                          variant="rail"
+                          surface="card"
+                          size="md"
+                        />
+                        <ModuleBadgeIcon
+                          module={id}
+                          variant="medallion"
+                          surface="none"
+                          size="sm"
+                        />
+                      </div>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {id}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="dark rounded-lg border border-border bg-background p-4 text-foreground">
+                <p className="mb-3 text-xs font-medium text-muted-foreground">
+                  Dark theme (rail tile 36px / freestanding 20px)
+                </p>
+                <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
+                  {MODULE_BADGE_IDS.map((id) => (
+                    <div
+                      key={id}
+                      className="flex flex-col items-center gap-1.5 rounded-md p-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ModuleBadgeIcon
+                          module={id}
+                          variant="rail"
+                          surface="card"
+                          size="md"
+                        />
+                        <ModuleBadgeIcon
+                          module={id}
+                          variant="medallion"
+                          surface="none"
+                          size="sm"
+                        />
+                      </div>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {id}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
           {GROUP_ORDER.map((groupKey) => {
             const groupMeta = ICON_GROUP_CLASSES[groupKey];
             const items = CONCEPT_ICONS.filter(

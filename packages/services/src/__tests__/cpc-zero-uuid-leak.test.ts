@@ -246,7 +246,10 @@ describe("Global Zero-UUID Display Resolver & Leak Sweep", () => {
     expect(whereUsed.linkedVouchers.length).toBeGreaterThan(0);
     assertContainsNoUuid(whereUsed.linkedVouchers, "whereUsed.linkedVouchers");
     assertContainsNoUuid(whereUsed.linkedLedgers, "whereUsed.linkedLedgers");
-    assertContainsNoUuid(whereUsed.linkedStockItems, "whereUsed.linkedStockItems");
+    assertContainsNoUuid(
+      whereUsed.linkedStockItems,
+      "whereUsed.linkedStockItems",
+    );
     assertContainsNoUuid(whereUsed.linkedRules, "whereUsed.linkedRules");
 
     const flex = await buildFlexibleHierarchyTree(
@@ -341,8 +344,8 @@ describe("Global Zero-UUID Display Resolver & Leak Sweep", () => {
     );
     assertContainsNoUuid(cleaned, "formatUuidSafeErrorText");
     expect(cleaned).toContain("Paharganj Warehouse");
-    expect(
-      stripOrResolveUuidsForDisplay(`Unknown ${companyId}`),
-    ).not.toContain(companyId);
+    expect(stripOrResolveUuidsForDisplay(`Unknown ${companyId}`)).not.toContain(
+      companyId,
+    );
   });
 });

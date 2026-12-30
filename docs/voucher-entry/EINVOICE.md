@@ -73,7 +73,7 @@ Before any API call is made to the IRP, Coridawn validates:
 
 ## 4. Plain-Language NIC Error Mappings
 
-| NIC Code | IRP Error Message            | Coridawn In-App Explanation                                                                              |
+| NIC Code | IRP Error Message            | Coridawn In-App Explanation                                                                                 |
 | :------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------- |
 | **2150** | Duplicate IRN                | An invoice with this document number has already been registered on the GST portal for this financial year. |
 | **2180** | Invalid HSN Code             | HSN code must be at least 6 digits for businesses with turnover > ₹5 Crore.                                 |

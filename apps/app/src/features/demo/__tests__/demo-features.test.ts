@@ -64,11 +64,17 @@ describe("P2-02 Zero-Signup Live Demo & Workspace Switcher Helpers", () => {
     assert.equal(isDemoSandboxAllowed({ NODE_ENV: "development" }), true);
     assert.equal(isDemoSandboxAllowed({ NODE_ENV: "production" }), false);
     assert.equal(
-      isDemoSandboxAllowed({ NODE_ENV: "production", ENABLE_LIVE_DEMO: "true" }),
+      isDemoSandboxAllowed({
+        NODE_ENV: "production",
+        ENABLE_LIVE_DEMO: "true",
+      }),
       true,
     );
     assert.equal(
-      isDemoSandboxAllowed({ NODE_ENV: "development", ENABLE_LIVE_DEMO: "false" }),
+      isDemoSandboxAllowed({
+        NODE_ENV: "development",
+        ENABLE_LIVE_DEMO: "false",
+      }),
       false,
     );
     assert.equal(

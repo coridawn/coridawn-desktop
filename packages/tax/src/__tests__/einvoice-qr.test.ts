@@ -21,10 +21,14 @@ describe("CountryTaxProvider & GST e-Invoice QR decoder", () => {
   it("keeps GST_STATES at 39 domestic codes and provides 40-row CAS-002 GST_POS_STATES including code 99", () => {
     expect(GST_STATES).toHaveLength(39);
     expect(GST_POS_STATES).toHaveLength(40);
-    expect(GST_POS_STATES.some((s) => s.code === "99" && s.name === "Other Country")).toBe(true);
+    expect(
+      GST_POS_STATES.some((s) => s.code === "99" && s.name === "Other Country"),
+    ).toBe(true);
 
     const withoutForeign = indiaTaxProvider.listJurisdictions();
-    const withForeign = indiaTaxProvider.listJurisdictions({ includeForeign: true });
+    const withForeign = indiaTaxProvider.listJurisdictions({
+      includeForeign: true,
+    });
     expect(withoutForeign).toHaveLength(39);
     expect(withForeign).toHaveLength(40);
 
@@ -53,15 +57,20 @@ describe("CountryTaxProvider & GST e-Invoice QR decoder", () => {
   });
 
   it("cryptographically verifies the official NIC sample QR when the NIC sample public key is enabled, and rejects tampering", () => {
-    const verified = verifyGstEinvoiceQrWithNodeCrypto(OFFICIAL_NIC_DOC_SAMPLE_QR, {
-      includeDocSampleKey: true,
-    });
+    const verified = verifyGstEinvoiceQrWithNodeCrypto(
+      OFFICIAL_NIC_DOC_SAMPLE_QR,
+      {
+        includeDocSampleKey: true,
+      },
+    );
     expect(verified.ok).toBe(true);
     expect(verified.signature).toBe("verified");
     expect(verified.signatureLabel).toContain("Signature verified");
 
     // Production mode without doc sample key fails closed to unverified
-    const prodDefault = verifyGstEinvoiceQrWithNodeCrypto(OFFICIAL_NIC_DOC_SAMPLE_QR);
+    const prodDefault = verifyGstEinvoiceQrWithNodeCrypto(
+      OFFICIAL_NIC_DOC_SAMPLE_QR,
+    );
     expect(prodDefault.ok).toBe(true);
     expect(prodDefault.signature).toBe("unverified");
 

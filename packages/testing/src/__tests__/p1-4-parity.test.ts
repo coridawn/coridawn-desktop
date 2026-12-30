@@ -27,10 +27,7 @@ import {
   verifyFullParity,
   verifyParityRegistry,
 } from "../parity";
-import {
-  buildValidEntityFixture,
-  compareRoundTripRecord,
-} from "../round-trip";
+import { buildValidEntityFixture, compareRoundTripRecord } from "../round-trip";
 
 describe("p1-4 persistence parity registry & round-trip harness", () => {
   it("registers all required entities without missing or unregistered DB columns", () => {
@@ -240,22 +237,43 @@ describe("p1-4 persistence parity registry & round-trip harness", () => {
 
   it("validates master default hydrators against their Zod form schemas", () => {
     expect(
-      godownFormSchema.safeParse({ ...defaultGodownValues(), name: "West Depot" }).success,
+      godownFormSchema.safeParse({
+        ...defaultGodownValues(),
+        name: "West Depot",
+      }).success,
     ).toBe(true);
     expect(
-      stockGroupFormSchema.safeParse({ ...defaultStockGroupValues(), name: "Electronics" }).success,
+      stockGroupFormSchema.safeParse({
+        ...defaultStockGroupValues(),
+        name: "Electronics",
+      }).success,
     ).toBe(true);
     expect(
-      stockCategoryFormSchema.safeParse({ ...defaultStockCategoryValues(), name: "Raw Material" }).success,
+      stockCategoryFormSchema.safeParse({
+        ...defaultStockCategoryValues(),
+        name: "Raw Material",
+      }).success,
     ).toBe(true);
     expect(
-      stockUnitFormSchema.safeParse({ ...defaultStockUnitValues(), name: "Pieces", symbol: "PCS" }).success,
+      stockUnitFormSchema.safeParse({
+        ...defaultStockUnitValues(),
+        name: "Pieces",
+        symbol: "PCS",
+      }).success,
     ).toBe(true);
     expect(
-      partyFormSchema.safeParse({ ...defaultPartyValues(), name: "Synth Traders", stateCode: "27" }).success,
+      partyFormSchema.safeParse({
+        ...defaultPartyValues(),
+        name: "Synth Traders",
+        stateCode: "27",
+      }).success,
     ).toBe(true);
     expect(
-      stockItemFormSchema.safeParse({ ...defaultStockItemValues(), name: "Copper Coil", baseUnit: "PCS" }).success,
+      stockItemFormSchema.safeParse({
+        ...defaultStockItemValues(),
+        name: "Copper Coil",
+        baseUnit: "PCS",
+      }).success,
     ).toBe(true);
   });
 });

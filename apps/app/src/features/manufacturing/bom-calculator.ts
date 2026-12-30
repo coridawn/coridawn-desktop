@@ -190,7 +190,9 @@ export function calculateBomManufacturingRun(
   let totalRateVariance = ZERO;
 
   const components: BomComponentConsumption[] = bom.components.map((comp) => {
-    const netRequired = toDecimal(comp.standardQtyPerBatch).mul(batchMultiplier);
+    const netRequired = toDecimal(comp.standardQtyPerBatch).mul(
+      batchMultiplier,
+    );
     const scrapPct = toDecimal(comp.scrapPct ?? "0");
     if (scrapPct.lt(ZERO)) {
       throw new Error(`scrapPct cannot be negative for ${comp.itemName}.`);
@@ -249,7 +251,9 @@ export function calculateBomManufacturingRun(
   const byProducts: BomByProductCredit[] = (bom.byProducts ?? []).map((bp) => {
     const expectedQty = toDecimal(bp.expectedQtyPerBatch).mul(batchMultiplier);
     const actualEntry = actualByProductMap.get(bp.stockItemId);
-    const actualQty = actualEntry ? toDecimal(actualEntry.actualQty) : expectedQty;
+    const actualQty = actualEntry
+      ? toDecimal(actualEntry.actualQty)
+      : expectedQty;
     const unitRate =
       actualEntry?.actualUnitRate !== undefined
         ? toDecimal(actualEntry.actualUnitRate)
@@ -282,7 +286,10 @@ export function calculateBomManufacturingRun(
     (sum, bp) => sum.plus(new MfgDecimal(bp.creditAmount)),
     ZERO,
   );
-  const overheadRounded = overheadCost.toDecimalPlaces(2, MfgDecimal.ROUND_HALF_UP);
+  const overheadRounded = overheadCost.toDecimalPlaces(
+    2,
+    MfgDecimal.ROUND_HALF_UP,
+  );
 
   // If a separate variance account is configured, absorb total variance there
   // so finished good is capitalised at standard material cost + overhead - by-products.
@@ -319,7 +326,8 @@ export function calculateBomManufacturingRun(
   }
 
   if (overheadRounded.gt(ZERO)) {
-    const overheadAccountId = bom.overheadAccountId ?? bom.finishedGoodAccountId;
+    const overheadAccountId =
+      bom.overheadAccountId ?? bom.finishedGoodAccountId;
     lines.push({
       accountId: overheadAccountId,
       side: "cr",
@@ -344,7 +352,11 @@ export function calculateBomManufacturingRun(
     }
   }
 
-  if (separateVariance && bom.usageVarianceAccountId && !totalVarianceRounded.isZero()) {
+  if (
+    separateVariance &&
+    bom.usageVarianceAccountId &&
+    !totalVarianceRounded.isZero()
+  ) {
     lines.push({
       accountId: bom.usageVarianceAccountId,
       side: totalVarianceRounded.gt(ZERO) ? "dr" : "cr",

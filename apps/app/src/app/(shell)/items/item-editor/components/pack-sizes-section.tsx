@@ -50,7 +50,11 @@ function shortLabel(u: UnitLite | undefined): string {
   return u ? u.symbol?.trim() || u.name : "Unit";
 }
 
-function baseHint(rate: string | null | undefined, factor: Decimal | null, sym: string) {
+function baseHint(
+  rate: string | null | undefined,
+  factor: Decimal | null,
+  sym: string,
+) {
   if (!rate || !factor || factor.lte(0)) return null;
   try {
     const r = new Decimal(rate);
@@ -131,7 +135,10 @@ export function PackSizesSection({
     dispatch({ type: "SET_FIELD", field, value: id });
     dispatch({
       type: "SET_FIELD",
-      field: field === "defaultPurchaseUnitId" ? "defaultPurchaseUnit" : "defaultSalesUnit",
+      field:
+        field === "defaultPurchaseUnitId"
+          ? "defaultPurchaseUnit"
+          : "defaultSalesUnit",
       value: u ? shortLabel(u) : null,
     });
   };
@@ -171,8 +178,10 @@ export function PackSizesSection({
             : r,
         ),
     );
-    if (data.defaultPurchaseUnitId === removed.altUnitId) setDefault("defaultPurchaseUnitId", baseId);
-    if (data.defaultSalesUnitId === removed.altUnitId) setDefault("defaultSalesUnitId", baseId);
+    if (data.defaultPurchaseUnitId === removed.altUnitId)
+      setDefault("defaultPurchaseUnitId", baseId);
+    if (data.defaultSalesUnitId === removed.altUnitId)
+      setDefault("defaultSalesUnitId", baseId);
   };
 
   const changeRole = (idx: number, nextRole: ItemUnitRole) => {
@@ -180,8 +189,14 @@ export function PackSizesSection({
     if (!row) return;
     updateRow(idx, {
       role: nextRole,
-      purchaseRate: nextRole === "sales" || nextRole === "packaging" ? null : row.purchaseRate,
-      salesRate: nextRole === "purchase" || nextRole === "packaging" ? null : row.salesRate,
+      purchaseRate:
+        nextRole === "sales" || nextRole === "packaging"
+          ? null
+          : row.purchaseRate,
+      salesRate:
+        nextRole === "purchase" || nextRole === "packaging"
+          ? null
+          : row.salesRate,
     });
     const out = applyPackRoleChange({
       baseUnitId: baseId,
@@ -195,11 +210,15 @@ export function PackSizesSection({
     const msgs: string[] = [];
     if (out.resetPurchase) {
       setDefault("defaultPurchaseUnitId", out.defaultPurchaseUnitId);
-      msgs.push(`${label} is no longer allowed when buying, so new bills start in ${baseSym}.`);
+      msgs.push(
+        `${label} is no longer allowed when buying, so new bills start in ${baseSym}.`,
+      );
     }
     if (out.resetSales) {
       setDefault("defaultSalesUnitId", out.defaultSalesUnitId);
-      msgs.push(`${label} is no longer allowed when selling, so new invoices start in ${baseSym}.`);
+      msgs.push(
+        `${label} is no longer allowed when selling, so new invoices start in ${baseSym}.`,
+      );
     }
     setNotice(msgs.length ? msgs.join(" ") : null);
   };
@@ -210,7 +229,8 @@ export function PackSizesSection({
 
   const defaultOptions = (kind: "purchase" | "sales") => {
     const out: Array<{ value: string; label: string }> = [];
-    if (baseUnit) out.push({ value: baseUnit.id, label: `${shortLabel(baseUnit)} (Base)` });
+    if (baseUnit)
+      out.push({ value: baseUnit.id, label: `${shortLabel(baseUnit)} (Base)` });
     for (const r of rows) {
       const role = r.role ?? "both";
       if (role !== "both" && role !== kind) continue;
@@ -235,7 +255,8 @@ export function PackSizesSection({
         {
           label: shortLabel(unitById.get(r.altUnitId)),
           factorToBase: f,
-          parentLabel: chained && step ? shortLabel(unitById.get(r.parentUnitId!)) : null,
+          parentLabel:
+            chained && step ? shortLabel(unitById.get(r.parentUnitId!)) : null,
           parentFactor: chained && step ? new Decimal(r.parentFactor!) : null,
         },
       ];
@@ -250,10 +271,16 @@ export function PackSizesSection({
   return (
     <div className="flex flex-col gap-5">
       {/* 2. Larger pack sizes */}
-      <section className="flex flex-col gap-3" aria-labelledby="pack-sizes-title">
+      <section
+        className="flex flex-col gap-3"
+        aria-labelledby="pack-sizes-title"
+      >
         <div className="flex flex-col gap-0.5">
           <Label id="pack-sizes-title" className="text-foreground">
-            Larger pack sizes <span className="font-normal text-muted-foreground">(optional)</span>
+            Larger pack sizes{" "}
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
           </Label>
           <span className="text-xs text-muted-foreground">
             Add boxes, dozens, or cartons if you buy or sell in bulk.
@@ -272,10 +299,16 @@ export function PackSizesSection({
           const role = (row.role ?? "both") as ItemUnitRole;
           const resolvedRow = resolved[idx];
           const f = resolvedRow?.factorToBase ?? null;
-          const takenByOthers = new Set(rows.filter((_, i) => i !== idx).map((r) => r.altUnitId));
-          const unitChoices = choices.filter((u) => u.id === row.altUnitId || !takenByOthers.has(u.id));
+          const takenByOthers = new Set(
+            rows.filter((_, i) => i !== idx).map((r) => r.altUnitId),
+          );
+          const unitChoices = choices.filter(
+            (u) => u.id === row.altUnitId || !takenByOthers.has(u.id),
+          );
           const refOptions = [
-            ...(baseUnit ? [{ value: baseUnit.id, label: shortLabel(baseUnit) }] : []),
+            ...(baseUnit
+              ? [{ value: baseUnit.id, label: shortLabel(baseUnit) }]
+              : []),
             ...rows
               .filter(
                 (o, oi) =>
@@ -291,7 +324,10 @@ export function PackSizesSection({
                     baseId,
                   ),
               )
-              .map((o) => ({ value: o.altUnitId, label: shortLabel(unitById.get(o.altUnitId)) })),
+              .map((o) => ({
+                value: o.altUnitId,
+                label: shortLabel(unitById.get(o.altUnitId)),
+              })),
           ];
           const parentId = row.parentUnitId ?? baseId ?? "";
           const chained = Boolean(parentId) && parentId !== baseId;
@@ -300,7 +336,10 @@ export function PackSizesSection({
           const showSell = role === "both" || role === "sales";
           const buyHint = baseHint(row.purchaseRate, f, baseSym);
           const sellHint = baseHint(row.salesRate, f, baseSym);
-          const err = resolvedRow?.error && (row.parentFactor ?? "") !== "" ? resolvedRow.error : null;
+          const err =
+            resolvedRow?.error && (row.parentFactor ?? "") !== ""
+              ? resolvedRow.error
+              : null;
 
           return (
             <div
@@ -310,7 +349,10 @@ export function PackSizesSection({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium tabular-nums">1</span>
                 <Select
-                  items={unitChoices.map((u) => ({ value: u.id, label: unitLabel(u) }))}
+                  items={unitChoices.map((u) => ({
+                    value: u.id,
+                    label: unitLabel(u),
+                  }))}
                   value={row.altUnitId}
                   onValueChange={(val) => {
                     if (!val || val === row.altUnitId) return;
@@ -324,11 +366,17 @@ export function PackSizesSection({
                             : r,
                       ),
                     );
-                    if (data.defaultPurchaseUnitId === old) setDefault("defaultPurchaseUnitId", val);
-                    if (data.defaultSalesUnitId === old) setDefault("defaultSalesUnitId", val);
+                    if (data.defaultPurchaseUnitId === old)
+                      setDefault("defaultPurchaseUnitId", val);
+                    if (data.defaultSalesUnitId === old)
+                      setDefault("defaultSalesUnitId", val);
                   }}
                 >
-                  <SelectTrigger aria-label={`Pack unit ${idx + 1}`} size="sm" className="w-auto min-w-32">
+                  <SelectTrigger
+                    aria-label={`Pack unit ${idx + 1}`}
+                    size="sm"
+                    className="w-auto min-w-32"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectPopup>
@@ -348,7 +396,9 @@ export function PackSizesSection({
                   value={row.parentFactor ?? ""}
                   invalid={Boolean(err)}
                   className="w-24 tabular-nums"
-                  onChange={(val) => updateRow(idx, { parentFactor: val ?? "" })}
+                  onChange={(val) =>
+                    updateRow(idx, { parentFactor: val ?? "" })
+                  }
                 />
                 <Select
                   items={refOptions}
@@ -357,7 +407,11 @@ export function PackSizesSection({
                     if (next) updateRow(idx, { parentUnitId: next });
                   }}
                 >
-                  <SelectTrigger aria-label={`Reference unit ${idx + 1}`} size="sm" className="w-auto min-w-24">
+                  <SelectTrigger
+                    aria-label={`Reference unit ${idx + 1}`}
+                    size="sm"
+                    className="w-auto min-w-24"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectPopup>
@@ -385,7 +439,11 @@ export function PackSizesSection({
                   <TrashIcon aria-hidden="true" />
                 </Button>
               </div>
-              {err && <span className="text-xs font-medium text-destructive">{err}</span>}
+              {err && (
+                <span className="text-xs font-medium text-destructive">
+                  {err}
+                </span>
+              )}
 
               <div className="flex flex-wrap items-end gap-x-4 gap-y-2.5 rounded-lg bg-surface-subdued/60 px-3 py-2.5">
                 <div className="flex flex-col gap-1">
@@ -406,16 +464,26 @@ export function PackSizesSection({
                         ?
                       </TooltipTrigger>
                       <TooltipPopup>
-                        Limits which bills allow this pack unit. Pick your auto-selected unit below.
+                        Limits which bills allow this pack unit. Pick your
+                        auto-selected unit below.
                       </TooltipPopup>
                     </Tooltip>
                   </span>
                   <Select
-                    items={ROLE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                    items={ROLE_OPTIONS.map((o) => ({
+                      value: o.value,
+                      label: o.label,
+                    }))}
                     value={role}
-                    onValueChange={(v) => changeRole(idx, (v ?? "both") as ItemUnitRole)}
+                    onValueChange={(v) =>
+                      changeRole(idx, (v ?? "both") as ItemUnitRole)
+                    }
                   >
-                    <SelectTrigger aria-label={`Available in, pack ${idx + 1}`} size="sm" className="w-auto min-w-44">
+                    <SelectTrigger
+                      aria-label={`Available in, pack ${idx + 1}`}
+                      size="sm"
+                      className="w-auto min-w-44"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup>
@@ -440,7 +508,11 @@ export function PackSizesSection({
                       className="w-44 tabular-nums"
                       onChange={(val) => updateRow(idx, { purchaseRate: val })}
                     />
-                    {buyHint && <span className="text-xs text-muted-foreground tabular-nums">{buyHint}</span>}
+                    {buyHint && (
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {buyHint}
+                      </span>
+                    )}
                   </div>
                 )}
                 {showSell && (
@@ -456,7 +528,11 @@ export function PackSizesSection({
                       className="w-44 tabular-nums"
                       onChange={(val) => updateRow(idx, { salesRate: val })}
                     />
-                    {sellHint && <span className="text-xs text-muted-foreground tabular-nums">{sellHint}</span>}
+                    {sellHint && (
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {sellHint}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -478,23 +554,32 @@ export function PackSizesSection({
           </Button>
         </div>
         {errors.unitConversions && (
-          <span className="text-xs font-medium text-destructive">{errors.unitConversions}</span>
+          <span className="text-xs font-medium text-destructive">
+            {errors.unitConversions}
+          </span>
         )}
       </section>
 
       {/* 3. Default unit on new bills */}
       {baseId && (
-        <section className="flex flex-col gap-2" aria-labelledby="default-units-title">
+        <section
+          className="flex flex-col gap-2"
+          aria-labelledby="default-units-title"
+        >
           <Label id="default-units-title" className="text-foreground">
             Default unit on new bills
           </Label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-muted-foreground">When buying (PO / Bill)</span>
+              <span className="text-xs text-muted-foreground">
+                When buying (PO / Bill)
+              </span>
               <Select
                 items={purchaseOptions}
                 value={data.defaultPurchaseUnitId ?? baseId}
-                onValueChange={(v) => setDefault("defaultPurchaseUnitId", v || baseId)}
+                onValueChange={(v) =>
+                  setDefault("defaultPurchaseUnitId", v || baseId)
+                }
               >
                 <SelectTrigger aria-label="Default unit when buying" size="sm">
                   <SelectValue />
@@ -509,11 +594,15 @@ export function PackSizesSection({
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-muted-foreground">When selling (Invoice / Order)</span>
+              <span className="text-xs text-muted-foreground">
+                When selling (Invoice / Order)
+              </span>
               <Select
                 items={salesOptions}
                 value={data.defaultSalesUnitId ?? baseId}
-                onValueChange={(v) => setDefault("defaultSalesUnitId", v || baseId)}
+                onValueChange={(v) =>
+                  setDefault("defaultSalesUnitId", v || baseId)
+                }
               >
                 <SelectTrigger aria-label="Default unit when selling" size="sm">
                   <SelectValue />
@@ -544,10 +633,18 @@ export function PackSizesSection({
           className="flex flex-col gap-1 rounded-xl bg-fill-secondary/60 px-3.5 py-3 text-xs tabular-nums text-muted-foreground"
         >
           <span className="font-medium text-foreground">Live check</span>
-          {live.equations.length > 0 && <span>{live.equations.join(" · ")}</span>}
+          {live.equations.length > 0 && (
+            <span>{live.equations.join(" · ")}</span>
+          )}
           <span>
-            New PO/Bill starts in: <strong className="text-foreground">{shortLabel(buyName ?? baseUnit)}</strong> · New
-            Invoice starts in: <strong className="text-foreground">{shortLabel(sellName ?? baseUnit)}</strong>
+            New PO/Bill starts in:{" "}
+            <strong className="text-foreground">
+              {shortLabel(buyName ?? baseUnit)}
+            </strong>{" "}
+            · New Invoice starts in:{" "}
+            <strong className="text-foreground">
+              {shortLabel(sellName ?? baseUnit)}
+            </strong>
           </span>
           {live.example && <span>Example: {live.example}</span>}
         </div>

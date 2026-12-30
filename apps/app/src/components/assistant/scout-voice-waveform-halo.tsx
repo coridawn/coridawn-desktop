@@ -133,8 +133,7 @@ export function ScoutVoiceWaveformHalo({
               bins.length - 1,
               2 +
                 Math.floor(
-                  (symIdx / (SPOKE_COUNT / 2)) *
-                    Math.min(36, bins.length - 3),
+                  (symIdx / (SPOKE_COUNT / 2)) * Math.min(36, bins.length - 3),
                 ),
             );
             audioSample = (bins[binIndex] ?? 0) / 255;
@@ -191,11 +190,12 @@ export function ScoutVoiceWaveformHalo({
           if (fillRatio <= 0.04) continue;
 
           const radialFalloff = 1 - p / (PIXELS_PER_SPOKE + 1.2);
-          const alpha =
-            baseOpacity * fillRatio * (0.45 + 0.55 * radialFalloff);
+          const alpha = baseOpacity * fillRatio * (0.45 + 0.55 * radialFalloff);
           const r = innerRadius + p * stepRadius;
           const s =
-            pixelSize * (0.72 + 0.38 * fillRatio) * (0.85 + 0.15 * radialFalloff);
+            pixelSize *
+            (0.72 + 0.38 * fillRatio) *
+            (0.85 + 0.15 * radialFalloff);
           const x = cx + cos * r;
           const y = cy + sin * r;
 

@@ -2,11 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { applyFilters } from "@coridawn/ui/components/data-grid/filter-utils";
-import {
-  AdornedInput,
-  CurrencyInput,
-  DiscountField,
-} from "@coridawn/ui";
+import { AdornedInput, CurrencyInput, DiscountField } from "@coridawn/ui";
 import {
   isNonStockItem,
   isServiceItem,
@@ -21,7 +17,9 @@ describe("workstreams UI & Decimal.js regressions", () => {
       { id: "3", amount: "₹1,50,000.00", ratio: "0.50" },
     ];
     const gt = rows.filter((r) =>
-      applyFilters(r, [{ id: "amount", operator: "greaterThan", value: "100000" }]),
+      applyFilters(r, [
+        { id: "amount", operator: "greaterThan", value: "100000" },
+      ]),
     );
     expect(gt.map((r) => r.id)).toEqual(["1", "3"]);
 
@@ -82,11 +80,7 @@ describe("workstreams UI & Decimal.js regressions", () => {
           caption="Auto-calculated"
           defaultValue="30"
         />
-        <CurrencyInput
-          aria-label="Rate"
-          value="125000.5"
-          onChange={() => {}}
-        />
+        <CurrencyInput aria-label="Rate" value="125000.5" onChange={() => {}} />
         <DiscountField
           aria-label="Line discount"
           mode="free_qty"

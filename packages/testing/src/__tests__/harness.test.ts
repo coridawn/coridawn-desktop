@@ -46,7 +46,9 @@ describe("@coridawn/testing verification harness", () => {
 
     const unbalanced = structuredClone(bundle.vouchers);
     unbalanced[0]!.lines[0]!.debit = "591.00";
-    expect(() => assertBooksBalanced(unbalanced)).toThrowError(InvariantViolationError);
+    expect(() => assertBooksBalanced(unbalanced)).toThrowError(
+      InvariantViolationError,
+    );
 
     const excessRoundOff = structuredClone(bundle.vouchers);
     excessRoundOff[0]!.roundOff = "2.50";
@@ -64,19 +66,27 @@ describe("@coridawn/testing verification harness", () => {
 
   it("property-tests voucher balance across arbitrary money & GST rates (I1, I2)", () => {
     fc.assert(
-      fc.property(arbPositiveMoney(), arbGstRatePct(), (taxableAmount, gstRatePct) => {
-        const bundle = new FixturesBuilder()
-          .addBalancedSalesVoucher({ taxableAmount, gstRatePct })
-          .build();
-        assertBooksBalanced(bundle.vouchers);
-      }),
+      fc.property(
+        arbPositiveMoney(),
+        arbGstRatePct(),
+        (taxableAmount, gstRatePct) => {
+          const bundle = new FixturesBuilder()
+            .addBalancedSalesVoucher({ taxableAmount, gstRatePct })
+            .build();
+          assertBooksBalanced(bundle.vouchers);
+        },
+      ),
       FC_DEFAULT_PARAMS,
     );
   });
 
   it("verifies sub-ledger to GL reconciliation (I4, I5)", () => {
     const bundle = new FixturesBuilder()
-      .addItem({ name: "Tape", openingQuantity: "12.0000", openingRate: "25.00" })
+      .addItem({
+        name: "Tape",
+        openingQuantity: "12.0000",
+        openingRate: "25.00",
+      })
       .build();
 
     const stockTotal = bundle.items[0]!.openingValue;
@@ -117,27 +127,31 @@ describe("@coridawn/testing verification harness", () => {
     ).toThrowError(/\[I6\]/);
 
     fc.assert(
-      fc.property(arbPositiveMoney(100, 1_000_000), arbPositiveWeights(), (lineAmt, weights) => {
-        const sumWeights = weights.reduce((acc, w) => acc.plus(D(w)), D(0));
-        let running = D(0);
-        const allocations = weights.map((w, idx) => {
-          const amount =
-            idx === weights.length - 1
-              ? D(lineAmt).minus(running)
-              : D(lineAmt).times(D(w)).div(sumWeights).toDecimalPlaces(2, 4);
-          running = running.plus(amount);
-          return {
-            voucherLineId: "l1",
-            costCentreId: `cc-${String(idx)}`,
-            amount: formatMoney(amount),
-          };
-        });
+      fc.property(
+        arbPositiveMoney(100, 1_000_000),
+        arbPositiveWeights(),
+        (lineAmt, weights) => {
+          const sumWeights = weights.reduce((acc, w) => acc.plus(D(w)), D(0));
+          let running = D(0);
+          const allocations = weights.map((w, idx) => {
+            const amount =
+              idx === weights.length - 1
+                ? D(lineAmt).minus(running)
+                : D(lineAmt).times(D(w)).div(sumWeights).toDecimalPlaces(2, 4);
+            running = running.plus(amount);
+            return {
+              voucherLineId: "l1",
+              costCentreId: `cc-${String(idx)}`,
+              amount: formatMoney(amount),
+            };
+          });
 
-        assertCpcEqualsGl({
-          pnlLines: [{ lineId: "l1", pnlAmount: lineAmt }],
-          allocations,
-        });
-      }),
+          assertCpcEqualsGl({
+            pnlLines: [{ lineId: "l1", pnlAmount: lineAmt }],
+            allocations,
+          });
+        },
+      ),
       FC_DEFAULT_PARAMS,
     );
   });
@@ -151,8 +165,13 @@ describe("@coridawn/testing verification harness", () => {
     }
 
     const replayFn = (events: readonly StockEvent[]): StockReplayState[] => {
-      const sorted = [...events].sort((a, b) => a.seqDate.localeCompare(b.seqDate));
-      const map = new Map<string, { qty: ReturnType<typeof D>; val: ReturnType<typeof D> }>();
+      const sorted = [...events].sort((a, b) =>
+        a.seqDate.localeCompare(b.seqDate),
+      );
+      const map = new Map<
+        string,
+        { qty: ReturnType<typeof D>; val: ReturnType<typeof D> }
+      >();
       for (const ev of sorted) {
         const cur = map.get(ev.itemKey) ?? { qty: D(0), val: D(0) };
         cur.qty = cur.qty.plus(D(ev.deltaQty));
@@ -168,8 +187,18 @@ describe("@coridawn/testing verification harness", () => {
     };
 
     const clean: StockEvent[] = [
-      { itemKey: "item-1", seqDate: "2026-04-05", deltaQty: "10.0000", totalValueDelta: "1000.00" },
-      { itemKey: "item-1", seqDate: "2026-04-10", deltaQty: "10.0000", totalValueDelta: "1500.00" },
+      {
+        itemKey: "item-1",
+        seqDate: "2026-04-05",
+        deltaQty: "10.0000",
+        totalValueDelta: "1000.00",
+      },
+      {
+        itemKey: "item-1",
+        seqDate: "2026-04-10",
+        deltaQty: "10.0000",
+        totalValueDelta: "1500.00",
+      },
     ];
     const backdatedInsertion: StockEvent[] = [clean[1]!, clean[0]!];
 
@@ -220,17 +249,19 @@ describe("@coridawn/testing verification harness", () => {
     expect(getFieldSpecsForEntity("company").length).toBeGreaterThan(0);
     expect(getStoredFieldSpecs().length).toBeGreaterThan(0);
 
-    const minimalPopulated: FieldSpec[] = REQUIRED_PARITY_ENTITIES.map((entity) => ({
-      entity,
-      key: "id",
-      label: "ID",
-      kind: "ref",
-      ui: { formPath: "id", component: "Input" },
-      api: { zodPath: "id" },
-      db: { table: `${entity}s`, column: "id" },
-      persistence: "stored",
-      roundTrip: "exact",
-    }));
+    const minimalPopulated: FieldSpec[] = REQUIRED_PARITY_ENTITIES.map(
+      (entity) => ({
+        entity,
+        key: "id",
+        label: "ID",
+        kind: "ref",
+        ui: { formPath: "id", component: "Input" },
+        api: { zodPath: "id" },
+        db: { table: `${entity}s`, column: "id" },
+        persistence: "stored",
+        roundTrip: "exact",
+      }),
+    );
 
     expect(verifyParityRegistry(minimalPopulated).ok).toBe(true);
     expect(CREDIT_NOTE_CAPABILITIES.gst.originalInvoiceLinkRequired).toBe(true);

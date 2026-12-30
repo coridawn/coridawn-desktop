@@ -79,7 +79,10 @@ export function StatusPillPicker<TValue extends string = string>({
       <PopoverTrigger
         id={id}
         disabled={disabled}
-        aria-label={ariaLabel ?? (activeOption ? `Status: ${activeOption.label}` : placeholder)}
+        aria-label={
+          ariaLabel ??
+          (activeOption ? `Status: ${activeOption.label}` : placeholder)
+        }
         className={cn(
           "inline-flex w-fit max-w-full cursor-pointer items-center justify-between gap-1.5 rounded-control border border-border bg-card px-2 py-1 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60",
           size === "sm" ? "h-control-sm px-1.5 py-0.5" : "h-control-md",

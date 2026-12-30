@@ -138,8 +138,8 @@ export function StepFileUpload({
             : "Drop your file here, or browse"}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Supports Tally XML (.xml) and Coridawn CSV templates (.csv) • Up to
-          50 MB
+          Supports Tally XML (.xml) and Coridawn CSV templates (.csv) • Up to 50
+          MB
         </p>
       </div>
 
@@ -171,7 +171,12 @@ export function StepFileUpload({
       </div>
 
       <div className="flex items-center justify-between mt-auto">
-        <Button onClick={onBack} size="md" variant="secondary" className="gap-2">
+        <Button
+          onClick={onBack}
+          size="md"
+          variant="secondary"
+          className="gap-2"
+        >
           <ChevronLeftIcon className="size-4" />
           Back
         </Button>

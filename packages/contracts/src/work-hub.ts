@@ -55,7 +55,11 @@ export const workTaskCreateSchema = z.object({
   assigneeId: z.string().min(1).nullable().optional(),
   assigneeRole: z.enum(WORK_ROUTABLE_ROLES).nullable().optional(),
   dueDate: isoDateSchema.nullable().optional(),
-  labels: z.array(z.string().trim().min(1).max(32)).max(8).optional().default([]),
+  labels: z
+    .array(z.string().trim().min(1).max(32))
+    .max(8)
+    .optional()
+    .default([]),
   position: z.number().finite().positive().optional(),
 });
 export type WorkTaskCreateInput = z.infer<typeof workTaskCreateSchema>;

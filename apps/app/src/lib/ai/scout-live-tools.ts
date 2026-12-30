@@ -257,7 +257,8 @@ export const SCOUT_LIVE_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
   {
     name: "get_party_statement",
-    description: "Ledger statement and balance for a specific customer or supplier.",
+    description:
+      "Ledger statement and balance for a specific customer or supplier.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -317,7 +318,8 @@ export const SCOUT_LIVE_TOOL_DECLARATIONS: FunctionDeclaration[] = [
       properties: {
         sql: {
           type: Type.STRING,
-          description: "Read-only PostgreSQL SELECT query against reporting.rpt_* views",
+          description:
+            "Read-only PostgreSQL SELECT query against reporting.rpt_* views",
         },
         purpose: {
           type: Type.STRING,
@@ -386,7 +388,10 @@ export const SCOUT_LIVE_TOOL_DECLARATIONS: FunctionDeclaration[] = [
         name: { type: Type.STRING },
         parentName: { type: Type.STRING },
         defaultHsnSac: { type: Type.STRING },
-        defaultGstRate: { type: Type.STRING, enum: ["0", "5", "12", "18", "28"] },
+        defaultGstRate: {
+          type: Type.STRING,
+          enum: ["0", "5", "12", "18", "28"],
+        },
       },
       required: ["name"],
     },
@@ -559,7 +564,8 @@ export const SCOUT_LIVE_TOOL_DECLARATIONS: FunctionDeclaration[] = [
         },
         value: {
           type: Type.STRING,
-          description: "Value (e.g. '1.3', '0.85', 'aarav', 'aria', 'clara', 'shop_pro')",
+          description:
+            "Value (e.g. '1.3', '0.85', 'aarav', 'aria', 'clara', 'shop_pro')",
         },
       },
       required: ["key", "value"],
@@ -694,22 +700,17 @@ export async function executeScoutLiveTool(params: {
   // Handle realtime UI control, spoken barcode lookup, and grounded web accounting search directly.
   if (params.toolName === "update_voice_settings") {
     const key = String(params.args.key ?? "speechRate") as
-      | "speechRate"
-      | "voiceId"
-      | "language"
-      | "noiseElimination";
+      "speechRate" | "voiceId" | "language" | "noiseElimination";
     const rawVal = params.args.value;
-    const value = key === "speechRate" ? Number(rawVal) || 1 : String(rawVal ?? "");
+    const value =
+      key === "speechRate" ? Number(rawVal) || 1 : String(rawVal ?? "");
     return {
       ok: true,
       toolName: params.toolName,
       result: { updated: true, key, value },
       uiAction: {
         type: "command",
-        label:
-          key === "speechRate"
-            ? `Speed ${value}×`
-            : `Updated ${key}`,
+        label: key === "speechRate" ? `Speed ${value}×` : `Updated ${key}`,
         payload: { type: "set_voice_preference", key, value },
       },
     };
@@ -778,7 +779,9 @@ export async function executeScoutLiveTool(params: {
   if (params.toolName === "open_document_studio") {
     const draftSpec = {
       name: String(params.args.name ?? "Custom Voucher"),
-      prefix: String(params.args.prefix ?? "DOC").toUpperCase().slice(0, 6),
+      prefix: String(params.args.prefix ?? "DOC")
+        .toUpperCase()
+        .slice(0, 6),
       category: String(params.args.category ?? "accounting"),
       description: String(params.args.description ?? ""),
     };

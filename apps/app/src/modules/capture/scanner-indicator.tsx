@@ -83,7 +83,11 @@ export function ScannerIndicator({ className }: { className?: string } = {}) {
         render={
           <Button
             aria-label={`${pillLabel} — hardware scanner settings`}
-            className={className ? `gap-1.5 whitespace-nowrap ${className}` : "gap-1.5 whitespace-nowrap"}
+            className={
+              className
+                ? `gap-1.5 whitespace-nowrap ${className}`
+                : "gap-1.5 whitespace-nowrap"
+            }
             data-testid="scanner-indicator"
             size="sm"
             variant="tertiary"

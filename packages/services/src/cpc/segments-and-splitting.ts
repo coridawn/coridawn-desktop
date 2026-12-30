@@ -254,8 +254,7 @@ export async function getProfitCentreBalanceSheetReport(
 
     const userPcs = pcRows.filter(
       (p) =>
-        !p.is_system &&
-        (!pcScope.restricted || pcScope.allowedIds.has(p.id)),
+        !p.is_system && (!pcScope.restricted || pcScope.allowedIds.has(p.id)),
     );
     const userPcIds = new Set(userPcs.map((p) => p.id));
     const childrenByParent = new Map<string, string[]>();
@@ -294,7 +293,12 @@ export async function getProfitCentreBalanceSheetReport(
     let totalLiabEqPaise = 0;
     const rows: ProfitCentreBalanceSheetRow[] = [];
 
-    const pushRow = (pcId: string, pcName: string, acc: Acc, countInTotal: boolean) => {
+    const pushRow = (
+      pcId: string,
+      pcName: string,
+      acc: Acc,
+      countInTotal: boolean,
+    ) => {
       const ebitPaise = acc.income - acc.expense;
       const equityAndRetainedPaise = acc.equity + ebitPaise;
       const capitalEmployedPaise = acc.assets - acc.liabilities;

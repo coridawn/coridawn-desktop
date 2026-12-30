@@ -27,12 +27,7 @@ const pgClient = createSql();
 const ZERO = new Decimal(0);
 
 export type ExtendedRegisterKind =
-  | "sales"
-  | "purchase"
-  | "journal"
-  | "debit_note"
-  | "credit_note"
-  | "cash_bank";
+  "sales" | "purchase" | "journal" | "debit_note" | "credit_note" | "cash_bank";
 
 export interface BreadcrumbItem {
   id: string;
@@ -220,7 +215,12 @@ const MONTH_SHORT = [
 export function buildAprMarMonths(
   fyStartYear: number,
 ): Array<{ monthKey: string; label: string; from: IsoDate; to: IsoDate }> {
-  const out: Array<{ monthKey: string; label: string; from: IsoDate; to: IsoDate }> = [];
+  const out: Array<{
+    monthKey: string;
+    label: string;
+    from: IsoDate;
+    to: IsoDate;
+  }> = [];
   for (let i = 0; i < 12; i += 1) {
     const monthIndex = (3 + i) % 12; // 3 = April .. 2 = March
     const year = monthIndex >= 3 ? fyStartYear : fyStartYear + 1;
@@ -273,10 +273,7 @@ function collectSubtreeGroupIds(
 }
 
 function sumNormalSigned(groups: readonly CoaGroupNode[]): Decimal {
-  return groups.reduce(
-    (acc, g) => acc.plus(D(g.normalSignedAmount)),
-    ZERO,
-  );
+  return groups.reduce((acc, g) => acc.plus(D(g.normalSignedAmount)), ZERO);
 }
 
 function matchGroupKey(node: CoaGroupNode, keys: readonly string[]): boolean {
@@ -456,7 +453,9 @@ export function buildRatioAnalysisFromFigures(input: {
       formula: "Current Assets − Current Liabilities",
       value: formatMoney(workingCapital),
       unit: "amount",
-      interpretation: workingCapital.gte(0) ? "Positive liquidity cushion" : "Negative liquidity gap",
+      interpretation: workingCapital.gte(0)
+        ? "Positive liquidity cushion"
+        : "Negative liquidity gap",
     },
     {
       id: "current-ratio",
@@ -535,11 +534,15 @@ export function createTallyReportQueries() {
   }
 
   return {
-    async getHierarchicalTrialBalance(scope: ReportScope): Promise<CoaTreeRollupResult> {
+    async getHierarchicalTrialBalance(
+      scope: ReportScope,
+    ): Promise<CoaTreeRollupResult> {
       return loadCoaTree(scope);
     },
 
-    async getTradingAndProfitLoss(scope: ReportScope): Promise<TradingAndPnlReport> {
+    async getTradingAndProfitLoss(
+      scope: ReportScope,
+    ): Promise<TradingAndPnlReport> {
       const tree = await loadCoaTree(scope);
       return buildTradingAndProfitLossFromTree(
         tree,
@@ -931,7 +934,10 @@ export function createTallyReportQueries() {
 
       const itemsByGroup = new Map<string, SiRow[]>();
       for (const it of data.items) {
-        const key = it.stock_group_id && groupSet.has(it.stock_group_id) ? it.stock_group_id : "__primary__";
+        const key =
+          it.stock_group_id && groupSet.has(it.stock_group_id)
+            ? it.stock_group_id
+            : "__primary__";
         const arr = itemsByGroup.get(key) ?? [];
         arr.push(it);
         itemsByGroup.set(key, arr);
@@ -962,11 +968,29 @@ export function createTallyReportQueries() {
         };
       };
 
-      const buildNode = (g: { id: string; name: string; parent_id: string | null }, depth: number): StockGroupSummaryNode => {
-        const childNodes = (childrenByParent.get(g.id) ?? []).map((c) => buildNode(c, depth + 1));
+      const buildNode = (
+        g: { id: string; name: string; parent_id: string | null },
+        depth: number,
+      ): StockGroupSummaryNode => {
+        const childNodes = (childrenByParent.get(g.id) ?? []).map((c) =>
+          buildNode(c, depth + 1),
+        );
         const itemNodes = (itemsByGroup.get(g.id) ?? []).map(mapItem);
-        const sumField = (fn: (n: { openingQty: string; openingValue: string; inwardQty: string; inwardValue: string; outwardQty: string; outwardValue: string; closingQty: string; closingValue: string }) => string) =>
-          childNodes.reduce((a, c) => a.plus(D(fn(c))), ZERO).plus(itemNodes.reduce((a, it) => a.plus(D(fn(it))), ZERO));
+        const sumField = (
+          fn: (n: {
+            openingQty: string;
+            openingValue: string;
+            inwardQty: string;
+            inwardValue: string;
+            outwardQty: string;
+            outwardValue: string;
+            closingQty: string;
+            closingValue: string;
+          }) => string,
+        ) =>
+          childNodes
+            .reduce((a, c) => a.plus(D(fn(c))), ZERO)
+            .plus(itemNodes.reduce((a, it) => a.plus(D(fn(it))), ZERO));
 
         return {
           id: g.id,
@@ -1014,7 +1038,11 @@ export function createTallyReportQueries() {
 
     async getRatioAnalysis(scope: ReportScope): Promise<RatioAnalysisRow[]> {
       const tree = await loadCoaTree(scope);
-      const pnl = buildTradingAndProfitLossFromTree(tree, scope.period.from, scope.period.to);
+      const pnl = buildTradingAndProfitLossFromTree(
+        tree,
+        scope.period.from,
+        scope.period.to,
+      );
       const findSum = (keys: string[]) =>
         tree.roots
           .filter((r) => matchGroupKey(r, keys))
@@ -1022,7 +1050,10 @@ export function createTallyReportQueries() {
 
       return buildRatioAnalysisFromFigures({
         currentAssets: findSum(["current_assets", "current asset"]),
-        currentLiabilities: findSum(["current_liabilities", "current liabilit"]),
+        currentLiabilities: findSum([
+          "current_liabilities",
+          "current liabilit",
+        ]),
         inventory: findSum(["stock_in_hand", "inventory", "closing stock"]),
         totalDebt: findSum(["loans", "borrowings"]),
         equity: tree.roots
@@ -1099,15 +1130,19 @@ export function createTallyReportQueries() {
       };
     },
 
-    async getExceptionReports(scope: ReportScope): Promise<ExceptionReportsResult> {
+    async getExceptionReports(
+      scope: ReportScope,
+    ): Promise<ExceptionReportsResult> {
       const tb = await baseReports.getTrialBalance(scope);
       const negativeLedgers = tb.rows
         .filter((r) => {
           const closingDr = D(r.closingDr);
           const closingCr = D(r.closingCr);
           const isAssetOrExp = r.nature === "asset" || r.nature === "expense";
-          if (isAssetOrExp && closingCr.gt(0) && closingDr.isZero()) return true;
-          if (!isAssetOrExp && closingDr.gt(0) && closingCr.isZero()) return true;
+          if (isAssetOrExp && closingCr.gt(0) && closingDr.isZero())
+            return true;
+          if (!isAssetOrExp && closingDr.gt(0) && closingCr.isZero())
+            return true;
           return false;
         })
         .map((r) => {

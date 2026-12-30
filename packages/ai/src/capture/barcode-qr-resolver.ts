@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { formatMoney, MoneyDecimal, toDecimal, tryParseDecimal } from "../decimal-money";
+import {
+  formatMoney,
+  MoneyDecimal,
+  toDecimal,
+  tryParseDecimal,
+} from "../decimal-money";
 
 /**
  * P7-01 — Adaptive Barcode / QR Resolver (Tier 0, ₹0 LLM) + Habit-Based Action Ranker
@@ -32,7 +37,12 @@ export function validateGstinBasic(raw: string): {
   for (let i = 0; i < 14; i++) {
     const codePoint = GSTIN_CHARSET.indexOf(gstin[i]!);
     if (codePoint < 0) {
-      return { gstin, formatValid: true, checksumValid: false, stateCode: gstin.slice(0, 2) };
+      return {
+        gstin,
+        formatValid: true,
+        checksumValid: false,
+        stateCode: gstin.slice(0, 2),
+      };
     }
     const product = codePoint * factor;
     sum += Math.floor(product / 36) + (product % 36);
@@ -103,11 +113,7 @@ export interface SkuPayload {
 }
 
 export type CaptureResolutionKind =
-  | "gst_qr"
-  | "upi_qr"
-  | "barcode"
-  | "sku"
-  | "unknown";
+  "gst_qr" | "upi_qr" | "barcode" | "sku" | "unknown";
 
 export interface CaptureResolutionResult {
   kind: CaptureResolutionKind;
@@ -144,7 +150,10 @@ function decodeBase64UrlJson(segment: string): Record<string, unknown> | null {
   }
 }
 
-function extractGstFields(obj: Record<string, unknown>, sourceFormat: GstQrPayload["sourceFormat"]): GstQrPayload | null {
+function extractGstFields(
+  obj: Record<string, unknown>,
+  sourceFormat: GstQrPayload["sourceFormat"],
+): GstQrPayload | null {
   // Handle nested `data` string inside IRP JWT payload (NIC e-Invoice spec)
   let record: Record<string, unknown> = obj;
   if (typeof obj.data === "string") {
@@ -178,20 +187,27 @@ function extractGstFields(obj: Record<string, unknown>, sourceFormat: GstQrPaylo
   const mainHsnCode = getStr("MainHsnCode", "mainHsnCode", "hsn");
   const irnDate = getStr("IrnDt", "irnDate");
 
-  const hasGstSignal = Boolean(sellerGstin || buyerGstin || irn || (docNo && rawVal && mainHsnCode));
+  const hasGstSignal = Boolean(
+    sellerGstin || buyerGstin || irn || (docNo && rawVal && mainHsnCode),
+  );
   if (!hasGstSignal) return null;
 
   const parsedVal = tryParseDecimal(rawVal);
-  const parsedCnt = rawCnt && /^\d+$/.test(rawCnt) ? parseInt(rawCnt, 10) : null;
+  const parsedCnt =
+    rawCnt && /^\d+$/.test(rawCnt) ? parseInt(rawCnt, 10) : null;
 
   const sellerCheck = sellerGstin ? validateGstinBasic(sellerGstin) : null;
   const buyerCheck = buyerGstin ? validateGstinBasic(buyerGstin) : null;
 
   return {
     sellerGstin: sellerCheck?.gstin ?? null,
-    sellerGstinValid: Boolean(sellerCheck?.formatValid && sellerCheck?.checksumValid),
+    sellerGstinValid: Boolean(
+      sellerCheck?.formatValid && sellerCheck?.checksumValid,
+    ),
     buyerGstin: buyerCheck?.gstin ?? null,
-    buyerGstinValid: Boolean(buyerCheck?.formatValid && buyerCheck?.checksumValid),
+    buyerGstinValid: Boolean(
+      buyerCheck?.formatValid && buyerCheck?.checksumValid,
+    ),
     docNo,
     docType,
     docDate,
@@ -221,7 +237,11 @@ function tryParseGstQr(raw: string): GstQrPayload | null {
 
   // 2. Signed e-Invoice JWT payload (decode payload segment offline; signature NOT verified offline)
   const jwtParts = trimmed.split(".");
-  if (jwtParts.length === 3 && jwtParts[1] && /^[A-Za-z0-9_-]+$/.test(jwtParts[1])) {
+  if (
+    jwtParts.length === 3 &&
+    jwtParts[1] &&
+    /^[A-Za-z0-9_-]+$/.test(jwtParts[1])
+  ) {
     const payloadObj = decodeBase64UrlJson(jwtParts[1]);
     if (payloadObj) {
       return extractGstFields(payloadObj, "jwt_unverified");
@@ -231,10 +251,14 @@ function tryParseGstQr(raw: string): GstQrPayload | null {
   // 3. Pipe-delimited GST summary QR: GSTIN|DocNo|DocDt|TotInvVal|ItemCnt|MainHsnCode|Irn
   if (trimmed.includes("|")) {
     const parts = trimmed.split("|").map((p) => p.trim());
-    if (parts.length >= 4 && GSTIN_FORMAT_RE.test((parts[0] ?? "").toUpperCase())) {
+    if (
+      parts.length >= 4 &&
+      GSTIN_FORMAT_RE.test((parts[0] ?? "").toUpperCase())
+    ) {
       const sellerCheck = validateGstinBasic(parts[0]!);
       const parsedVal = tryParseDecimal(parts[3] ?? null);
-      const parsedCnt = parts[4] && /^\d+$/.test(parts[4]) ? parseInt(parts[4], 10) : null;
+      const parsedCnt =
+        parts[4] && /^\d+$/.test(parts[4]) ? parseInt(parts[4], 10) : null;
       return {
         sellerGstin: sellerCheck.gstin,
         sellerGstinValid: sellerCheck.formatValid && sellerCheck.checksumValid,
@@ -342,10 +366,14 @@ export function resolveBarcodeOrQr(rawInput: string): CaptureResolutionResult {
       );
     }
     if (gst.sellerGstin && !gst.sellerGstinValid) {
-      warnings.push(`Seller GSTIN ${gst.sellerGstin} failed Mod-36 checksum validation.`);
+      warnings.push(
+        `Seller GSTIN ${gst.sellerGstin} failed Mod-36 checksum validation.`,
+      );
     }
     if (gst.buyerGstin && !gst.buyerGstinValid) {
-      warnings.push(`Buyer GSTIN ${gst.buyerGstin} failed Mod-36 checksum validation.`);
+      warnings.push(
+        `Buyer GSTIN ${gst.buyerGstin} failed Mod-36 checksum validation.`,
+      );
     }
     return {
       kind: "gst_qr",
@@ -372,7 +400,10 @@ export function resolveBarcodeOrQr(rawInput: string): CaptureResolutionResult {
   }
 
   // 3. GS1 Numeric Barcodes (EAN-13, EAN-8, UPC-A)
-  if (/^\d+$/.test(clean) && (clean.length === 8 || clean.length === 12 || clean.length === 13)) {
+  if (
+    /^\d+$/.test(clean) &&
+    (clean.length === 8 || clean.length === 12 || clean.length === 13)
+  ) {
     const symbology: BarcodePayload["symbology"] =
       clean.length === 13 ? "EAN-13" : clean.length === 8 ? "EAN-8" : "UPC-A";
     const checkDigitValid = validateGs1CheckDigit(clean);
@@ -405,7 +436,9 @@ export function resolveBarcodeOrQr(rawInput: string): CaptureResolutionResult {
 
   // 4. Internal SKU / Item code
   if (SKU_PATTERN.test(clean) && !/\s/.test(clean)) {
-    const normalizedSku = clean.toUpperCase().replace(/^(?:SKU|ITEM)[-_:]?/, "");
+    const normalizedSku = clean
+      .toUpperCase()
+      .replace(/^(?:SKU|ITEM)[-_:]?/, "");
     return {
       kind: "sku",
       tier: 0,
@@ -437,7 +470,9 @@ export function resolveBarcodeOrQr(rawInput: string): CaptureResolutionResult {
     rawInput: clean,
     confidence: "0.00",
     requiresApproval: true,
-    warnings: ["Unrecognized barcode or QR format. Escalate to Tier 1/2 Smart Capture."],
+    warnings: [
+      "Unrecognized barcode or QR format. Escalate to Tier 1/2 Smart Capture.",
+    ],
     suggestedActions: [
       {
         actionId: "escalate_smart_capture",
@@ -511,7 +546,9 @@ function normalizeRoute(route: string): string {
   return trimmed.endsWith("/") ? trimmed.slice(0, -1) : trimmed;
 }
 
-function computeRecencyScore(hoursSinceLastUse: string | number | null): string {
+function computeRecencyScore(
+  hoursSinceLastUse: string | number | null,
+): string {
   if (hoursSinceLastUse == null) return "0.0000";
   const hours = toDecimal(hoursSinceLastUse);
   if (hours.lt("0")) return "1.0000";
@@ -531,7 +568,9 @@ function computeFrequencyScore(count: number): string {
  * Ranks available actions for a user's `(role, contextRoute, frequency, recency)`
  * using strictly deterministic Decimal.js arithmetic.
  */
-export function rankAdaptiveActions(input: RankActionsInput): RankedAdaptiveAction[] {
+export function rankAdaptiveActions(
+  input: RankActionsInput,
+): RankedAdaptiveAction[] {
   const currentRoute = normalizeRoute(input.contextRoute);
 
   const statsByAction = new Map<string, ActionUsageStat>();
@@ -541,15 +580,22 @@ export function rankAdaptiveActions(input: RankActionsInput): RankedAdaptiveActi
     // Prefer exact-route usage stat; otherwise aggregate count and keep freshest recency
     if (!existing) {
       statsByAction.set(stat.actionId, stat);
-    } else if (statRoute === currentRoute && normalizeRoute(existing.contextRoute) !== currentRoute) {
+    } else if (
+      statRoute === currentRoute &&
+      normalizeRoute(existing.contextRoute) !== currentRoute
+    ) {
       statsByAction.set(stat.actionId, stat);
-    } else if (statRoute === currentRoute || normalizeRoute(existing.contextRoute) !== currentRoute) {
+    } else if (
+      statRoute === currentRoute ||
+      normalizeRoute(existing.contextRoute) !== currentRoute
+    ) {
       const mergedCount = existing.usageCount + stat.usageCount;
       const existingHours = toDecimal(existing.hoursSinceLastUse);
       const nextHours = toDecimal(stat.hoursSinceLastUse);
       statsByAction.set(stat.actionId, {
         actionId: stat.actionId,
-        contextRoute: statRoute === currentRoute ? currentRoute : existing.contextRoute,
+        contextRoute:
+          statRoute === currentRoute ? currentRoute : existing.contextRoute,
         usageCount: mergedCount,
         hoursSinceLastUse: existingHours.lte(nextHours)
           ? existing.hoursSinceLastUse
@@ -570,9 +616,15 @@ export function rankAdaptiveActions(input: RankActionsInput): RankedAdaptiveActi
     const roleAffinity = toDecimal(action.roleAffinities[input.role] ?? "0.20");
     const matchesContext = action.contextRoutes.some((r) => {
       const nr = normalizeRoute(r);
-      return nr === "*" || nr === currentRoute || (nr !== "/" && currentRoute.startsWith(nr));
+      return (
+        nr === "*" ||
+        nr === currentRoute ||
+        (nr !== "/" && currentRoute.startsWith(nr))
+      );
     });
-    const contextAffinity = matchesContext ? new MoneyDecimal("1.0000") : new MoneyDecimal("0.1500");
+    const contextAffinity = matchesContext
+      ? new MoneyDecimal("1.0000")
+      : new MoneyDecimal("0.1500");
 
     const stat = statsByAction.get(action.actionId);
     const freqStr = computeFrequencyScore(stat?.usageCount ?? 0);
@@ -589,7 +641,8 @@ export function rankAdaptiveActions(input: RankActionsInput): RankedAdaptiveActi
     const reasons: string[] = [];
     if (stat?.pinned) reasons.push("Pinned");
     if (matchesContext) reasons.push(`Fits ${currentRoute}`);
-    if (roleAffinity.gte("0.70")) reasons.push(`Top for ${input.role.replaceAll("_", " ")}`);
+    if (roleAffinity.gte("0.70"))
+      reasons.push(`Top for ${input.role.replaceAll("_", " ")}`);
     if ((stat?.usageCount ?? 0) >= 3) reasons.push(`Used ${stat?.usageCount}x`);
 
     return {
@@ -627,55 +680,95 @@ export const DEFAULT_ERP_ADAPTIVE_ACTIONS: AdaptiveActionDefinition[] = [
     label: "New Tax Invoice",
     route: "/vouchers/new?flow=sale",
     contextRoutes: ["/", "/vouchers", "/sales"],
-    roleAffinities: { billing_clerk: "1.00", founder: "0.75", accountant: "0.60", warehouse_staff: "0.25" },
+    roleAffinities: {
+      billing_clerk: "1.00",
+      founder: "0.75",
+      accountant: "0.60",
+      warehouse_staff: "0.25",
+    },
   },
   {
     actionId: "scan_barcode_bill",
     label: "Scan Barcode / QR",
     route: "/capture",
     contextRoutes: ["/", "/capture", "/vouchers", "/inventory"],
-    roleAffinities: { billing_clerk: "0.95", warehouse_staff: "1.00", founder: "0.50", accountant: "0.45" },
+    roleAffinities: {
+      billing_clerk: "0.95",
+      warehouse_staff: "1.00",
+      founder: "0.50",
+      accountant: "0.45",
+    },
   },
   {
     actionId: "record_grn",
     label: "Receive Goods (GRN)",
     route: "/inventory/grn/new",
     contextRoutes: ["/inventory", "/procurement", "/"],
-    roleAffinities: { warehouse_staff: "1.00", billing_clerk: "0.35", founder: "0.40", accountant: "0.30" },
+    roleAffinities: {
+      warehouse_staff: "1.00",
+      billing_clerk: "0.35",
+      founder: "0.40",
+      accountant: "0.30",
+    },
   },
   {
     actionId: "stock_count_adjust",
     label: "Stock Count & Adjustment",
     route: "/inventory",
     contextRoutes: ["/inventory", "/"],
-    roleAffinities: { warehouse_staff: "0.95", founder: "0.35", accountant: "0.50", billing_clerk: "0.20" },
+    roleAffinities: {
+      warehouse_staff: "0.95",
+      founder: "0.35",
+      accountant: "0.50",
+      billing_clerk: "0.20",
+    },
   },
   {
     actionId: "capture_paper_bill",
     label: "Upload Bill / Slip",
     route: "/capture?mode=paper",
     contextRoutes: ["/", "/capture", "/purchases", "/vouchers"],
-    roleAffinities: { billing_clerk: "0.85", accountant: "0.90", founder: "0.70", warehouse_staff: "0.45" },
+    roleAffinities: {
+      billing_clerk: "0.85",
+      accountant: "0.90",
+      founder: "0.70",
+      warehouse_staff: "0.45",
+    },
   },
   {
     actionId: "review_gst_reconciliation",
     label: "Review GST Summary",
     route: "/reports/gst",
     contextRoutes: ["/reports", "/compliance", "/"],
-    roleAffinities: { accountant: "1.00", founder: "0.80", billing_clerk: "0.25", warehouse_staff: "0.10" },
+    roleAffinities: {
+      accountant: "1.00",
+      founder: "0.80",
+      billing_clerk: "0.25",
+      warehouse_staff: "0.10",
+    },
   },
   {
     actionId: "cashflow_pulse",
     label: "Cashflow & Receivables",
     route: "/reports/cashflow",
     contextRoutes: ["/", "/reports"],
-    roleAffinities: { founder: "1.00", accountant: "0.80", billing_clerk: "0.30", warehouse_staff: "0.10" },
+    roleAffinities: {
+      founder: "1.00",
+      accountant: "0.80",
+      billing_clerk: "0.30",
+      warehouse_staff: "0.10",
+    },
   },
   {
     actionId: "msme_due_queue",
     label: "MSME 43B(h) Due Watch",
     route: "/payables?filter=msme",
     contextRoutes: ["/payables", "/reports", "/"],
-    roleAffinities: { founder: "0.85", accountant: "0.95", billing_clerk: "0.30", warehouse_staff: "0.10" },
+    roleAffinities: {
+      founder: "0.85",
+      accountant: "0.95",
+      billing_clerk: "0.30",
+      warehouse_staff: "0.10",
+    },
   },
 ];

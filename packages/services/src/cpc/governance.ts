@@ -79,10 +79,7 @@ export function assertCentrePostingAllowed(
       "CENTRE_RETIRED",
     );
   }
-  if (
-    state === "LOCKED" &&
-    ctx.postingKind !== "reversal_or_settlement"
-  ) {
+  if (state === "LOCKED" && ctx.postingKind !== "reversal_or_settlement") {
     throw new CpcValidationError(
       `${centre.name} is LOCKED for new postings; reversals and settlements remain allowed.`,
       "CENTRE_LOCKED",
@@ -369,7 +366,13 @@ export async function getCentreHierarchyAsOfDate(
   dimension: "cost_centre" | "profit_centre",
   asOfDate: IsoDate,
   customClient?: Sql,
-): Promise<Array<{ centreId: string; parentId: string | null; ownerUserId: string | null }>> {
+): Promise<
+  Array<{
+    centreId: string;
+    parentId: string | null;
+    ownerUserId: string | null;
+  }>
+> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);
@@ -880,7 +883,12 @@ export async function buildFlexibleHierarchyTree(
   dimension: "cost_centre" | "profit_centre",
   groupByAttribute: string,
   customClient?: Sql,
-): Promise<Array<{ groupValue: string; centres: Array<{ id: string; name: string; code: string | null }> }>> {
+): Promise<
+  Array<{
+    groupValue: string;
+    centres: Array<{ id: string; name: string; code: string | null }>;
+  }>
+> {
   const client = customClient ?? pgClient;
   return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
     const caps = await getCpcSchemaCapsInTx(tx);

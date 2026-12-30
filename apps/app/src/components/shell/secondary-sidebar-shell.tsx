@@ -75,7 +75,9 @@ export function SecondarySidebarShell({
       const container = listRef.current;
       if (!container) return;
       const focusables = Array.from(
-        container.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+        container.querySelectorAll<HTMLElement>(
+          "a[href], button:not([disabled])",
+        ),
       ).filter((el) => !el.closest("[inert]") && el.offsetParent !== null);
       const currentIdx = focusables.indexOf(target);
       if (currentIdx === -1 || focusables.length === 0) return;
@@ -93,7 +95,7 @@ export function SecondarySidebarShell({
     <aside
       aria-label={ariaLabel}
       className={cn(
-        "flex h-dvh shrink-0 flex-col border-l border-shell-border text-shell-text select-none print:hidden",
+        "flex h-full shrink-0 flex-col text-shell-text select-none print:hidden",
         transparentCanvas ? "bg-transparent" : "bg-shell-bg",
         widthClassName,
         entering &&
@@ -121,9 +123,7 @@ export function SecondarySidebarShell({
           data-indicator-active={indicatorActive ? "true" : "false"}
           className="relative"
         >
-          {enableSlidingIndicators && (
-            <SlidingNavIndicators active={active} />
-          )}
+          {enableSlidingIndicators && <SlidingNavIndicators active={active} />}
           <div key={staggerKey ?? ariaLabel} className="secondary-nav-stagger">
             {children}
           </div>

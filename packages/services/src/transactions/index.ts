@@ -307,7 +307,12 @@ export interface FlowSubmission {
     internalOrderId?: string | null;
     costCategoryValues?: Record<string, string> | null;
     godownId?: string | null;
-    itcEligibility?: "eligible" | "ineligible_17_5" | "capital_goods" | "input_services" | null;
+    itcEligibility?:
+      | "eligible"
+      | "ineligible_17_5"
+      | "capital_goods"
+      | "input_services"
+      | null;
     tdsSection?: string | null;
     tdsRate?: string | null;
     discountAmount?: string | null;
@@ -347,7 +352,12 @@ export interface FlowSubmission {
     profitCentreId?: string | null;
     costCentreId?: string | null;
     internalOrderId?: string | null;
-    itcEligibility?: "eligible" | "ineligible_17_5" | "capital_goods" | "input_services" | null;
+    itcEligibility?:
+      | "eligible"
+      | "ineligible_17_5"
+      | "capital_goods"
+      | "input_services"
+      | null;
     tdsSection?: string | null;
     tdsRate?: string | null;
     discountPercent?: string | null;
@@ -1344,8 +1354,7 @@ export function createTransactionService(deps?: {
       .map((item) => {
         const sec = item.tdsSection?.trim();
         if (!sec) return null;
-        const base =
-          lineTaxableByKey.get(item.key) ?? lineAmount(item);
+        const base = lineTaxableByKey.get(item.key) ?? lineAmount(item);
         const effBase = base.gt(0) ? base : D(0);
         if (effBase.lte(0)) return null;
         return {
@@ -1451,13 +1460,7 @@ export function createTransactionService(deps?: {
               : "Party Account";
     const enrichedCharges = resolveEnrichedCharges(submission, list, tax);
     const { tds, tdsLines, tcs, trackedZeroSections, usedSec197 } =
-      resolveStatutoryTaxes(
-        submission,
-        list,
-        tax,
-        party,
-        statutoryCtx,
-      );
+      resolveStatutoryTaxes(submission, list, tax, party, statutoryCtx);
     const rcmPayableAccountId = submission.isReverseCharge
       ? (findLedgerByNameOrKey(list, "RCM Payable") ?? null)
       : null;
@@ -1550,22 +1553,25 @@ export function createTransactionService(deps?: {
     ) {
       return stockIdx;
     }
-    const predicates: Array<(item: FlowSubmission["items"][number]) => boolean> =
-      [
-        (it) =>
-          it.stockItemId === stockRow.stockItemId &&
-          (it.godownId ?? null) === (stockRow.godownId ?? null) &&
-          sameQty(it.quantity, stockRow.quantity),
-        (it) =>
-          it.stockItemId === stockRow.stockItemId &&
-          (it.godownId ?? null) === (stockRow.godownId ?? null),
-        (it) =>
-          it.stockItemId === stockRow.stockItemId &&
-          sameQty(it.quantity, stockRow.quantity),
-        (it) => it.stockItemId === stockRow.stockItemId,
-      ];
+    const predicates: Array<
+      (item: FlowSubmission["items"][number]) => boolean
+    > = [
+      (it) =>
+        it.stockItemId === stockRow.stockItemId &&
+        (it.godownId ?? null) === (stockRow.godownId ?? null) &&
+        sameQty(it.quantity, stockRow.quantity),
+      (it) =>
+        it.stockItemId === stockRow.stockItemId &&
+        (it.godownId ?? null) === (stockRow.godownId ?? null),
+      (it) =>
+        it.stockItemId === stockRow.stockItemId &&
+        sameQty(it.quantity, stockRow.quantity),
+      (it) => it.stockItemId === stockRow.stockItemId,
+    ];
     for (const pred of predicates) {
-      const idx = items.findIndex((it, i) => !usedItemIndices.has(i) && pred(it));
+      const idx = items.findIndex(
+        (it, i) => !usedItemIndices.has(i) && pred(it),
+      );
       if (idx !== -1) return idx;
     }
     return -1;
@@ -1705,7 +1711,10 @@ export function createTransactionService(deps?: {
             : undefined;
         const discInfo = matchedItem
           ? resolveLineDiscount(matchedItem)
-          : { discountAmount: D(0), discountPercent: s.discountPercent ?? null };
+          : {
+              discountAmount: D(0),
+              discountPercent: s.discountPercent ?? null,
+            };
 
         return {
           stockItemId: s.stockItemId,
@@ -1760,10 +1769,7 @@ export function createTransactionService(deps?: {
             derivedLine?.tdsSection ??
             null,
           tdsRate:
-            s.tdsRate ??
-            matchedItem?.tdsRate ??
-            derivedLine?.tdsRate ??
-            null,
+            s.tdsRate ?? matchedItem?.tdsRate ?? derivedLine?.tdsRate ?? null,
           discountPercent:
             s.discountPercent ??
             discInfo.discountPercent ??
@@ -2085,7 +2091,11 @@ export function createTransactionService(deps?: {
 
       const linePostingType = meta?.postingType ?? line.postingType ?? null;
       const explicitAllocsWithType:
-        | Array<ExplicitCostAllocationInput & { postingType?: "REAL" | "STATISTICAL" }>
+        | Array<
+            ExplicitCostAllocationInput & {
+              postingType?: "REAL" | "STATISTICAL";
+            }
+          >
         | undefined =
         meta?.explicitCostAllocations && meta.explicitCostAllocations.length > 0
           ? meta.explicitCostAllocations.map((a) => ({
@@ -2123,7 +2133,9 @@ export function createTransactionService(deps?: {
           isCcExcluded ? a.postingType === "STATISTICAL" : true,
         );
       const explicitAllocsClean =
-        explicitAllocs && explicitAllocs.length > 0 ? explicitAllocs : undefined;
+        explicitAllocs && explicitAllocs.length > 0
+          ? explicitAllocs
+          : undefined;
 
       const explicitPcId = isPcExcluded
         ? null
@@ -2208,9 +2220,7 @@ export function createTransactionService(deps?: {
           postingTypeByCcId.set(a.costCentreId, a.postingType);
         }
       }
-      const finalProfitCentreId = isPcExcluded
-        ? null
-        : derived.profitCentreId;
+      const finalProfitCentreId = isPcExcluded ? null : derived.profitCentreId;
 
       enrichedLines.push({
         ...line,
@@ -2228,9 +2238,7 @@ export function createTransactionService(deps?: {
           shareBasis: a.shareBasis,
           source: a.source,
           postingType:
-            postingTypeByCcId.get(a.costCentreId) ??
-            linePostingType ??
-            "REAL",
+            postingTypeByCcId.get(a.costCentreId) ?? linePostingType ?? "REAL",
           profitCentreId: finalProfitCentreId,
           createdBy: scope.userId,
         })),
@@ -2393,7 +2401,8 @@ export function createTransactionService(deps?: {
           if (hdrRows[0]) {
             nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].cost_centre_id;
             nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].profit_centre_id;
-            nextInternalOrderId = nextInternalOrderId ?? hdrRows[0].internal_order_id;
+            nextInternalOrderId =
+              nextInternalOrderId ?? hdrRows[0].internal_order_id;
           }
         } else if (proc.purchaseOrderId) {
           const hdrRows = await tx.execute<{
@@ -2411,7 +2420,8 @@ export function createTransactionService(deps?: {
           if (hdrRows[0]) {
             nextHeaderCcId = nextHeaderCcId ?? hdrRows[0].cost_centre_id;
             nextHeaderPcId = nextHeaderPcId ?? hdrRows[0].profit_centre_id;
-            nextInternalOrderId = nextInternalOrderId ?? hdrRows[0].internal_order_id;
+            nextInternalOrderId =
+              nextInternalOrderId ?? hdrRows[0].internal_order_id;
           }
         }
       }
@@ -2430,7 +2440,9 @@ export function createTransactionService(deps?: {
           item.costCentreAllocations && item.costCentreAllocations.length > 0,
         );
         const hasExplicitPc = Boolean(item.profitCentreId);
-        const acctMeta = item.accountId ? ledgerById.get(item.accountId) : undefined;
+        const acctMeta = item.accountId
+          ? ledgerById.get(item.accountId)
+          : undefined;
         const lineNetDec = lineAmount(item);
         const lineNetPaise = Math.max(
           0,
@@ -2520,7 +2532,8 @@ export function createTransactionService(deps?: {
         const nextPc = hasExplicitPc
           ? item.profitCentreId
           : (inherited.profitCentreId ?? null);
-        const nextIo = item.internalOrderId ?? inherited.internalOrderId ?? null;
+        const nextIo =
+          item.internalOrderId ?? inherited.internalOrderId ?? null;
         if (
           nextAllocs !== item.costCentreAllocations ||
           nextPc !== item.profitCentreId ||
@@ -2588,7 +2601,8 @@ export function createTransactionService(deps?: {
           nextHeaderPcId =
             nextHeaderPcId ?? hdrRows[0].default_profit_centre_id;
           nextSalesperson = nextSalesperson ?? hdrRows[0].salesperson;
-          nextInternalOrderId = nextInternalOrderId ?? hdrRows[0].internal_order_id;
+          nextInternalOrderId =
+            nextInternalOrderId ?? hdrRows[0].internal_order_id;
         }
 
         const origLineRows = await tx.execute<{
@@ -2710,7 +2724,8 @@ export function createTransactionService(deps?: {
           const nextPc = hasExplicitPc
             ? item.profitCentreId
             : (origLine.profit_centre_id ?? null);
-          const nextIo = item.internalOrderId ?? origLine.internal_order_id ?? null;
+          const nextIo =
+            item.internalOrderId ?? origLine.internal_order_id ?? null;
           if (
             nextAllocs !== item.costCentreAllocations ||
             nextPc !== item.profitCentreId ||
@@ -3071,7 +3086,8 @@ export function createTransactionService(deps?: {
           costCentreName: cc.costCentreName || "Cost Centre",
           sharePercent: cc.percent != null ? String(cc.percent) : null,
           amount: cc.amount ?? null,
-          postingType: cc.postingType ?? itemLine?.postingType ?? ("REAL" as const),
+          postingType:
+            cc.postingType ?? itemLine?.postingType ?? ("REAL" as const),
           source: cc.source,
         }));
       const dIdx = findDerivedLineIndexForItem(
@@ -3084,8 +3100,7 @@ export function createTransactionService(deps?: {
       if (derivedLines && dIdx !== -1) {
         usedDerivedIdx.add(dIdx);
         const matchedDl = derivedLines[dIdx]!;
-        cogsProfitCentreId =
-          matchedDl.profitCentreId ?? cogsProfitCentreId;
+        cogsProfitCentreId = matchedDl.profitCentreId ?? cogsProfitCentreId;
         cogsProfitCentreSource =
           matchedDl.profitCentreSource ?? cogsProfitCentreSource;
         if (
@@ -3124,7 +3139,9 @@ export function createTransactionService(deps?: {
         WHERE company_id = ${scope.companyId} AND id = ${row.stock_item_id}::uuid
         LIMIT 1
       `);
-      if ((itemRows[0]?.item_type?.trim().toLowerCase() ?? "stock") !== "stock") {
+      if (
+        (itemRows[0]?.item_type?.trim().toLowerCase() ?? "stock") !== "stock"
+      ) {
         continue;
       }
 
@@ -3132,7 +3149,9 @@ export function createTransactionService(deps?: {
       let unitFactor = new Decimal(1);
       const snapFactorStr =
         row.conversion_factor?.trim() || source.conversionFactor?.trim();
-      const parsedSnapFactor = snapFactorStr ? new Decimal(snapFactorStr) : null;
+      const parsedSnapFactor = snapFactorStr
+        ? new Decimal(snapFactorStr)
+        : null;
       const lineUnitSym = (
         row.entered_unit_symbol ??
         source.enteredUnitSymbol ??
@@ -3313,10 +3332,7 @@ export function createTransactionService(deps?: {
         direction: source.direction,
         quantity: formatQty(effectiveQty) as StockMovement["quantity"],
         enteredQty: formatQty(physicalEffectiveQty),
-        enteredUnitId:
-          row.entered_unit_id ??
-          source.enteredUnitId ??
-          null,
+        enteredUnitId: row.entered_unit_id ?? source.enteredUnitId ?? null,
         enteredUnitSymbol:
           row.entered_unit_symbol ??
           source.enteredUnitSymbol ??
@@ -3325,9 +3341,7 @@ export function createTransactionService(deps?: {
         conversionFactor: formatRate6(unitFactor),
         baseQty: formatQty(effectiveQty),
         ratePerEnteredUnit:
-          row.rate_per_entered_unit ??
-          source.ratePerEnteredUnit ??
-          source.rate,
+          row.rate_per_entered_unit ?? source.ratePerEnteredUnit ?? source.rate,
         rate: movementRate,
         amount: movementAmount as StockMovement["amount"],
         date: submission.date,
@@ -3697,9 +3711,7 @@ export function createTransactionService(deps?: {
                 enteredQty: snap.enteredQty,
                 enteredUnitId: s.enteredUnitId ?? snap.enteredUnitId,
                 enteredUnitSymbol:
-                  s.enteredUnitSymbol ??
-                  s.unitSymbol ??
-                  snap.enteredUnitSymbol,
+                  s.enteredUnitSymbol ?? s.unitSymbol ?? snap.enteredUnitSymbol,
                 conversionFactor: snap.conversionFactorToBase,
                 baseQty: snap.baseQty,
                 ratePerEnteredUnit: snap.ratePerEnteredUnit,
@@ -3899,8 +3911,7 @@ export function createTransactionService(deps?: {
           costCentreAllocations: (l.costCentreAllocations ?? [])
             .filter(
               (a): a is typeof a & { costCentreId: string } =>
-                Boolean(a.costCentreId) &&
-                (a.postingType ?? "REAL") === "REAL",
+                Boolean(a.costCentreId) && (a.postingType ?? "REAL") === "REAL",
             )
             .map((a) => ({
               costCategoryId: a.costCategoryId ?? null,

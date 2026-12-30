@@ -45,22 +45,20 @@ export async function loadSalesOrderFormLookups(scope: ReportScope) {
 
   return {
     customers: customers.map((c) => ({ id: c.accountId, name: c.name })),
-    items: stockItems.map(
-      (i): SalesOrderLookupItem => ({
-        id: i.id,
-        name: i.name,
-        rate: i.sellingPrice ?? "0.00",
-        unitId: i.unitId ?? null,
-        unitSymbol: i.unitSymbol ?? i.baseUnit ?? "Nos",
-        baseUnit: i.baseUnit ?? i.unitSymbol ?? "Nos",
-        defaultSalesUnitId: i.defaultSalesUnitId ?? null,
-        defaultSalesUnit: i.defaultSalesUnit ?? null,
-        buyingPrice: i.buyingPrice ?? null,
-        sellingPrice: i.sellingPrice ?? null,
-        currentStock: i.currentStock ?? null,
-        unitConversions: i.unitConversions ?? [],
-      }),
-    ),
+    items: stockItems.map((i): SalesOrderLookupItem => ({
+      id: i.id,
+      name: i.name,
+      rate: i.sellingPrice ?? "0.00",
+      unitId: i.unitId ?? null,
+      unitSymbol: i.unitSymbol ?? i.baseUnit ?? "Nos",
+      baseUnit: i.baseUnit ?? i.unitSymbol ?? "Nos",
+      defaultSalesUnitId: i.defaultSalesUnitId ?? null,
+      defaultSalesUnit: i.defaultSalesUnit ?? null,
+      buyingPrice: i.buyingPrice ?? null,
+      sellingPrice: i.sellingPrice ?? null,
+      currentStock: i.currentStock ?? null,
+      unitConversions: i.unitConversions ?? [],
+    })),
     godowns,
   };
 }

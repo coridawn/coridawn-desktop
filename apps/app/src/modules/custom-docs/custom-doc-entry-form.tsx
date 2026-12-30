@@ -116,10 +116,7 @@ export function CustomDocEntryForm({
         if (!row || typeof row !== "object") continue;
         const rec = row as Record<string, unknown>;
         const rowAmtRaw = rec.amount ?? rec.total;
-        if (
-          typeof rowAmtRaw === "string" ||
-          typeof rowAmtRaw === "number"
-        ) {
+        if (typeof rowAmtRaw === "string" || typeof rowAmtRaw === "number") {
           const s = String(rowAmtRaw).trim();
           if (s) {
             try {
@@ -241,7 +238,11 @@ export function CustomDocEntryForm({
       return (
         <div className="flex items-center justify-between rounded-md bg-surface-secondary px-3 py-2 text-xs">
           <span className="font-medium text-foreground">{field.label}</span>
-          <Badge variant={field.type === "gst_block" ? "info-light" : "warning-light"}>
+          <Badge
+            variant={
+              field.type === "gst_block" ? "info-light" : "warning-light"
+            }
+          >
             {field.type === "gst_block" ? "GST Auto-Split" : "TDS Auto-Calc"}
           </Badge>
         </div>

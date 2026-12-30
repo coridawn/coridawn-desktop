@@ -2,24 +2,40 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ModuleBadgeIcon, type ModuleBadgeId } from "@coridawn/ui";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
   getSecondaryNav,
-  isEntryStarrable,
-  isNavEntryActive,
   resolveEntryHref,
-  type NavEntry,
+  type NavIconName,
 } from "@/config/nav-manifest";
+import { APP_MODULE_BY_ID } from "@/config/app-modules";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
+import { PanelLeftIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { cn } from "@coridawn/ui/lib/utils";
-import { useOptionalFavorites } from "./favorites-context";
 import { getNavIcon } from "./nav-icons";
-import { SidebarRowMenu } from "./popovers/sidebar-row-menu";
 import { SecondarySidebarShell } from "./secondary-sidebar-shell";
 import { useShell } from "./shell-context";
 import { StarToggle } from "./star-toggle";
+
+interface SecondaryItemVM {
+  id: string;
+  targetKey: string;
+  title: string;
+  href: string;
+  icon: NavIconName;
+}
+
+interface SecondaryGroupVM {
+  heading?: string;
+  items: SecondaryItemVM[];
+}
 
 function SectionSidebarRow({
   item,
@@ -27,23 +43,17 @@ function SectionSidebarRow({
   parentTitle,
   isCurrent,
   isPending,
-  badgeCount,
   onNavigate,
 }: {
-  item: NavEntry;
+  item: SecondaryItemVM;
   index: number;
   parentTitle: string;
   isCurrent: boolean;
   isPending: boolean;
-  badgeCount: number;
   onNavigate: (href: string) => void;
 }) {
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = React.useState(false);
-  const longPressTimerRef = React.useRef<number | null>(null);
-  const href = useCompanyHref()(resolveEntryHref(item));
-  const targetKey = `nav:${item.id}`;
-  const starrable = isEntryStarrable(item);
+  const href = useCompanyHref()(item.href);
   const Icon = getNavIcon(item.icon);
 
   const handlePrefetch = () => {
@@ -58,33 +68,15 @@ function SectionSidebarRow({
     <li
       className="group/row relative"
       style={{ "--nav-item-index": index } as React.CSSProperties}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        setMenuOpen(true);
-      }}
-      onTouchStart={() => {
-        if (longPressTimerRef.current) {
-          window.clearTimeout(longPressTimerRef.current);
-        }
-        longPressTimerRef.current = window.setTimeout(() => {
-          setMenuOpen(true);
-        }, 450);
-      }}
-      onTouchEnd={() => {
-        if (longPressTimerRef.current) {
-          window.clearTimeout(longPressTimerRef.current);
-          longPressTimerRef.current = null;
-        }
-      }}
     >
       <div
         data-nav-row="true"
         className={cn(
-          "shell-nav-row-inner relative z-10 flex h-nav-row items-center justify-between gap-1 rounded-nav px-2.5 text-label whitespace-nowrap overflow-hidden transition-colors duration-fast",
+          "shell-nav-row-inner relative z-10 flex h-8 items-center justify-between gap-1 rounded-full px-3 text-sm whitespace-nowrap overflow-hidden transition-colors duration-fast",
           isCurrent
-            ? "shell-nav-active font-semibold text-chrome-fg"
+            ? "bg-primary-subtle font-semibold text-primary-subtle-foreground"
             : isPending
-              ? "bg-chrome-hover font-medium text-chrome-fg"
+              ? "bg-shell-nav-hover-bg font-medium text-chrome-fg"
               : "font-medium text-shell-text hover:bg-shell-nav-hover-bg hover:text-chrome-fg",
         )}
       >
@@ -96,53 +88,29 @@ function SectionSidebarRow({
           onMouseEnter={handlePrefetch}
           onFocus={handlePrefetch}
           onClick={() => onNavigate(href)}
-          className="flex min-w-0 flex-1 items-center gap-2.5 h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chrome-ring rounded-nav"
+          className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-full focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1"
         >
           <Icon
-            className="shell-nav-icon size-4 shrink-0 text-shell-text"
+            className={cn(
+              "shell-nav-icon size-4 shrink-0 transition-colors",
+              isCurrent
+                ? "text-primary-subtle-foreground"
+                : "text-shell-text-muted group-hover/row:text-chrome-fg",
+            )}
             aria-hidden={true}
           />
           <span className="truncate">{item.title}</span>
         </Link>
 
-        {badgeCount > 0 && (
-          <span
-            data-slot="badge"
-            data-badge-key={item.badgeKey}
-            className="shrink-0 rounded-full bg-chrome-active px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums text-chrome-fg"
-          >
-            {badgeCount > 99 ? "99+" : badgeCount}
-          </span>
-        )}
-
-        <div
-          className={cn(
-            "shrink-0 items-center gap-0.5",
-            menuOpen
-              ? "flex w-auto overflow-visible"
-              : "hidden w-0 overflow-hidden group-hover/row:flex group-hover/row:w-auto group-hover/row:overflow-visible group-focus-within/row:flex group-focus-within/row:w-auto group-focus-within/row:overflow-visible",
-          )}
-        >
-          {starrable && (
-            <StarToggle
-              targetKey={targetKey}
-              label={item.title}
-              href={href}
-              icon={item.icon}
-              parentLabel={parentTitle}
-              surface="dark"
-              className="size-5"
-            />
-          )}
-
-          <SidebarRowMenu
-            targetKey={targetKey}
+        <div className="hidden shrink-0 items-center group-hover/row:flex group-focus-within/row:flex">
+          <StarToggle
+            targetKey={item.targetKey}
             label={item.title}
-            href={href}
+            href={item.href}
             icon={item.icon}
             parentLabel={parentTitle}
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
+            surface="light"
+            className="size-6"
           />
         </div>
       </div>
@@ -152,87 +120,179 @@ function SectionSidebarRow({
 
 export function SectionSidebar(): React.ReactElement | null {
   const pathname = useCompanyPathname();
+  const searchParams = useSearchParams();
   const hrefFor = useCompanyHref();
   const {
+    activeModuleId,
     activeSectionId,
     activeChildId,
     isSecondaryVisible,
     hideAdvanced,
     cpcEnabled,
-    leaveSection,
+    toggleSecondary,
     pendingHref,
     notifyNavigationStart,
   } = useShell();
-  const fav = useOptionalFavorites();
 
-  // Track client-side navigation to animate smoothly between sections
   const [mounted, setMounted] = React.useState(false);
-  const prevSectionRef = React.useRef<string | null>(activeSectionId);
+  const prevKeyRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
-  const secondaryNav = React.useMemo(() => {
-    if (!activeSectionId) return null;
-    return getSecondaryNav(activeSectionId, { hideAdvanced, cpcEnabled });
-  }, [activeSectionId, hideAdvanced, cpcEnabled]);
-
-  const isCrossFading = mounted && prevSectionRef.current !== activeSectionId;
+  const currentModuleKey = activeModuleId ?? activeSectionId;
+  const isCrossFading = mounted && prevKeyRef.current !== currentModuleKey;
   React.useEffect(() => {
-    prevSectionRef.current = activeSectionId;
-  }, [activeSectionId]);
+    prevKeyRef.current = currentModuleKey;
+  }, [currentModuleKey]);
 
-  if (!isSecondaryVisible || !secondaryNav) {
+  const model = React.useMemo((): {
+    id: string;
+    badgeId: ModuleBadgeId;
+    title: string;
+    groups: SecondaryGroupVM[];
+  } | null => {
+    if (!currentModuleKey) return null;
+
+    // Preserve comprehensive grouped taxonomy for Reports from nav-manifest.ts
+    if (currentModuleKey === "reports") {
+      const sec = getSecondaryNav("reports", { hideAdvanced, cpcEnabled });
+      if (sec) {
+        return {
+          id: "reports",
+          badgeId: "reports",
+          title: sec.parent.title,
+          groups: sec.groups.map((grp) => ({
+            heading: grp.heading,
+            items: grp.items.map((item) => ({
+              id: item.id,
+              targetKey: `nav:${item.id}`,
+              title: item.title,
+              href: resolveEntryHref(item),
+              icon: item.icon,
+            })),
+          })),
+        };
+      }
+    }
+
+    const mod = activeModuleId ? APP_MODULE_BY_ID.get(activeModuleId) : null;
+    if (mod) {
+      return {
+        id: mod.id,
+        badgeId: mod.id,
+        title: mod.title,
+        groups: mod.groups.map((grp) => ({
+          heading: grp.heading,
+          items: grp.items.map((item) => ({
+            id: item.id,
+            targetKey: `nav:${item.id}`,
+            title: item.title,
+            href: item.href,
+            icon: item.icon,
+          })),
+        })),
+      };
+    }
+
+    if (activeSectionId) {
+      const sec = getSecondaryNav(activeSectionId, {
+        hideAdvanced,
+        cpcEnabled,
+      });
+      if (sec) {
+        return {
+          id: sec.parent.id,
+          badgeId: (activeModuleId ?? "accounting") as ModuleBadgeId,
+          title: sec.parent.title,
+          groups: sec.groups.map((grp) => ({
+            heading: grp.heading,
+            items: grp.items.map((item) => ({
+              id: item.id,
+              targetKey: `nav:${item.id}`,
+              title: item.title,
+              href: resolveEntryHref(item),
+              icon: item.icon,
+            })),
+          })),
+        };
+      }
+    }
+
+    return null;
+  }, [
+    activeModuleId,
+    activeSectionId,
+    cpcEnabled,
+    currentModuleKey,
+    hideAdvanced,
+  ]);
+
+  if (!isSecondaryVisible || !model) {
     return null;
   }
 
-  const { parent, groups } = secondaryNav;
-  const badgeCounts = fav?.badgeCounts ?? {
-    poNeedsMyApproval: 0,
-    draftCount: 0,
-  };
+  const queryTab = searchParams?.get("tab");
+  const fullPathWithTab = queryTab ? `${pathname}?tab=${queryTab}` : pathname;
 
   return (
     <SecondarySidebarShell
-      ariaLabel={`${parent.title} navigation`}
+      ariaLabel={`${model.title} navigation`}
       widthClassName="w-nav-secondary"
-      navActiveKey={`${parent.id}|${activeChildId ?? ""}|${pathname}`}
+      navActiveKey={`${model.id}|${activeChildId ?? ""}|${fullPathWithTab}`}
       entering={mounted && !isCrossFading}
+      transparentCanvas={false}
       className={cn(
+        "border-0 bg-transparent",
         isCrossFading && "animate-in fade-in-50 duration-150 ease-standard",
       )}
       header={
-        <div className="flex items-center -mx-1">
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={leaveSection}
-            aria-label={`${parent.title} — Back`}
-            className="group h-8 w-auto justify-start gap-2 px-1.5 pr-3 font-semibold text-shell-text-hover bg-transparent!"
-          >
-            <ChevronLeftIcon className="size-4 shrink-0" aria-hidden="true" />
-            <span
-              className="back-label-stage min-w-0 leading-4"
-              aria-hidden="true"
-            >
-              <span className="back-label-context truncate">
-                {parent.title}
-              </span>
-              <span className="back-label-target">Back</span>
+        <div
+          data-secondary-header={model.id}
+          className="flex h-9 items-center justify-between gap-2 px-1"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <ModuleBadgeIcon
+              module={model.badgeId}
+              variant="medallion"
+              surface="none"
+              size="sm"
+            />
+            <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+              {model.title}
             </span>
-          </Button>
+          </div>
+
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  data-secondary-collapse="true"
+                  aria-label={`Collapse ${model.title} sidebar`}
+                  onClick={() => toggleSecondary()}
+                  className="size-7 shrink-0 rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                />
+              }
+            >
+              <PanelLeftIcon className="size-4" aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipPopup side="right">Hide menu (])</TooltipPopup>
+          </Tooltip>
         </div>
       }
     >
       <div
-        id={`section-nav-${parent.id}`}
+        id={`section-nav-${model.id}`}
+        data-secondary-section={model.id}
         className="flex flex-col gap-3"
         onKeyDown={(e) => {
           if (e.key === "Escape" || e.key === "ArrowLeft") {
             const primaryParent = document.querySelector<HTMLElement>(
-              `[data-nav-parent="${parent.id}"]`,
+              `[data-nav-parent="${model.id}"]`,
             );
             if (primaryParent) {
               e.preventDefault();
@@ -243,9 +303,9 @@ export function SectionSidebar(): React.ReactElement | null {
       >
         {(() => {
           let itemIndex = 0;
-          return groups.map((group, groupIdx) => {
+          return model.groups.map((group, groupIdx) => {
             const headingId = group.heading
-              ? `nav-heading-${parent.id}-${groupIdx}`
+              ? `nav-heading-${model.id}-${groupIdx}`
               : undefined;
 
             return (
@@ -256,41 +316,40 @@ export function SectionSidebar(): React.ReactElement | null {
                 {group.heading && (
                   <div
                     id={headingId}
-                    className="px-2.5 pt-1 pb-1 text-xs font-medium text-shell-text-muted select-none"
+                    className="px-3 pt-1.5 pb-1 text-xs font-semibold text-shell-text-muted select-none"
                   >
                     {group.heading}
                   </div>
                 )}
                 <ul
                   aria-labelledby={headingId}
-                  className="flex flex-col gap-nav-gap"
+                  className="flex flex-col gap-0.5"
                 >
                   {group.items.map((item) => {
-                    const isCurrent =
-                      item.id === activeChildId ||
-                      isNavEntryActive(item, pathname);
-                    const href = hrefFor(resolveEntryHref(item));
+                    const cleanHref = item.href.split(/[?#]/)[0] || "/";
+                    const hasQuery = item.href.includes("?");
+                    const isCurrent = hasQuery
+                      ? fullPathWithTab === item.href
+                      : pathname === cleanHref ||
+                        (cleanHref !== "/" &&
+                          cleanHref !== "/gst" &&
+                          cleanHref !== "/reports" &&
+                          pathname.startsWith(`${cleanHref}/`));
+
+                    const dest = hrefFor(item.href);
                     const isPending =
                       !isCurrent &&
                       pendingHref !== null &&
-                      pendingHref.split(/[?#]/)[0] === href.split(/[?#]/)[0];
-
-                    const count =
-                      item.badgeKey === "poNeedsMyApproval"
-                        ? badgeCounts.poNeedsMyApproval
-                        : item.badgeKey === "draftCount"
-                          ? badgeCounts.draftCount
-                          : 0;
+                      pendingHref.split(/[?#]/)[0] === dest.split(/[?#]/)[0];
 
                     return (
                       <SectionSidebarRow
                         key={item.id}
                         item={item}
                         index={itemIndex++}
-                        parentTitle={parent.title}
+                        parentTitle={model.title}
                         isCurrent={isCurrent}
                         isPending={isPending}
-                        badgeCount={count}
                         onNavigate={notifyNavigationStart}
                       />
                     );

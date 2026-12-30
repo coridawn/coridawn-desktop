@@ -1,4 +1,9 @@
-import type { DocVoucherType, IsoDate, Money, Quantity } from "@coridawn/contracts";
+import type {
+  DocVoucherType,
+  IsoDate,
+  Money,
+  Quantity,
+} from "@coridawn/contracts";
 import { D, formatMoney, formatQty } from "./decimal-config";
 
 export interface FixtureTenant {
@@ -259,7 +264,8 @@ export class FixturesBuilder {
       openingQuantity: qty,
       openingRate: rate,
       openingValue: value,
-      reorderLevel: item.reorderLevel !== undefined ? item.reorderLevel : "5.0000",
+      reorderLevel:
+        item.reorderLevel !== undefined ? item.reorderLevel : "5.0000",
       gstRatePct: formatMoney(item.gstRatePct ?? "18.00"),
     });
     return this;
@@ -289,7 +295,9 @@ export class FixturesBuilder {
     const sales = this.ledgers.find((l) => l.reservedKey === "sales_accounts")!;
     const outCgst = this.ledgers.find((l) => l.name === "Output CGST")!;
     const outSgst = this.ledgers.find((l) => l.name === "Output SGST")!;
-    const roundLedger = this.ledgers.find((l) => l.reservedKey === "round_off")!;
+    const roundLedger = this.ledgers.find(
+      (l) => l.reservedKey === "round_off",
+    )!;
 
     const lines: FixtureVoucherLine[] = [
       {
@@ -331,7 +339,9 @@ export class FixturesBuilder {
     this.vouchers.push({
       id,
       voucherType: "sales",
-      voucherNumber: params?.voucherNumber ?? `INV/26-27/${String(this.vouchers.length + 1).padStart(4, "0")}`,
+      voucherNumber:
+        params?.voucherNumber ??
+        `INV/26-27/${String(this.vouchers.length + 1).padStart(4, "0")}`,
       date: params?.date ?? "2026-05-01",
       status: "posted",
       isCancelled: false,
@@ -342,7 +352,9 @@ export class FixturesBuilder {
       roundOff: formatMoney(roundOff),
       maxRoundOff: "1.00",
       lines,
-      charges: charges.gt(0) ? [{ label: "Freight", amount: formatMoney(charges) }] : [],
+      charges: charges.gt(0)
+        ? [{ label: "Freight", amount: formatMoney(charges) }]
+        : [],
       taxBuckets: [
         {
           ratePct: formatMoney(gstRate),
@@ -392,7 +404,12 @@ export class FixturesBuilder {
 export function createAccountingFixture(): AccountingFixtureBundle {
   return new FixturesBuilder()
     .addStandardLedgers()
-    .addGodown({ name: "Main Location", city: "Mumbai", stateCode: "27", isDefault: true })
+    .addGodown({
+      name: "Main Location",
+      city: "Mumbai",
+      stateCode: "27",
+      isDefault: true,
+    })
     .addItem({
       name: "Steel Rod 10mm",
       openingQuantity: "10.0000",

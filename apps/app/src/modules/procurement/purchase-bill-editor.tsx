@@ -20,10 +20,7 @@ import {
 } from "@coridawn/contracts";
 
 type ItcEligibilityKind =
-  | "eligible"
-  | "ineligible_17_5"
-  | "capital_goods"
-  | "input_services";
+  "eligible" | "ineligible_17_5" | "capital_goods" | "input_services";
 import type {
   FlowAccount,
   FlowPreview,
@@ -141,12 +138,13 @@ const PAYMENT_TERM_PRESETS = [
   { label: "Net 60", days: 60 },
 ] as const;
 
-const ITC_OPTIONS: ReadonlyArray<{ value: ItcEligibilityKind; label: string }> = [
-  { value: "eligible", label: "Eligible ITC" },
-  { value: "ineligible_17_5", label: "Ineligible — Sec 17(5)" },
-  { value: "capital_goods", label: "Capital goods" },
-  { value: "input_services", label: "Input services" },
-];
+const ITC_OPTIONS: ReadonlyArray<{ value: ItcEligibilityKind; label: string }> =
+  [
+    { value: "eligible", label: "Eligible ITC" },
+    { value: "ineligible_17_5", label: "Ineligible — Sec 17(5)" },
+    { value: "capital_goods", label: "Capital goods" },
+    { value: "input_services", label: "Input services" },
+  ];
 
 const TDS_SECTIONS = [
   { code: "", label: "None", rate: "0" },
@@ -231,7 +229,10 @@ function addDaysIso(baseIso: string, days: number): IsoDate {
   return toIsoDateLocal(next) as IsoDate;
 }
 
-function makeEmptyLine(defaultPurchaseAccountId: string, defaultGodownId: string): BillLineDraft {
+function makeEmptyLine(
+  defaultPurchaseAccountId: string,
+  defaultGodownId: string,
+): BillLineDraft {
   return {
     key: `pb-line-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     stockItemId: "",
@@ -519,11 +520,13 @@ export function PurchaseBillEditor({
           : null;
         const isStock = !fullItem || isStockTrackedItem(fullItem.itemType);
         const lineGodown =
-          masters.godowns.find((g) => g.id === (l.godownId || deliveryGodownId)) ??
-          null;
+          masters.godowns.find(
+            (g) => g.id === (l.godownId || deliveryGodownId),
+          ) ?? null;
         const lineLedger =
-          accounts.find((a) => a.id === (l.accountId || defaultPurchaseAccountId)) ??
-          null;
+          accounts.find(
+            (a) => a.id === (l.accountId || defaultPurchaseAccountId),
+          ) ?? null;
         const sug = suggestCpcForContext({
           flowType: "purchase",
           postingDate: billDate,
@@ -587,9 +590,7 @@ export function PurchaseBillEditor({
           accounts.find(
             (a) =>
               a.id ===
-              (safeExpenseAccountId ||
-                l.accountId ||
-                defaultPurchaseAccountId),
+              (safeExpenseAccountId || l.accountId || defaultPurchaseAccountId),
           ) ?? null;
         const lineCpc = cpcContext?.enabled
           ? suggestCpcForContext({
@@ -673,14 +674,16 @@ export function PurchaseBillEditor({
               ? importedAcct.id
               : defaultPurchaseAccountId;
           const rawAllocs = Array.isArray(l.allocationsJson)
-            ? (l.allocationsJson as Array<{
-                costCategoryId?: string | null;
-                costCentreId?: string | null;
-                amountPaise?: number | null;
-                amount?: string | null;
-                percent?: string | number | null;
-                shareBasis?: "amount" | "percent" | "equal" | "derived";
-              }>)
+            ? (
+                l.allocationsJson as Array<{
+                  costCategoryId?: string | null;
+                  costCentreId?: string | null;
+                  amountPaise?: number | null;
+                  amount?: string | null;
+                  percent?: string | number | null;
+                  shareBasis?: "amount" | "percent" | "equal" | "derived";
+                }>
+              )
                 .filter((a) => a?.costCentreId)
                 .map((a) => ({
                   costCategoryId: a.costCategoryId ?? null,
@@ -715,9 +718,12 @@ export function PurchaseBillEditor({
             expiryDate: l.expiryDate ?? null,
             costCentreId: l.costCentreId ?? null,
             profitCentreId: l.profitCentreId ?? null,
-            allocationsJson: rawAllocs && rawAllocs.length > 0 ? rawAllocs : null,
+            allocationsJson:
+              rawAllocs && rawAllocs.length > 0 ? rawAllocs : null,
             profitCentreManual: Boolean(l.profitCentreId),
-            costCentreManual: Boolean(l.costCentreId || (rawAllocs && rawAllocs.length > 0)),
+            costCentreManual: Boolean(
+              l.costCentreId || (rawAllocs && rawAllocs.length > 0),
+            ),
             internalOrderId: l.internalOrderId ?? null,
             sourceOrderLineId: l.purchaseOrderLineId,
             sourceGrnLineId: l.grnLineId,
@@ -725,7 +731,13 @@ export function PurchaseBillEditor({
         }),
       );
     },
-    [accounts, defaultPurchaseAccountId, defaultItc, deliveryGodownId, overrideReason],
+    [
+      accounts,
+      defaultPurchaseAccountId,
+      defaultItc,
+      deliveryGodownId,
+      overrideReason,
+    ],
   );
 
   const buildSubmission = useCallback((): FlowSubmission => {
@@ -748,13 +760,14 @@ export function PurchaseBillEditor({
         "BILL",
       supplierInvoiceNumber: supplierInvoiceNumber.trim() || null,
       supplierInvoiceDate,
-      narration: [
-        notes.trim(),
-        ewayBillRef.trim() ? `E-Way/Vehicle: ${ewayBillRef.trim()}` : "",
-        paymentTerms.trim() ? `Terms: ${paymentTerms.trim()}` : "",
-      ]
-        .filter(Boolean)
-        .join(" · ") || null,
+      narration:
+        [
+          notes.trim(),
+          ewayBillRef.trim() ? `E-Way/Vehicle: ${ewayBillRef.trim()}` : "",
+          paymentTerms.trim() ? `Terms: ${paymentTerms.trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || null,
       isReverseCharge,
       taxInclusive,
       enforceCapabilityRules: true,
@@ -764,7 +777,10 @@ export function PurchaseBillEditor({
       tds:
         tdsSection && safeDec(tdsRate).gt(0)
           ? {
-              sectionCode: tdsSection.replace("_2", "").replace("_TECH", "").replace("_PRO", ""),
+              sectionCode: tdsSection
+                .replace("_2", "")
+                .replace("_TECH", "")
+                .replace("_PRO", ""),
               rate: tdsRate,
               baseAmount: totals.taxableTotal,
             }
@@ -941,7 +957,11 @@ export function PurchaseBillEditor({
       try {
         const sub = buildSubmission();
         if (action === "draft") {
-          const res = await saveFlowDraftAction("purchase", sub, draftVoucherId);
+          const res = await saveFlowDraftAction(
+            "purchase",
+            sub,
+            draftVoucherId,
+          );
           if (!res.ok) {
             setError(res.error);
             return;
@@ -999,7 +1019,9 @@ export function PurchaseBillEditor({
             Bills
           </Button>
           <h1 className="text-sm font-semibold tabular-nums text-foreground">
-            {initialData?.billNumber || initialBillNumber || "New purchase bill"}
+            {initialData?.billNumber ||
+              initialBillNumber ||
+              "New purchase bill"}
           </h1>
           <Badge variant="secondary">
             {mode === "amend" ? "Amending" : "Draft"}
@@ -1110,7 +1132,10 @@ export function PurchaseBillEditor({
               </div>
 
               <div className="sm:col-span-3">
-                <FormField id="pb-supplier-inv-date" label="Supplier invoice date">
+                <FormField
+                  id="pb-supplier-inv-date"
+                  label="Supplier invoice date"
+                >
                   <DateField
                     id="pb-supplier-inv-date"
                     ariaLabel="Supplier invoice date"
@@ -1121,7 +1146,11 @@ export function PurchaseBillEditor({
               </div>
 
               <div className="sm:col-span-3">
-                <FormField id="pb-bill-date" label="Posting / bill date" required>
+                <FormField
+                  id="pb-bill-date"
+                  label="Posting / bill date"
+                  required
+                >
                   <DateField
                     id="pb-bill-date"
                     ariaLabel="Posting or bill date"
@@ -1191,7 +1220,8 @@ export function PurchaseBillEditor({
               <div className="flex flex-col gap-0.5">
                 <CardTitle>Items &amp; services</CardTitle>
                 <span className="text-xs text-muted-foreground">
-                  Scroll horizontally for HSN/SAC, Discount modes, GST presets, ITC eligibility, and Godown.
+                  Scroll horizontally for HSN/SAC, Discount modes, GST presets,
+                  ITC eligibility, and Godown.
                 </span>
               </div>
               <Button
@@ -1217,22 +1247,40 @@ export function PurchaseBillEditor({
                     <TableHead dataType="text" className="min-w-28">
                       HSN / SAC
                     </TableHead>
-                    <TableHead dataType="number" className="min-w-44 text-right">
+                    <TableHead
+                      dataType="number"
+                      className="min-w-44 text-right"
+                    >
                       Qty / Unit
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-36 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-36 text-right"
+                    >
                       Rate
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-44 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-44 text-right"
+                    >
                       Discount
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-28 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-28 text-right"
+                    >
                       Taxable (₹)
                     </TableHead>
-                    <TableHead dataType="percent" className="min-w-36 text-right">
+                    <TableHead
+                      dataType="percent"
+                      className="min-w-36 text-right"
+                    >
                       GST %
                     </TableHead>
-                    <TableHead dataType="currency" className="min-w-24 text-right">
+                    <TableHead
+                      dataType="currency"
+                      className="min-w-24 text-right"
+                    >
                       Tax (₹)
                     </TableHead>
                     <TableHead dataType="enum" className="min-w-40">
@@ -1287,7 +1335,11 @@ export function PurchaseBillEditor({
                       !itemMeta || isStockTrackedItem(itemMeta.itemType);
 
                     return (
-                      <TableRow key={line.key} data-pb-line-row="" className="group">
+                      <TableRow
+                        key={line.key}
+                        data-pb-line-row=""
+                        className="group"
+                      >
                         <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
                           {idx + 1}
                         </TableCell>
@@ -1368,7 +1420,8 @@ export function PurchaseBillEditor({
                                   setLines((p) =>
                                     p.map((x, i) => {
                                       if (i !== idx) return x;
-                                      const nextRate = sel.resolvedRate || x.rate;
+                                      const nextRate =
+                                        sel.resolvedRate || x.rate;
                                       const r = computeLineDiscount({
                                         qty: x.quantity,
                                         rate: nextRate,
@@ -1522,9 +1575,7 @@ export function PurchaseBillEditor({
                                 onValueChange={(nextG) =>
                                   setLines((p) =>
                                     p.map((x, i) =>
-                                      i === idx
-                                        ? { ...x, godownId: nextG }
-                                        : x,
+                                      i === idx ? { ...x, godownId: nextG } : x,
                                     ),
                                   )
                                 }
@@ -1581,7 +1632,8 @@ export function PurchaseBillEditor({
                                             ? [
                                                 {
                                                   costCentreId: ccId,
-                                                  shareBasis: "percent" as const,
+                                                  shareBasis:
+                                                    "percent" as const,
                                                   percent: "100.00",
                                                   source: "user" as const,
                                                 },
@@ -1626,7 +1678,10 @@ export function PurchaseBillEditor({
                                 ])
                               }
                             >
-                              <CopyIcon className="size-3.5" aria-hidden="true" />
+                              <CopyIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
                             </Button>
                             <Button
                               type="button"
@@ -1638,7 +1693,10 @@ export function PurchaseBillEditor({
                                 setLines((p) => p.filter((_, i) => i !== idx))
                               }
                             >
-                              <TrashIcon className="size-3.5" aria-hidden="true" />
+                              <TrashIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
                             </Button>
                           </div>
                         </TableCell>
@@ -1684,7 +1742,8 @@ export function PurchaseBillEditor({
                 </div>
                 <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                   <Badge variant="info-light">
-                    ITC: {ITC_OPTIONS.find((o) => o.value === defaultItc)?.label}
+                    ITC:{" "}
+                    {ITC_OPTIONS.find((o) => o.value === defaultItc)?.label}
                   </Badge>
                   {isReverseCharge && (
                     <Badge variant="warning-light">Reverse Charge (RCM)</Badge>
@@ -1778,7 +1837,9 @@ export function PurchaseBillEditor({
                     if (!val) return;
                     const next = val as ItcEligibilityKind;
                     setDefaultItc(next);
-                    setLines((p) => p.map((l) => ({ ...l, itcEligibility: next })));
+                    setLines((p) =>
+                      p.map((l) => ({ ...l, itcEligibility: next })),
+                    );
                   }}
                 >
                   <SelectTrigger>
@@ -1901,81 +1962,87 @@ export function PurchaseBillEditor({
           <SheetHeader>
             <SheetTitle>Books &amp; Journal Preview</SheetTitle>
             <SheetDescription>
-              Double-entry ledger impact computed through the Coridawn posting engine.
+              Double-entry ledger impact computed through the Coridawn posting
+              engine.
             </SheetDescription>
           </SheetHeader>
           <div className="mt-4 flex flex-col gap-3">
             {previewLoading && (
-              <p className="text-sm text-muted-foreground">Computing preview…</p>
+              <p className="text-sm text-muted-foreground">
+                Computing preview…
+              </p>
             )}
             {previewError && (
               <Alert variant="error">
                 <AlertDescription>{previewError}</AlertDescription>
               </Alert>
             )}
-            {previewData && (() => {
-              const totalDr = previewData.lines.reduce(
-                (acc, jl) => acc.plus(safeDec(jl.debit)),
-                new Decimal(0),
-              );
-              const totalCr = previewData.lines.reduce(
-                (acc, jl) => acc.plus(safeDec(jl.credit)),
-                new Decimal(0),
-              );
-              const isBalanced = totalDr.eq(totalCr);
-              return (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>
-                      Debit: <Money value={totalDr.toFixed(2)} tabular />
-                    </span>
-                    <span>
-                      Credit: <Money value={totalCr.toFixed(2)} tabular />
-                    </span>
-                    <Badge
-                      variant={isBalanced ? "success-light" : "warning-light"}
-                    >
-                      {isBalanced ? "Balanced" : "Unbalanced"}
-                    </Badge>
+            {previewData &&
+              (() => {
+                const totalDr = previewData.lines.reduce(
+                  (acc, jl) => acc.plus(safeDec(jl.debit)),
+                  new Decimal(0),
+                );
+                const totalCr = previewData.lines.reduce(
+                  (acc, jl) => acc.plus(safeDec(jl.credit)),
+                  new Decimal(0),
+                );
+                const isBalanced = totalDr.eq(totalCr);
+                return (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>
+                        Debit: <Money value={totalDr.toFixed(2)} tabular />
+                      </span>
+                      <span>
+                        Credit: <Money value={totalCr.toFixed(2)} tabular />
+                      </span>
+                      <Badge
+                        variant={isBalanced ? "success-light" : "warning-light"}
+                      >
+                        {isBalanced ? "Balanced" : "Unbalanced"}
+                      </Badge>
+                    </div>
+                    <Table borderless density="compact">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Ledger</TableHead>
+                          <TableHead className="text-right">Debit</TableHead>
+                          <TableHead className="text-right">Credit</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {previewData.lines.map((jl, i) => {
+                          const accName =
+                            accounts.find((a) => a.id === jl.accountId)?.name ??
+                            jl.accountId;
+                          return (
+                            <TableRow key={`${jl.accountId}-${i}`}>
+                              <TableCell className="text-xs">
+                                {accName}
+                              </TableCell>
+                              <TableCell className="text-right text-xs tabular-nums">
+                                {safeDec(jl.debit).gt(0) ? (
+                                  <Money value={jl.debit} tabular />
+                                ) : (
+                                  "—"
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right text-xs tabular-nums">
+                                {safeDec(jl.credit).gt(0) ? (
+                                  <Money value={jl.credit} tabular />
+                                ) : (
+                                  "—"
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
                   </div>
-                  <Table borderless density="compact">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Ledger</TableHead>
-                        <TableHead className="text-right">Debit</TableHead>
-                        <TableHead className="text-right">Credit</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {previewData.lines.map((jl, i) => {
-                        const accName =
-                          accounts.find((a) => a.id === jl.accountId)?.name ??
-                          jl.accountId;
-                        return (
-                          <TableRow key={`${jl.accountId}-${i}`}>
-                            <TableCell className="text-xs">{accName}</TableCell>
-                            <TableCell className="text-right text-xs tabular-nums">
-                              {safeDec(jl.debit).gt(0) ? (
-                                <Money value={jl.debit} tabular />
-                              ) : (
-                                "—"
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right text-xs tabular-nums">
-                              {safeDec(jl.credit).gt(0) ? (
-                                <Money value={jl.credit} tabular />
-                              ) : (
-                                "—"
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              );
-            })()}
+                );
+              })()}
           </div>
         </SheetContent>
       </Sheet>

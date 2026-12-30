@@ -51,7 +51,8 @@ export const CREDIT_DEBIT_NOTE_REASON_CODES: ReadonlyArray<{
   },
   {
     code: "consolidated_post_sale_discount",
-    label: "Consolidated post-sale discount (Sec. 15(3)(b) — recipient must reverse ITC)",
+    label:
+      "Consolidated post-sale discount (Sec. 15(3)(b) — recipient must reverse ITC)",
     allowsUnlinkedOriginalInvoice: true,
     effectiveFrom: CONSOLIDATED_POST_SALE_DISCOUNT_EFFECTIVE_DATE,
     recipientMustReverseItc: true,
@@ -186,7 +187,11 @@ export const DOC_TYPE_CAPABILITIES_REGISTRY: Record<
   purchase: {
     voucherType: "purchase",
     displayTitle: "PURCHASE VOUCHER",
-    alternativeTitles: ["PURCHASE BILL", "SUPPLIER INVOICE", "SELF-INVOICE (RCM)"],
+    alternativeTitles: [
+      "PURCHASE BILL",
+      "SUPPLIER INVOICE",
+      "SELF-INVOICE (RCM)",
+    ],
     partyRole: "supplier",
     stockDirection: "in",
     fields: makeFields({
@@ -662,7 +667,11 @@ export const DOC_TYPE_CAPABILITIES_REGISTRY: Record<
   stock_journal: {
     voucherType: "stock_journal",
     displayTitle: "STOCK JOURNAL",
-    alternativeTitles: ["STOCK TRANSFER", "GODOWN TRANSFER", "STOCK ADJUSTMENT"],
+    alternativeTitles: [
+      "STOCK TRANSFER",
+      "GODOWN TRANSFER",
+      "STOCK ADJUSTMENT",
+    ],
     partyRole: "none",
     stockDirection: "both",
     fields: makeFields({
@@ -698,7 +707,8 @@ export const DOC_TYPE_CAPABILITIES_REGISTRY: Record<
       partyCard: "inventory.stock_movement",
       counterCard: "inventory.stock_movement",
       taxCard: null,
-      accountingStandardRef: "AS 2 / Schedule I Para 2 (Distinct GSTIN Transfers)",
+      accountingStandardRef:
+        "AS 2 / Schedule I Para 2 (Distinct GSTIN Transfers)",
     },
   },
 
@@ -744,7 +754,10 @@ export function getDocTypeCapabilities(
   voucherType: string | null | undefined,
 ): DocTypeCapabilities {
   const key = (voucherType ?? "").trim().toLowerCase() as DocVoucherType;
-  return DOC_TYPE_CAPABILITIES_REGISTRY[key] ?? DOC_TYPE_CAPABILITIES_REGISTRY.journal;
+  return (
+    DOC_TYPE_CAPABILITIES_REGISTRY[key] ??
+    DOC_TYPE_CAPABILITIES_REGISTRY.journal
+  );
 }
 
 /**
@@ -766,7 +779,8 @@ export function validateCreditDebitNoteLinking(input: {
   const links = (input.originalInvoices ?? []).filter(
     (l) => l.invoiceNumber.trim() !== "" || l.invoiceDate.trim() !== "",
   );
-  const reasonCode = (input.reasonCode?.trim() || null) as CreditDebitNoteReasonCode | null;
+  const reasonCode = (input.reasonCode?.trim() ||
+    null) as CreditDebitNoteReasonCode | null;
   const reasonSpec = reasonCode
     ? CREDIT_DEBIT_NOTE_REASON_CODES.find((r) => r.code === reasonCode)
     : undefined;
@@ -780,10 +794,7 @@ export function validateCreditDebitNoteLinking(input: {
     };
   }
 
-  if (
-    reasonSpec?.effectiveFrom &&
-    input.noteDate < reasonSpec.effectiveFrom
-  ) {
+  if (reasonSpec?.effectiveFrom && input.noteDate < reasonSpec.effectiveFrom) {
     return {
       ok: false,
       error: `Reason code "${reasonSpec.code}" is allowed only on or after ${reasonSpec.effectiveFrom}.`,

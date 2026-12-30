@@ -19,6 +19,8 @@ import {
 } from "@coridawn/ui/lib/highlight-match";
 import type { Tenant } from "@/lib/tenant-context";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { ModuleBadgeIcon, type ModuleBadgeId } from "@coridawn/ui";
+import { APP_MODULES } from "@/config/app-modules";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { Dialog, DialogPopup } from "@coridawn/ui/components/ui/dialog";
@@ -87,9 +89,14 @@ interface UnifiedSearchItem {
   manifestId?: string;
   targetKey?: string;
   isStarred?: boolean;
+  moduleBadgeId?: ModuleBadgeId;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   isAiSuggested?: boolean;
 }
+
+const MODULE_OVERVIEW_BADGE_BY_HREF = new Map<string, ModuleBadgeId>(
+  APP_MODULES.map((m) => [m.overviewHref, m.id] as const),
+);
 
 interface RemoteSearchResponse {
   vouchers: Array<{
@@ -155,6 +162,13 @@ function entryToUnifiedItem(
     entry.kind === "report" && entry.id.startsWith("report.")
       ? `report:${entry.id.slice(7)}`
       : `nav:${entry.id}`;
+  const resolvedHref = resolveEntryHref(entry);
+  const cleanHref =
+    (resolvedHref.split(/[?#]/)[0] || "/").replace(/\/+$/, "") || "/";
+  const moduleBadgeId =
+    entry.kind === "page"
+      ? MODULE_OVERVIEW_BADGE_BY_HREF.get(cleanHref)
+      : undefined;
   return {
     id: `nav:${entry.id}`,
     category: manifestKindToCategory(entry.kind),
@@ -169,11 +183,12 @@ function entryToUnifiedItem(
             ? "Setting"
             : "Action",
     shortcut: entry.shortcut,
-    href: resolveEntryHref(entry),
+    href: resolvedHref,
     actionId: entry.actionId,
     manifestId: entry.id,
     targetKey,
     isStarred: options?.isStarred,
+    moduleBadgeId,
     icon: getNavIcon(entry.icon),
     isAiSuggested: options?.isAiSuggested,
   };
@@ -1226,7 +1241,16 @@ export function CommandPalette({
                               : "text-foreground",
                           )}
                         >
-                          <Icon aria-hidden={true} />
+                          {item.moduleBadgeId ? (
+                            <ModuleBadgeIcon
+                              module={item.moduleBadgeId}
+                              variant="medallion"
+                              surface="none"
+                              size="xs"
+                            />
+                          ) : (
+                            <Icon aria-hidden={true} />
+                          )}
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="flex min-w-0 items-center gap-1.5">

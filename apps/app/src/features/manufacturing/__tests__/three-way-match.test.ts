@@ -83,7 +83,9 @@ describe("evaluateThreeWayMatch", () => {
     expect(result.debitNoteSuggestion?.status).toBe("draft");
     expect(result.debitNoteSuggestion?.voucherType).toBe("debit_note");
     // Excess qty 2 * 1100 = 2200; excess rate 100 * 8 = 800; excess taxable = 3000
-    expect(result.debitNoteSuggestion?.totalExcessTaxableAmount).toBe("3000.00");
+    expect(result.debitNoteSuggestion?.totalExcessTaxableAmount).toBe(
+      "3000.00",
+    );
   });
 
   it("accounts for prior billed qty across partial invoices", () => {
@@ -123,7 +125,11 @@ describe("evaluateThreeWayMatch", () => {
           invoiceRate: "5000.00",
         },
       ],
-      { qtyTolerancePct: "0", rateTolerancePct: "0", requireGrnForMatched: false },
+      {
+        qtyTolerancePct: "0",
+        rateTolerancePct: "0",
+        requireGrnForMatched: false,
+      },
     );
 
     expect(result.overallStatus).toBe("unlinked");

@@ -73,7 +73,7 @@ export function AccountingTab() {
         {/* Income / Sales Account */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <CardTitle className="text-xs font-semibold text-muted-foreground">
               Sales / Income Ledger
             </CardTitle>
           </CardHeader>
@@ -117,7 +117,7 @@ export function AccountingTab() {
         {/* Expense / COGS Account */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <CardTitle className="text-xs font-semibold text-muted-foreground">
               Purchase / Expense Ledger
             </CardTitle>
           </CardHeader>
@@ -161,7 +161,7 @@ export function AccountingTab() {
         {/* COGS Account */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <CardTitle className="text-xs font-semibold text-muted-foreground">
               Cost of Goods Sold (COGS) Ledger
             </CardTitle>
           </CardHeader>
@@ -205,7 +205,7 @@ export function AccountingTab() {
         {/* Inventory / Asset Account */}
         <Card className="shadow-100">
           <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <CardTitle className="text-xs font-semibold text-muted-foreground">
               Inventory / Asset Ledger
             </CardTitle>
           </CardHeader>

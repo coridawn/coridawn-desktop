@@ -157,10 +157,9 @@ export const captureStockCountSessions = pgTable(
       .defaultNow(),
   },
   (t) => ({
-    companyCreatedIdx: index("idx_capture_stock_count_sessions_company_created").on(
-      t.companyId,
-      t.createdAt,
-    ),
+    companyCreatedIdx: index(
+      "idx_capture_stock_count_sessions_company_created",
+    ).on(t.companyId, t.createdAt),
   }),
 );
 
@@ -201,10 +200,9 @@ export const captureStockCountLines = pgTable(
       .defaultNow(),
   },
   (t) => ({
-    companyCreatedIdx: index("idx_capture_stock_count_lines_company_created").on(
-      t.companyId,
-      t.createdAt,
-    ),
+    companyCreatedIdx: index(
+      "idx_capture_stock_count_lines_company_created",
+    ).on(t.companyId, t.createdAt),
   }),
 );
 
@@ -227,9 +225,12 @@ export const captureDocuments = pgTable(
     draftJson: jsonb("draft_json").notNull().default({}),
     warningsJson: jsonb("warnings_json").notNull().default([]),
     itcRiskFlagsJson: jsonb("itc_risk_flags_json").notNull().default([]),
-    confirmedVoucherId: uuid("confirmed_voucher_id").references(() => voucher.id, {
-      onDelete: "set null",
-    }),
+    confirmedVoucherId: uuid("confirmed_voucher_id").references(
+      () => voucher.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     retentionExpiresAt: timestamp("retention_expires_at", {
       withTimezone: true,
     }),

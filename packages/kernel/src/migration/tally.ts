@@ -1029,8 +1029,7 @@ function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
       firstText(batch, "OPENINGVALUE", "AMOUNT"),
       2,
     );
-    const value =
-      parsedVal ?? formatMoney(D(quantity).times(D(rate)));
+    const value = parsedVal ?? formatMoney(D(quantity).times(D(rate)));
     const resolvedRate =
       D(rate).isZero() && !D(value).isZero()
         ? formatCompactRate(D(value).abs().div(D(quantity).abs()))

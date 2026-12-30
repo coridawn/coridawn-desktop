@@ -10,10 +10,7 @@ import type {
   FlowLine,
   ItcEligibilityKind,
 } from "@coridawn/services/transactions/flows";
-import {
-  TDS_TCS_RULES,
-  resolveStatutoryRegimeForDate,
-} from "@coridawn/tax";
+import { TDS_TCS_RULES, resolveStatutoryRegimeForDate } from "@coridawn/tax";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { useOptionalShell } from "@/components/shell/shell-context";
@@ -387,8 +384,7 @@ export function LineTable({
     Boolean(cpcContext?.enabled) &&
     visibleOptionalCols.includes("profitCentre");
   const showColCc =
-    Boolean(cpcContext?.enabled) &&
-    visibleOptionalCols.includes("costCentre");
+    Boolean(cpcContext?.enabled) && visibleOptionalCols.includes("costCentre");
   const showColGodown =
     godowns.length > 0 && visibleOptionalCols.includes("godown");
   const showColLedger =
@@ -398,7 +394,8 @@ export function LineTable({
   const showColDiscountPct = visibleOptionalCols.includes("discountPct");
   const trackProfitCentres = cpcContext?.settings?.trackProfitCentres !== false;
   const trackCostCentres = cpcContext?.settings?.trackCostCentres !== false;
-  const allowMultiSplits = cpcContext?.settings?.allowMultiCentreSplits !== false;
+  const allowMultiSplits =
+    cpcContext?.settings?.allowMultiCentreSplits !== false;
   const showCpcColumn = false;
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
@@ -484,7 +481,8 @@ export function LineTable({
           ...getStockItemOptionState(item, flowId),
           value: item.id,
           label: item.name,
-          description: item.itemType === "stock" ? "Stock item" : "Service item",
+          description:
+            item.itemType === "stock" ? "Stock item" : "Service item",
           hint: [
             stockHint,
             rateHint,
@@ -730,7 +728,10 @@ export function LineTable({
                             ? "sale"
                             : "purchase"
                         }
-                        valueUnitId={line.uomId ?? ("unitId" in meta ? meta.unitId : undefined)}
+                        valueUnitId={
+                          line.uomId ??
+                          ("unitId" in meta ? meta.unitId : undefined)
+                        }
                         valueUnitSymbol={line.unitSymbol ?? meta.unit}
                         onUnitChange={(uSel) => {
                           handleUpdateLine(idx, {
@@ -859,78 +860,78 @@ export function LineTable({
           </Button>
         )}
         {showAdvancedLineControls && (
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                aria-label="Customize line columns"
-              >
-                <ColumnsIcon className="size-3.5" aria-hidden="true" />
-                <span>Columns</span>
-                {visibleOptionalCols.length > 0 && (
-                  <Badge variant="secondary" className="tabular-nums">
-                    {visibleOptionalCols.length}
-                  </Badge>
-                )}
-              </Button>
-            }
-          />
-          <PopoverPopup align="end" className="w-60 p-3">
-            <div className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground">
-                  Optional Line Columns
-                </span>
-                {visibleOptionalCols.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="sm"
-                    onClick={() => {
-                      setVisibleOptionalCols([]);
-                      try {
-                        window.localStorage.removeItem(LINE_COLS_STORAGE_KEY);
-                      } catch {
-                        // ignore storage errors
-                      }
-                      void saveTablePreferenceAction({
-                        tableKey: LINE_COLS_PREF_KEY,
-                        config: {
-                          visibleColumns: [],
-                          columnOrder: OPTIONAL_LINE_COLUMNS.map((c) => c.id),
-                          columnWidths: {},
-                          pinFirstColumn: false,
-                        },
-                      });
-                    }}
-                  >
-                    Reset
-                  </Button>
-                )}
-              </div>
-              <div className="flex flex-col gap-2">
-                {OPTIONAL_LINE_COLUMNS.map((col) => {
-                  const checked = visibleOptionalCols.includes(col.id);
-                  return (
-                    <label
-                      key={col.id}
-                      className="flex items-center gap-2 text-xs text-foreground cursor-pointer"
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  aria-label="Customize line columns"
+                >
+                  <ColumnsIcon className="size-3.5" aria-hidden="true" />
+                  <span>Columns</span>
+                  {visibleOptionalCols.length > 0 && (
+                    <Badge variant="secondary" className="tabular-nums">
+                      {visibleOptionalCols.length}
+                    </Badge>
+                  )}
+                </Button>
+              }
+            />
+            <PopoverPopup align="end" className="w-60 p-3">
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    Optional Line Columns
+                  </span>
+                  {visibleOptionalCols.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="sm"
+                      onClick={() => {
+                        setVisibleOptionalCols([]);
+                        try {
+                          window.localStorage.removeItem(LINE_COLS_STORAGE_KEY);
+                        } catch {
+                          // ignore storage errors
+                        }
+                        void saveTablePreferenceAction({
+                          tableKey: LINE_COLS_PREF_KEY,
+                          config: {
+                            visibleColumns: [],
+                            columnOrder: OPTIONAL_LINE_COLUMNS.map((c) => c.id),
+                            columnWidths: {},
+                            pinFirstColumn: false,
+                          },
+                        });
+                      }}
                     >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={() => toggleOptionalColumn(col.id)}
-                      />
-                      <span>{col.label}</span>
-                    </label>
-                  );
-                })}
+                      Reset
+                    </Button>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {OPTIONAL_LINE_COLUMNS.map((col) => {
+                    const checked = visibleOptionalCols.includes(col.id);
+                    return (
+                      <label
+                        key={col.id}
+                        className="flex items-center gap-2 text-xs text-foreground cursor-pointer"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() => toggleOptionalColumn(col.id)}
+                        />
+                        <span>{col.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          </PopoverPopup>
-        </Popover>
+            </PopoverPopup>
+          </Popover>
         )}
       </div>
 
@@ -1150,7 +1151,9 @@ export function LineTable({
                     allowClear
                     ariaLabel={`Line ${idx + 1} profit centre`}
                     placeholder={
-                      defaultPcLabel ? `PC: ${defaultPcLabel}` : "Profit centre…"
+                      defaultPcLabel
+                        ? `PC: ${defaultPcLabel}`
+                        : "Profit centre…"
                     }
                     onCreated={cpcContext.onCreateProfitCentre}
                   />
@@ -1209,12 +1212,12 @@ export function LineTable({
                           naState={ccNaState}
                           aiSuggested={Boolean(
                             lineAllocs.length === 1 &&
-                              lineAllocs[0]?.shareBasis === "derived" &&
-                              lineBundle?.costCentreCandidates?.some(
-                                (c) =>
-                                  c.id === lineAllocs[0]?.costCentreId &&
-                                  c.tier >= 1,
-                              ),
+                            lineAllocs[0]?.shareBasis === "derived" &&
+                            lineBundle?.costCentreCandidates?.some(
+                              (c) =>
+                                c.id === lineAllocs[0]?.costCentreId &&
+                                c.tier >= 1,
+                            ),
                           )}
                           onChange={(ccId, picked) => {
                             if (ccId) {
@@ -1718,63 +1721,64 @@ export function LineTable({
                         )}
 
                       {/* Compact Inline Dimension Summary Pill + Drawer Trigger (hidden by default in Founder mode unless CPC enabled) */}
-                      {showAdvancedLineControls && (() => {
-                        const pill = formatLineDimensionPill({
-                          line,
-                          flowId,
-                          cpcContext,
-                          godowns,
-                          accountsById,
-                          stockItemsById,
-                          defaultProfitCentreId,
-                          defaultCostCentreId,
-                          selectedGodownId,
-                        });
-                        return (
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 voucher-no-print">
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="sm"
-                                    data-testid={`line-${idx}-dimension-pill`}
-                                    onClick={() => setDrawerLineIndex(idx)}
-                                    aria-label={`Edit dimensions and accounting details for line ${idx + 1}`}
-                                    className="max-w-full rounded-full"
-                                  >
-                                    <SlidersIcon
-                                      className="size-3 shrink-0"
-                                      aria-hidden="true"
-                                    />
-                                    <span className="truncate">
-                                      {pill.summary}
+                      {showAdvancedLineControls &&
+                        (() => {
+                          const pill = formatLineDimensionPill({
+                            line,
+                            flowId,
+                            cpcContext,
+                            godowns,
+                            accountsById,
+                            stockItemsById,
+                            defaultProfitCentreId,
+                            defaultCostCentreId,
+                            selectedGodownId,
+                          });
+                          return (
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 voucher-no-print">
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      type="button"
+                                      variant="secondary"
+                                      size="sm"
+                                      data-testid={`line-${idx}-dimension-pill`}
+                                      onClick={() => setDrawerLineIndex(idx)}
+                                      aria-label={`Edit dimensions and accounting details for line ${idx + 1}`}
+                                      className="max-w-full rounded-full"
+                                    >
+                                      <SlidersIcon
+                                        className="size-3 shrink-0"
+                                        aria-hidden="true"
+                                      />
+                                      <span className="truncate">
+                                        {pill.summary}
+                                      </span>
+                                    </Button>
+                                  }
+                                />
+                                <TooltipPopup>
+                                  {pill.tooltipLines.length > 0 ? (
+                                    <div className="flex flex-col gap-0.5">
+                                      {pill.tooltipLines.map((tip, tIdx) => (
+                                        <span key={tIdx}>{tip}</span>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <span>
+                                      Click to edit Profit Centre, Cost Centre,
+                                      Warehouse, ITC, TDS &amp; Discounts
                                     </span>
-                                  </Button>
-                                }
-                              />
-                              <TooltipPopup>
-                                {pill.tooltipLines.length > 0 ? (
-                                  <div className="flex flex-col gap-0.5">
-                                    {pill.tooltipLines.map((tip, tIdx) => (
-                                      <span key={tIdx}>{tip}</span>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <span>
-                                    Click to edit Profit Centre, Cost Centre,
-                                    Warehouse, ITC, TDS &amp; Discounts
-                                  </span>
-                                )}
-                              </TooltipPopup>
-                            </Tooltip>
-                            {pill.isStatistical && (
-                              <Badge variant="info-light">Statistical</Badge>
-                            )}
-                          </div>
-                        );
-                      })()}
+                                  )}
+                                </TooltipPopup>
+                              </Tooltip>
+                              {pill.isStatistical && (
+                                <Badge variant="info-light">Statistical</Badge>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                       {/* Inline Polaris AI HSN + GST Suggestion Pill */}
                       {hsnSuggestion && (
@@ -1857,7 +1861,10 @@ export function LineTable({
                             ? "sale"
                             : "purchase"
                         }
-                        valueUnitId={line.uomId ?? ("unitId" in meta ? meta.unitId : undefined)}
+                        valueUnitId={
+                          line.uomId ??
+                          ("unitId" in meta ? meta.unitId : undefined)
+                        }
                         valueUnitSymbol={line.unitSymbol ?? meta.unit}
                         onUnitChange={(uSel) => {
                           const nextPct =
@@ -2085,8 +2092,7 @@ export function LineTable({
                         value={line.itcEligibility ?? "eligible"}
                         onValueChange={(val) =>
                           handleUpdateLine(idx, {
-                            itcEligibility:
-                              (val as ItcEligibilityKind) || null,
+                            itcEligibility: (val as ItcEligibilityKind) || null,
                           })
                         }
                       >
@@ -2292,8 +2298,9 @@ export function LineTable({
         defaultCostCentreId={defaultCostCentreId}
         lineBundle={
           drawerTargetLines[drawerGlobalIndex]
-            ? smartLineBundlesByKey[drawerTargetLines[drawerGlobalIndex]!.key] ??
-              null
+            ? (smartLineBundlesByKey[
+                drawerTargetLines[drawerGlobalIndex]!.key
+              ] ?? null)
             : null
         }
         onAcceptAndRememberRule={onAcceptAndRememberLineRule}

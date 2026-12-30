@@ -504,34 +504,36 @@ export function VoucherDetailClient({
                       : "Convert to Sales Invoice"}
                   </Button>
                 )}
-                {voucher.voucherType === "sales" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Credit note</span>
-                  </Button>
-                )}
-                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Debit note</span>
-                  </Button>
-                )}
+                {voucher.voucherType === "sales" &&
+                  voucher.status === "posted" && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      render={
+                        <Link
+                          href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
+                        />
+                      }
+                    >
+                      <UndoIcon className="size-3.5" aria-hidden="true" />
+                      <span>Credit note</span>
+                    </Button>
+                  )}
+                {voucher.voucherType === "purchase" &&
+                  voucher.status === "posted" && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      render={
+                        <Link
+                          href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
+                        />
+                      }
+                    >
+                      <UndoIcon className="size-3.5" aria-hidden="true" />
+                      <span>Debit note</span>
+                    </Button>
+                  )}
                 {matchedFlow && (
                   <Button
                     size="sm"
@@ -880,7 +882,8 @@ export function VoucherDetailClient({
                       s.itcEligibility ?? matchedVl?.itcEligibility,
                       true,
                     );
-                    const tdsSec = s.tdsSection ?? matchedVl?.tdsSection ?? null;
+                    const tdsSec =
+                      s.tdsSection ?? matchedVl?.tdsSection ?? null;
                     const tdsRt = s.tdsRate ?? matchedVl?.tdsRate ?? null;
                     const upstreamRefs = [
                       s.sourceOrderLineId
@@ -915,7 +918,9 @@ export function VoucherDetailClient({
                             <p className="mt-0.5 text-xs text-muted-foreground">
                               {whName ? `${whName} · ` : ""}
                               {s.unitSymbol || "Nos"}
-                              {matchedAccount ? ` · ${matchedAccount.name}` : ""}
+                              {matchedAccount
+                                ? ` · ${matchedAccount.name}`
+                                : ""}
                               {extraDates.length > 0
                                 ? ` · ${extraDates.join(" · ")}`
                                 : ""}
@@ -991,7 +996,9 @@ export function VoucherDetailClient({
                             const baseUnitSym = matchedStock?.baseUnit ?? "Nos";
                             let factorDec: Decimal;
                             try {
-                              factorDec = new Decimal(s.conversionFactor || "1");
+                              factorDec = new Decimal(
+                                s.conversionFactor || "1",
+                              );
                             } catch {
                               factorDec = new Decimal(1);
                             }
@@ -1012,7 +1019,9 @@ export function VoucherDetailClient({
                             return (
                               <span className="whitespace-nowrap text-muted-foreground">
                                 {formatINR(dispRate)}
-                                {enteredUnitSym ? ` / ${enteredUnitSym}` : ""} ×{" "}
+                                {enteredUnitSym
+                                  ? ` / ${enteredUnitSym}`
+                                  : ""} ×{" "}
                                 <span className="font-semibold text-foreground">
                                   <Quantity
                                     value={dispQty}
@@ -1184,7 +1193,8 @@ export function VoucherDetailClient({
                                   {lineItcLabel && (
                                     <Badge
                                       variant={
-                                        line.itcEligibility === "ineligible_17_5"
+                                        line.itcEligibility ===
+                                        "ineligible_17_5"
                                           ? "warning-light"
                                           : "outline"
                                       }
@@ -1306,7 +1316,8 @@ export function VoucherDetailClient({
                                 </div>
                               )}
                               {(lineAllocs.length > 0 ||
-                                (!cpcContext?.enabled && line.costCentreName)) && (
+                                (!cpcContext?.enabled &&
+                                  line.costCentreName)) && (
                                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                   {lineAllocs.length > 0 ? (
                                     lineAllocs.map((a) => (
@@ -1810,7 +1821,8 @@ export function VoucherDetailClient({
                     aria-hidden="true"
                   />
                   <span>
-                    Entry type: {formatVoucherType(voucher.voucherType, "founder")}
+                    Entry type:{" "}
+                    {formatVoucherType(voucher.voucherType, "founder")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-foreground">
@@ -1922,7 +1934,8 @@ export function VoucherDetailClient({
                       <span className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
                       <span className="text-foreground">
                         Entry {voucher.voucherNumber} recorded in{" "}
-                        {formatVoucherType(voucher.voucherType, "ca_pro")} register.
+                        {formatVoucherType(voucher.voucherType, "ca_pro")}{" "}
+                        register.
                       </span>
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">

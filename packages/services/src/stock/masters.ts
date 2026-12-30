@@ -1272,8 +1272,8 @@ export function createStockMasters(): StockMasters {
     const unitIds = Array.from(
       new Set(
         resolvedRows.flatMap((c) =>
-          [c.altUnitId, c.baseUnitId, c.parentUnitId].filter(
-            (x): x is string => Boolean(x),
+          [c.altUnitId, c.baseUnitId, c.parentUnitId].filter((x): x is string =>
+            Boolean(x),
           ),
         ),
       ),
@@ -1450,7 +1450,8 @@ export function createStockMasters(): StockMasters {
     stockItemId: string,
   ): Promise<StockItemRow | null> {
     const caps = await getCpcSchemaCapsInTx(tx);
-    const rows = await tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
+    const rows =
+      await tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
       WHERE i.company_id = ${companyId}::uuid AND i.id = ${stockItemId}::uuid
       LIMIT 1
     `);
@@ -2414,7 +2415,7 @@ export function createStockMasters(): StockMasters {
           : undefined;
       const altUnit =
         firstConv !== undefined
-          ? (input.altUnit?.trim() || null)
+          ? input.altUnit?.trim() || null
           : (current.altUnit ?? (input.altUnit?.trim() || null));
       const altConversion =
         firstConv !== undefined
@@ -2948,7 +2949,8 @@ export function createStockMasters(): StockMasters {
                 : sql`default_profit_centre_id`
             },
             ${
-              caps.hasLineGranularityCols && input.defaultTdsSection !== undefined
+              caps.hasLineGranularityCols &&
+              input.defaultTdsSection !== undefined
                 ? sql`default_tds_section = ${input.defaultTdsSection ? input.defaultTdsSection.trim() : null},`
                 : sql``
             }
@@ -5072,7 +5074,8 @@ export function createStockMasters(): StockMasters {
                   : sql`default_profit_centre_id`
               },
               ${
-                caps.hasLineGranularityCols && input.defaultGodownId !== undefined
+                caps.hasLineGranularityCols &&
+                input.defaultGodownId !== undefined
                   ? sql`default_godown_id = ${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`},`
                   : sql``
               }

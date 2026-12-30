@@ -3,10 +3,7 @@ import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import type { IsoDate } from "@coridawn/contracts";
 
 type BillItcEligibility =
-  | "eligible"
-  | "ineligible_17_5"
-  | "capital_goods"
-  | "input_services";
+  "eligible" | "ineligible_17_5" | "capital_goods" | "input_services";
 import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { SceneHeader } from "@/components/shell/scene-header";
 import VoucherDetailPage, {
@@ -33,15 +30,11 @@ export default async function PurchaseBillDetailPage({
   searchParams,
 }: PageProps) {
   const sp = (await searchParams) ?? {};
-  const mode =
-    sp.mode === "edit" || sp.mode === "amend" ? sp.mode : undefined;
+  const mode = sp.mode === "edit" || sp.mode === "amend" ? sp.mode : undefined;
 
   if (!mode) {
     return (
-      <VoucherDetailPage
-        params={params}
-        searchParams={Promise.resolve(sp)}
-      />
+      <VoucherDetailPage params={params} searchParams={Promise.resolve(sp)} />
     );
   }
 

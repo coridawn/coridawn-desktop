@@ -122,39 +122,42 @@ export function SalesOrderPrint({
                     .toDecimalPlaces(4)
                     .toString();
               return (
-              <TableRow key={line.id}>
-                <TableCell className="py-2 pr-2 tabular-nums">
-                  {idx + 1}
-                </TableCell>
-                <TableCell className="py-2 pr-4 font-medium">
-                  {line.description}
-                </TableCell>
-                <TableCell className="py-2 pr-4 tabular-nums">
-                  {line.hsnSac || "—"}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right tabular-nums">
-                  <div>
-                    {line.orderedQty} {line.unitSymbol || ""}
-                  </div>
-                  {showBase && (
-                    <div className="text-[11px] text-stone-500">
-                      (= {baseTotal} {baseSym})
+                <TableRow key={line.id}>
+                  <TableCell className="py-2 pr-2 tabular-nums">
+                    {idx + 1}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 font-medium">
+                    {line.description}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 tabular-nums">
+                    {line.hsnSac || "—"}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 text-right tabular-nums">
+                    <div>
+                      {line.orderedQty} {line.unitSymbol || ""}
                     </div>
-                  )}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right tabular-nums">
-                  {formatINR(line.rate)}
-                  {sym ? (
-                    <span className="text-[11px] text-stone-500"> / {sym}</span>
-                  ) : null}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right tabular-nums">
-                  {line.taxRate}%
-                </TableCell>
-                <TableCell className="py-2 text-right font-semibold tabular-nums">
-                  {formatINR(line.lineTotal)}
-                </TableCell>
-              </TableRow>
+                    {showBase && (
+                      <div className="text-[11px] text-stone-500">
+                        (= {baseTotal} {baseSym})
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 text-right tabular-nums">
+                    {formatINR(line.rate)}
+                    {sym ? (
+                      <span className="text-[11px] text-stone-500">
+                        {" "}
+                        / {sym}
+                      </span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 text-right tabular-nums">
+                    {line.taxRate}%
+                  </TableCell>
+                  <TableCell className="py-2 text-right font-semibold tabular-nums">
+                    {formatINR(line.lineTotal)}
+                  </TableCell>
+                </TableRow>
               );
             })}
           </TableBody>

@@ -115,7 +115,8 @@ export function runPreflight(): { ok: boolean; checks: PreflightCheck[] } {
   // 2. Dry-run report present
   const dryRunPath = resolve(ROOT, "docs/release/DRY-RUN-REPORT.md");
   const hasDryRun =
-    existsSync(dryRunPath) && readFileSync(dryRunPath, "utf8").trim().length > 100;
+    existsSync(dryRunPath) &&
+    readFileSync(dryRunPath, "utf8").trim().length > 100;
   checks.push({
     name: "dry-run-report",
     ok: hasDryRun,
@@ -147,7 +148,9 @@ export function runPreflight(): { ok: boolean; checks: PreflightCheck[] } {
     checks.push(runStep("typecheck", "pnpm", ["typecheck"]));
     checks.push(runStep("lint", "pnpm", ["lint"]));
     checks.push(runStep("verify:rls", "pnpm", ["verify:rls"]));
-    checks.push(runStep("verify:schema-drift", "pnpm", ["verify:schema-drift"]));
+    checks.push(
+      runStep("verify:schema-drift", "pnpm", ["verify:schema-drift"]),
+    );
     checks.push(runStep("verify:parity", "pnpm", ["verify:parity"]));
     checks.push(runStep("verify:invariants", "pnpm", ["verify:invariants"]));
     checks.push(

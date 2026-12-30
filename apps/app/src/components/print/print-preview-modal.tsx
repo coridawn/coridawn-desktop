@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  getPrintPaperSpec,
-  type PrintPaperId,
-} from "@coridawn/ui/print";
+import { getPrintPaperSpec, type PrintPaperId } from "@coridawn/ui/print";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
@@ -24,10 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
-import {
-  DownloadIcon,
-  PrinterIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { DownloadIcon, PrinterIcon } from "@coridawn/ui/components/ui/icons";
 import {
   readDocumentPrintPreference,
   saveDocumentPrintPreference,
@@ -155,7 +149,9 @@ export function PrintPreviewModal({
     const bytes = encodeVoucherToEscPos(escPosDoc, { widthMm });
     const res = await printRawEscPosViaSerial(bytes);
     if (res.ok) {
-      setStatusMsg(`Sent ${bytes.length} bytes to ${widthMm}mm thermal printer.`);
+      setStatusMsg(
+        `Sent ${bytes.length} bytes to ${widthMm}mm thermal printer.`,
+      );
     } else {
       setStatusMsg(res.error ?? "Thermal print failed.");
     }

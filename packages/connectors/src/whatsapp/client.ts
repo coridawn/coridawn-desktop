@@ -16,7 +16,9 @@ export const DEFAULT_META_GRAPH_API_VERSION = "v21.0";
 export const WHATSAPP_MEDIA_GCS_REGION = "asia-south1" as const;
 
 const invoiceDeliverySchema = z.object({
-  recipientPhone: z.string().regex(/^\d{8,15}$/, "Expected E.164 digits without +"),
+  recipientPhone: z
+    .string()
+    .regex(/^\d{8,15}$/, "Expected E.164 digits without +"),
   partyName: z.string().trim().min(1).max(160),
   documentNumber: z.string().trim().min(1).max(64),
   amountDue: decimalStringSchema,
@@ -340,7 +342,9 @@ export function parseWhatsAppWebhookPayload(
           warnings.push(`Unsupported WhatsApp message type: ${msg.type}`);
         }
         if (!phoneNumberId) {
-          warnings.push("Missing metadata.phone_number_id; scoped key uses unknown.");
+          warnings.push(
+            "Missing metadata.phone_number_id; scoped key uses unknown.",
+          );
         }
 
         const mediaDescriptor =
@@ -374,7 +378,9 @@ export function parseWhatsAppWebhookPayload(
             ...(msg.text?.body ? { textBody: msg.text.body } : {}),
             ...(media?.id ? { mediaId: media.id } : {}),
             ...(media?.mime_type ? { mimeType: media.mime_type } : {}),
-            ...(msg.document?.filename ? { filename: msg.document.filename } : {}),
+            ...(msg.document?.filename
+              ? { filename: msg.document.filename }
+              : {}),
             ...(msg.document?.caption || msg.image?.caption
               ? { caption: msg.document?.caption ?? msg.image?.caption }
               : {}),

@@ -1,8 +1,5 @@
 import Decimal from "decimal.js";
-import {
-  computeLineDiscount,
-  type DiscountType,
-} from "@coridawn/contracts";
+import { computeLineDiscount, type DiscountType } from "@coridawn/contracts";
 import {
   D,
   ensureMoneyDecimalConfig,
@@ -279,7 +276,8 @@ export interface DefaultFlowLedgerOptions {
 const EXCLUDED_DEFAULT_VALUE_LEDGER_RE =
   /\b(discount|round\s*off|bank\s*charges)\b/i;
 
-const IMPORT_PURCHASE_CODE_RE = /(?:^|[_-])PUR_IMPORT(?:$|[_-])|(?:^|[_-])IMPORT(?:$|[_-])/i;
+const IMPORT_PURCHASE_CODE_RE =
+  /(?:^|[_-])PUR_IMPORT(?:$|[_-])|(?:^|[_-])IMPORT(?:$|[_-])/i;
 const IMPORT_PURCHASE_NAME_RE = /\bimports?\b/i;
 const RETURN_PURCHASE_CODE_RE = /(?:^|[_-])PUR_RET(?:$|[_-])/i;
 const RETURN_PURCHASE_NAME_RE = /\bpurchase\s*returns?\b/i;
@@ -326,7 +324,11 @@ export function isGenuineImportTransaction(
     return true;
   }
   const regType = ctx.supplierGstRegistrationType?.trim().toLowerCase();
-  if (regType === "overseas" || regType === "foreign" || regType === "non_resident") {
+  if (
+    regType === "overseas" ||
+    regType === "foreign" ||
+    regType === "non_resident"
+  ) {
     return true;
   }
   if (ctx.billOfEntryNumber && ctx.billOfEntryNumber.trim().length > 0) {
@@ -442,10 +444,7 @@ export interface FlowCostCentreAllocationInput {
 }
 
 export type ItcEligibilityKind =
-  | "eligible"
-  | "ineligible_17_5"
-  | "capital_goods"
-  | "input_services";
+  "eligible" | "ineligible_17_5" | "capital_goods" | "input_services";
 
 export interface FlowPostingLineMeta {
   kind: "item" | "journal" | "charge" | "party" | "cash" | "tax" | "other";
@@ -575,7 +574,8 @@ export function resolveLineDiscount(
       qty: line.quantity,
       rate: line.rate,
       discountType: line.discountType,
-      discountValue: line.discountValue ?? line.discountPercent ?? line.discount,
+      discountValue:
+        line.discountValue ?? line.discountPercent ?? line.discount,
       freeQty: line.freeQty ?? null,
     });
     return {
@@ -823,9 +823,9 @@ export interface BuildFlowArgs {
     tdsRate?: string | null;
     discountAmount?: string | null;
     discountPercent?: string | null;
-  discountType?: DiscountType | null;
-  discountValue?: string | null;
-  freeQty?: string | null;
+    discountType?: DiscountType | null;
+    discountValue?: string | null;
+    freeQty?: string | null;
     narration?: string | null;
     postingType?: "REAL" | "STATISTICAL" | null;
   }>;

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAuthRuntimeConfig } from "../config";
-import { buildClearSessionCookies, emitAuthEmail, sendEmailOtp } from "../security-service";
+import {
+  buildClearSessionCookies,
+  emitAuthEmail,
+  sendEmailOtp,
+} from "../security-service";
 
 const developmentEnv: NodeJS.ProcessEnv = {
   NODE_ENV: "development",
@@ -140,7 +144,9 @@ describe("Cross-subdomain logout & OTP email delivery guards", () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "a".repeat(32));
 
     const headers = await buildClearSessionCookies();
-    expect(headers.some((h) => h.includes("Max-Age=0") && !h.includes("Domain="))).toBe(true);
+    expect(
+      headers.some((h) => h.includes("Max-Age=0") && !h.includes("Domain=")),
+    ).toBe(true);
     expect(headers.some((h) => h.includes("Domain=.example.test"))).toBe(true);
   });
 
@@ -162,7 +168,9 @@ describe("Cross-subdomain logout & OTP email delivery guards", () => {
 
     vi.stubEnv("RESEND_API_KEY", "re_test_dummy_key");
     vi.stubEnv("AUTH_FROM_EMAIL", "Coridawn Auth <auth@example.test>");
-    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     await emitAuthEmail({

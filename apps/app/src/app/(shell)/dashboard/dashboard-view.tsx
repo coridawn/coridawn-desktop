@@ -376,7 +376,9 @@ export function DashboardView({
                     align: "right",
                     sortable: true,
                     sortValue: (r) => r.outstanding,
-                    cell: (r) => <Money value={r.outstanding} zeroAsDash tabular />,
+                    cell: (r) => (
+                      <Money value={r.outstanding} zeroAsDash tabular />
+                    ),
                   },
                   {
                     id: "lastEntryDate",
@@ -386,7 +388,11 @@ export function DashboardView({
                     sortable: true,
                     sortValue: (r) => r.lastEntryDate ?? "",
                     cell: (r) =>
-                      r.lastEntryDate ? <DateText value={r.lastEntryDate} /> : "—",
+                      r.lastEntryDate ? (
+                        <DateText value={r.lastEntryDate} />
+                      ) : (
+                        "—"
+                      ),
                   },
                 ] satisfies DataTableColumn<
                   DashboardData["topCustomers"][number]
@@ -449,7 +455,8 @@ export function DashboardView({
                     align: "right",
                     sortable: true,
                     sortValue: (r) => r.dueDate ?? "",
-                    cell: (r) => (r.dueDate ? <DateText value={r.dueDate} /> : "—"),
+                    cell: (r) =>
+                      r.dueDate ? <DateText value={r.dueDate} /> : "—",
                   },
                   {
                     id: "outstanding",

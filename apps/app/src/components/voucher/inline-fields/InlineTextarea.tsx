@@ -68,10 +68,10 @@ export function InlineTextarea({
           id={id}
           data-testid={dataTestId}
           aria-label={
-          value.trim()
-            ? `${ariaLabel || placeholder}: ${value.trim()}`
-            : ariaLabel || placeholder
-        }
+            value.trim()
+              ? `${ariaLabel || placeholder}: ${value.trim()}`
+              : ariaLabel || placeholder
+          }
           rows={effectiveRows}
           value={draft}
           onChange={(e) => {

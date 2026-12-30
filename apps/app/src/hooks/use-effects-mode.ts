@@ -25,7 +25,8 @@ export function useEffectsMode(): ResolvedEffects {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setOsReduced(mq.matches);
-    const onChange = (event: MediaQueryListEvent) => setOsReduced(event.matches);
+    const onChange = (event: MediaQueryListEvent) =>
+      setOsReduced(event.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);

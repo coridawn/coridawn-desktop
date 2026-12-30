@@ -55,10 +55,10 @@ export async function planAndRepairVoucherLifecycle(options: {
     }
 
     if (row.status === "draft") {
-      const needsNumberReset = row.voucher_number.trim().toUpperCase() !== "DRAFT";
+      const needsNumberReset =
+        row.voucher_number.trim().toUpperCase() !== "DRAFT";
       const nextDraftRef =
-        row.draft_ref ??
-        `DRF-${randomBytes(3).toString("hex").toUpperCase()}`;
+        row.draft_ref ?? `DRF-${randomBytes(3).toString("hex").toUpperCase()}`;
       if (needsNumberReset) fixedDraftNumbers += 1;
       if (!row.draft_ref) backfilledDraftRefs += 1;
 
@@ -84,7 +84,10 @@ export async function planAndRepairVoucherLifecycle(options: {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("backfill-voucher-lifecycle.ts")) {
+if (
+  import.meta.url === `file://${process.argv[1]}` ||
+  process.argv[1]?.endsWith("backfill-voucher-lifecycle.ts")
+) {
   const summary = await planAndRepairVoucherLifecycle({
     apply: ALLOWED_LIFECYCLE_REPAIRS,
   });

@@ -447,7 +447,7 @@ export function HierarchicalComboboxStudio() {
             <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
               <div className="flex flex-col gap-3 border border-border bg-surface-secondary/40 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Live Component Preview
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -618,7 +618,7 @@ export function HierarchicalComboboxStudio() {
               {/* Selection & Event Inspector */}
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Selection & Path Inspector
                   </span>
                   <span className="text-xs tabular-nums text-muted-foreground">

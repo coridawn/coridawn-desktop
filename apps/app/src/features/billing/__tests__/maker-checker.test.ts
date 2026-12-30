@@ -129,7 +129,9 @@ describe("Maker-Checker approval policy evaluator", () => {
       makerRole: "staff",
     });
     expect(cf.requiresApproval).toBe(true);
-    expect(cf.matchedRules.some((r) => r.policyId === "pol-bank-cf")).toBe(true);
+    expect(cf.matchedRules.some((r) => r.policyId === "pol-bank-cf")).toBe(
+      true,
+    );
   });
 });
 

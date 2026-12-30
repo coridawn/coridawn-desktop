@@ -97,8 +97,14 @@ export function VoucherPrintTemplate({
   className,
 }: VoucherPrintTemplateProps) {
   const spec = getPrintPaperSpec(paperId);
-  const isThermal = spec.isThermal || templateId === "thermal-80" || templateId === "thermal-58";
-  const isCompact = templateId === "compact-business" || paperId === "a5-portrait" || paperId === "a5-landscape";
+  const isThermal =
+    spec.isThermal ||
+    templateId === "thermal-80" ||
+    templateId === "thermal-58";
+  const isCompact =
+    templateId === "compact-business" ||
+    paperId === "a5-portrait" ||
+    paperId === "a5-landscape";
   const isClassic = templateId === "gst-classic";
 
   const showLogo = sections?.showLogo ?? true;
@@ -126,16 +132,19 @@ export function VoucherPrintTemplate({
       >
         {/* Centered Header */}
         <div className="text-center pb-2 border-b border-dashed border-paper-foreground/60">
-          <div className={cn("font-bold tracking-tight", is58 ? "text-xs" : "text-sm")}>
+          <div
+            className={cn(
+              "font-bold tracking-tight",
+              is58 ? "text-xs" : "text-sm",
+            )}
+          >
             {data.companyName}
           </div>
           {data.companyAddress && (
             <div className="break-words">{data.companyAddress}</div>
           )}
           {data.companyGstin && <div>GSTIN: {data.companyGstin}</div>}
-          <div className="mt-1 font-semibold uppercase tracking-wide">
-            {data.documentTitle}
-          </div>
+          <div className="mt-1 font-semibold">{data.documentTitle}</div>
         </div>
 
         {/* Receipt Meta */}
@@ -166,7 +175,10 @@ export function VoucherPrintTemplate({
                     line.baseUnit &&
                     (line.unit ?? "").toLowerCase() !==
                       line.baseUnit.toLowerCase() && (
-                      <span> ({line.baseQty} {line.baseUnit})</span>
+                      <span>
+                        {" "}
+                        ({line.baseQty} {line.baseUnit})
+                      </span>
                     )}{" "}
                   × {line.rate}
                   {line.discount && line.discount !== "0.00"
@@ -296,11 +308,18 @@ export function VoucherPrintTemplate({
             </div>
           )}
           <div className="min-w-0 space-y-0.5">
-            <h1 className={cn("font-bold text-paper-foreground", isCompact ? "text-sm" : "text-base")}>
+            <h1
+              className={cn(
+                "font-bold text-paper-foreground",
+                isCompact ? "text-sm" : "text-base",
+              )}
+            >
               {data.companyName}
             </h1>
             {data.companyAddress && (
-              <p className="text-paper-muted break-words">{data.companyAddress}</p>
+              <p className="text-paper-muted break-words">
+                {data.companyAddress}
+              </p>
             )}
             <p className="text-paper-muted">
               {data.companyGstin ? `GSTIN: ${data.companyGstin}` : ""}
@@ -311,7 +330,12 @@ export function VoucherPrintTemplate({
         </div>
 
         <div className="text-right shrink-0 space-y-0.5">
-          <div className={cn("font-bold uppercase tracking-wide text-primary", isCompact ? "text-xs" : "text-sm")}>
+          <div
+            className={cn(
+              "font-bold text-primary",
+              isCompact ? "text-xs" : "text-sm",
+            )}
+          >
             {data.documentTitle}
           </div>
           <div className="font-semibold">#{data.voucherNumber}</div>
@@ -333,25 +357,35 @@ export function VoucherPrintTemplate({
         )}
       >
         <div className="min-w-0 space-y-0.5">
-          <div className="text-[9px] font-semibold uppercase tracking-wider text-paper-muted">
+          <div className="text-[9px] font-semibold text-paper-muted">
             Bill To / Party
           </div>
           <div className="font-semibold text-paper-foreground break-words">
             {data.partyName}
           </div>
           {data.partyAddress && (
-            <div className="text-paper-muted break-words">{data.partyAddress}</div>
+            <div className="text-paper-muted break-words">
+              {data.partyAddress}
+            </div>
           )}
           {data.partyGstin && <div>GSTIN: {data.partyGstin}</div>}
         </div>
         <div className="text-right space-y-0.5">
-          <div className="text-[9px] font-semibold uppercase tracking-wider text-paper-muted">
+          <div className="text-[9px] font-semibold text-paper-muted">
             Tax &amp; Dispatch
           </div>
-          {data.placeOfSupply && <div>Place of Supply: {data.placeOfSupply}</div>}
-          <div>{data.isInterstate ? "Interstate (IGST)" : "Intra-state (CGST + SGST)"}</div>
+          {data.placeOfSupply && (
+            <div>Place of Supply: {data.placeOfSupply}</div>
+          )}
+          <div>
+            {data.isInterstate
+              ? "Interstate (IGST)"
+              : "Intra-state (CGST + SGST)"}
+          </div>
           {data.ewayBillRef && <div>E-Way Bill: {data.ewayBillRef}</div>}
-          {data.irn && <div className="break-all text-[9px]">IRN: {data.irn}</div>}
+          {data.irn && (
+            <div className="break-all text-[9px]">IRN: {data.irn}</div>
+          )}
         </div>
       </div>
 
@@ -388,9 +422,15 @@ export function VoucherPrintTemplate({
               key={line.id}
               className="border-b border-paper-border print-keep-together"
             >
-              <td className="py-1.5 px-1 text-center text-paper-muted">{i + 1}</td>
-              <td className="py-1.5 px-1 break-words font-medium">{line.name}</td>
-              <td className="py-1.5 px-1 text-paper-muted">{line.hsnSac || "—"}</td>
+              <td className="py-1.5 px-1 text-center text-paper-muted">
+                {i + 1}
+              </td>
+              <td className="py-1.5 px-1 break-words font-medium">
+                {line.name}
+              </td>
+              <td className="py-1.5 px-1 text-paper-muted">
+                {line.hsnSac || "—"}
+              </td>
               <td className="py-1.5 px-1 text-right">
                 <div>
                   {line.qty} {line.unit ?? ""}
@@ -414,7 +454,9 @@ export function VoucherPrintTemplate({
                 ) : null}
               </td>
               <td className="py-1.5 px-1 text-right">{line.gstRate ?? "0"}%</td>
-              <td className="py-1.5 px-1 text-right font-semibold">{line.total}</td>
+              <td className="py-1.5 px-1 text-right font-semibold">
+                {line.total}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -425,10 +467,12 @@ export function VoucherPrintTemplate({
         <div className="col-span-7 space-y-1">
           {data.amountInWords && (
             <>
-              <div className="text-[9px] font-semibold uppercase tracking-wider text-paper-muted">
+              <div className="text-[9px] font-semibold text-paper-muted">
                 Amount in Words
               </div>
-              <div className="font-medium break-words">{data.amountInWords}</div>
+              <div className="font-medium break-words">
+                {data.amountInWords}
+              </div>
             </>
           )}
         </div>
@@ -477,7 +521,7 @@ export function VoucherPrintTemplate({
       {/* HSN Summary */}
       {showHsnSummary && data.hsnSummary && data.hsnSummary.length > 0 && (
         <div className="mb-4 print-keep-together">
-          <div className="text-[9px] font-semibold uppercase tracking-wider text-paper-muted mb-1">
+          <div className="text-[9px] font-semibold text-paper-muted mb-1">
             HSN / SAC Tax Summary
           </div>
           <Table
@@ -497,13 +541,18 @@ export function VoucherPrintTemplate({
             </thead>
             <tbody>
               {data.hsnSummary.map((row, idx) => (
-                <tr key={`${row.hsnSac}-${idx}`} className="border-b border-paper-border/60">
+                <tr
+                  key={`${row.hsnSac}-${idx}`}
+                  className="border-b border-paper-border/60"
+                >
                   <td className="py-1 px-1.5">{row.hsnSac || "—"}</td>
                   <td className="py-1 px-1.5 text-right">{row.taxable}</td>
                   <td className="py-1 px-1.5 text-right">{row.cgst}</td>
                   <td className="py-1 px-1.5 text-right">{row.sgst}</td>
                   <td className="py-1 px-1.5 text-right">{row.igst}</td>
-                  <td className="py-1 px-1.5 text-right font-medium">{row.totalTax}</td>
+                  <td className="py-1 px-1.5 text-right font-medium">
+                    {row.totalTax}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -514,25 +563,26 @@ export function VoucherPrintTemplate({
       {/* Footer: Bank/QR + Terms + Signatory */}
       <div className="grid grid-cols-12 gap-4 pt-3 border-t border-paper-border print-keep-together">
         <div className="col-span-7 space-y-2">
-          {showBankAndQr && (data.bankName || data.upiId || data.qrSvgDataUrl) && (
-            <div className="flex items-start gap-3">
-              {data.qrSvgDataUrl && (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={data.qrSvgDataUrl}
-                  alt="UPI QR"
-                  className="size-16 shrink-0"
-                />
-              )}
-              <div className="space-y-0.5 text-[10px]">
-                <div className="font-semibold">Bank &amp; UPI Details</div>
-                {data.bankName && <div>{data.bankName}</div>}
-                {data.bankAccount && <div>A/c: {data.bankAccount}</div>}
-                {data.bankIfsc && <div>IFSC: {data.bankIfsc}</div>}
-                {data.upiId && <div>UPI: {data.upiId}</div>}
+          {showBankAndQr &&
+            (data.bankName || data.upiId || data.qrSvgDataUrl) && (
+              <div className="flex items-start gap-3">
+                {data.qrSvgDataUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={data.qrSvgDataUrl}
+                    alt="UPI QR"
+                    className="size-16 shrink-0"
+                  />
+                )}
+                <div className="space-y-0.5 text-[10px]">
+                  <div className="font-semibold">Bank &amp; UPI Details</div>
+                  {data.bankName && <div>{data.bankName}</div>}
+                  {data.bankAccount && <div>A/c: {data.bankAccount}</div>}
+                  {data.bankIfsc && <div>IFSC: {data.bankIfsc}</div>}
+                  {data.upiId && <div>UPI: {data.upiId}</div>}
+                </div>
               </div>
-            </div>
-          )}
+            )}
           {data.terms && (
             <div className="text-[9px] text-paper-muted break-words">
               <strong className="text-paper-foreground">Terms: </strong>

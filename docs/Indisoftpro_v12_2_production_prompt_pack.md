@@ -88,7 +88,7 @@ Therefore: stroke icons = HugeIcons free. Filled/duotone icons = **Phosphor** (`
 
 Naming map (ERPNext term, then Coridawn label, then why):
 
-| ERPNext                       | Coridawn label                                                          | Note                            |
+| ERPNext                       | Coridawn label                                                             | Note                            |
 | ----------------------------- | -------------------------------------------------------------------------- | ------------------------------- |
 | Selling (module)              | **Sell**                                                                   |                                 |
 | Buying                        | **Buy**                                                                    |                                 |

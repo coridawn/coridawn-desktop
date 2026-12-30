@@ -45,7 +45,9 @@ export async function printElementInIsolatedIframe(
   const measuredHeightMm = spec.isThermal
     ? Math.max(
         60,
-        Math.ceil((element.scrollHeight * 25.4) / 96) + spec.paddingMm.bottom + 4,
+        Math.ceil((element.scrollHeight * 25.4) / 96) +
+          spec.paddingMm.bottom +
+          4,
       )
     : null;
   const pageCss = buildDynamicPageCss(spec, measuredHeightMm);

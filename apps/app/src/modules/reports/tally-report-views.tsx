@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { CoaGroupNode, CoaTreeRollupResult } from "@coridawn/services/reports/coa-tree";
+import type {
+  CoaGroupNode,
+  CoaTreeRollupResult,
+} from "@coridawn/services/reports/coa-tree";
 import type {
   CashFlowReport,
   ExceptionReportsResult,
@@ -219,7 +222,10 @@ export function HierarchicalBalanceSheetView({
                 <TableRow>
                   <TableCell colSpan={2} className="py-10 text-center">
                     <div className="flex flex-col items-center gap-2">
-                      <Illustration name="reports-balance-sheet-empty" size="sm" />
+                      <Illustration
+                        name="reports-balance-sheet-empty"
+                        size="sm"
+                      />
                       <span className="text-xs text-muted-foreground">
                         No asset balances in this period.
                       </span>
@@ -507,12 +513,24 @@ export function HierarchicalTrialBalanceView({
                           {g.name}
                         </Link>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={g.openingDr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={g.openingCr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={g.periodDr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={g.periodCr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums font-medium"><Money value={g.closingDr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums font-medium"><Money value={g.closingCr} tabular /></TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={g.openingDr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={g.openingCr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={g.periodDr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={g.periodCr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums font-medium">
+                        <Money value={g.closingDr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums font-medium">
+                        <Money value={g.closingCr} tabular />
+                      </TableCell>
                     </TableRow>
                   );
                 })
@@ -528,16 +546,31 @@ export function HierarchicalTrialBalanceView({
                       className="cursor-pointer hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <TableCell>
-                        <Link href={href} className="font-medium text-foreground">
+                        <Link
+                          href={href}
+                          className="font-medium text-foreground"
+                        >
                           {l.name}
                         </Link>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={l.openingDr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={l.openingCr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={l.periodDr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={l.periodCr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums font-medium"><Money value={l.closingDr} tabular /></TableCell>
-                      <TableCell className="text-right tabular-nums font-medium"><Money value={l.closingCr} tabular /></TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={l.openingDr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={l.openingCr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={l.periodDr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={l.periodCr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums font-medium">
+                        <Money value={l.closingDr} tabular />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums font-medium">
+                        <Money value={l.closingCr} tabular />
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -638,18 +671,26 @@ export function GroupSummaryDrilldownView({
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     <Money
-                      value={cg.openingDr !== "0.00" ? cg.openingDr : cg.openingCr}
+                      value={
+                        cg.openingDr !== "0.00" ? cg.openingDr : cg.openingCr
+                      }
                       tabular
                     />{" "}
                     <span className="text-xs text-muted-foreground">
                       {cg.openingDr !== "0.00" ? "Dr" : "Cr"}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums"><Money value={cg.periodDr} tabular /></TableCell>
-                  <TableCell className="text-right tabular-nums"><Money value={cg.periodCr} tabular /></TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <Money value={cg.periodDr} tabular />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <Money value={cg.periodCr} tabular />
+                  </TableCell>
                   <TableCell className="text-right tabular-nums font-semibold">
                     <Money value={cg.displayAmount} tabular />{" "}
-                    <span className="text-xs text-muted-foreground">{cg.displaySide}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {cg.displaySide}
+                    </span>
                   </TableCell>
                 </TableRow>
               );
@@ -666,7 +707,10 @@ export function GroupSummaryDrilldownView({
                   className="cursor-pointer hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <TableCell>
-                    <Link href={href} className="font-medium text-foreground ps-5">
+                    <Link
+                      href={href}
+                      className="font-medium text-foreground ps-5"
+                    >
                       {l.name}
                     </Link>
                   </TableCell>
@@ -682,19 +726,29 @@ export function GroupSummaryDrilldownView({
                       {l.openingDr !== "0.00" ? "Dr" : "Cr"}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums"><Money value={l.periodDr} tabular /></TableCell>
-                  <TableCell className="text-right tabular-nums"><Money value={l.periodCr} tabular /></TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <Money value={l.periodDr} tabular />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <Money value={l.periodCr} tabular />
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     <Money value={l.displayAmount} tabular />{" "}
-                    <span className="text-xs text-muted-foreground">{l.displaySide}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {l.displaySide}
+                    </span>
                   </TableCell>
                 </TableRow>
               );
             })}
             <TableRow className="bg-surface-secondary/50 font-semibold">
               <TableCell colSpan={3}>Group Total</TableCell>
-              <TableCell className="text-right tabular-nums"><Money value={data.totalPeriodDr} tabular /></TableCell>
-              <TableCell className="text-right tabular-nums"><Money value={data.totalPeriodCr} tabular /></TableCell>
+              <TableCell className="text-right tabular-nums">
+                <Money value={data.totalPeriodDr} tabular />
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                <Money value={data.totalPeriodCr} tabular />
+              </TableCell>
               <TableCell className="text-right tabular-nums">
                 <Money value={data.group.displayAmount} tabular />{" "}
                 <span className="text-xs text-muted-foreground">
@@ -746,7 +800,11 @@ export function RegisterMonthlyAndVouchersView({
 
   return (
     <ReportDrilldownShell
-      title={selectedMonth ? `${title} — ${selectedMonth}` : `${title} (Monthly Summary)`}
+      title={
+        selectedMonth
+          ? `${title} — ${selectedMonth}`
+          : `${title} (Monthly Summary)`
+      }
       subtitle={
         selectedMonth
           ? "Click any voucher to inspect or edit with Back-to-Report navigation"
@@ -794,18 +852,27 @@ export function RegisterMonthlyAndVouchersView({
                     >
                       <TableCell className="tabular-nums">{v.date}</TableCell>
                       <TableCell>
-                        <Link href={vHref} className="font-medium text-primary hover:underline">
+                        <Link
+                          href={vHref}
+                          className="font-medium text-primary hover:underline"
+                        >
                           {v.voucherNumber}
                         </Link>
                       </TableCell>
-                      <TableCell className="capitalize">{v.voucherType.replaceAll("_", " ")}</TableCell>
+                      <TableCell className="capitalize">
+                        {v.voucherType.replaceAll("_", " ")}
+                      </TableCell>
                       <TableCell className="max-w-xs truncate text-muted-foreground">
                         {v.narration ?? "—"}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums"><Money value={v.amount} tabular /></TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        <Money value={v.amount} tabular />
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">
                         <Money value={v.runningBalance} tabular />{" "}
-                        <span className="text-xs text-muted-foreground">{v.runningSide}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {v.runningSide}
+                        </span>
                       </TableCell>
                     </TableRow>
                   );
@@ -829,7 +896,9 @@ export function RegisterMonthlyAndVouchersView({
               {months.map((m) => {
                 const pct = Math.min(
                   100,
-                  Math.round(((Number.parseFloat(m.netAmount) || 0) / maxNet) * 100),
+                  Math.round(
+                    ((Number.parseFloat(m.netAmount) || 0) / maxNet) * 100,
+                  ),
                 );
                 const mHref = hrefFor(
                   `${baseHref}?month=${encodeURIComponent(m.monthKey)}`,
@@ -842,13 +911,22 @@ export function RegisterMonthlyAndVouchersView({
                     className="cursor-pointer hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <TableCell>
-                      <Link href={mHref} className="font-medium text-foreground">
+                      <Link
+                        href={mHref}
+                        className="font-medium text-foreground"
+                      >
                         {m.label}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{m.voucherCount}</TableCell>
-                    <TableCell className="text-right tabular-nums"><Money value={m.debitTotal} tabular /></TableCell>
-                    <TableCell className="text-right tabular-nums"><Money value={m.creditTotal} tabular /></TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {m.voucherCount}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <Money value={m.debitTotal} tabular />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <Money value={m.creditTotal} tabular />
+                    </TableCell>
                     <TableCell>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
                         <div
@@ -859,7 +937,9 @@ export function RegisterMonthlyAndVouchersView({
                     </TableCell>
                     <TableCell className="text-right tabular-nums font-medium">
                       <Money value={m.closingBalance} tabular />{" "}
-                      <span className="text-xs text-muted-foreground">{m.closingSide}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {m.closingSide}
+                      </span>
                     </TableCell>
                   </TableRow>
                 );
@@ -887,12 +967,24 @@ export function HierarchicalStockSummaryView({
           <TableCell style={{ paddingLeft: `${12 + g.depth * 16}px` }}>
             {g.name}
           </TableCell>
-          <TableCell className="text-right tabular-nums">{g.openingQty}</TableCell>
-          <TableCell className="text-right tabular-nums"><Money value={g.openingValue} tabular /></TableCell>
-          <TableCell className="text-right tabular-nums">{g.inwardQty}</TableCell>
-          <TableCell className="text-right tabular-nums">{g.outwardQty}</TableCell>
-          <TableCell className="text-right tabular-nums">{g.closingQty}</TableCell>
-          <TableCell className="text-right tabular-nums"><Money value={g.closingValue} tabular /></TableCell>
+          <TableCell className="text-right tabular-nums">
+            {g.openingQty}
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            <Money value={g.openingValue} tabular />
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            {g.inwardQty}
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            {g.outwardQty}
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            {g.closingQty}
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
+            <Money value={g.closingValue} tabular />
+          </TableCell>
         </TableRow>
         {renderRows(g.children)}
         {g.items.map((it) => (
@@ -910,12 +1002,24 @@ export function HierarchicalStockSummaryView({
                 </span>
               )}
             </TableCell>
-            <TableCell className="text-right tabular-nums">{it.openingQty}</TableCell>
-            <TableCell className="text-right tabular-nums"><Money value={it.openingValue} tabular /></TableCell>
-            <TableCell className="text-right tabular-nums">{it.inwardQty}</TableCell>
-            <TableCell className="text-right tabular-nums">{it.outwardQty}</TableCell>
-            <TableCell className="text-right tabular-nums font-medium">{it.closingQty}</TableCell>
-            <TableCell className="text-right tabular-nums font-medium"><Money value={it.closingValue} tabular /></TableCell>
+            <TableCell className="text-right tabular-nums">
+              {it.openingQty}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              <Money value={it.openingValue} tabular />
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {it.inwardQty}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {it.outwardQty}
+            </TableCell>
+            <TableCell className="text-right tabular-nums font-medium">
+              {it.closingQty}
+            </TableCell>
+            <TableCell className="text-right tabular-nums font-medium">
+              <Money value={it.closingValue} tabular />
+            </TableCell>
           </TableRow>
         ))}
       </React.Fragment>
@@ -1015,13 +1119,17 @@ export function CashFlowStatementView({ data }: { data: CashFlowReport }) {
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl bg-card p-5 shadow-container">
-          <p className="text-xs text-muted-foreground">Net Operating Cash Flow</p>
+          <p className="text-xs text-muted-foreground">
+            Net Operating Cash Flow
+          </p>
           <p className="mt-1 text-xl font-semibold tabular-nums">
             <Money value={data.operatingNet} tabular />
           </p>
         </div>
         <div className="rounded-2xl bg-card p-5 shadow-container">
-          <p className="text-xs text-muted-foreground">Net Investing / Financing</p>
+          <p className="text-xs text-muted-foreground">
+            Net Investing / Financing
+          </p>
           <p className="mt-1 text-xl font-semibold tabular-nums">
             <Money value={data.investingNet} tabular />
           </p>
@@ -1047,9 +1155,15 @@ export function CashFlowStatementView({ data }: { data: CashFlowReport }) {
             {data.months.map((m) => (
               <TableRow key={m.monthKey}>
                 <TableCell className="font-medium">{m.label}</TableCell>
-                <TableCell className="text-right tabular-nums"><Money value={m.inflow} tabular /></TableCell>
-                <TableCell className="text-right tabular-nums"><Money value={m.outflow} tabular /></TableCell>
-                <TableCell className="text-right tabular-nums font-medium"><Money value={m.net} tabular /></TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <Money value={m.inflow} tabular />
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <Money value={m.outflow} tabular />
+                </TableCell>
+                <TableCell className="text-right tabular-nums font-medium">
+                  <Money value={m.net} tabular />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -1079,7 +1193,13 @@ export function ExceptionReportsView({
         <section className="overflow-hidden rounded-2xl bg-card shadow-container">
           <div className="flex items-center justify-between border-b border-grid-border px-4 py-3">
             <h2 className="text-sm font-semibold">Negative Ledgers</h2>
-            <Badge variant={data.negativeLedgers.length > 0 ? "warning-light" : "success-light"}>
+            <Badge
+              variant={
+                data.negativeLedgers.length > 0
+                  ? "warning-light"
+                  : "success-light"
+              }
+            >
               {data.negativeLedgers.length}
             </Badge>
           </div>
@@ -1095,7 +1215,10 @@ export function ExceptionReportsView({
             <TableBody>
               {data.negativeLedgers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="py-6 text-center text-xs text-muted-foreground">
+                  <TableCell
+                    colSpan={4}
+                    className="py-6 text-center text-xs text-muted-foreground"
+                  >
                     No negative ledger balances found.
                   </TableCell>
                 </TableRow>
@@ -1104,13 +1227,17 @@ export function ExceptionReportsView({
                   <TableRow key={l.accountId}>
                     <TableCell>
                       <Link
-                        href={hrefFor(`/reports/ledger?account=${encodeURIComponent(l.accountId)}`)}
+                        href={hrefFor(
+                          `/reports/ledger?account=${encodeURIComponent(l.accountId)}`,
+                        )}
                         className="font-medium text-primary hover:underline"
                       >
                         {l.name}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{l.groupName}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {l.groupName}
+                    </TableCell>
                     <TableCell>{l.expectedSide}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       <Money value={l.balance} tabular /> {l.side}
@@ -1125,7 +1252,13 @@ export function ExceptionReportsView({
         <section className="overflow-hidden rounded-2xl bg-card shadow-container">
           <div className="flex items-center justify-between border-b border-grid-border px-4 py-3">
             <h2 className="text-sm font-semibold">Negative Stock</h2>
-            <Badge variant={data.negativeStock.length > 0 ? "warning-light" : "success-light"}>
+            <Badge
+              variant={
+                data.negativeStock.length > 0
+                  ? "warning-light"
+                  : "success-light"
+              }
+            >
               {data.negativeStock.length}
             </Badge>
           </div>
@@ -1140,7 +1273,10 @@ export function ExceptionReportsView({
             <TableBody>
               {data.negativeStock.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="py-6 text-center text-xs text-muted-foreground">
+                  <TableCell
+                    colSpan={3}
+                    className="py-6 text-center text-xs text-muted-foreground"
+                  >
                     No negative stock quantities found.
                   </TableCell>
                 </TableRow>
@@ -1170,7 +1306,9 @@ export function ExceptionReportsView({
 
         <section className="overflow-hidden rounded-2xl bg-card shadow-container">
           <div className="flex items-center justify-between border-b border-grid-border px-4 py-3">
-            <h2 className="text-sm font-semibold">Draft &amp; Optional Vouchers</h2>
+            <h2 className="text-sm font-semibold">
+              Draft &amp; Optional Vouchers
+            </h2>
             <Badge variant="secondary">{data.draftVouchers.length}</Badge>
           </div>
           <Table>
@@ -1186,7 +1324,10 @@ export function ExceptionReportsView({
             <TableBody>
               {data.draftVouchers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-6 text-center text-xs text-muted-foreground">
+                  <TableCell
+                    colSpan={5}
+                    className="py-6 text-center text-xs text-muted-foreground"
+                  >
                     No draft or optional vouchers pending.
                   </TableCell>
                 </TableRow>
@@ -1196,13 +1337,17 @@ export function ExceptionReportsView({
                     <TableCell className="tabular-nums">{d.date}</TableCell>
                     <TableCell>
                       <Link
-                        href={hrefFor(`/vouchers/${d.voucherId}?returnTo=${encodeURIComponent(hrefFor("/reports/exceptions"))}`)}
+                        href={hrefFor(
+                          `/vouchers/${d.voucherId}?returnTo=${encodeURIComponent(hrefFor("/reports/exceptions"))}`,
+                        )}
                         className="font-medium text-primary hover:underline"
                       >
                         {d.voucherNumber}
                       </Link>
                     </TableCell>
-                    <TableCell className="capitalize">{d.voucherType.replaceAll("_", " ")}</TableCell>
+                    <TableCell className="capitalize">
+                      {d.voucherType.replaceAll("_", " ")}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="warning-light">
                         {d.isOptional ? "Optional" : d.status}

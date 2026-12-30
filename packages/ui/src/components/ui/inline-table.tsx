@@ -94,34 +94,38 @@ export function InlineTable<T>({
     )
     .join(",");
 
-  const gridColumns = React.useMemo<DataGridColumnDef<InlineGridRow<T>>[]>(() => {
-    const mapped: DataGridColumnDef<InlineGridRow<T>>[] = columns.map((col) => ({
-      id: col.key,
-      label: typeof col.header === "string" ? col.header : col.key,
-      header: () => col.header,
-      ...(col.size !== undefined ? { size: col.size } : {}),
-      ...(col.minSize !== undefined ? { minSize: col.minSize } : {}),
-      ...(col.maxSize !== undefined ? { maxSize: col.maxSize } : {}),
-      cell: ({ row }) => {
-        const live = columnsRef.current.find((c) => c.key === col.key) ?? col;
-        return live.renderCell(row.original.__raw, row.original.__index);
-      },
-      enableSorting: false,
-      resizable: true,
-      meta: {
-        rightAlign: col.align === "right",
-        headerClassName: cn(
-          "text-xs font-medium text-muted-foreground",
-          col.align === "right" && "text-right",
-          col.className,
-        ),
-        cellClassName: cn(
-          "overflow-visible px-2.5 py-2.5 align-middle tabular-nums whitespace-normal",
-          col.align === "right" && "text-right",
-          col.className,
-        ),
-      },
-    }));
+  const gridColumns = React.useMemo<
+    DataGridColumnDef<InlineGridRow<T>>[]
+  >(() => {
+    const mapped: DataGridColumnDef<InlineGridRow<T>>[] = columns.map(
+      (col) => ({
+        id: col.key,
+        label: typeof col.header === "string" ? col.header : col.key,
+        header: () => col.header,
+        ...(col.size !== undefined ? { size: col.size } : {}),
+        ...(col.minSize !== undefined ? { minSize: col.minSize } : {}),
+        ...(col.maxSize !== undefined ? { maxSize: col.maxSize } : {}),
+        cell: ({ row }) => {
+          const live = columnsRef.current.find((c) => c.key === col.key) ?? col;
+          return live.renderCell(row.original.__raw, row.original.__index);
+        },
+        enableSorting: false,
+        resizable: true,
+        meta: {
+          rightAlign: col.align === "right",
+          headerClassName: cn(
+            "text-xs font-medium text-muted-foreground",
+            col.align === "right" && "text-right",
+            col.className,
+          ),
+          cellClassName: cn(
+            "overflow-visible px-2.5 py-2.5 align-middle tabular-nums whitespace-normal",
+            col.align === "right" && "text-right",
+            col.className,
+          ),
+        },
+      }),
+    );
 
     if (hasRemoveRow) {
       mapped.push({

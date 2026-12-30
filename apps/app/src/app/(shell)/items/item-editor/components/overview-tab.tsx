@@ -107,8 +107,8 @@ export function OverviewTab() {
   const [showCessTaxability, setShowCessTaxability] = React.useState(() =>
     Boolean(
       isPositiveDecimal(data.cessRate) ||
-        data.reverseCharge ||
-        data.taxability !== "taxable",
+      data.reverseCharge ||
+      data.taxability !== "taxable",
     ),
   );
 
@@ -128,14 +128,14 @@ export function OverviewTab() {
   const [showReorder, setShowReorder] = React.useState(() =>
     Boolean(
       isPositiveDecimal(data.reorderLevel) ||
-        isPositiveDecimal(data.reorderMinOrderQty),
+      isPositiveDecimal(data.reorderMinOrderQty),
     ),
   );
   const [showDimensions, setShowDimensions] = React.useState(() =>
     Boolean(
       packedDimensions.length ||
-        packedDimensions.width ||
-        packedDimensions.height,
+      packedDimensions.width ||
+      packedDimensions.height,
     ),
   );
   const [showBatchExpiry, setShowBatchExpiry] = React.useState(() =>
@@ -146,10 +146,10 @@ export function OverviewTab() {
   const [showControlling, setShowControlling] = React.useState(() =>
     Boolean(
       data.incomeAccountId ||
-        data.expenseAccountId ||
-        data.cogsAccountId ||
-        data.defaultProfitCentreId ||
-        data.defaultCostCentreId,
+      data.expenseAccountId ||
+      data.cogsAccountId ||
+      data.defaultProfitCentreId ||
+      data.defaultCostCentreId,
     ),
   );
 
@@ -217,7 +217,11 @@ export function OverviewTab() {
     ) {
       setShowDimensions(true);
     }
-  }, [packedDimensions.length, packedDimensions.width, packedDimensions.height]);
+  }, [
+    packedDimensions.length,
+    packedDimensions.width,
+    packedDimensions.height,
+  ]);
   React.useEffect(() => {
     if (data.isBatchWise || data.trackExpiry || data.shelfLifeDays) {
       setShowBatchExpiry(true);
@@ -436,7 +440,8 @@ export function OverviewTab() {
           <div className="grid grid-cols-1 gap-3 @[22rem]/card:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-selling-price" className="text-foreground">
-                Selling price (₹{baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
+                Selling price (₹
+                {baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
               </Label>
               <CurrencyInput
                 id="item-selling-price"
@@ -456,8 +461,12 @@ export function OverviewTab() {
             {purchaseVisible && (
               <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="item-buying-price" className="text-foreground">
-                    Buying price (₹{baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
+                  <Label
+                    htmlFor="item-buying-price"
+                    className="text-foreground"
+                  >
+                    Buying price (₹
+                    {baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
                   </Label>
                   {!isCaPro && !isPositiveDecimal(data.buyingPrice) && (
                     <Button
@@ -781,7 +790,10 @@ export function OverviewTab() {
           {cessVisible && (
             <div className="grid grid-cols-1 gap-4 border-t border-border-subdued pt-4 sm:grid-cols-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="overview-taxability" className="text-foreground">
+                <Label
+                  htmlFor="overview-taxability"
+                  className="text-foreground"
+                >
                   Taxability
                 </Label>
                 <Select
@@ -798,10 +810,7 @@ export function OverviewTab() {
                         type: "SET_FIELD",
                         field: "taxability",
                         value: next as
-                          | "taxable"
-                          | "exempt"
-                          | "nil_rated"
-                          | "non_gst",
+                          "taxable" | "exempt" | "nil_rated" | "non_gst",
                       });
                     }
                   }}
@@ -871,7 +880,10 @@ export function OverviewTab() {
           )}
 
           {!isCaPro &&
-            (!purchaseVisible || !mrpVisible || !hsnVisible || !cessVisible) && (
+            (!purchaseVisible ||
+              !mrpVisible ||
+              !hsnVisible ||
+              !cessVisible) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {!purchaseVisible && (
                   <ProgressiveChip
@@ -1164,7 +1176,9 @@ export function OverviewTab() {
                   id="overview-reorder-level"
                   placeholder="0"
                   value={data.reorderLevel || ""}
-                  suffix={baseUnit ? baseUnit.symbol || baseUnit.name : undefined}
+                  suffix={
+                    baseUnit ? baseUnit.symbol || baseUnit.name : undefined
+                  }
                   onChange={(val) =>
                     dispatch({
                       type: "SET_FIELD",
@@ -1180,7 +1194,9 @@ export function OverviewTab() {
                   id="overview-min-order-qty"
                   placeholder="0"
                   value={data.reorderMinOrderQty ?? data.minimumOrderQty ?? ""}
-                  suffix={baseUnit ? baseUnit.symbol || baseUnit.name : undefined}
+                  suffix={
+                    baseUnit ? baseUnit.symbol || baseUnit.name : undefined
+                  }
                   onChange={(val) => {
                     dispatch({
                       type: "SET_FIELD",
@@ -1394,5 +1410,3 @@ export function OverviewTab() {
     </div>
   );
 }
-
-

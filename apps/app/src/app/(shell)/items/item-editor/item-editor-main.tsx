@@ -11,10 +11,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
-import {
-  FormPage,
-  FormPageHeader,
-} from "@coridawn/ui/components/ui/form-page";
+import { FormPage, FormPageHeader } from "@coridawn/ui/components/ui/form-page";
 import {
   InspectorKeyValueRow,
   InspectorRail,
@@ -237,11 +234,7 @@ export function ItemEditorMain() {
             ? "Resolve duplicate match before saving."
             : undefined
         }
-        message={
-          isNew
-            ? "Unsaved item"
-            : m.formSystem.unsavedChanges
-        }
+        message={isNew ? "Unsaved item" : m.formSystem.unsavedChanges}
         savedMessage={m.formSystem.saved}
         saveLabel={isNew ? "Save" : m.formSystem.save}
         discardLabel={m.formSystem.discard}

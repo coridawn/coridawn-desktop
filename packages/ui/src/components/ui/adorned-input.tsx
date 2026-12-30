@@ -13,11 +13,10 @@ import type {
   ControlVariant,
 } from "@coridawn/ui/lib/control-styles";
 
-export interface AdornedInputProps
-  extends Omit<
-    React.InputHTMLAttributes<HTMLInputElement>,
-    "prefix" | "size"
-  > {
+export interface AdornedInputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "prefix" | "size"
+> {
   prefix?: React.ReactNode;
   suffix?: React.ReactNode;
   trailingAddon?: React.ReactNode;
@@ -68,10 +67,7 @@ export function AdornedInput({
             )}
           </InputGroupAddon>
         )}
-        <InputGroupInput
-          className={cn("min-w-0", inputClassName)}
-          {...props}
-        />
+        <InputGroupInput className={cn("min-w-0", inputClassName)} {...props} />
         {suffix !== undefined && suffix !== null && (
           <InputGroupAddon align="inline-end">
             {typeof suffix === "string" ? (

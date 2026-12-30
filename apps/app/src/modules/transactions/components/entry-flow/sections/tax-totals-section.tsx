@@ -227,7 +227,7 @@ export function TaxTotalsSection({
           {/* Notes */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-caption font-semibold text-muted-foreground">
                 Notes
               </span>
               {onDraftAiNotes && (
@@ -254,7 +254,7 @@ export function TaxTotalsSection({
           {/* Terms with Insert Terms ▾ dropdown */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-caption font-semibold text-muted-foreground">
                 Terms & Conditions
               </span>
 
@@ -632,7 +632,7 @@ export function TaxTotalsSection({
         <div className="flex flex-col gap-1 text-caption text-muted-foreground">
           {styleConfig.showBankDetails && companyProfile?.bankAccountNumber && (
             <div className="space-y-0.5">
-              <span className="font-semibold text-foreground uppercase tracking-wider text-caption">
+              <span className="font-semibold text-foreground text-caption">
                 Bank Details
               </span>
               {companyProfile.bankName && (

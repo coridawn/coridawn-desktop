@@ -4,8 +4,7 @@
  * (e.g. HSN/SAC rate checks or record searches) within the same turn.
  */
 
-export const DEDUPE_NOTE =
-  "Already fetched above — proceed to draft/respond";
+export const DEDUPE_NOTE = "Already fetched above — proceed to draft/respond";
 
 export const DEDUPE_ELIGIBLE_READ_TOOLS: ReadonlySet<string> = new Set([
   "suggest_hsn_sac",
@@ -50,7 +49,10 @@ export function stableStringify(value: unknown): string {
 
 export interface TurnToolDedupeCache {
   keyFor(toolName: string, args: unknown): string;
-  get(toolName: string, args: unknown): { hit: true; value: unknown } | { hit: false };
+  get(
+    toolName: string,
+    args: unknown,
+  ): { hit: true; value: unknown } | { hit: false };
   set(toolName: string, args: unknown, value: unknown): void;
   wrapDuplicateResult(cachedValue: unknown): unknown;
   size(): number;

@@ -50,9 +50,7 @@ export function GodownStockGrid({
         dataType: "stock",
         sortable: true,
         sortValue: (row) => row.godownName ?? "Primary",
-        cell: (row) => (
-          <MiddleTruncate text={row.godownName ?? "Primary"} />
-        ),
+        cell: (row) => <MiddleTruncate text={row.godownName ?? "Primary"} />,
         reference: {
           entity: "warehouse",
           getId: (row) => row.godownId ?? null,
@@ -196,7 +194,9 @@ export function ItemMovementGrid({
                     </ReferenceCell>
                   ) : null}
                   {r.referenceNote ? (
-                    <span className="text-muted-foreground">{r.referenceNote}</span>
+                    <span className="text-muted-foreground">
+                      {r.referenceNote}
+                    </span>
                   ) : null}
                 </div>
               ) : null}
@@ -210,9 +210,7 @@ export function ItemMovementGrid({
         dataType: "stock",
         sortable: true,
         sortValue: (row) => row.godownName ?? "Primary",
-        cell: (row) => (
-          <MiddleTruncate text={row.godownName ?? "Primary"} />
-        ),
+        cell: (row) => <MiddleTruncate text={row.godownName ?? "Primary"} />,
         reference: {
           entity: "warehouse",
           getId: (row) => row.godownId ?? null,
@@ -362,9 +360,7 @@ export function ItemBatchGrid({
         dataType: "stock",
         sortable: true,
         sortValue: (row) => row.godownName ?? "Primary",
-        cell: (row) => (
-          <MiddleTruncate text={row.godownName ?? "Primary"} />
-        ),
+        cell: (row) => <MiddleTruncate text={row.godownName ?? "Primary"} />,
         reference: {
           entity: "warehouse",
           getId: (row) => row.godownId ?? null,

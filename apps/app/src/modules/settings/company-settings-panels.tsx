@@ -425,7 +425,9 @@ export function ProfileSettingsPanel({
                   <span className="text-muted-foreground">{step.detail}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={step.done ? "success-light" : "warning-light"}>
+                  <Badge
+                    variant={step.done ? "success-light" : "warning-light"}
+                  >
                     {step.done ? "Done" : "Pending"}
                   </Badge>
                   <Button
@@ -458,374 +460,385 @@ export function ProfileSettingsPanel({
             </div>
           }
         >
+          {status && (
+            <Alert variant={status.type === "err" ? "error" : "default"}>
+              <AlertDescription>{status.text}</AlertDescription>
+            </Alert>
+          )}
 
-        {status && (
-          <Alert variant={status.type === "err" ? "error" : "default"}>
-            <AlertDescription>{status.text}</AlertDescription>
-          </Alert>
-        )}
+          <RecommendedFieldsNudge
+            entityType="company"
+            values={{
+              legalName,
+              gstin,
+              gstRegistrationType,
+              stateCode: bundle.company.stateCode,
+              phone,
+              email,
+              address,
+              pincode,
+            }}
+            onApplyPatch={(patch) => {
+              if (typeof patch.gstin === "string") setGstin(patch.gstin);
+              if (typeof patch.phone === "string") setPhone(patch.phone);
+              if (typeof patch.email === "string") setEmail(patch.email);
+              if (typeof patch.address === "string") setAddress(patch.address);
+              if (typeof patch.pincode === "string") setPincode(patch.pincode);
+            }}
+          />
 
-        <RecommendedFieldsNudge
-          entityType="company"
-          values={{
-            legalName,
-            gstin,
-            gstRegistrationType,
-            stateCode: bundle.company.stateCode,
-            phone,
-            email,
-            address,
-            pincode,
-          }}
-          onApplyPatch={(patch) => {
-            if (typeof patch.gstin === "string") setGstin(patch.gstin);
-            if (typeof patch.phone === "string") setPhone(patch.phone);
-            if (typeof patch.email === "string") setEmail(patch.email);
-            if (typeof patch.address === "string") setAddress(patch.address);
-            if (typeof patch.pincode === "string") setPincode(patch.pincode);
-          }}
-        />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-name">Legal name</Label>
-            <Input
-              id="company-name"
-              value={legalName}
-              ai={aiFields.has("legalName")}
-              onChange={(e) => {
-                markEdited("legalName");
-                setLegalName(e.target.value);
-              }}
-              placeholder="Registered business legal name"
-              required
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-trade-name">Trade name</Label>
-            <Input
-              id="company-trade-name"
-              value={tradeName}
-              ai={aiFields.has("tradeName")}
-              onChange={(e) => {
-                markEdited("tradeName");
-                setTradeName(e.target.value);
-              }}
-              placeholder="Optional trading or brand name"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="company-gstin">GSTIN</Label>
-              <div className="flex items-center gap-1.5">
-                {gstinAutofill.status === "verified" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-name">Legal name</Label>
+              <Input
+                id="company-name"
+                value={legalName}
+                ai={aiFields.has("legalName")}
+                onChange={(e) => {
+                  markEdited("legalName");
+                  setLegalName(e.target.value);
+                }}
+                placeholder="Registered business legal name"
+                required
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-trade-name">Trade name</Label>
+              <Input
+                id="company-trade-name"
+                value={tradeName}
+                ai={aiFields.has("tradeName")}
+                onChange={(e) => {
+                  markEdited("tradeName");
+                  setTradeName(e.target.value);
+                }}
+                placeholder="Optional trading or brand name"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="company-gstin">GSTIN</Label>
+                <div className="flex items-center gap-1.5">
+                  {gstinAutofill.status === "verified" && (
+                    <Badge
+                      variant={
+                        gstinAutofill.lookupResult?.provider === "manual"
+                          ? "outline"
+                          : "success-light"
+                      }
+                      size="xs"
+                    >
+                      {gstinAutofill.lookupResult?.provider === "manual"
+                        ? "Format only"
+                        : "Verified"}
+                      {gstinAutofill.lookupResult?.stateName
+                        ? ` · ${gstinAutofill.lookupResult.stateName}`
+                        : ""}
+                    </Badge>
+                  )}
+                  {gstinAutofill.status === "invalid" && (
+                    <Badge variant="destructive-light" size="xs">
+                      Invalid
+                    </Badge>
+                  )}
+                  {gstinAutofill.clean.length === 15 &&
+                    gstinAutofill.validation?.valid && (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="tertiary"
+                        disabled={gstinAutofill.loading}
+                        aria-label="Refresh GSTIN details"
+                        title="Refresh Live GSTIN"
+                        onClick={() => handleLookupCompanyGstin(true)}
+                      >
+                        <RefreshCwIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
+                      </Button>
+                    )}
+                </div>
+              </div>
+              <Input
+                id="company-gstin"
+                value={gstin}
+                maxLength={15}
+                loading={gstinAutofill.loading}
+                invalid={gstinAutofill.status === "invalid"}
+                onChange={(e) => setGstin(normalizeGstinInput(e.target.value))}
+                placeholder="22AAAAA0000A1Z5"
+                className="uppercase tabular-nums"
+              />
+              <span className="text-xs text-muted-foreground">
+                GSTIN lookup fills registration details; enter business phone
+                and email manually.
+              </span>
+              {gstinAutofill.error && (
+                <p className="text-xs text-destructive">
+                  {gstinAutofill.error}
+                </p>
+              )}
+              {gstinMeta && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <Badge
                     variant={
-                      gstinAutofill.lookupResult?.provider === "manual"
-                        ? "outline"
+                      gstinMeta.isInactive
+                        ? "destructive-light"
                         : "success-light"
                     }
-                    size="xs"
                   >
-                    {gstinAutofill.lookupResult?.provider === "manual"
-                      ? "Format only"
-                      : "Verified"}
-                    {gstinAutofill.lookupResult?.stateName
-                      ? ` · ${gstinAutofill.lookupResult.stateName}`
-                      : ""}
+                    {gstinMeta.status}
                   </Badge>
-                )}
-                {gstinAutofill.status === "invalid" && (
-                  <Badge variant="destructive-light" size="xs">
-                    Invalid
-                  </Badge>
-                )}
-                {gstinAutofill.clean.length === 15 &&
-                  gstinAutofill.validation?.valid && (
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="tertiary"
-                      disabled={gstinAutofill.loading}
-                      aria-label="Refresh GSTIN details"
-                      title="Refresh Live GSTIN"
-                      onClick={() => handleLookupCompanyGstin(true)}
-                    >
-                      <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                    </Button>
+                  {gstinMeta.taxpayerType && (
+                    <Badge variant="outline">{gstinMeta.taxpayerType}</Badge>
                   )}
-              </div>
-            </div>
-            <Input
-              id="company-gstin"
-              value={gstin}
-              maxLength={15}
-              loading={gstinAutofill.loading}
-              invalid={gstinAutofill.status === "invalid"}
-              onChange={(e) => setGstin(normalizeGstinInput(e.target.value))}
-              placeholder="22AAAAA0000A1Z5"
-              className="uppercase tabular-nums"
-            />
-            <span className="text-xs text-muted-foreground">
-              GSTIN lookup fills registration details; enter business phone and
-              email manually.
-            </span>
-            {gstinAutofill.error && (
-              <p className="text-xs text-destructive">{gstinAutofill.error}</p>
-            )}
-            {gstinMeta && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                <Badge
-                  variant={
-                    gstinMeta.isInactive ? "destructive-light" : "success-light"
-                  }
-                >
-                  {gstinMeta.status}
-                </Badge>
-                {gstinMeta.taxpayerType && (
-                  <Badge variant="outline">{gstinMeta.taxpayerType}</Badge>
-                )}
-                {gstinMeta.constitution && (
-                  <span>{gstinMeta.constitution}</span>
-                )}
-              </div>
-            )}
-            <FormIssue
-              issues={
-                validateSettingsCandidate({
-                  gstin,
-                  stateCode: bundle.company.stateCode,
-                  pinCode: pincode,
-                }).issues
-              }
-              field="gstin"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-role">Your role</Label>
-            <Input
-              id="company-role"
-              value={role}
-              readOnly
-              className="bg-muted/30 capitalize"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-phone">Phone number</Label>
-            <Input
-              id="company-phone"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98000 00000"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-email">Business email</Label>
-            <Input
-              id="company-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="accounts@yourbusiness.in"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="company-address-search">
-                Address search (optional)
-              </Label>
-              {placesFillActive && (
-                <div className="flex items-center gap-1.5">
-                  <Badge variant="success-light" size="xs">
-                    Filled from Google Maps
-                  </Badge>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    onClick={() => {
-                      setAddressSearch("");
-                      setPlacesFillActive(false);
-                    }}
-                  >
-                    Clear
-                  </Button>
+                  {gstinMeta.constitution && (
+                    <span>{gstinMeta.constitution}</span>
+                  )}
                 </div>
               )}
-            </div>
-            <IndianAddressAutocomplete
-              id="company-address-search"
-              value={addressSearch}
-              stateCode={bundle.company.stateCode}
-              pincode={pincode}
-              clearOnSelect
-              placeholder="Search building, street, or business on Google Maps..."
-              onChange={setAddressSearch}
-              onPlaceResolved={(place) => {
-                setAddressSearch("");
-                setPlacesFillActive(true);
-                setAddress(place.formattedAddress || place.addressLine1);
-                if (place.city) setCity(place.city);
-                if (place.pincode) setPincode(place.pincode);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="company-address">Registered address</Label>
-            <Input
-              id="company-address"
-              value={address}
-              ai={aiFields.has("address")}
-              placeholder="Building, street, industrial area"
-              onChange={(e) => {
-                markEdited("address");
-                setPlacesFillActive(false);
-                setAddress(e.target.value);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-city">City</Label>
-            <Input
-              id="company-city"
-              value={city}
-              ai={aiFields.has("city")}
-              onChange={(e) => {
-                markEdited("city");
-                setCity(e.target.value);
-              }}
-              placeholder="City"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-pincode">PIN code</Label>
-            <Input
-              id="company-pincode"
-              value={pincode}
-              maxLength={6}
-              loading={pinAutofill.loading}
-              ai={aiFields.has("pincode")}
-              onChange={(e) => {
-                markEdited("pincode");
-                setPincode(e.target.value);
-              }}
-              placeholder="400001"
-              className="tabular-nums"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-constitution">Business constitution</Label>
-            <Select
-              disabled={!bundle.canManage}
-              value={businessType}
-              onValueChange={(val) => {
-                if (val) setBusinessType(val);
-              }}
-            >
-              <SelectTrigger id="company-constitution">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {BUSINESS_CONSTITUTIONS.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>
-                    {c.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-            {businessType === "others" && (
-              <Input
-                id="company-constitution-other"
-                disabled={!bundle.canManage}
-                value={constitutionOther}
-                onChange={(e) => setConstitutionOther(e.target.value)}
-                placeholder="Specify constitution (e.g. Trust, Society)"
-              />
-            )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-gst-reg">GST registration type</Label>
-            <Select
-              disabled={!bundle.canManage}
-              value={gstRegistrationType}
-              onValueChange={(val) => {
-                if (val) setGstRegistrationType(val);
-              }}
-            >
-              <SelectTrigger id="company-gst-reg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {GST_REG_TYPES.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-number-format">Number format</Label>
-            <Select
-              disabled={!bundle.canManage}
-              value={numberFormat}
-              onValueChange={(val) => {
-                if (val === "indian" || val === "international") {
-                  setNumberFormat(val);
+              <FormIssue
+                issues={
+                  validateSettingsCandidate({
+                    gstin,
+                    stateCode: bundle.company.stateCode,
+                    pinCode: pincode,
+                  }).issues
                 }
-              }}
-            >
-              <SelectTrigger id="company-number-format">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                <SelectItem value="indian">
-                  Indian Lakhs / Crores (12,34,567.00)
-                </SelectItem>
-                <SelectItem value="international">
-                  International Millions (1,234,567.00)
-                </SelectItem>
-              </SelectPopup>
-            </Select>
-          </div>
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-secondary p-3.5">
-            <div className="flex flex-col gap-0.5">
-              <Label htmlFor="company-multi-godown" className="cursor-pointer">
-                Multi-godown inventory tracking
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Require explicit warehouse selection across invoices and stock
-                moves.
-              </span>
+                field="gstin"
+              />
             </div>
-            <Switch
-              id="company-multi-godown"
-              disabled={!bundle.canManage}
-              checked={multiGodownEnabled}
-              onCheckedChange={setMultiGodownEnabled}
-            />
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-role">Your role</Label>
+              <Input
+                id="company-role"
+                value={role}
+                readOnly
+                className="bg-muted/30 capitalize"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-phone">Phone number</Label>
+              <Input
+                id="company-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98000 00000"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-email">Business email</Label>
+              <Input
+                id="company-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="accounts@yourbusiness.in"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="company-address-search">
+                  Address search (optional)
+                </Label>
+                {placesFillActive && (
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="success-light" size="xs">
+                      Filled from Google Maps
+                    </Badge>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => {
+                        setAddressSearch("");
+                        setPlacesFillActive(false);
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <IndianAddressAutocomplete
+                id="company-address-search"
+                value={addressSearch}
+                stateCode={bundle.company.stateCode}
+                pincode={pincode}
+                clearOnSelect
+                placeholder="Search building, street, or business on Google Maps..."
+                onChange={setAddressSearch}
+                onPlaceResolved={(place) => {
+                  setAddressSearch("");
+                  setPlacesFillActive(true);
+                  setAddress(place.formattedAddress || place.addressLine1);
+                  if (place.city) setCity(place.city);
+                  if (place.pincode) setPincode(place.pincode);
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="company-address">Registered address</Label>
+              <Input
+                id="company-address"
+                value={address}
+                ai={aiFields.has("address")}
+                placeholder="Building, street, industrial area"
+                onChange={(e) => {
+                  markEdited("address");
+                  setPlacesFillActive(false);
+                  setAddress(e.target.value);
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-city">City</Label>
+              <Input
+                id="company-city"
+                value={city}
+                ai={aiFields.has("city")}
+                onChange={(e) => {
+                  markEdited("city");
+                  setCity(e.target.value);
+                }}
+                placeholder="City"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-pincode">PIN code</Label>
+              <Input
+                id="company-pincode"
+                value={pincode}
+                maxLength={6}
+                loading={pinAutofill.loading}
+                ai={aiFields.has("pincode")}
+                onChange={(e) => {
+                  markEdited("pincode");
+                  setPincode(e.target.value);
+                }}
+                placeholder="400001"
+                className="tabular-nums"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-constitution">
+                Business constitution
+              </Label>
+              <Select
+                disabled={!bundle.canManage}
+                value={businessType}
+                onValueChange={(val) => {
+                  if (val) setBusinessType(val);
+                }}
+              >
+                <SelectTrigger id="company-constitution">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {BUSINESS_CONSTITUTIONS.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              {businessType === "others" && (
+                <Input
+                  id="company-constitution-other"
+                  disabled={!bundle.canManage}
+                  value={constitutionOther}
+                  onChange={(e) => setConstitutionOther(e.target.value)}
+                  placeholder="Specify constitution (e.g. Trust, Society)"
+                />
+              )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-gst-reg">GST registration type</Label>
+              <Select
+                disabled={!bundle.canManage}
+                value={gstRegistrationType}
+                onValueChange={(val) => {
+                  if (val) setGstRegistrationType(val);
+                }}
+              >
+                <SelectTrigger id="company-gst-reg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {GST_REG_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-number-format">Number format</Label>
+              <Select
+                disabled={!bundle.canManage}
+                value={numberFormat}
+                onValueChange={(val) => {
+                  if (val === "indian" || val === "international") {
+                    setNumberFormat(val);
+                  }
+                }}
+              >
+                <SelectTrigger id="company-number-format">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="indian">
+                    Indian Lakhs / Crores (12,34,567.00)
+                  </SelectItem>
+                  <SelectItem value="international">
+                    International Millions (1,234,567.00)
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-secondary p-3.5">
+              <div className="flex flex-col gap-0.5">
+                <Label
+                  htmlFor="company-multi-godown"
+                  className="cursor-pointer"
+                >
+                  Multi-godown inventory tracking
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Require explicit warehouse selection across invoices and stock
+                  moves.
+                </span>
+              </div>
+              <Switch
+                id="company-multi-godown"
+                disabled={!bundle.canManage}
+                checked={multiGodownEnabled}
+                onCheckedChange={setMultiGodownEnabled}
+              />
+            </div>
           </div>
-        </div>
 
-        <CopyReadonlyField
-          hint="Share this ID with support when requesting help."
-          label="Company ID"
-          value={bundle.company.id}
-        />
+          <CopyReadonlyField
+            hint="Share this ID with support when requesting help."
+            label="Company ID"
+            value={bundle.company.id}
+          />
 
-        {bundle.canManage && (
-          <div className="flex justify-end pt-2">
-            <Button
-              data-primary-cta
-              disabled={isPending}
-              size="md"
-              type="submit"
-              loading={isPending}
-            >
-              Save business profile
-            </Button>
-          </div>
-        )}
+          {bundle.canManage && (
+            <div className="flex justify-end pt-2">
+              <Button
+                data-primary-cta
+                disabled={isPending}
+                size="md"
+                type="submit"
+                loading={isPending}
+              >
+                Save business profile
+              </Button>
+            </div>
+          )}
         </FormWell>
       </form>
     </div>
@@ -914,58 +927,58 @@ export function NumberingSettingsPanel({
           </div>
         }
       >
-      {status && (
-        <Alert variant={status.type === "err" ? "error" : "default"}>
-          <AlertDescription>{status.text}</AlertDescription>
-        </Alert>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sales-prefix">Sales prefix</Label>
-          <Input
-            id="sales-prefix"
-            value={salesPrefix}
-            onChange={(e) => setSalesPrefix(e.target.value)}
-          />
+        {status && (
+          <Alert variant={status.type === "err" ? "error" : "default"}>
+            <AlertDescription>{status.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="sales-prefix">Sales prefix</Label>
+            <Input
+              id="sales-prefix"
+              value={salesPrefix}
+              onChange={(e) => setSalesPrefix(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="purchases-prefix">Purchase prefix</Label>
+            <Input
+              id="purchases-prefix"
+              value={purchasePrefix}
+              onChange={(e) => setPurchasePrefix(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="payments-prefix">Payment prefix</Label>
+            <Input
+              id="payments-prefix"
+              value={paymentPrefix}
+              onChange={(e) => setPaymentPrefix(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="receipts-prefix">Receipt prefix</Label>
+            <Input
+              id="receipts-prefix"
+              value={receiptPrefix}
+              onChange={(e) => setReceiptPrefix(e.target.value)}
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="purchases-prefix">Purchase prefix</Label>
-          <Input
-            id="purchases-prefix"
-            value={purchasePrefix}
-            onChange={(e) => setPurchasePrefix(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="payments-prefix">Payment prefix</Label>
-          <Input
-            id="payments-prefix"
-            value={paymentPrefix}
-            onChange={(e) => setPaymentPrefix(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="receipts-prefix">Receipt prefix</Label>
-          <Input
-            id="receipts-prefix"
-            value={receiptPrefix}
-            onChange={(e) => setReceiptPrefix(e.target.value)}
-          />
-        </div>
-      </div>
-      {bundle.canManage && (
-        <div className="flex justify-end pt-2">
-          <Button
-            data-primary-cta
-            disabled={isPending}
-            size="md"
-            type="submit"
-            loading={isPending}
-          >
-            Save numbering rules
-          </Button>
-        </div>
-      )}
+        {bundle.canManage && (
+          <div className="flex justify-end pt-2">
+            <Button
+              data-primary-cta
+              disabled={isPending}
+              size="md"
+              type="submit"
+              loading={isPending}
+            >
+              Save numbering rules
+            </Button>
+          </div>
+        )}
       </FormWell>
     </form>
   );
@@ -1379,8 +1392,8 @@ export function TeamSettingsPanel({
         setCpcTrackingEnabled(
           Boolean(
             res.data.settings.effectiveEnabled ||
-              res.data.costCentres.length > 0 ||
-              res.data.profitCentres.length > 0,
+            res.data.costCentres.length > 0 ||
+            res.data.profitCentres.length > 0,
           ),
         );
         setCostCentres(res.data.costCentres);
@@ -1674,9 +1687,7 @@ export function TeamSettingsPanel({
             );
           }
           if (!cpcTrackingEnabled && profitCentres.length === 0) {
-            return (
-              <span className="text-xs text-muted-foreground">None</span>
-            );
+            return <span className="text-xs text-muted-foreground">None</span>;
           }
           return (
             <ProfitCentrePicker

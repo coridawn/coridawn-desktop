@@ -174,7 +174,9 @@ export function CompanyWizardClient({
         type: "success",
       });
     } catch {
-      setError("GSTIN lookup is unavailable right now. Enter details manually.");
+      setError(
+        "GSTIN lookup is unavailable right now. Enter details manually.",
+      );
     } finally {
       setLookingUp(false);
     }

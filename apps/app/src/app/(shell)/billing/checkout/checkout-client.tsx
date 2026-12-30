@@ -434,10 +434,7 @@ export function CheckoutClient({
             aria-label="Billing timeline"
             className="my-4 flex flex-col border-y border-border/50 py-3.5"
           >
-            <li
-              data-testid="timeline-step-today"
-              className="cd-timeline-step"
-            >
+            <li data-testid="timeline-step-today" className="cd-timeline-step">
               <div className="flex flex-col items-center">
                 <span
                   aria-hidden="true"

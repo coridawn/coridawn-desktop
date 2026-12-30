@@ -362,8 +362,10 @@ export type CpcMatrixMeasure =
   | "direct_expenses"
   | "allocated_overheads";
 
-export type PcComparisonMode = "single" | "pop" | "mom" | "qoq" | "yoy" | "budget";
-export type CpcRegisterFilterMode = "all" | "pnl_active" | "excluded" | "reversals";
+export type PcComparisonMode =
+  "single" | "pop" | "mom" | "qoq" | "yoy" | "budget";
+export type CpcRegisterFilterMode =
+  "all" | "pnl_active" | "excluded" | "reversals";
 
 export interface ProfitCentreUnitEconomicsRow {
   profitCentreId: string;
@@ -448,4 +450,3 @@ export interface CpcGlAccountGroupReconRow {
   variancePaise: number;
   variance: Money;
 }
-

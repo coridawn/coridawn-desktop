@@ -32,6 +32,7 @@ import {
   BankIcon as BankData,
   Bell,
   Bold,
+  Bookmark,
   BookOpen01Icon as BookOpenData,
   Boxes,
   Building06Icon as BuildingData,
@@ -78,12 +79,14 @@ import {
   HelpCircleIcon as HelpCircleData,
   Home12Icon as HomeData,
   Image01Icon as ImageData,
+  InboxDownloadIcon as InboxDownloadData,
   Info,
   Invoice01Icon as SalesInvoiceData,
   Invoice02Icon as SaleReturnData,
   Italic,
   Key01Icon as KeyData,
   KeyboardIcon as KeyboardData,
+  Layers01Icon as LayersData,
   LayoutGrid,
   LifebuoyIcon as LifebuoyData,
   Link,
@@ -119,6 +122,7 @@ import {
   RupeeIcon as RupeeData,
   Scale,
   Search,
+  SecurityCheckIcon as SecurityCheckData,
   AiSearch01Icon,
   SentIcon as SendData,
   Settings,
@@ -185,7 +189,9 @@ function HugeIcon({
       size={size}
       strokeWidth={2}
       className={className}
-      aria-hidden={props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)}
+      aria-hidden={
+        props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       {...(props as any)}
     />
@@ -486,13 +492,21 @@ export const ArrowExpandIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const ExpandCellIcon = ArrowExpandIcon;
 export const EyeOffIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ViewOffSlashData} data-icon-name="ViewOffSlashIcon" {...props} />
+  <HugeIcon
+    icon={ViewOffSlashData}
+    data-icon-name="ViewOffSlashIcon"
+    {...props}
+  />
 );
 export const TextIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={TextFontData} data-icon-name="TextFontIcon" {...props} />
 );
 export const TextAlignLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={TextAlignLeftData} data-icon-name="TextAlignLeftIcon" {...props} />
+  <HugeIcon
+    icon={TextAlignLeftData}
+    data-icon-name="TextAlignLeftIcon"
+    {...props}
+  />
 );
 export const HashIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={HashData} data-icon-name="HashtagIcon" {...props} />
@@ -565,13 +579,20 @@ export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Heart} {...props} />
 );
 export const CornerDownLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={CornerDownLeftData} data-icon-name="ArrowTurnBackwardIcon" {...props} />
+  <HugeIcon
+    icon={CornerDownLeftData}
+    data-icon-name="ArrowTurnBackwardIcon"
+    {...props}
+  />
 );
 export const ItalicIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Italic} {...props} />
 );
 export const LayoutGridIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LayoutGrid} {...props} />
+);
+export const BookmarkIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Bookmark} data-icon-name="Bookmark" {...props} />
 );
 export const LinkIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Link} {...props} />
@@ -673,6 +694,23 @@ export const ThumbsDownIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ImageAdd02Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ImageAddData} {...props} />
 );
+export const ShieldCheckIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={SecurityCheckData}
+    data-icon-name="SecurityCheckIcon"
+    {...props}
+  />
+);
+export const LayersIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={LayersData} data-icon-name="Layers01Icon" {...props} />
+);
+export const InboxDownloadIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={InboxDownloadData}
+    data-icon-name="InboxDownloadIcon"
+    {...props}
+  />
+);
 
 export const GoogleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <svg viewBox="0 0 366 372" xmlns="http://www.w3.org/2000/svg" {...props}>
@@ -735,7 +773,9 @@ function SvgBase({ weight: _weight, ...props }: SvgIconProps) {
   );
   return (
     <svg
-      aria-hidden={props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)}
+      aria-hidden={
+        props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)
+      }
       {...props}
     />
   );

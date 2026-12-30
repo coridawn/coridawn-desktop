@@ -180,10 +180,13 @@ export class RbacForbiddenError extends Error {
   readonly role: CanonicalRole;
   readonly permission: RbacPermission;
 
-  constructor(role: CanonicalRole, permission: RbacPermission, message?: string) {
+  constructor(
+    role: CanonicalRole,
+    permission: RbacPermission,
+    message?: string,
+  ) {
     super(
-      message ??
-        `Role '${role}' does not have '${permission}' permission.`,
+      message ?? `Role '${role}' does not have '${permission}' permission.`,
     );
     this.name = "RbacForbiddenError";
     this.role = role;

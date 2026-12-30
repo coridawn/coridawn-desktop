@@ -82,7 +82,10 @@ function findSplitSubset(
     picked: OpenInvoiceCandidate[],
     runningSum: ReturnType<typeof toDecimal>,
   ): OpenInvoiceCandidate[] | null {
-    if (picked.length >= 2 && runningSum.minus(targetAmount).abs().lte(tolerance)) {
+    if (
+      picked.length >= 2 &&
+      runningSum.minus(targetAmount).abs().lte(tolerance)
+    ) {
       return picked;
     }
     if (picked.length >= maxSize) {
@@ -159,7 +162,9 @@ export function suggestBankReconciliationMatches(
       const chosen = exactCandidates[0]!;
       const hasRefHit =
         descLower.includes(chosen.docNumber.toLowerCase()) ||
-        (chosen.reference ? descLower.includes(chosen.reference.toLowerCase()) : false);
+        (chosen.reference
+          ? descLower.includes(chosen.reference.toLowerCase())
+          : false);
       consumedInvoiceIds.add(chosen.id);
 
       return {

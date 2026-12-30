@@ -36,7 +36,13 @@ export default async function PurchaseOrderDetailPage({
         <EmptyState
           icon={FileTextIcon}
           title="Could not load purchase order"
-          description={!poRes.ok ? poRes.error : !mastersRes.ok ? mastersRes.error : "Please try again."}
+          description={
+            !poRes.ok
+              ? poRes.error
+              : !mastersRes.ok
+                ? mastersRes.error
+                : "Please try again."
+          }
         />
       </main>
     );

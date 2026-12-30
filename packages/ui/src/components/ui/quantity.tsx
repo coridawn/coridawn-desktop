@@ -274,7 +274,9 @@ export function QuantityInput({
       const qty = new Decimal(draft || "0");
       const factor = new Decimal(match.toBaseFactor || "1");
       if (!qty.isFinite() || !factor.isFinite() || qty.lte(0)) return null;
-      const baseQty = qty.times(factor).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
+      const baseQty = qty
+        .times(factor)
+        .toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
       return `= ${formatQuantityValue(baseQty.toString(), undefined, baseUnit)} ${formatUnitLabel(baseUnit, false)}`;
     } catch {
       return null;

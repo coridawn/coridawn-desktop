@@ -43,7 +43,9 @@ function main() {
 
   const { ok, checks } = runPreflight();
   if (!ok) {
-    const failed = checks.filter((c) => !c.ok).map((c) => `${c.name} (${c.detail})`);
+    const failed = checks
+      .filter((c) => !c.ok)
+      .map((c) => `${c.name} (${c.detail})`);
     console.error(`[ship] REFUSED: preflight failed -> ${failed.join("; ")}`);
     process.exit(1);
   }
@@ -59,7 +61,10 @@ function main() {
 
   let prUrl = "";
   if (existingPr.status === 0 && existingPr.stdout.trim()) {
-    const parsed = JSON.parse(existingPr.stdout) as { number: number; url: string };
+    const parsed = JSON.parse(existingPr.stdout) as {
+      number: number;
+      url: string;
+    };
     prUrl = parsed.url;
     console.log(`[ship] Existing PR #${parsed.number}: ${prUrl}`);
   } else {
@@ -86,7 +91,9 @@ function main() {
   console.log(`[ship] Merging PR into main (--merge)...`);
   const mergeOut = execOrThrow("gh", ["pr", "merge", branch, "--merge"]);
   console.log(mergeOut);
-  console.log(`[ship] Release merged cleanly. Next: run scripts/release/post-deploy-smoke.ts against production.`);
+  console.log(
+    `[ship] Release merged cleanly. Next: run scripts/release/post-deploy-smoke.ts against production.`,
+  );
 }
 
 main();

@@ -125,9 +125,17 @@ beforeAll(async () => {
     (await createLedger(scope, { name: "Stock Asset", groupId: invGrp.id })).id;
   const cogsLedgerId =
     dirExpGrp.ledgers.find((l) => /cost of goods/i.test(l.name))?.id ??
-    (await createLedger(scope, { name: "Cost of goods sold", groupId: dirExpGrp.id })).id;
+    (
+      await createLedger(scope, {
+        name: "Cost of goods sold",
+        groupId: dirExpGrp.id,
+      })
+    ).id;
   const rentLedgerId = (
-    await createLedger(scope, { name: "Office Utilities", groupId: indExpGrp.id })
+    await createLedger(scope, {
+      name: "Office Utilities",
+      groupId: indExpGrp.id,
+    })
   ).id;
 
   customerId = (
@@ -449,10 +457,19 @@ beforeAll(async () => {
   );
   const run = await runAllocationCycle(
     scope,
-    { cycleId: cycle.id, periodMonth: "2026-12", idempotencyKey: `tl-${stamp}` },
+    {
+      cycleId: cycle.id,
+      periodMonth: "2026-12",
+      idempotencyKey: `tl-${stamp}`,
+    },
     client,
   );
-  await reverseAllocationCycleRun(scope, run.id, "Clean test cycle reversal", client);
+  await reverseAllocationCycleRun(
+    scope,
+    run.id,
+    "Clean test cycle reversal",
+    client,
+  );
 });
 
 afterAll(async () => {
@@ -488,11 +505,7 @@ describe("Unified Causal Event Tracking & Timeline Ordering", () => {
   });
 
   it("orders same-millisecond Sales -> COGS -> Budget -> Reversal -> Reclassification -> AI Acceptance deterministically", async () => {
-    const chain = await getVoucherCausalTimeline(
-      scope,
-      salesVoucherId,
-      client,
-    );
+    const chain = await getVoucherCausalTimeline(scope, salesVoucherId, client);
     const types = chain.events.map((e) => e.eventType);
 
     const draftIdx = types.indexOf("VOUCHER_DRAFT_CREATED");
@@ -526,7 +539,9 @@ describe("Unified Causal Event Tracking & Timeline Ordering", () => {
       { dimension: "cost_centre", centreId: ccSalesId, category: "allocation" },
       client,
     );
-    expect(allocOnly.events.every((e) => e.category === "allocation")).toBe(true);
+    expect(allocOnly.events.every((e) => e.category === "allocation")).toBe(
+      true,
+    );
     expect(
       allocOnly.events.some((e) => e.eventType === "ALLOCATION_CYCLE_EXECUTED"),
     ).toBe(true);

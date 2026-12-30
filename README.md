@@ -4,7 +4,7 @@
 
 ## Ecosystem (`LAYOUT = B`)
 
-- **`coridawn/coridawn-desktop`** *(this repository)*: Full product monorepo containing:
+- **`coridawn/coridawn-desktop`** _(this repository)_: Full product monorepo containing:
   - `apps/app` — Core accounting workspace (`app.coridawn.com`, Vercel project `coridawn-desktop`)
   - `apps/accounts` — Authentication, Google OAuth, OTP & onboarding (`accounts.coridawn.com`, Vercel project `coridawn-auth`)
   - `apps/tally-bridge` — Optional Go local Tally bridge

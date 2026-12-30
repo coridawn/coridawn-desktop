@@ -157,8 +157,7 @@ export function useGridQueryCache<TData>(
     async (opts?: { force?: boolean; silent?: boolean }) => {
       if (!config) return;
       const existing = memoryCache.get(cacheKey) as
-        | CacheEntry<TData>
-        | undefined;
+        CacheEntry<TData> | undefined;
       const isFresh =
         existing &&
         !opts?.force &&
@@ -184,8 +183,7 @@ export function useGridQueryCache<TData>(
 
       try {
         let promise = inflightRequests.get(cacheKey) as
-          | Promise<GridResult<TData>>
-          | undefined;
+          Promise<GridResult<TData>> | undefined;
         if (!promise) {
           promise = config.fetcher(query, controller.signal);
           inflightRequests.set(
@@ -201,9 +199,7 @@ export function useGridQueryCache<TData>(
         setError(null);
       } catch (err) {
         if (controller.signal.aborted) return;
-        setError(
-          err instanceof Error ? err.message : "Failed to load records",
-        );
+        setError(err instanceof Error ? err.message : "Failed to load records");
       } finally {
         inflightRequests.delete(cacheKey);
         if (!controller.signal.aborted) {
@@ -256,7 +252,8 @@ export function useGridQueryCache<TData>(
   React.useEffect(() => {
     if (!enabled) return;
     const handleFocus = () => {
-      if (!refetchOnWindowFocus || document.visibilityState !== "visible") return;
+      if (!refetchOnWindowFocus || document.visibilityState !== "visible")
+        return;
       const now = Date.now();
       if (now - lastFocusFetchRef.current < 5_000) return;
       lastFocusFetchRef.current = now;

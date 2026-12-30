@@ -36,13 +36,7 @@ export type AccentRamp = "gold" | "jade" | "iris" | "red";
 export type IllustrationStatus = "pending" | "generated" | "approved";
 export type IllustrationTier = "spot" | "scene";
 export type HeroColor =
-  | "cobalt"
-  | "sky"
-  | "lime"
-  | "orchid"
-  | "gold"
-  | "iris"
-  | "red";
+  "cobalt" | "sky" | "lime" | "orchid" | "gold" | "iris" | "red";
 export type LayoutArchetype =
   | "vertical-pad"
   | "landscape-pair"
@@ -108,7 +102,11 @@ const GLOBALS_CSS_PATH = path.join(
   "styles",
   "globals.css",
 );
-const MANIFEST_PATH = path.join(REPO_ROOT, "design", "illustrations.manifest.json");
+const MANIFEST_PATH = path.join(
+  REPO_ROOT,
+  "design",
+  "illustrations.manifest.json",
+);
 const RAW_DIR = path.join(REPO_ROOT, "assets", "illustrations", "raw");
 const SEEDS_DIR = path.join(REPO_ROOT, "assets", "illustrations", "seeds");
 const STYLE_ANCHORS_DIR = path.join(
@@ -117,7 +115,13 @@ const STYLE_ANCHORS_DIR = path.join(
   "illustrations",
   "style-anchors",
 );
-const PUBLIC_DIR = path.join(REPO_ROOT, "apps", "app", "public", "illustrations");
+const PUBLIC_DIR = path.join(
+  REPO_ROOT,
+  "apps",
+  "app",
+  "public",
+  "illustrations",
+);
 const REGISTRY_PATH = path.join(
   REPO_ROOT,
   "packages",
@@ -144,23 +148,32 @@ interface BlindComprehensionSpec {
 const BLIND_COMPREHENSION_SPECS: Record<string, BlindComprehensionSpec> = {
   "billing-cashfree-shield": {
     mustReadAs: "secure bank card / payment protection / safe card checkout",
-    mustNotReadAs: "generic login/password lock, bare security shield without payment card, or antivirus warning",
-    requiredObjects: "both a visible horizontal payment bank card (with EMV chip and card bars) AND a security shield with padlock",
+    mustNotReadAs:
+      "generic login/password lock, bare security shield without payment card, or antivirus warning",
+    requiredObjects:
+      "both a visible horizontal payment bank card (with EMV chip and card bars) AND a security shield with padlock",
   },
   "billing-gst-invoice-itc": {
     mustReadAs: "verified tax invoice / printed bill / verified receipt",
-    mustNotReadAs: "award certificate, diploma, competition rosette ribbon, or blank memo page",
-    requiredObjects: "an itemized receipt/invoice with serrated zig-zag bottom edge, item rows + total bar, AND a clean solid green circular seal with white checkmark (no ribbon tails)",
+    mustNotReadAs:
+      "award certificate, diploma, competition rosette ribbon, or blank memo page",
+    requiredObjects:
+      "an itemized receipt/invoice with serrated zig-zag bottom edge, item rows + total bar, AND a clean solid green circular seal with white checkmark (no ribbon tails)",
   },
   "billing-flexible-plan": {
     mustReadAs: "upgrading or switching between subscription plan tiers",
-    mustNotReadAs: "volume slider, gauge, windshield wiper, or identical equal-height cards without an upward arrowhead",
-    requiredObjects: "a visibly shorter left card stepping up to a taller right card connected by a curved arrow with an unmistakable triangular arrowhead pointing up-right",
+    mustNotReadAs:
+      "volume slider, gauge, windshield wiper, or identical equal-height cards without an upward arrowhead",
+    requiredObjects:
+      "a visibly shorter left card stepping up to a taller right card connected by a curved arrow with an unmistakable triangular arrowhead pointing up-right",
   },
   "billing-tally-migration": {
-    mustReadAs: "importing or migrating spreadsheets/ledgers into a folder or workspace",
-    mustNotReadAs: "carrying a briefcase, plain briefcase clasp, or filing a single blank un-gridded memo",
-    requiredObjects: "a small left card stack leading via a curving spreadsheet grid (visible table rows AND columns) and downward-right arrow into an open folder pocket",
+    mustReadAs:
+      "importing or migrating spreadsheets/ledgers into a folder or workspace",
+    mustNotReadAs:
+      "carrying a briefcase, plain briefcase clasp, or filing a single blank un-gridded memo",
+    requiredObjects:
+      "a small left card stack leading via a curving spreadsheet grid (visible table rows AND columns) and downward-right arrow into an open folder pocket",
   },
 };
 
@@ -217,7 +230,8 @@ function oklchToHex(lPercent: number, c: number, hDeg: number): string {
     return Math.round(Math.min(1, Math.max(0, gamma)) * 255);
   };
 
-  const hex = (n: number): string => n.toString(16).padStart(2, "0").toUpperCase();
+  const hex = (n: number): string =>
+    n.toString(16).padStart(2, "0").toUpperCase();
   return `#${hex(toSrgb(rLin))}${hex(toSrgb(gLin))}${hex(toSrgb(bLin))}`;
 }
 
@@ -517,7 +531,9 @@ function loadManifest(): IllustrationEntry[] {
       accentRamp: entry.accentRamp,
       ...(entry.tier ? { tier: entry.tier } : {}),
       ...(entry.heroColor ? { heroColor: entry.heroColor } : {}),
-      ...(entry.layoutArchetype ? { layoutArchetype: entry.layoutArchetype } : {}),
+      ...(entry.layoutArchetype
+        ? { layoutArchetype: entry.layoutArchetype }
+        : {}),
       ...(entry.palette ? { palette: entry.palette } : {}),
       ...(entry.seed ? { seed: true } : {}),
       context: entry.context ?? "",
@@ -714,7 +730,10 @@ async function loadQaSeedRefs(): Promise<QaSeedRef[]> {
   return refs;
 }
 
-function createGenAIClient(useApiKey = false): { ai: GoogleGenAI; backend: string } {
+function createGenAIClient(useApiKey = false): {
+  ai: GoogleGenAI;
+  backend: string;
+} {
   if (useApiKey || process.env.ILLUSTRATION_USE_API_KEY === "true") {
     delete process.env.GOOGLE_CLOUD_PROJECT;
     delete process.env.GOOGLE_VERTEX_PROJECT;
@@ -722,8 +741,12 @@ function createGenAIClient(useApiKey = false): { ai: GoogleGenAI; backend: strin
     delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
   }
 
-  const explicitAdcProject = useApiKey ? undefined : process.env.GOOGLE_CLOUD_PROJECT;
-  const project = useApiKey ? undefined : (explicitAdcProject || process.env.GOOGLE_VERTEX_PROJECT);
+  const explicitAdcProject = useApiKey
+    ? undefined
+    : process.env.GOOGLE_CLOUD_PROJECT;
+  const project = useApiKey
+    ? undefined
+    : explicitAdcProject || process.env.GOOGLE_VERTEX_PROJECT;
   const useVertexAdc =
     !useApiKey &&
     (process.env.GOOGLE_GENAI_USE_VERTEXAI === "true" || Boolean(project));
@@ -738,8 +761,7 @@ function createGenAIClient(useApiKey = false): { ai: GoogleGenAI; backend: strin
     const forceAdc =
       process.env.GOOGLE_GENAI_USE_VERTEXAI === "true" ||
       Boolean(explicitAdcProject);
-    const hasServiceAccount =
-      !forceAdc && Boolean(clientEmail && privateKey);
+    const hasServiceAccount = !forceAdc && Boolean(clientEmail && privateKey);
 
     return {
       ai: new GoogleGenAI({
@@ -1041,7 +1063,9 @@ async function auditCandidate(
           if (!text) {
             throw new Error(`Empty QA response from ${model}`);
           }
-          const cleaned = text.replace(/^```json\s*/i, "").replace(/\s*```$/i, "");
+          const cleaned = text
+            .replace(/^```json\s*/i, "")
+            .replace(/\s*```$/i, "");
           return JSON.parse(cleaned) as {
             score?: number;
             pass?: boolean;
@@ -1059,7 +1083,9 @@ async function auditCandidate(
             : 0,
         pass: Boolean(parsed.pass),
         semanticPass: true,
-        defects: Array.isArray(parsed.defects) ? parsed.defects.map(String) : [],
+        defects: Array.isArray(parsed.defects)
+          ? parsed.defects.map(String)
+          : [],
         retryFix: typeof parsed.retryFix === "string" ? parsed.retryFix : "",
         model,
       };
@@ -1112,8 +1138,13 @@ async function auditCandidate(
             });
             const text = res.text?.trim();
             if (!text) throw new Error(`Empty blind read from ${model}`);
-            const cleaned = text.replace(/^```json\s*/i, "").replace(/\s*```$/i, "");
-            return JSON.parse(cleaned) as { phrase?: string; objects?: string[] };
+            const cleaned = text
+              .replace(/^```json\s*/i, "")
+              .replace(/\s*```$/i, "");
+            return JSON.parse(cleaned) as {
+              phrase?: string;
+              objects?: string[];
+            };
           },
           QA_RETRY_BACKOFF_MS,
         );
@@ -1167,7 +1198,9 @@ async function auditCandidate(
             });
             const text = res.text?.trim();
             if (!text) throw new Error(`Empty judge from ${model}`);
-            const cleaned = text.replace(/^```json\s*/i, "").replace(/\s*```$/i, "");
+            const cleaned = text
+              .replace(/^```json\s*/i, "")
+              .replace(/\s*```$/i, "");
             return JSON.parse(cleaned) as {
               semanticPass?: boolean;
               reason?: string;
@@ -1246,7 +1279,9 @@ async function main(): Promise<void> {
       `Dry run: ${targets.length} target(s) | model=${args.model} | qa=${args.noQa ? "off" : `${QA_MODELS[0]} (minScore=${args.minScore}, maxAttempts=${args.maxAttempts})`} | canvas=${CANVAS_WIDTH}x${CANVAS_HEIGHT} (4:3) | delay=${args.delayMs}ms | webp=q84/a96 | seedRefsToImageGen=0`,
     );
     console.log(`SPOT_ANCHORS: ${spotAnchors.files.join(", ") || "none"}`);
-    console.log(`QA_REFS: ${qaRefs.files.join(", ") || "none"} | Existing QA seeds: ${qaSeedRefs.map((s) => s.id).join(", ") || "none"}`);
+    console.log(
+      `QA_REFS: ${qaRefs.files.join(", ") || "none"} | Existing QA seeds: ${qaSeedRefs.map((s) => s.id).join(", ") || "none"}`,
+    );
     for (const entry of targets) {
       const hero = resolveHeroColor(entry);
       const outPath = path.join(PUBLIC_DIR, `${entry.id}.webp`);
@@ -1318,7 +1353,9 @@ async function main(): Promise<void> {
         qaRefs.parts,
         qaSeedRefs,
       );
-      const blindTag = qa.blindPhrase ? ` | 96x72 blind="${qa.blindPhrase}" (${qa.semanticPass ? "match" : "MISS"})` : "";
+      const blindTag = qa.blindPhrase
+        ? ` | 96x72 blind="${qa.blindPhrase}" (${qa.semanticPass ? "match" : "MISS"})`
+        : "";
       console.log(
         `  Vision QA (${qa.model}): score=${qa.score}/10 pass=${qa.pass}${blindTag}${qa.defects.length ? ` | defects: ${qa.defects.join("; ")}` : ""}`,
       );
@@ -1365,7 +1402,9 @@ async function main(): Promise<void> {
     const outPath = path.join(PUBLIC_DIR, `${entry.id}.webp`);
     const byteSize = await normalizeToWebp(bestBuffer, outPath);
     const kb = (byteSize / 1024).toFixed(1);
-    const scoreTag = bestQa ? ` | final Vision score=${bestQa.score}/10 (${bestQa.model})` : "";
+    const scoreTag = bestQa
+      ? ` | final Vision score=${bestQa.score}/10 (${bestQa.model})`
+      : "";
     console.log(
       `  Normalized WebP: ${path.relative(REPO_ROOT, outPath)} (${kb} KB)${scoreTag}`,
     );

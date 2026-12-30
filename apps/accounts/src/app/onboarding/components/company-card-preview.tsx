@@ -47,9 +47,7 @@ export function CompanyCardPreview({
   return (
     <div className="flex w-full flex-col gap-4 rounded-card border-0 bg-card p-card-pad shadow-container">
       <div className="flex items-center justify-between border-b border-border pb-3">
-        <span className="font-medium text-caption uppercase tracking-wider">
-          Company Card Preview
-        </span>
+        <span className="font-medium text-caption">Company Card Preview</span>
         {sourceBadge && <Badge variant="secondary">{sourceBadge}</Badge>}
       </div>
 

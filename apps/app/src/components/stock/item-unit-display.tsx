@@ -56,7 +56,9 @@ function toConversionInputRows(
   conversions: ReadonlyArray<ItemUnitConversionView>,
 ): UnitConversionInputRow[] {
   return conversions
-    .filter((c) => Boolean((c.altUnitSymbol || c.altUnitName || c.altUnitId) && c.factor))
+    .filter((c) =>
+      Boolean((c.altUnitSymbol || c.altUnitName || c.altUnitId) && c.factor),
+    )
     .map((c, idx) => ({
       altUnitId: c.altUnitId ?? `conv-${idx}`,
       altUnitSymbol: c.altUnitSymbol ?? null,
@@ -171,7 +173,9 @@ export function ItemUnitDisplay({
                   </div>
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Pack breakdown</span>
+                      <span className="text-muted-foreground">
+                        Pack breakdown
+                      </span>
                       <span className="tabular-nums font-medium text-foreground">
                         {formattedStock.compoundDisplay}
                       </span>

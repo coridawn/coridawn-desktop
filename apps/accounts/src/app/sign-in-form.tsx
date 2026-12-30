@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  authClient,
-  getWebAuthnPasskeyAssertion,
-} from "@coridawn/auth/client";
+import { authClient, getWebAuthnPasskeyAssertion } from "@coridawn/auth/client";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -17,10 +14,7 @@ import {
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
-import {
-  OTPField,
-  OTPFieldInput,
-} from "@coridawn/ui/components/ui/otp-field";
+import { OTPField, OTPFieldInput } from "@coridawn/ui/components/ui/otp-field";
 import { Separator } from "@coridawn/ui/components/ui/separator";
 import {
   ArrowRightIcon,

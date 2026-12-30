@@ -12,7 +12,12 @@ const LEGACY_DENSITY_KEY = "indisoftpro_density";
 export const contrastModeSchema = z.enum(["default", "high", "system"]);
 export type ContrastMode = z.infer<typeof contrastModeSchema>;
 
-export const motionModeSchema = z.enum(["full", "balanced", "reduce", "system"]);
+export const motionModeSchema = z.enum([
+  "full",
+  "balanced",
+  "reduce",
+  "system",
+]);
 export type MotionMode = z.infer<typeof motionModeSchema>;
 
 export const fontScaleSchema = z.enum(["95", "100", "110", "120"]);

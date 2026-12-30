@@ -118,7 +118,9 @@ export function buildChatApprovalCard(
       {
         title,
         description: `${headline}\n${input.summary}`,
-        fields: [{ name: "Requested By", value: input.requestedBy, inline: true }],
+        fields: [
+          { name: "Requested By", value: input.requestedBy, inline: true },
+        ],
       },
     ],
     components: [
@@ -145,7 +147,11 @@ export function verifySlackActionSignature(input: {
   nowEpochSeconds?: number;
   maxSkewSeconds?: number;
 }): boolean {
-  if (!input.signingSecret || !input.timestampHeader || !input.signatureHeader) {
+  if (
+    !input.signingSecret ||
+    !input.timestampHeader ||
+    !input.signatureHeader
+  ) {
     return false;
   }
   if (!/^\d+$/.test(input.timestampHeader)) return false;
@@ -197,7 +203,9 @@ export function verifyGenericCallbackSignature(
     : signatureHeader;
   if (!/^[0-9a-f]{64}$/i.test(normalized)) return false;
 
-  const expectedHex = createHmac("sha256", secret).update(rawBody).digest("hex");
+  const expectedHex = createHmac("sha256", secret)
+    .update(rawBody)
+    .digest("hex");
   const a = Buffer.from(normalized.toLowerCase(), "hex");
   const b = Buffer.from(expectedHex, "hex");
   if (a.length !== b.length) return false;

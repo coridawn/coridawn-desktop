@@ -146,7 +146,7 @@ export default async function PayPage({ params }: PayPageProps) {
         <div className="rounded-card border-0 bg-card p-gutter shadow-container">
           <div className="flex items-center justify-between pb-4 border-b border-border">
             <div>
-              <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+              <span className="text-xs text-muted-foreground font-semibold">
                 Invoice Number
               </span>
               <p className="text-sm font-semibold text-foreground tabular-nums">

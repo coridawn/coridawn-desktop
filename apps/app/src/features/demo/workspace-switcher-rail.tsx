@@ -14,10 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@coridawn/ui/components/ui/tooltip";
-import {
-  buildSwitcherRailState,
-  getWorkspaceByShortcutDigit,
-} from "./catalog";
+import { buildSwitcherRailState, getWorkspaceByShortcutDigit } from "./catalog";
 import type { DemoWorkspaceItem } from "./types";
 
 export interface WorkspaceSwitcherRailProps {

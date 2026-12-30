@@ -123,7 +123,7 @@ export function SalesTab() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Sales & Order Limits
           </CardTitle>
         </CardHeader>
@@ -281,7 +281,7 @@ export function SalesTab() {
       {/* ------------------------------------------------------------------ */}
       <Card className="shadow-100">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Invoice Presentation & Template Layouts
           </CardTitle>
         </CardHeader>

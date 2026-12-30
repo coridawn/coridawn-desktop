@@ -62,8 +62,9 @@ function findMatchingLedger(
   if (exact) return exact;
   if (natureHint) {
     return (
-      accounts.find((a) => a.nature.toLowerCase() === natureHint.toLowerCase()) ??
-      null
+      accounts.find(
+        (a) => a.nature.toLowerCase() === natureHint.toLowerCase(),
+      ) ?? null
     );
   }
   return null;
@@ -73,7 +74,10 @@ function sanitizeAndBindLedgers(
   blueprint: DocumentTypeBlueprint,
   accounts: TenantAccountBrief[],
   costCentres: Array<{ id: string; name: string }>,
-): { blueprint: DocumentTypeBlueprint; suggestedNewLedgers: SuggestedLedger[] } {
+): {
+  blueprint: DocumentTypeBlueprint;
+  suggestedNewLedgers: SuggestedLedger[];
+} {
   const accountById = new Map(accounts.map((a) => [a.id, a]));
   const cpcById = new Map(costCentres.map((c) => [c.id, c]));
   const suggested = new Map<string, SuggestedLedger>();
@@ -90,10 +94,10 @@ function sanitizeAndBindLedgers(
 
     if (accountId && !accountById.has(accountId)) {
       // Never retain hallucinated UUIDs. Attempt name match; otherwise suggest creation.
-      const matched = findMatchingLedger(
-        accounts,
-        [accountNameHint, node.data.label],
-      );
+      const matched = findMatchingLedger(accounts, [
+        accountNameHint,
+        node.data.label,
+      ]);
       if (matched) {
         accountId = matched.id;
         accountNameHint = matched.name;
@@ -161,7 +165,9 @@ function sanitizeAndBindLedgers(
 }
 
 function extractThresholdFromPrompt(prompt: string): string | null {
-  const m = prompt.match(/(?:above|over|greater than|>|exceeds?)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)/i);
+  const m = prompt.match(
+    /(?:above|over|greater than|>|exceeds?)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)/i,
+  );
   if (!m?.[1]) return null;
   const clean = m[1].replaceAll(",", "");
   return /^\d+$/.test(clean) ? clean : null;
@@ -186,10 +192,14 @@ function buildDeterministicBlueprintFromPrompt(
         : "194J";
   const tdsRate =
     tdsSection === "194C" ? "1" : tdsSection === "194H" ? "2" : "10";
-  const wantsApproval = Boolean(threshold) || /approv|manager|checker|sign-?off/i.test(prompt);
-  const wantsItems = /line item|items|sku|table|repeater|stock|material|challan/i.test(prompt);
+  const wantsApproval =
+    Boolean(threshold) || /approv|manager|checker|sign-?off/i.test(prompt);
+  const wantsItems =
+    /line item|items|sku|table|repeater|stock|material|challan/i.test(prompt);
   const wantsSignature = /signature|sign/i.test(prompt);
-  const wantsRemarksOptional = /remarks? optional|optional remarks?/i.test(prompt);
+  const wantsRemarksOptional = /remarks? optional|optional remarks?/i.test(
+    prompt,
+  );
 
   if (mode === "refine" && current) {
     const fields: StudioFieldDef[] = current.fields.map((f) => {
@@ -218,7 +228,10 @@ function buildDeterministicBlueprintFromPrompt(
     if (wantsRemarksOptional) {
       changes.push("made Remarks optional");
     }
-    if (/attachment|receipt|upload|proof/i.test(prompt) && !hasKey("supporting_doc")) {
+    if (
+      /attachment|receipt|upload|proof/i.test(prompt) &&
+      !hasKey("supporting_doc")
+    ) {
       fields.push({
         id: `fld_att_${fields.length + 1}`,
         key: "supporting_doc",
@@ -231,7 +244,10 @@ function buildDeterministicBlueprintFromPrompt(
       });
       changes.push("added Supporting Receipt upload");
     }
-    if (/cost centre|cpc|department/i.test(prompt) && !hasKey("cost_centre_id")) {
+    if (
+      /cost centre|cpc|department/i.test(prompt) &&
+      !hasKey("cost_centre_id")
+    ) {
       fields.push({
         id: `fld_cpc_${fields.length + 1}`,
         key: "cost_centre_id",
@@ -292,7 +308,9 @@ function buildDeterministicBlueprintFromPrompt(
       const amtField =
         fields.find((f) => f.type === "currency")?.key ?? "amount";
       const thr = threshold ?? "10000";
-      const existingCond = updatedNodes.find((n) => n.type === "condition_gate");
+      const existingCond = updatedNodes.find(
+        (n) => n.type === "condition_gate",
+      );
       if (!existingCond) {
         const srcNode = updatedNodes.find(
           (n) => n.type === "source_field" || n.type === "source_table",
@@ -324,7 +342,8 @@ function buildDeterministicBlueprintFromPrompt(
             id: "e_ai_cond",
             source: srcNode.id,
             target: "cond_ai_approval",
-            sourceHandle: srcNode.type === "source_table" ? "taxable_sum" : "out",
+            sourceHandle:
+              srcNode.type === "source_table" ? "taxable_sum" : "out",
             targetHandle: "in",
             dataType: "money",
           });
@@ -371,17 +390,91 @@ function buildDeterministicBlueprintFromPrompt(
     base = STUDIO_STARTER_BLUEPRINTS[2]!.blueprint;
   } else if (/job.?work|challan|subcontract/i.test(prompt)) {
     base = STUDIO_STARTER_BLUEPRINTS[3]!.blueprint;
-  } else if (wantsTds || /contractor|consultant|professional|vendor bill/i.test(prompt)) {
-    const expAcc = findMatchingLedger(accounts, ["professional", "consult", "contract", "expense"], "expense");
-    const partyAcc = findMatchingLedger(accounts, ["creditor", "payable"], "liability");
+  } else if (
+    wantsTds ||
+    /contractor|consultant|professional|vendor bill/i.test(prompt)
+  ) {
+    const expAcc = findMatchingLedger(
+      accounts,
+      ["professional", "consult", "contract", "expense"],
+      "expense",
+    );
+    const partyAcc = findMatchingLedger(
+      accounts,
+      ["creditor", "payable"],
+      "liability",
+    );
     const fields: StudioFieldDef[] = [
-      { id: "ai_party", key: "party_id", label: "Vendor / Contractor", type: "party_picker", colSpan: 6, required: true, order: 0, audience: "both" },
-      { id: "ai_date", key: "bill_date", label: "Bill Date", type: "date", colSpan: 3, required: true, order: 1, audience: "both" },
-      { id: "ai_amt", key: "amount", label: "Taxable Amount (₹)", type: "currency", colSpan: 3, required: true, order: 2, audience: "both" },
-      { id: "ai_gst", key: "gst_block", label: "GST Details", type: "gst_block", colSpan: 4, required: false, order: 3, audience: "ca_pro" },
-      { id: "ai_tds", key: "tds_block", label: `TDS ${tdsSection}`, type: "tds_block", colSpan: 4, required: false, order: 4, audience: "ca_pro" },
-      { id: "ai_cpc", key: "cost_centre_id", label: "Cost Centre", type: "cost_centre", colSpan: 4, required: false, order: 5, audience: "ca_pro" },
-      { id: "ai_notes", key: "remarks", label: "Scope & Narration", type: "textarea", colSpan: 12, required: false, order: 6, audience: "both" },
+      {
+        id: "ai_party",
+        key: "party_id",
+        label: "Vendor / Contractor",
+        type: "party_picker",
+        colSpan: 6,
+        required: true,
+        order: 0,
+        audience: "both",
+      },
+      {
+        id: "ai_date",
+        key: "bill_date",
+        label: "Bill Date",
+        type: "date",
+        colSpan: 3,
+        required: true,
+        order: 1,
+        audience: "both",
+      },
+      {
+        id: "ai_amt",
+        key: "amount",
+        label: "Taxable Amount (₹)",
+        type: "currency",
+        colSpan: 3,
+        required: true,
+        order: 2,
+        audience: "both",
+      },
+      {
+        id: "ai_gst",
+        key: "gst_block",
+        label: "GST Details",
+        type: "gst_block",
+        colSpan: 4,
+        required: false,
+        order: 3,
+        audience: "ca_pro",
+      },
+      {
+        id: "ai_tds",
+        key: "tds_block",
+        label: `TDS ${tdsSection}`,
+        type: "tds_block",
+        colSpan: 4,
+        required: false,
+        order: 4,
+        audience: "ca_pro",
+      },
+      {
+        id: "ai_cpc",
+        key: "cost_centre_id",
+        label: "Cost Centre",
+        type: "cost_centre",
+        colSpan: 4,
+        required: false,
+        order: 5,
+        audience: "ca_pro",
+      },
+      {
+        id: "ai_notes",
+        key: "remarks",
+        label: "Scope & Narration",
+        type: "textarea",
+        colSpan: 12,
+        required: false,
+        order: 6,
+        audience: "both",
+      },
     ];
     const graph = synthesizeDefaultGraphForFields(fields, {
       preset: "purchase_gst_tds",
@@ -398,13 +491,20 @@ function buildDeterministicBlueprintFromPrompt(
       blueprint: {
         schemaVersion: 2,
         code,
-        name: wantsTds ? `Service Bill (${tdsSection})` : "Contractor Service Bill",
+        name: wantsTds
+          ? `Service Bill (${tdsSection})`
+          : "Contractor Service Bill",
         description: `Vendor service bill with GST split and TDS ${tdsSection} (${tdsRate}%) deduction.`,
         category: "purchases",
         baseVoucherType: "purchase",
         prefix: "SVB",
         iconName: "purchases",
-        numbering: { format: "{PREFIX}/{FY}/{SEQ:4}", fyReset: true, padding: 4, startFrom: 1 },
+        numbering: {
+          format: "{PREFIX}/{FY}/{SEQ:4}",
+          fyReset: true,
+          padding: 4,
+          startFrom: 1,
+        },
         allowedRoles: ["owner", "admin", "accountant"],
         fields,
         nodes: graph.nodes,
@@ -424,7 +524,11 @@ function buildDeterministicBlueprintFromPrompt(
   }
 
   const cashAcc = findMatchingLedger(accounts, ["petty cash", "cash"], "asset");
-  const expAcc = findMatchingLedger(accounts, ["conveyance", "office", "expense"], "expense");
+  const expAcc = findMatchingLedger(
+    accounts,
+    ["conveyance", "office", "expense"],
+    "expense",
+  );
   const fields = base.fields.map((f) => ({ ...f }));
   if (wantsItems && !fields.some((f) => f.type === "item_table")) {
     fields.push({
@@ -437,10 +541,34 @@ function buildDeterministicBlueprintFromPrompt(
       order: fields.length,
       audience: "both",
       columns: [
-        { key: "item_name", label: "Item", type: "item_picker", width: "lg", required: true },
-        { key: "qty", label: "Qty", type: "qty", width: "sm", defaultValue: "1" },
-        { key: "rate", label: "Rate (₹)", type: "currency", width: "sm", defaultValue: "0.00" },
-        { key: "amount", label: "Amount (₹)", type: "computed", width: "md", formula: "qty * rate" },
+        {
+          key: "item_name",
+          label: "Item",
+          type: "item_picker",
+          width: "lg",
+          required: true,
+        },
+        {
+          key: "qty",
+          label: "Qty",
+          type: "qty",
+          width: "sm",
+          defaultValue: "1",
+        },
+        {
+          key: "rate",
+          label: "Rate (₹)",
+          type: "currency",
+          width: "sm",
+          defaultValue: "0.00",
+        },
+        {
+          key: "amount",
+          label: "Amount (₹)",
+          type: "computed",
+          width: "md",
+          formula: "qty * rate",
+        },
       ],
     });
   }
@@ -515,7 +643,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   const parsedReq = RequestSchema.safeParse(rawBody);
   if (!parsedReq.success) {
     return NextResponse.json(
-      { error: "Invalid request payload. Provide a clear prompt (3-2000 chars)." },
+      {
+        error:
+          "Invalid request payload. Provide a clear prompt (3-2000 chars).",
+      },
       { status: 400 },
     );
   }
@@ -537,13 +668,15 @@ export async function POST(req: Request): Promise<NextResponse> {
       listCustomDocumentTypes(scope).catch(() => []),
     ]);
 
-    const accounts: TenantAccountBrief[] = accountsRaw.slice(0, 80).map((a) => ({
-      id: a.id,
-      name: a.name,
-      groupName: a.groupName ?? a.nature ?? "",
-      nature: a.nature ?? "expense",
-      isParty: Boolean(a.isParty),
-    }));
+    const accounts: TenantAccountBrief[] = accountsRaw
+      .slice(0, 80)
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        groupName: a.groupName ?? a.nature ?? "",
+        nature: a.nature ?? "expense",
+        isParty: Boolean(a.isParty),
+      }));
     const costCentres = costCentresRaw.slice(0, 30).map((c) => ({
       id: c.id,
       name: c.name,
@@ -553,7 +686,10 @@ export async function POST(req: Request): Promise<NextResponse> {
     const { prompt, mode, currentBlueprint } = parsedReq.data;
     const tier = mode === "create" ? "smart" : "lite";
 
-    let synthesized: { blueprint: DocumentTypeBlueprint; summary: string } | null = null;
+    let synthesized: {
+      blueprint: DocumentTypeBlueprint;
+      summary: string;
+    } | null = null;
     let modelUsed = "deterministic-architect";
     let repaired = false;
 
@@ -564,7 +700,7 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     const systemPrompt = [
       "You are the Coridawn Document Studio Architect for Indian accounting, GST, TDS, and ERP documents.",
-      "Output ONLY a single JSON object matching: { \"summary\": \"plain English 1 sentence\", \"blueprint\": DocumentTypeBlueprint }.",
+      'Output ONLY a single JSON object matching: { "summary": "plain English 1 sentence", "blueprint": DocumentTypeBlueprint }.',
       "Strict rules:",
       "- Use ONLY valid UUIDs from the provided Tenant Chart of Accounts list. If no matching ledger exists, set accountId to null, set accountNameHint, and list it in suggestedNewLedgers.",
       "- Allowed field types: text, textarea, number, currency, date, select, checkbox, party_picker, account_picker, item_table, gst_block, tds_block, cost_centre, file_upload, computed, divider.",
@@ -638,7 +774,11 @@ export async function POST(req: Request): Promise<NextResponse> {
     });
 
     // At most 1 bounded repair pass if verification fails
-    if (!verification.ok && activeTarget && modelUsed !== "deterministic-architect") {
+    if (
+      !verification.ok &&
+      activeTarget &&
+      modelUsed !== "deterministic-architect"
+    ) {
       try {
         const repairRes = await generateText({
           model: activeTarget.model,
@@ -676,9 +816,12 @@ export async function POST(req: Request): Promise<NextResponse> {
 
     // Final deterministic safety net: guarantee API never returns an unbalanced or cyclic graph
     if (!verification.ok) {
-      const safeGraph = synthesizeDefaultGraphForFields(bound.blueprint.fields, {
-        preset: "expense_cash",
-      });
+      const safeGraph = synthesizeDefaultGraphForFields(
+        bound.blueprint.fields,
+        {
+          preset: "expense_cash",
+        },
+      );
       bound = sanitizeAndBindLedgers(
         {
           ...bound.blueprint,

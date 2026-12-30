@@ -28,10 +28,7 @@ export interface ReorderSuggestionInput {
 }
 
 export type ReorderHealthStatus =
-  | "unconfigured"
-  | "healthy"
-  | "reorder_required"
-  | "out_of_stock";
+  "unconfigured" | "healthy" | "reorder_required" | "out_of_stock";
 
 export interface ReorderSuggestionResult {
   status: ReorderHealthStatus;
@@ -213,10 +210,7 @@ export function computeReorderSuggestion(
 }
 
 export type StockAvailabilityStatus =
-  | "out_of_stock"
-  | "low_stock"
-  | "healthy"
-  | "unconfigured";
+  "out_of_stock" | "low_stock" | "healthy" | "unconfigured";
 
 export interface StockStatusClassification {
   status: StockAvailabilityStatus;

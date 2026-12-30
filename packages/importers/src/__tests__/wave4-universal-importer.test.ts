@@ -16,7 +16,9 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
     });
 
     expect(generated.filename).toBe("coridawn-parties-smart-template.xlsx");
-    expect(generated.buffer.subarray(0, 4).toString("binary")).toBe("PK\x03\x04");
+    expect(generated.buffer.subarray(0, 4).toString("binary")).toBe(
+      "PK\x03\x04",
+    );
 
     const parsed = UniversalFileReader.read(generated.buffer, {
       filename: generated.filename,
@@ -48,7 +50,8 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
       "15000 Dr",
     ]);
 
-    const tsvContent = "Item Name\tUOM\tHSN Code\tSale Price\nBolt M8\tPCS\t73181500\t12.50";
+    const tsvContent =
+      "Item Name\tUOM\tHSN Code\tSale Price\nBolt M8\tPCS\t73181500\t12.50";
     const utf16Bom = Buffer.concat([
       Buffer.from([0xff, 0xfe]),
       Buffer.from(tsvContent, "utf16le"),
@@ -57,7 +60,12 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
       filename: "busy-items.tsv",
     });
     expect(tsvRes.format).toBe("tsv");
-    expect(tsvRes.headers).toEqual(["Item Name", "UOM", "HSN Code", "Sale Price"]);
+    expect(tsvRes.headers).toEqual([
+      "Item Name",
+      "UOM",
+      "HSN Code",
+      "Sale Price",
+    ]);
     expect(tsvRes.rows[0]?.[0]).toBe("Bolt M8");
   });
 
@@ -187,23 +195,32 @@ describe("Wave 4 — Universal File Reader, 4-Signal Field Mapper, Google Sheets
     );
 
     expect(() =>
-      parseGoogleSheetsUrl("http://docs.google.com/spreadsheets/d/123456789012"),
+      parseGoogleSheetsUrl(
+        "http://docs.google.com/spreadsheets/d/123456789012",
+      ),
     ).toThrow(/https/i);
     expect(() =>
       parseGoogleSheetsUrl("https://169.254.169.254/latest/meta-data"),
     ).toThrow(/Disallowed host/i);
     expect(() =>
-      parseGoogleSheetsUrl("https://localhost:9000/spreadsheets/d/123456789012"),
+      parseGoogleSheetsUrl(
+        "https://localhost:9000/spreadsheets/d/123456789012",
+      ),
     ).toThrow(/Disallowed host/i);
     expect(() =>
-      parseGoogleSheetsUrl("https://evil.example.com/spreadsheets/d/123456789012"),
+      parseGoogleSheetsUrl(
+        "https://evil.example.com/spreadsheets/d/123456789012",
+      ),
     ).toThrow(/Disallowed host/i);
 
     const mockFetch: typeof fetch = async () =>
-      new Response("Party Name,GSTIN,Opening Balance\nTest Corp,27AABCT1234A1Z5,1000.00\n", {
-        status: 200,
-        headers: { "content-type": "text/csv; charset=utf-8" },
-      });
+      new Response(
+        "Party Name,GSTIN,Opening Balance\nTest Corp,27AABCT1234A1Z5,1000.00\n",
+        {
+          status: 200,
+          headers: { "content-type": "text/csv; charset=utf-8" },
+        },
+      );
 
     const fetched = await fetchGoogleSheetCsv(
       "https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit",

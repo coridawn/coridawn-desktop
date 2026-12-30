@@ -1,4 +1,8 @@
-import { PLAN_BY_ID, normalizePlanId, type PlanId } from "@coridawn/config/plans";
+import {
+  PLAN_BY_ID,
+  normalizePlanId,
+  type PlanId,
+} from "@coridawn/config/plans";
 import type { SubscriptionStatus } from "./types";
 
 export type BillingStateKind =
@@ -28,7 +32,12 @@ export interface BillingViewState {
   kind: BillingStateKind;
   planId: PlanId;
   badgeLabel: string;
-  badgeVariant: "info-light" | "success-light" | "warning-light" | "destructive-light" | "outline";
+  badgeVariant:
+    | "info-light"
+    | "success-light"
+    | "warning-light"
+    | "destructive-light"
+    | "outline";
   headline: string;
   subcopy: string;
   primaryCtaLabel: string;
@@ -165,7 +174,11 @@ export function resolveBillingViewState(
     };
   }
 
-  if (status === "canceled" || status === "cancelled" || input.cancelAtPeriodEnd) {
+  if (
+    status === "canceled" ||
+    status === "cancelled" ||
+    input.cancelAtPeriodEnd
+  ) {
     return {
       kind: "CANCELLED",
       planId,
@@ -182,7 +195,9 @@ export function resolveBillingViewState(
       showTrialBadgesOnCards: false,
       showMandateActions: true,
       sidebarLabel: `${displayName} Plan`,
-      sidebarMeta: periodEndFormatted ? `Ends ${periodEndFormatted}` : "Cancelling",
+      sidebarMeta: periodEndFormatted
+        ? `Ends ${periodEndFormatted}`
+        : "Cancelling",
       sidebarCtaLabel: "Manage",
       sidebarCtaHref: "/billing",
     };

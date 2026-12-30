@@ -350,9 +350,9 @@ export function QuickItemServiceDialog({
     string | null
   >(null);
   const [cogsAccountId, setCogsAccountId] = React.useState<string>(NONE_VALUE);
-  const [defaultTdsSection, setDefaultTdsSection] = React.useState<string | null>(
-    null,
-  );
+  const [defaultTdsSection, setDefaultTdsSection] = React.useState<
+    string | null
+  >(null);
   const [smartDefaultsSuggestion, setSmartDefaultsSuggestion] =
     React.useState<StockItemDefaultsSuggestion | null>(null);
   const [taxEffectiveFrom, setTaxEffectiveFrom] = React.useState("");

@@ -107,9 +107,7 @@ export function FieldInspector({
           value={field.key}
           onChange={(e) =>
             onChange({
-              key: e.target.value
-                .toLowerCase()
-                .replace(/[^a-z0-9_]/g, "_"),
+              key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"),
             })
           }
         />

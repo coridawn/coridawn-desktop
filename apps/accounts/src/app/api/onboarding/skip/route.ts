@@ -5,11 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { auth, setActiveCompany } from "@coridawn/auth";
 import { createDb, schema } from "@coridawn/db";
 import { clearUserOnboardingState } from "@coridawn/services";
-import {
-  ACCOUNTS_URL,
-  appUrl,
-  isAllowedOrigin,
-} from "@coridawn/config/urls";
+import { ACCOUNTS_URL, appUrl, isAllowedOrigin } from "@coridawn/config/urls";
 
 export async function POST(req: Request) {
   const requestId = randomUUID();

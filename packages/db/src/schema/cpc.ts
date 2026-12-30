@@ -605,10 +605,7 @@ export const cpcCustomAttributeDef = pgTable(
     attrKey: text("attr_key").notNull(),
     label: text("label").notNull(),
     fieldType: text("field_type").notNull().default("text"),
-    optionsJson: jsonb("options_json")
-      .$type<string[]>()
-      .notNull()
-      .default([]),
+    optionsJson: jsonb("options_json").$type<string[]>().notNull().default([]),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },

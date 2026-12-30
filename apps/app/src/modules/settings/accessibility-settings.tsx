@@ -172,7 +172,9 @@ export function AccessibilitySettingsPanel(): React.ReactElement {
                 </p>
               </div>
               <Badge
-                variant={prefs.contrast === "high" ? "success-light" : "outline"}
+                variant={
+                  prefs.contrast === "high" ? "success-light" : "outline"
+                }
               >
                 {prefs.contrast === "high"
                   ? "High Contrast"

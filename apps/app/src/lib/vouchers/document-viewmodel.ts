@@ -89,7 +89,9 @@ export async function loadVoucherDocumentViewModel(params: {
           id: schema.stockItem.id,
           name: schema.stockItem.name,
           hsnSac: schema.stockItem.hsnSac,
-          baseUnit: sql<string | null>`COALESCE(${schema.unit.symbol}, ${schema.stockItem.baseUnit})`,
+          baseUnit: sql<
+            string | null
+          >`COALESCE(${schema.unit.symbol}, ${schema.stockItem.baseUnit})`,
           gstRate: schema.stockItem.gstRate,
         })
         .from(schema.stockItem)

@@ -2137,7 +2137,8 @@ export async function postOpeningStock(
       WHERE company_id = ${scope.companyId}::uuid AND id = ${input.stockItemId}::uuid
       LIMIT 1
     `);
-    const resolvedType = typeRows[0]?.item_type?.trim().toLowerCase() ?? "stock";
+    const resolvedType =
+      typeRows[0]?.item_type?.trim().toLowerCase() ?? "stock";
     if (resolvedType !== "stock") {
       throw new Error(
         "Opening stock can only be posted for physical stock items (not service or non-stock items).",

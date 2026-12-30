@@ -198,7 +198,9 @@ export function evaluateThreeWayMatch(
 
     if (qtyVarVsGrn.gt(ZERO) && !unlinkedPo) {
       flags.push("OVER_BILLED_VS_GRN");
-      if (exceedsTolerance(qtyVarVsGrn.abs(), qtyVarPct, qtyTolPct, qtyTolAbs)) {
+      if (
+        exceedsTolerance(qtyVarVsGrn.abs(), qtyVarPct, qtyTolPct, qtyTolAbs)
+      ) {
         exceeds = true;
       } else {
         withinTol = true;
@@ -210,7 +212,9 @@ export function evaluateThreeWayMatch(
     if (qtyVarVsPo.gt(ZERO) && !unlinkedPo) {
       flags.push("OVER_BILLED_VS_PO");
       const poQtyVarPct = safePct(qtyVarVsPo.abs(), poQty);
-      if (exceedsTolerance(qtyVarVsPo.abs(), poQtyVarPct, qtyTolPct, qtyTolAbs)) {
+      if (
+        exceedsTolerance(qtyVarVsPo.abs(), poQtyVarPct, qtyTolPct, qtyTolAbs)
+      ) {
         exceeds = true;
       } else {
         withinTol = true;
@@ -226,7 +230,11 @@ export function evaluateThreeWayMatch(
       }
     }
 
-    if (!poGstRate.eq(invGstRate) && line.poGstRate !== undefined && line.invoiceGstRate !== undefined) {
+    if (
+      !poGstRate.eq(invGstRate) &&
+      line.poGstRate !== undefined &&
+      line.invoiceGstRate !== undefined
+    ) {
       flags.push("TAX_RATE_MISMATCH");
       exceeds = true;
     }

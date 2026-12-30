@@ -63,7 +63,9 @@ export const stockGroup = pgTable("stock_group", {
   defaultValuationMethod: text("default_valuation_method"),
   stockAccountId: uuid("stock_account_id").references(() => account.id),
   cogsAccountId: uuid("cogs_account_id").references(() => account.id),
-  adjustmentAccountId: uuid("adjustment_account_id").references(() => account.id),
+  adjustmentAccountId: uuid("adjustment_account_id").references(
+    () => account.id,
+  ),
   ppvAccountId: uuid("ppv_account_id").references(() => account.id),
   grirAccountId: uuid("grir_account_id").references(() => account.id),
   isActive: boolean("is_active").notNull().default(true),
@@ -181,8 +183,14 @@ export const stockItem = pgTable("stock_item", {
   minStockLevel: numeric("min_stock_level", { precision: 18, scale: 6 }),
   maxStockLevel: numeric("max_stock_level", { precision: 18, scale: 6 }),
   minimumOrderQty: numeric("minimum_order_qty", { precision: 18, scale: 6 }),
-  reorderMinOrderQty: numeric("reorder_min_order_qty", { precision: 18, scale: 6 }),
-  reorderMaxOrderQty: numeric("reorder_max_order_qty", { precision: 18, scale: 6 }),
+  reorderMinOrderQty: numeric("reorder_min_order_qty", {
+    precision: 18,
+    scale: 6,
+  }),
+  reorderMaxOrderQty: numeric("reorder_max_order_qty", {
+    precision: 18,
+    scale: 6,
+  }),
   openingQuantity: numeric("opening_quantity", { precision: 18, scale: 6 })
     .notNull()
     .default("0.000000"),
@@ -251,7 +259,9 @@ export const stockItem = pgTable("stock_item", {
   assetAccountId: uuid("asset_account_id").references(() => account.id),
   stockAccountId: uuid("stock_account_id").references(() => account.id),
   cogsAccountId: uuid("cogs_account_id").references(() => account.id),
-  adjustmentAccountId: uuid("adjustment_account_id").references(() => account.id),
+  adjustmentAccountId: uuid("adjustment_account_id").references(
+    () => account.id,
+  ),
   ppvAccountId: uuid("ppv_account_id").references(() => account.id),
   grirAccountId: uuid("grir_account_id").references(() => account.id),
   allowNegativeStock: boolean("allow_negative_stock").notNull().default(false),
@@ -318,7 +328,9 @@ export const stockOpening = pgTable("stock_opening", {
   quantity: numeric("quantity", { precision: 18, scale: 6 })
     .notNull()
     .default("0.000000"),
-  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
+  rate: numeric("rate", { precision: 18, scale: 6 })
+    .notNull()
+    .default("0.000000"),
   value: numeric("value", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),
@@ -354,7 +366,9 @@ export const priceListLine = pgTable("price_list_line", {
     onDelete: "cascade",
   }),
   stockItemName: text("stock_item_name"),
-  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
+  rate: numeric("rate", { precision: 18, scale: 6 })
+    .notNull()
+    .default("0.000000"),
   discountPercent: numeric("discount_percent", { precision: 9, scale: 2 }),
   applicableFrom: date("applicable_from"),
   importJobId: uuid("import_job_id"),
@@ -545,7 +559,9 @@ export const voucherStockLine = pgTable("voucher_stock_line", {
     precision: 18,
     scale: 6,
   }),
-  rate: numeric("rate", { precision: 18, scale: 6 }).notNull().default("0.000000"),
+  rate: numeric("rate", { precision: 18, scale: 6 })
+    .notNull()
+    .default("0.000000"),
   amount: numeric("amount", { precision: 18, scale: 2 })
     .notNull()
     .default("0.00"),

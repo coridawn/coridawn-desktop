@@ -258,7 +258,10 @@ export function ItemsSection({
   }, [inventoryMasters.stockItems]);
 
   const defaultAccountId = React.useMemo(
-    () => resolveDefaultFlowLedger(valueLedgers, flow.id) || valueLedgers[0]?.id || "",
+    () =>
+      resolveDefaultFlowLedger(valueLedgers, flow.id) ||
+      valueLedgers[0]?.id ||
+      "",
     [valueLedgers, flow.id],
   );
 

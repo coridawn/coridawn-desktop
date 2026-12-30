@@ -2321,12 +2321,18 @@ export class FieldMappingEngine {
             );
           }
         }
-        const reorderRaw = (values["reorderLevel"] ?? values["reorderMin"] ?? "").trim();
+        const reorderRaw = (
+          values["reorderLevel"] ??
+          values["reorderMin"] ??
+          ""
+        ).trim();
         if (reorderRaw) {
           const reorderCheck = validateImportedReorderLevel({
             reorderLevel: reorderRaw,
             baseUnitSymbol: values["baseUnit"] || values["unit"] || null,
-            altUnitSymbols: [values["altUnit1"], values["altUnit2"]].filter(Boolean),
+            altUnitSymbols: [values["altUnit1"], values["altUnit2"]].filter(
+              Boolean,
+            ),
             trailing12MonthMonthlyUsage: values["trailingMonthlyUsage"] || null,
           });
           if (!reorderCheck.valid && reorderCheck.error) {

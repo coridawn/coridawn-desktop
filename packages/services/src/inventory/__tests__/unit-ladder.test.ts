@@ -11,7 +11,11 @@ import {
 
 const BASE = "pcs";
 const dozen = { altUnitId: "dozen", parentUnitId: BASE, parentFactor: "12" };
-const carton = { altUnitId: "carton", parentUnitId: "dozen", parentFactor: "10" };
+const carton = {
+  altUnitId: "carton",
+  parentUnitId: "dozen",
+  parentFactor: "10",
+};
 
 describe("unit ladder", () => {
   it("1 Dozen = 12 Pcs, never 1", () => {
@@ -24,9 +28,11 @@ describe("unit ladder", () => {
     expect(check.equations).toEqual(["1 Dozen = 12 Pcs"]);
     expect(check.example).toBe("2 Dozen = 24 Pcs");
     expect(check.example).not.toContain("6 Pcs = 6 Dozen");
-    expect(compoundBreakdown(18, "Pcs", [{ label: "Dozen", factorToBase: new Decimal(12) }])).toBe(
-      "18 Pcs = 1 Dozen + 6 Pcs",
-    );
+    expect(
+      compoundBreakdown(18, "Pcs", [
+        { label: "Dozen", factorToBase: new Decimal(12) },
+      ]),
+    ).toBe("18 Pcs = 1 Dozen + 6 Pcs");
   });
 
   it("rejects empty / zero / NaN instead of falling back to 1", () => {

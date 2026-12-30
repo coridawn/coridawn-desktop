@@ -59,7 +59,8 @@ export function resolvePostgresSslOption(
       : undefined;
   }
   const host = parsed.hostname.toLowerCase();
-  const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const isLoopback =
+    host === "localhost" || host === "127.0.0.1" || host === "::1";
   if (isLoopback) return false;
   const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase();
   const pgSslMode = env.PGSSLMODE?.toLowerCase();
@@ -84,7 +85,8 @@ export function resolveMigrationDatabaseUrl(
     DEFAULT_DATABASE_URL;
   const parsed = new URL(candidate);
   const host = parsed.hostname.toLowerCase();
-  const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const isLoopback =
+    host === "localhost" || host === "127.0.0.1" || host === "::1";
   const isTxPooler =
     parsed.port === "6543" ||
     parsed.searchParams.get("pgbouncer") === "true" ||

@@ -150,7 +150,8 @@ export function createDrizzleWhatsAppWebhookAdapter(): WhatsAppWebhookStorageAda
             : "Inbound WhatsApp media staged for draft review.",
           routeHint: "/capture",
           payload: draft.payload,
-          mediaObjectKey: draft.payload.mediaDescriptor?.suggestedObjectKey ?? null,
+          mediaObjectKey:
+            draft.payload.mediaDescriptor?.suggestedObjectKey ?? null,
         });
         if (outcome === "staged") stagedCount += 1;
         else duplicateCount += 1;
@@ -229,8 +230,12 @@ export function createDrizzleChatApprovalsAdapter(): ChatApprovalCallbackAdapter
         return { accepted: false };
       }
 
-      await withTenantTx(pgClient, companyId, SYSTEM_WEBHOOK_USER, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        companyId,
+        SYSTEM_WEBHOOK_USER,
+        async (tx) => {
+          await tx.execute(sql`
           INSERT INTO connector_approval_callback (
             company_id, platform, approval_id, action, actor_external_id, idempotency_key
           )
@@ -244,7 +249,8 @@ export function createDrizzleChatApprovalsAdapter(): ChatApprovalCallbackAdapter
           )
           ON CONFLICT (idempotency_key) DO NOTHING
         `);
-      });
+        },
+      );
 
       return { accepted: true };
     },

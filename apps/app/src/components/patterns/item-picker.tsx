@@ -113,7 +113,8 @@ export function ItemPicker({
   const [initialName, setInitialName] = React.useState("");
 
   const effectiveAllowed = React.useMemo<readonly ItemType[] | null>(() => {
-    if (allowedItemTypes && allowedItemTypes.length > 0) return allowedItemTypes;
+    if (allowedItemTypes && allowedItemTypes.length > 0)
+      return allowedItemTypes;
     if (context === "grn") return ["stock"];
     return null;
   }, [allowedItemTypes, context]);
@@ -152,9 +153,7 @@ export function ItemPicker({
         const resolvedRate = resolveUnitRate({
           targetUnitId: preferredUnitId,
           targetUnitSymbol:
-            txKind === "sale"
-              ? it.defaultSalesUnit
-              : it.defaultPurchaseUnit,
+            txKind === "sale" ? it.defaultSalesUnit : it.defaultPurchaseUnit,
           transactionKind: txKind,
           item: {
             unitId: it.unitId,

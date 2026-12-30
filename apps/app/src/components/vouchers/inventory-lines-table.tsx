@@ -107,7 +107,9 @@ export function InventoryLinesTable({
           fallbackBaseRate: line.rate || item.standardCost || "0.00",
         });
         const nextQty = new Decimal(line.quantity || 0);
-        const nextRate = new Decimal(resolved.ratePerEnteredUnit || line.rate || 0);
+        const nextRate = new Decimal(
+          resolved.ratePerEnteredUnit || line.rate || 0,
+        );
         line = {
           ...line,
           stockItemName: item.name,
@@ -173,143 +175,145 @@ export function InventoryLinesTable({
               (row) => row.id === line.stockItemId,
             );
             return (
-            <TableRow key={line.id ?? index}>
-              <TableCell>
-                <Select
-                  items={stockItems.map((item) => ({
-                    value: item.id,
-                    label: item.name,
-                  }))}
-                  onValueChange={(value) =>
-                    update(index, { stockItemId: value ?? null })
-                  }
-                  value={line.stockItemId ?? ""}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Choose an item" />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {stockItems.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {item.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </TableCell>
-              <TableCell>
-                <Select
-                  items={godowns.map((godown) => ({
-                    value: godown.id,
-                    label: godown.name,
-                  }))}
-                  onValueChange={(value) =>
-                    update(index, { godownId: value ?? null })
-                  }
-                  value={line.godownId ?? ""}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Main godown" />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {godowns.map((godown) => (
-                      <SelectItem key={godown.id} value={godown.id}>
-                        {godown.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </TableCell>
-              <TableCell>
-                <Input
-                  aria-label="Batch or serial"
-                  onChange={(event) =>
-                    update(index, { batchName: event.target.value })
-                  }
-                  placeholder="Batch or serial"
-                  value={line.batchName ?? line.serialNumber ?? ""}
-                />
-              </TableCell>
-              <TableCell className="text-end">
-                <div className="flex flex-col items-end gap-1">
+              <TableRow key={line.id ?? index}>
+                <TableCell>
+                  <Select
+                    items={stockItems.map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    }))}
+                    onValueChange={(value) =>
+                      update(index, { stockItemId: value ?? null })
+                    }
+                    value={line.stockItemId ?? ""}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose an item" />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {stockItems.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Select
+                    items={godowns.map((godown) => ({
+                      value: godown.id,
+                      label: godown.name,
+                    }))}
+                    onValueChange={(value) =>
+                      update(index, { godownId: value ?? null })
+                    }
+                    value={line.godownId ?? ""}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Main godown" />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {godowns.map((godown) => (
+                        <SelectItem key={godown.id} value={godown.id}>
+                          {godown.name}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </TableCell>
+                <TableCell>
                   <Input
-                    aria-label="Quantity"
+                    aria-label="Batch or serial"
+                    onChange={(event) =>
+                      update(index, { batchName: event.target.value })
+                    }
+                    placeholder="Batch or serial"
+                    value={line.batchName ?? line.serialNumber ?? ""}
+                  />
+                </TableCell>
+                <TableCell className="text-end">
+                  <div className="flex flex-col items-end gap-1">
+                    <Input
+                      aria-label="Quantity"
+                      className="text-end"
+                      inputMode="decimal"
+                      onChange={(event) =>
+                        update(index, { quantity: event.target.value })
+                      }
+                      value={line.quantity}
+                    />
+                    {matchedItem && (
+                      <LineMultiUnitHint
+                        item={matchedItem}
+                        enteredQty={line.quantity}
+                        enteredUnitId={line.enteredUnitId}
+                        enteredUnitSymbol={
+                          line.enteredUnitSymbol ?? line.unitSymbol
+                        }
+                        conversionFactor={line.conversionFactor}
+                      />
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  <ItemUnitSelect
+                    item={matchedItem}
+                    transactionKind="purchase"
+                    valueUnitId={line.enteredUnitId}
+                    valueUnitSymbol={line.enteredUnitSymbol ?? line.unitSymbol}
+                    ariaLabel={`Row ${index + 1} unit`}
+                    onUnitChange={(sel) => {
+                      const nextQty = new Decimal(line.quantity || 0);
+                      const nextRate = new Decimal(
+                        sel.resolvedRate || line.rate || 0,
+                      );
+                      onChange(
+                        lines.map((row, rIdx) =>
+                          rIdx === index
+                            ? {
+                                ...row,
+                                enteredUnitId: sel.unitId,
+                                enteredUnitSymbol: sel.unitSymbol,
+                                unitSymbol: sel.unitSymbol,
+                                conversionFactor: sel.conversionFactorToBase,
+                                rate: nextRate.toFixed(2),
+                                ratePerEnteredUnit: nextRate.toFixed(2),
+                                amount: nextQty.times(nextRate).toFixed(2),
+                              }
+                            : row,
+                        ),
+                      );
+                    }}
+                  />
+                </TableCell>
+                <TableCell className="text-end">
+                  <Input
+                    aria-label="Rate"
                     className="text-end"
                     inputMode="decimal"
                     onChange={(event) =>
-                      update(index, { quantity: event.target.value })
+                      update(index, { rate: event.target.value })
                     }
-                    value={line.quantity}
+                    value={line.rate}
                   />
-                  {matchedItem && (
-                    <LineMultiUnitHint
-                      item={matchedItem}
-                      enteredQty={line.quantity}
-                      enteredUnitId={line.enteredUnitId}
-                      enteredUnitSymbol={
-                        line.enteredUnitSymbol ?? line.unitSymbol
-                      }
-                      conversionFactor={line.conversionFactor}
-                    />
-                  )}
-                </div>
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                <ItemUnitSelect
-                  item={matchedItem}
-                  transactionKind="purchase"
-                  valueUnitId={line.enteredUnitId}
-                  valueUnitSymbol={line.enteredUnitSymbol ?? line.unitSymbol}
-                  ariaLabel={`Row ${index + 1} unit`}
-                  onUnitChange={(sel) => {
-                    const nextQty = new Decimal(line.quantity || 0);
-                    const nextRate = new Decimal(
-                      sel.resolvedRate || line.rate || 0,
-                    );
-                    onChange(
-                      lines.map((row, rIdx) =>
-                        rIdx === index
-                          ? {
-                              ...row,
-                              enteredUnitId: sel.unitId,
-                              enteredUnitSymbol: sel.unitSymbol,
-                              unitSymbol: sel.unitSymbol,
-                              conversionFactor: sel.conversionFactorToBase,
-                              rate: nextRate.toFixed(2),
-                              ratePerEnteredUnit: nextRate.toFixed(2),
-                              amount: nextQty.times(nextRate).toFixed(2),
-                            }
-                          : row,
-                      ),
-                    );
-                  }}
-                />
-              </TableCell>
-              <TableCell className="text-end">
-                <Input
-                  aria-label="Rate"
-                  className="text-end"
-                  inputMode="decimal"
-                  onChange={(event) =>
-                    update(index, { rate: event.target.value })
-                  }
-                  value={line.rate}
-                />
-              </TableCell>
-              <TableCell className="text-end">
-                <Money value={line.amount} tabular />
-              </TableCell>
-              <TableCell>
-                <Button
-                  aria-label="Remove this item"
-                  onClick={() => onChange(lines.filter((_, i) => i !== index))}
-                  size="icon"
-                  variant="tertiary"
-                >
-                  <XIcon aria-hidden="true" />
-                </Button>
-              </TableCell>
-            </TableRow>
+                </TableCell>
+                <TableCell className="text-end">
+                  <Money value={line.amount} tabular />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    aria-label="Remove this item"
+                    onClick={() =>
+                      onChange(lines.filter((_, i) => i !== index))
+                    }
+                    size="icon"
+                    variant="tertiary"
+                  >
+                    <XIcon aria-hidden="true" />
+                  </Button>
+                </TableCell>
+              </TableRow>
             );
           })}
         </TableBody>

@@ -37,7 +37,7 @@ export function ComplianceTab() {
       {/* Product Identifiers */}
       <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Product Identifiers & Barcodes
           </CardTitle>
         </CardHeader>
@@ -88,7 +88,7 @@ export function ComplianceTab() {
       {/* Brand & Origin */}
       <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-xs font-semibold text-muted-foreground">
             Brand & Trade Origin
           </CardTitle>
         </CardHeader>

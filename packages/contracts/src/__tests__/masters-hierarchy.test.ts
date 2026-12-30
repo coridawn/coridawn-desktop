@@ -41,11 +41,9 @@ describe("M3 pure hierarchy depth, full_path, and alternate-unit conversion math
     expect(buildFullHierarchyPath(chain, "7")).toBe(
       "Electrical > Switchgear > MCB > Three Pole > 32A > Curve C > Industrial",
     );
-    expect(parseHierarchyPathSegments("Electrical > Switchgear > MCB")).toEqual([
-      "Electrical",
-      "Switchgear",
-      "MCB",
-    ]);
+    expect(parseHierarchyPathSegments("Electrical > Switchgear > MCB")).toEqual(
+      ["Electrical", "Switchgear", "MCB"],
+    );
   });
 
   it("validates alternate unit conversion factors (1 alt = factor × base) and edge cases", () => {

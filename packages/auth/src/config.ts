@@ -50,25 +50,28 @@ export function getAuthRuntimeConfig(
     !isLoopbackOrLocaltest(app.hostname) &&
     !isLoopbackOrLocaltest(accounts.hostname);
 
-  const explicitDomain = env.COOKIE_DOMAIN?.trim().toLowerCase().replace(/^\.+/, "");
+  const explicitDomain = env.COOKIE_DOMAIN?.trim()
+    .toLowerCase()
+    .replace(/^\.+/, "");
   const rootDomain = normalizeRootDomain(
     env.ROOT_DOMAIN ?? env.NEXT_PUBLIC_ROOT_DOMAIN,
   );
   const candidateDomain = explicitDomain || rootDomain || undefined;
   const domainMatchesBoth = Boolean(
     candidateDomain &&
-      candidateDomain !== "localhost" &&
-      isWithinCookieDomain(app.hostname.toLowerCase(), candidateDomain) &&
-      isWithinCookieDomain(accounts.hostname.toLowerCase(), candidateDomain),
+    candidateDomain !== "localhost" &&
+    isWithinCookieDomain(app.hostname.toLowerCase(), candidateDomain) &&
+    isWithinCookieDomain(accounts.hostname.toLowerCase(), candidateDomain),
   );
 
   if (!isStrictProduction) {
     return {
       secret,
       useSecureCookies: false,
-      crossSubDomainCookies: domainMatchesBoth && candidateDomain
-        ? { enabled: true, domain: candidateDomain }
-        : { enabled: false },
+      crossSubDomainCookies:
+        domainMatchesBoth && candidateDomain
+          ? { enabled: true, domain: candidateDomain }
+          : { enabled: false },
     };
   }
 

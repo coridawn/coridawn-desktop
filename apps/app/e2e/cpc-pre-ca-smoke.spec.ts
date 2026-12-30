@@ -14,7 +14,11 @@ import {
 } from "@coridawn/services/cpc";
 import { createPartyService } from "@coridawn/services/parties";
 import { createStockMasters } from "@coridawn/services/stock";
-import { assertQaDatabase, createCompany, signInAs } from "./support/qa-session";
+import {
+  assertQaDatabase,
+  createCompany,
+  signInAs,
+} from "./support/qa-session";
 
 const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
@@ -196,7 +200,8 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
 
     const stockMasters = createStockMasters();
     const units = await stockMasters.listUnits(scope);
-    const pcsUnit = units.find((u) => /pcs|nos/i.test(u.symbol ?? "")) ?? units[0]!;
+    const pcsUnit =
+      units.find((u) => /pcs|nos/i.test(u.symbol ?? "")) ?? units[0]!;
     const stockGrp = await stockMasters.createStockGroup(scope, {
       name: "Office & Facility Supplies",
       defaultProfitCentreId: pcOffice.id,
@@ -227,9 +232,7 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
     const purchGrp = masters.find(
       (g) => g.reservedKey === "purchase_accounts",
     )!;
-    const dirExpGrp = masters.find(
-      (g) => g.reservedKey === "direct_expenses",
-    )!;
+    const dirExpGrp = masters.find((g) => g.reservedKey === "direct_expenses")!;
     const invGrp =
       masters.find((g) => g.reservedKey === "stock_in_hand") ??
       masters.find((g) => g.nature === "asset")!;
@@ -413,7 +416,9 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
         /Where did the money go\?/,
         currentStep,
       );
-      await expect(page.getByText("Paharganj Sales Team").first()).toBeVisible();
+      await expect(
+        page.getByText("Paharganj Sales Team").first(),
+      ).toBeVisible();
       await assertNoVisibleRawUuids(page, currentStep);
 
       currentStep = `profit-centres-${width}`;
@@ -535,9 +540,9 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
     // Tab 8: Global Controlling Timeline
     currentStep = "cpc-reports-timeline";
     await page.getByRole("tab", { name: "Controlling timeline" }).click();
-    await expect(
-      page.getByText(stNumber).first(),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(stNumber).first()).toBeVisible({
+      timeout: 15_000,
+    });
     await assertNoVisibleRawUuids(page, currentStep);
 
     // 9-Sheet .xlsx Audit Workbook Export
@@ -567,7 +572,9 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
     await expect(itemDescTrigger).toBeVisible({ timeout: 10_000 });
     await itemDescTrigger.click();
     await page.getByText("A4 Copier Paper 75 GSM 500 Sheets").first().click();
-    await expect(page.getByText("Cost Centre: N/A (Inventory Stock)")).toBeVisible({
+    await expect(
+      page.getByText("Cost Centre: N/A (Inventory Stock)"),
+    ).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText("Dimension Summary").first()).toBeVisible({
@@ -577,7 +584,9 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
 
     // Check Line Columns customizer + 1280px layout cleanly
     await page.setViewportSize({ width: 1280, height: 800 });
-    const colsBtn = page.getByRole("button", { name: /Customize line columns/i });
+    const colsBtn = page.getByRole("button", {
+      name: /Customize line columns/i,
+    });
     await expect(colsBtn).toBeVisible({ timeout: 10_000 });
     await colsBtn.click();
     await expect(page.getByText("Profit Centre").first()).toBeVisible();
@@ -585,7 +594,9 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
     const overflow1280 = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2,
     );
-    expect(overflow1280, "voucher-entry 1280px horizontal overflow").toBe(false);
+    expect(overflow1280, "voucher-entry 1280px horizontal overflow").toBe(
+      false,
+    );
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // =========================================================================
@@ -594,10 +605,14 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
     currentStep = "stock-items-new-controlling";
     await page.goto(`${app}/items/new`, { waitUntil: "networkidle" });
     await expect(
-      page.getByText("Accounting & Controlling (Cost & Profit Centres)").first(),
+      page
+        .getByText("Accounting & Controlling (Cost & Profit Centres)")
+        .first(),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
-      page.getByText("Default Cost Centre (Optional — usually empty for Stock Items)"),
+      page.getByText(
+        "Default Cost Centre (Optional — usually empty for Stock Items)",
+      ),
     ).toBeVisible();
     const newItemName = page.locator("input[name='name'], #item-name").first();
     if (await newItemName.isVisible()) {
@@ -632,7 +647,10 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
         const input = page.getByLabel(label).first();
         if (await input.isVisible()) {
           const box = await input.boundingBox();
-          expect(box, `${stepLabel}: missing bbox for "${label}"`).not.toBeNull();
+          expect(
+            box,
+            `${stepLabel}: missing bbox for "${label}"`,
+          ).not.toBeNull();
           expect(
             box!.width,
             `${stepLabel}: clipped width (${box!.width}px) for "${label}"`,
@@ -656,11 +674,7 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
         timeout: 15_000,
       });
       await assertNumericInputsWidth(
-        [
-          "Row 1 quantity",
-          "Row 1 rate",
-          "Row 1 GST percent",
-        ],
+        ["Row 1 quantity", "Row 1 rate", "Row 1 GST percent"],
         currentStep,
       );
 
@@ -675,9 +689,10 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
         .locator('[data-slot="combobox-popup"]')
         .last()
         .innerText();
-      expect(popupText, `${currentStep}: raw 6-decimal price leaked`).not.toMatch(
-        /\.\d{6}\b/,
-      );
+      expect(
+        popupText,
+        `${currentStep}: raw 6-decimal price leaked`,
+      ).not.toMatch(/\.\d{6}\b/);
       const footerBox = await poFooterAction.boundingBox();
       const firstOptionBox = await page
         .locator('[data-slot="combobox-item"]')
@@ -696,9 +711,9 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
         .first();
       if (await copierOption.isVisible()) {
         await copierOption.click();
-        await expect(
-          page.getByText("N/A (Resale Stock)").first(),
-        ).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByText("N/A (Resale Stock)").first()).toBeVisible({
+          timeout: 10_000,
+        });
         const pcTriggerText = await page
           .getByLabel("Row 1 profit centre")
           .first()

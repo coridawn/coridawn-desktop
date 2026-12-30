@@ -92,9 +92,7 @@ export async function POST(req: Request) {
         ok: false,
         toolName,
         error:
-          err instanceof Error
-            ? err.message
-            : "Could not execute voice tool.",
+          err instanceof Error ? err.message : "Could not execute voice tool.",
       },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );

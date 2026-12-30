@@ -78,8 +78,18 @@ describe("Workstream 1 — Smart autofill reverse-entry CPC & Import ledger guar
 
   it("blocks item expenseAccountId pointing to Import Purchases on domestic bills, allows on genuine import", () => {
     const accounts = [
-      { id: "acc-import", name: "Import Purchases", nature: "expense", isParty: false },
-      { id: "acc-local", name: "Purchase Account", nature: "expense", isParty: false },
+      {
+        id: "acc-import",
+        name: "Import Purchases",
+        nature: "expense",
+        isParty: false,
+      },
+      {
+        id: "acc-local",
+        name: "Purchase Account",
+        nature: "expense",
+        isParty: false,
+      },
     ];
     const stockItem = {
       id: "item-1",

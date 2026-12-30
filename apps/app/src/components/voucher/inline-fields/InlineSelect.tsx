@@ -144,9 +144,7 @@ export function InlineSelect({
             variant="tertiary"
             data-testid={dataTestId}
             aria-label={
-              ariaLabel
-                ? `${ariaLabel}: ${triggerLabel}`
-                : triggerLabel
+              ariaLabel ? `${ariaLabel}: ${triggerLabel}` : triggerLabel
             }
             className={cn(
               "group/inline h-auto min-h-0 max-w-full border-0 shadow-none transition-colors duration-150 motion-reduce:transition-none",

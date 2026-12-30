@@ -264,8 +264,12 @@ export function PartyBlock({
                 </Button>
               }
             />
-            <PopoverPopup align="start" className="w-64 p-2.5 text-xs leading-relaxed text-foreground">
-              The buyer&apos;s state determines GST type: same state splits into CGST + SGST; a different state uses IGST.
+            <PopoverPopup
+              align="start"
+              className="w-64 p-2.5 text-xs leading-relaxed text-foreground"
+            >
+              The buyer&apos;s state determines GST type: same state splits into
+              CGST + SGST; a different state uses IGST.
             </PopoverPopup>
           </Popover>
         </span>

@@ -9,12 +9,7 @@ import {
 import { parseDelimitedText } from "@coridawn/services";
 
 export type UniversalFileFormat =
-  | "xlsx"
-  | "xls"
-  | "csv"
-  | "tsv"
-  | "xml"
-  | "txt";
+  "xlsx" | "xls" | "csv" | "tsv" | "xml" | "txt";
 
 export interface UniversalReadOptions {
   filename?: string;
@@ -203,8 +198,7 @@ function parseXlsxBuffer(
 ): UniversalReadResult {
   const zip = readZipEntries(buffer);
   const workbookXml = zip.get("xl/workbook.xml")?.toString("utf8") ?? "";
-  const relsXml =
-    zip.get("xl/_rels/workbook.xml.rels")?.toString("utf8") ?? "";
+  const relsXml = zip.get("xl/_rels/workbook.xml.rels")?.toString("utf8") ?? "";
   const sharedStringsXml =
     zip.get("xl/sharedStrings.xml")?.toString("utf8") ?? "";
 

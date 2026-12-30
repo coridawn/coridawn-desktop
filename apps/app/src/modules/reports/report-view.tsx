@@ -825,7 +825,9 @@ export function ReportView({
                   <Button
                     type="button"
                     size="sm"
-                    variant={model.stockUnitMode !== "pack" ? "secondary" : "tertiary"}
+                    variant={
+                      model.stockUnitMode !== "pack" ? "secondary" : "tertiary"
+                    }
                     aria-pressed={model.stockUnitMode !== "pack"}
                     onClick={() => push({ unitMode: "base" })}
                   >
@@ -834,7 +836,9 @@ export function ReportView({
                   <Button
                     type="button"
                     size="sm"
-                    variant={model.stockUnitMode === "pack" ? "secondary" : "tertiary"}
+                    variant={
+                      model.stockUnitMode === "pack" ? "secondary" : "tertiary"
+                    }
                     aria-pressed={model.stockUnitMode === "pack"}
                     onClick={() => push({ unitMode: "pack" })}
                   >

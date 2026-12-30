@@ -67,15 +67,22 @@ function inferHeaderDataType(
   if (explicit) return explicit;
   if (typeof metaType === "string" && metaType) return metaType;
   const key = `${title} ${id}`.toLowerCase();
-  if (/date|when|due|expiry|mfg|period|created|updated/.test(key)) return "date";
-  if (/amount|value|price|rate|total|debit|credit|balance|money|revenue|outstanding|cost/.test(key))
+  if (/date|when|due|expiry|mfg|period|created|updated/.test(key))
+    return "date";
+  if (
+    /amount|value|price|rate|total|debit|credit|balance|money|revenue|outstanding|cost/.test(
+      key,
+    )
+  )
     return "currency";
   if (/tax|gst|hsn|sac|cess|percent|%/.test(key)) return "tax";
   if (/qty|quantity|count|days|number|remaining/.test(key)) return "number";
   if (/status|verified|active|state/.test(key)) return "status";
-  if (/party|customer|supplier|who|owner|user|member|person/.test(key)) return "person";
+  if (/party|customer|supplier|who|owner|user|member|person/.test(key))
+    return "person";
   if (/godown|warehouse|stock|item|batch/.test(key)) return "stock";
-  if (/voucher|po #|grn #|invoice|reference|ref|document/.test(key)) return "reference";
+  if (/voucher|po #|grn #|invoice|reference|ref|document/.test(key))
+    return "reference";
   if (/type|category|group|channel|role/.test(key)) return "enum";
   if (/note|narration|description|details|comment/.test(key)) return "note";
   return "text";
@@ -97,17 +104,16 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
 }: DataGridColumnHeaderProps<TData, TValue>) {
   const { i18n, isLoading, table, props } = useDataGrid();
   const resolvedTitle = title ?? getColumnHeaderLabel(column);
-  const resolvedIcon =
-    icon ?? (
-      <ColumnTypeIcon
-        dataType={inferHeaderDataType(
-          dataType,
-          (column.columnDef.meta as { dataType?: string } | undefined)?.dataType,
-          resolvedTitle,
-          column.id,
-        )}
-      />
-    );
+  const resolvedIcon = icon ?? (
+    <ColumnTypeIcon
+      dataType={inferHeaderDataType(
+        dataType,
+        (column.columnDef.meta as { dataType?: string } | undefined)?.dataType,
+        resolvedTitle,
+        column.id,
+      )}
+    />
+  );
 
   // The order a move rewrites: the consumer's columnOrder (TanStack defaults it
   // to []), then every leaf it leaves out, in definition order - the same

@@ -9,7 +9,12 @@ import {
   parseSafeDecimal,
   round2,
 } from "@coridawn/contracts/money";
-import type { IsoDate, Money, Quantity, ReportScope } from "@coridawn/contracts";
+import type {
+  IsoDate,
+  Money,
+  Quantity,
+  ReportScope,
+} from "@coridawn/contracts";
 import { createSql, withTenantTx } from "@coridawn/db";
 import { isCentreSelectableOnDate } from "./derivation";
 import { resolveCpcEntityLabelsInTx } from "./display-resolver";
@@ -128,11 +133,14 @@ export function rescaleCostCentreAllocations(params: {
     const totalW = weightItems.reduce((acc, w) => acc.plus(D(w.weight)), D(0));
     return working.map((item, idx) => {
       const pct = formatFixed(
-        totalW.gt(0) ? D(weightItems[idx]!.weight).div(totalW).times(100) : D(0),
+        totalW.gt(0)
+          ? D(weightItems[idx]!.weight).div(totalW).times(100)
+          : D(0),
         4,
       );
       return {
-        costCategoryId: item.costCategoryId ?? params.fallbackCostCategoryId ?? null,
+        costCategoryId:
+          item.costCategoryId ?? params.fallbackCostCategoryId ?? null,
         costCentreId: item.costCentreId,
         costCentreName: item.costCentreName?.trim() || "Cost Centre",
         amountPaise: 0,
@@ -149,7 +157,8 @@ export function rescaleCostCentreAllocations(params: {
   return split.map((s, idx) => {
     const src = working[idx]!;
     return {
-      costCategoryId: src.costCategoryId ?? params.fallbackCostCategoryId ?? null,
+      costCategoryId:
+        src.costCategoryId ?? params.fallbackCostCategoryId ?? null,
       costCentreId: s.costCentreId,
       costCentreName: src.costCentreName?.trim() || s.costCentreName,
       amountPaise: s.amountPaise,
@@ -200,7 +209,8 @@ export function applyProcurementCostCentreGuard(
 
   if (!isBlocked) {
     return {
-      realCostCentreId: input.costCentreId ?? srcAllocs[0]?.costCentreId ?? null,
+      realCostCentreId:
+        input.costCentreId ?? srcAllocs[0]?.costCentreId ?? null,
       realAllocations: srcAllocs.map((a) => ({
         ...a,
         postingType: "REAL",
@@ -225,7 +235,7 @@ export function applyProcurementCostCentreGuard(
     realCostCentreId: null,
     realAllocations: [],
     statisticalCostCentreId: input.statisticalTrackingEnabled
-      ? input.costCentreId ?? statAllocs[0]?.costCentreId ?? null
+      ? (input.costCentreId ?? statAllocs[0]?.costCentreId ?? null)
       : null,
     statisticalAllocations: statAllocs,
     clearedForResale: Boolean(input.costCentreId || srcAllocs.length > 0),
@@ -310,7 +320,10 @@ export async function computeWeightedSettlementAnalysisRatios(
     const billSettledPaise = moneyToPaise(bill.allocatedAmount);
     const pcRatios = await getInvoiceProfitCentreRatios(scope, vid, client);
     if (pcRatios.length > 0) {
-      const splitPc = splitAmountAcrossProfitCentres(billSettledPaise, pcRatios);
+      const splitPc = splitAmountAcrossProfitCentres(
+        billSettledPaise,
+        pcRatios,
+      );
       for (const s of splitPc) {
         pcWeightMap.set(
           s.profitCentreId,
@@ -515,7 +528,8 @@ export async function validateCentresForDateInTx(
             ? `Cost centre '${r.name}' is locked for primary cost postings.`
             : postingKind === "revenue" && r.lock_actual_revenues
               ? `Cost centre '${r.name}' is locked for revenue postings.`
-              : postingKind === "allocation" && r.lock_actual_secondary_allocations
+              : postingKind === "allocation" &&
+                  r.lock_actual_secondary_allocations
                 ? `Cost centre '${r.name}' is locked for overhead allocation postings.`
                 : null;
       if (check.selectable && !lockReason) {
@@ -579,7 +593,8 @@ export async function validateCentresForDateInTx(
             ? `Profit centre '${r.name}' is locked for primary cost postings.`
             : postingKind === "revenue" && r.lock_actual_revenues
               ? `Profit centre '${r.name}' is locked for revenue postings.`
-              : postingKind === "allocation" && r.lock_actual_secondary_allocations
+              : postingKind === "allocation" &&
+                  r.lock_actual_secondary_allocations
                 ? `Profit centre '${r.name}' is locked for allocation postings.`
                 : null;
       if (check.selectable && !lockReason) {
@@ -780,9 +795,7 @@ export async function listBillableSalesSources(
       const invDec = D(r.invoiced_qty);
       const remDec = Decimal.max(0, qtyDec.minus(invDec));
       const remNetDec = round2(
-        remDec
-          .times(D(r.rate))
-          .times(D(1).minus(D(r.discount_pct).div(100))),
+        remDec.times(D(r.rate)).times(D(1).minus(D(r.discount_pct).div(100))),
       );
       const scaledAllocs =
         Array.isArray(r.allocations_json) && r.allocations_json.length > 0
@@ -874,7 +887,9 @@ export async function listBillableSalesSources(
             : sql`NULL::text`
         } AS internal_order_id,
         ${
-          caps.hasPickupHydrationCols ? sql`sol.allocations_json` : sql`NULL::jsonb`
+          caps.hasPickupHydrationCols
+            ? sql`sol.allocations_json`
+            : sql`NULL::jsonb`
         } AS allocations_json,
         sol.ordered_qty::text,
         sol.invoiced_qty::text,
@@ -921,9 +936,7 @@ export async function listBillableSalesSources(
       const invDec = D(r.invoiced_qty);
       const remDec = Decimal.max(0, ordDec.minus(invDec));
       const remNetDec = round2(
-        remDec
-          .times(D(r.rate))
-          .times(D(1).minus(D(r.discount_pct).div(100))),
+        remDec.times(D(r.rate)).times(D(1).minus(D(r.discount_pct).div(100))),
       );
       const scaledSoAllocs =
         Array.isArray(r.allocations_json) && r.allocations_json.length > 0

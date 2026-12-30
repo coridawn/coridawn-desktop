@@ -100,7 +100,11 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
       scale = parsedScale;
     } else if (arg.startsWith("--months=")) {
       const parsedMonths = Number(arg.slice("--months=".length));
-      if (!Number.isInteger(parsedMonths) || parsedMonths < 1 || parsedMonths > 36) {
+      if (
+        !Number.isInteger(parsedMonths) ||
+        parsedMonths < 1 ||
+        parsedMonths > 36
+      ) {
         throw new Error(
           `Invalid --months value "${arg}". Expected integer 1..36.`,
         );
@@ -140,7 +144,8 @@ async function runCli(argv: string[]): Promise<void> {
   // Offline deterministic 18-month 3-company preview/verification mode (zero DB mutation)
   if (
     options.command === "preview-trio" ||
-    (options.company === "trio" && (options.dryRun || options.command === "verify"))
+    (options.company === "trio" &&
+      (options.dryRun || options.command === "verify"))
   ) {
     const logger = new DemoLogger(options.json);
     const dataset = generateThreeCompanyDemoDataset({

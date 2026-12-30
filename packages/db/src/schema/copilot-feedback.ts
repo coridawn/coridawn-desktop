@@ -30,9 +30,7 @@ export const aiMessageFeedback = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [
-    index("idx_ai_msg_feedback_company_user").on(t.companyId, t.userId),
-  ],
+  (t) => [index("idx_ai_msg_feedback_company_user").on(t.companyId, t.userId)],
 );
 
 export const aiUserPreferenceMemory = pgTable(

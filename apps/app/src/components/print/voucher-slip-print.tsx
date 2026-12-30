@@ -75,7 +75,7 @@ export function VoucherSlipPrint({
             )}
           </div>
           <div className="text-right">
-            <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+            <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold">
               {documentTitle}
             </div>
             <div className="mt-2 text-xs">
@@ -98,9 +98,7 @@ export function VoucherSlipPrint({
 
       {partyName && (
         <div className="border-b border-stone-300 py-3 text-xs">
-          <span className="font-bold uppercase tracking-wider text-stone-500">
-            Account / Party
-          </span>
+          <span className="font-bold text-stone-500">Account / Party</span>
           <p className="mt-0.5 text-sm font-semibold text-stone-900">
             {partyName}
           </p>
@@ -109,7 +107,7 @@ export function VoucherSlipPrint({
 
       <div className="py-4">
         <Table className="w-full text-left text-xs">
-          <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold uppercase tracking-wider">
+          <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold">
             <TableRow>
               <TableHead className="py-2 pr-2">#</TableHead>
               <TableHead className="py-2 pr-4">Particulars / Ledger</TableHead>
@@ -169,7 +167,7 @@ export function VoucherSlipPrint({
               data-testid="print-custom-fields"
               className="mt-2 rounded border border-border p-2.5"
             >
-              <div className="mb-1.5 text-xs font-bold uppercase tracking-wider text-foreground">
+              <div className="mb-1.5 text-xs font-bold text-foreground">
                 {customFields.documentTypeName || "Custom document fields"}
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">

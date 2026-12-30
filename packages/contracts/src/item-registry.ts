@@ -528,7 +528,11 @@ export const itemFormSchema = z
       }
       if (rowQty.lte(0)) continue;
 
-      if (row.manufacturingDate && row.expiryDate && row.expiryDate < row.manufacturingDate) {
+      if (
+        row.manufacturingDate &&
+        row.expiryDate &&
+        row.expiryDate < row.manufacturingDate
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["openingBalances", i, "expiryDate"],

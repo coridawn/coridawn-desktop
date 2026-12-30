@@ -159,7 +159,9 @@ function formatFilterValue(
       .join(", ");
   }
   if (!filter.value) return "";
-  return field?.options?.find((o) => o.value === filter.value)?.label ?? filter.value;
+  return (
+    field?.options?.find((o) => o.value === filter.value)?.label ?? filter.value
+  );
 }
 
 /**
@@ -211,7 +213,7 @@ export function DataToolbar({
   const selectedField = React.useMemo(
     () =>
       selectedFieldId
-        ? filterFields.find((f) => f.id === selectedFieldId) ?? null
+        ? (filterFields.find((f) => f.id === selectedFieldId) ?? null)
         : null,
     [filterFields, selectedFieldId],
   );
@@ -318,8 +320,7 @@ export function DataToolbar({
   const hasDisplayControls =
     hasSort || hasColumns || Boolean(onDensityChange) || hasExport;
 
-  const hiddenColsCount =
-    columnOptions?.filter((c) => !c.visible).length ?? 0;
+  const hiddenColsCount = columnOptions?.filter((c) => !c.visible).length ?? 0;
   const hasActiveControls =
     hiddenColsCount > 0 || sorts.length > 0 || density === "compact";
 
@@ -530,7 +531,8 @@ export function DataToolbar({
               ) : (
                 <div className="flex flex-col gap-2 p-1">
                   {!VALUELESS_OPERATORS.has(draftOp) &&
-                    (selectedField.options && selectedField.options.length > 0 ? (
+                    (selectedField.options &&
+                    selectedField.options.length > 0 ? (
                       <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto">
                         {selectedField.options.map((opt) => (
                           <button
@@ -942,10 +944,7 @@ export function DataToolbar({
                           {col.visible ? (
                             <EyeIcon className="size-4" aria-hidden="true" />
                           ) : (
-                            <EyeOffIcon
-                              className="size-4"
-                              aria-hidden="true"
-                            />
+                            <EyeOffIcon className="size-4" aria-hidden="true" />
                           )}
                         </button>
                       </div>

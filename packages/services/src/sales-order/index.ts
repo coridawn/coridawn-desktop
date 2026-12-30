@@ -1103,8 +1103,7 @@ export async function createDeliveryNote(
         Array.isArray(reqLine.allocationsJson) &&
         reqLine.allocationsJson.length > 0
           ? reqLine.allocationsJson
-          : Array.isArray(sol.allocationsJson) &&
-              sol.allocationsJson.length > 0
+          : Array.isArray(sol.allocationsJson) && sol.allocationsJson.length > 0
             ? (sol.allocationsJson as PickupAllocationDraft[])
             : lineCostCentreId
               ? [
@@ -1202,7 +1201,8 @@ export async function createDeliveryNote(
             ),
           )
           .limit(1);
-        const dnItemType = dnItemMeta[0]?.itemType?.trim().toLowerCase() ?? "stock";
+        const dnItemType =
+          dnItemMeta[0]?.itemType?.trim().toLowerCase() ?? "stock";
         if (dnItemType === "stock") {
           await recordStockMovementInTx(
             tx,
@@ -1249,13 +1249,13 @@ export async function createDeliveryNote(
                       costCentreAllocations: scaledAllocs.map((a) => ({
                         costCategoryId: a.costCategoryId ?? null,
                         costCentreId: a.costCentreId,
-                      costCentreName: a.costCentreName || "Cost Centre",
-                      sharePercent: a.percent ?? null,
-                      amount: a.amount,
-                      source: "rule" as const,
-                    })),
-                  }
-                : undefined,
+                        costCentreName: a.costCentreName || "Cost Centre",
+                        sharePercent: a.percent ?? null,
+                        amount: a.amount,
+                        source: "rule" as const,
+                      })),
+                    }
+                  : undefined,
             },
           );
         }
@@ -1644,8 +1644,7 @@ export async function createInvoiceFromSalesOrders(
         Array.isArray(firstAbsorbedDnLine.allocations_json) &&
         firstAbsorbedDnLine.allocations_json.length > 0
           ? (firstAbsorbedDnLine.allocations_json as PickupAllocationDraft[])
-          : Array.isArray(sol.allocationsJson) &&
-              sol.allocationsJson.length > 0
+          : Array.isArray(sol.allocationsJson) && sol.allocationsJson.length > 0
             ? (sol.allocationsJson as PickupAllocationDraft[])
             : lineCostCentreId
               ? [
@@ -1976,7 +1975,10 @@ export async function createInvoiceFromSalesOrders(
           );
       }
 
-      if (m.stockOutQty.gt(0) && (m.itemType?.trim().toLowerCase() ?? "stock") === "stock") {
+      if (
+        m.stockOutQty.gt(0) &&
+        (m.itemType?.trim().toLowerCase() ?? "stock") === "stock"
+      ) {
         const outLine = stockLinesPayload.find(
           (sl) => sl.sourceOrderLineId === m.solId,
         );
@@ -2011,7 +2013,8 @@ export async function createInvoiceFromSalesOrders(
             quantity: formatQty(outBaseQty),
             enteredQty: formatQty(m.stockOutQty),
             enteredUnitId: outLine?.enteredUnitId ?? null,
-            enteredUnitSymbol: outLine?.enteredUnitSymbol ?? outLine?.unitSymbol ?? null,
+            enteredUnitSymbol:
+              outLine?.enteredUnitSymbol ?? outLine?.unitSymbol ?? null,
             conversionFactor: formatRate6(outFactor),
             baseQty: formatRate6(outBaseQty),
             ratePerEnteredUnit: m.rate,
@@ -2223,10 +2226,7 @@ export async function getSalesOrderDetails(
           )})
       `);
       for (const ur of unitRows) {
-        itemUnitById.set(
-          ur.item_id,
-          ur.unit_symbol ?? ur.base_unit ?? "Nos",
-        );
+        itemUnitById.set(ur.item_id, ur.unit_symbol ?? ur.base_unit ?? "Nos");
       }
     }
     const lines = rawLines.map((l) => ({

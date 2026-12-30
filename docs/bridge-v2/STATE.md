@@ -8,6 +8,7 @@
 ---
 
 ## DECISIONS (Locked by Owner — Do Not Re-Ask)
+
 - **OQ-01:** YES — R1 (Tally -> Coridawn read-only sync) first; B6 (flagged write-back) immediately after B5.
 - **OQ-02:** No code-signing spend yet. Research/document Azure Trusted Signing eligibility for an India-based org in `docs/bridge-v2/B0_RESULTS.md`. Private beta ships unsigned with a "More info -> Run anyway" guide and clean-Windows Defender false-positive checklist item.
 - **OQ-03:** YES — Live agent targets TallyPrime 3.x–6.x (Silver/Gold/Server) only; Tally.ERP 9 uses manual XML file upload.
@@ -23,6 +24,7 @@
 ---
 
 ## HANDOFF LOG
+
 - **Setup (`release/bridge-v2`):** Created `release/bridge-v2` (`300dfdd3`) off `main` with all 7 planning docs. Started `hisab_qa` Postgres (`localhost:54845`), applied 20 Drizzle + 73 lane migrations + HSN/state seeds.
 - **Phase `B0a` (`35dff623`, PR #4 merged into `release/bridge-v2`; standalone PR #5 `3ece8082` open against `main`):**
   - **Files:** `packages/kernel/src/migration/types.ts`, `packages/kernel/src/migration/commit.ts`, `packages/kernel/src/__tests__/b0a-migration-bugs.test.ts`
@@ -126,12 +128,14 @@
   - **Gates:** `CGO_ENABLED=0 go vet ./...` (Win + Linux), `go test -count=1 ./...` (`11/11` Go packages PASS), `CGO_ENABLED=0 go build` PASS, `@coridawn/kernel` (`6/6` files, `43/43` tests PASS), `@coridawn/services` (`QA_MODE=1`, `9/9` files, `16/16` tests PASS under `app` role), `@coridawn/{kernel,services,app}` `typecheck` PASS, `@coridawn/app lint` (`0` errors), `check:colors` (`0`), `check:privacy` (`0`).
 - **Dynamic `ORDER BY` Cleanup in `findMasterMatch` (`fix/find-master-match-order-by` -> `release/bridge-v2`):**
   - **Files:** `packages/kernel/src/{migration/commit.ts,__tests__/tally-master-upsert.test.ts}`, `packages/services/src/__tests__/bridge-master-upsert.test.ts`, `docs/bridge-v2/STATE.md`.
-  - **Root Fix:** Removed `sql\`true\`` fallback in `findMasterMatch` so tables without a soft-delete/active column (e.g., `currency_master`) omit any active-row sort expression instead of emitting a constant in `WHERE`/`ORDER BY`; audited all `ORDER BY` clauses in `packages/kernel/src/migration/commit.ts` and `packages/services/src/bridge/` (zero literal constants). Expanded both integration suites to cover all 10 master types (`unit`, `currency_master`, `godown`, `stock_group`, `stock_category`, `stock_item`, `cost_centre`, `voucher_type`, `account_group`, `account`) plus a balanced `voucher` in one batch (`runImport` + `approveBridgeBatch` + `undoBridgeBatch`).
+  - **Root Fix:** Removed `sql\`true\``fallback in`findMasterMatch`so tables without a soft-delete/active column (e.g.,`currency_master`) omit any active-row sort expression instead of emitting a constant in `WHERE`/`ORDER BY`; audited all `ORDER BY`clauses in`packages/kernel/src/migration/commit.ts`and`packages/services/src/bridge/` (zero literal constants). Expanded both integration suites to cover all 10 master types (`unit`, `currency_master`, `godown`, `stock_group`, `stock_category`, `stock_item`, `cost_centre`, `voucher_type`, `account_group`, `account`) plus a balanced `voucher` in one batch (`runImport`+`approveBridgeBatch`+`undoBridgeBatch`).
   - **Gates:** `@coridawn/kernel` (`3/3` files, `7/7` tests PASS), `@coridawn/services` (`QA_MODE=1`, `5/5` files, `6/6` tests PASS under `app` role), `@coridawn/{kernel,services}` `typecheck` & `lint` PASS, `check:privacy` (`0` violations across `384` files).
 
 ## BLOCKED
+
 - None.
 
 ## NEXT_PHASE
+
 - **Manual UAT Gate (`docs/bridge-v2/UAT_CHECKLIST.md`):**
   - PR `release/bridge-v2 -> main` is ready for owner review and Manual UAT sign-off (`DO NOT MERGE UNTIL OWNER MANUAL UAT PASSES`).

@@ -391,7 +391,7 @@ export function AccountingImpactSheet({
 
               {/* Plain-English Business Impact Cards */}
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                <h4 className="text-xs font-semibold text-foreground">
                   Plain-English Ledger Movement
                 </h4>
 
@@ -831,7 +831,7 @@ export function AccountingImpactSheet({
               {/* Balance Sheet Impact */}
               <div className="rounded-xl bg-card p-4 space-y-4 shadow-2xs">
                 <div className="flex items-center justify-between border-b border-border pb-2">
-                  <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                  <h4 className="text-xs font-semibold text-foreground">
                     Balance Sheet Impact (Schedule III)
                   </h4>
                   <Badge variant="outline" className="text-caption">
@@ -911,7 +911,7 @@ export function AccountingImpactSheet({
               {/* Profit & Loss Impact */}
               <div className="rounded-xl bg-card p-4 space-y-4 shadow-2xs">
                 <div className="flex items-center justify-between border-b border-border pb-2">
-                  <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                  <h4 className="text-xs font-semibold text-foreground">
                     Profit &amp; Loss Statement Impact
                   </h4>
                   <Badge variant="outline" className="text-caption">
