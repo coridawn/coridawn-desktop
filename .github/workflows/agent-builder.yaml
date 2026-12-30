@@ -60,7 +60,7 @@ jobs:
 
     steps:
       - name: Checkout integration branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: coridawn/integration
           token: ${{ secrets.AGENT_PR_TOKEN }}
@@ -79,9 +79,9 @@ jobs:
 
       - name: Setup Node & pnpm
         if: steps.queue.outputs.open_count < 2
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.queue.outputs.open_count < 2
         with:
           node-version: 22
