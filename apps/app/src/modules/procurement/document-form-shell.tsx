@@ -37,6 +37,7 @@ export interface DocumentFormShellProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   alert?: React.ReactNode;
+  stickyFooter?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }
@@ -64,13 +65,18 @@ export function DocumentFormShell({
   activeTab,
   onTabChange,
   alert,
+  stickyFooter,
   children,
   className,
 }: DocumentFormShellProps) {
   return (
     <div
       data-slot="document-form-shell"
-      className={cn("flex flex-col gap-4 pb-12", className)}
+      className={cn(
+        "flex flex-col gap-4",
+        stickyFooter ? "pb-0" : "pb-12",
+        className,
+      )}
     >
       <Tabs value={activeTab} onValueChange={onTabChange}>
         {/* Sticky Document Header, Action Bar & Underline Tab Bar */}
@@ -107,7 +113,7 @@ export function DocumentFormShell({
                   {printLabel}
                 </Button>
               )}
-              {onSaveDraft && (
+              {!stickyFooter && onSaveDraft && (
                 <Button
                   type="button"
                   size="sm"
@@ -118,7 +124,7 @@ export function DocumentFormShell({
                   {saveDraftLabel}
                 </Button>
               )}
-              {primaryAction}
+              {!stickyFooter && primaryAction}
             </div>
           </div>
 
@@ -144,6 +150,9 @@ export function DocumentFormShell({
 
         {children}
       </Tabs>
+      {stickyFooter && (
+        <div className="-mx-4 mt-2 sm:-mx-6 print:hidden">{stickyFooter}</div>
+      )}
     </div>
   );
 }

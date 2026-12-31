@@ -17,7 +17,10 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { CalendarIcon } from "@coridawn/ui/components/ui/icons";
-import { toIsoDateLocal } from "@coridawn/ui/components/patterns/date-field";
+import {
+  parseCalendarDate,
+  toIsoDateLocal,
+} from "@coridawn/ui/components/patterns/date-field";
 import { cn } from "@coridawn/ui/lib/utils";
 import { formatDate } from "@coridawn/i18n";
 
@@ -99,7 +102,14 @@ export function InlineDatePicker({
   const [open, setOpen] = React.useState(false);
   const [quickPreset, setQuickPreset] = React.useState<string | null>(null);
   const [customDays, setCustomDays] = React.useState("");
+  const [dateDraft, setDateDraft] = React.useState(() =>
+    value ? formatDate(value) : "",
+  );
   const customDaysInputId = React.useId();
+
+  React.useEffect(() => {
+    setDateDraft(value ? formatDate(value) : "");
+  }, [value, open]);
 
   const selectedDate = React.useMemo(() => {
     if (!value) return undefined;
@@ -261,12 +271,26 @@ export function InlineDatePicker({
           <span className="text-caption text-muted-foreground">Date:</span>
           <Input
             type="text"
-            placeholder="YYYY-MM-DD"
+            placeholder="DD/MM/YYYY"
+            inputMode="numeric"
             size="xs"
-            value={value}
+            value={dateDraft}
             onChange={(e) => {
-              if (e.target.value) {
-                onChange(e.target.value);
+              const next = e.target.value;
+              setDateDraft(next);
+              const parsed = parseCalendarDate(next);
+              if (parsed) {
+                onChange(toIsoDateLocal(parsed));
+              }
+            }}
+            onBlur={() => {
+              const parsed = parseCalendarDate(dateDraft);
+              if (parsed) {
+                const iso = toIsoDateLocal(parsed);
+                onChange(iso);
+                setDateDraft(formatDate(iso));
+              } else {
+                setDateDraft(value ? formatDate(value) : "");
               }
             }}
             className="flex-1 tabular-nums"

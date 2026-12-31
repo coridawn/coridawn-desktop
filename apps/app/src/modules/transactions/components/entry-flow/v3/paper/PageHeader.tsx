@@ -6,6 +6,7 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
   CheckCircle2Icon,
+  ChevronDownIcon,
   EditIcon,
   QrCodeIcon,
 } from "@coridawn/ui/components/ui/icons";
@@ -45,6 +46,8 @@ export interface PageHeaderProps {
   voucherStatus?: string;
   isCancelled?: boolean;
   aiFilledTitle?: boolean;
+  /** Compact single-line seller identity strip for Voucher Studio structured Edit mode. */
+  workspaceMode?: boolean;
   className?: string;
 }
 
@@ -66,6 +69,7 @@ export function PageHeader({
   voucherStatus = "draft",
   isCancelled = false,
   aiFilledTitle = false,
+  workspaceMode = false,
   className,
 }: PageHeaderProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
@@ -134,6 +138,129 @@ export function PageHeader({
         : (copyOptions[0]?.value ?? selectedCopyLabel),
     [copyOptions, selectedCopyLabel],
   );
+
+  // 1b. Structured Voucher Studio Edit Mode: Whisper-compact single-line seller identity strip
+  if (workspaceMode && !isThermalTemplate(canonicalTemplate)) {
+    return (
+      <header
+        data-testid="paper-page-header"
+        data-template-header="workspace"
+        className={cn(
+          "-mx-5 -mt-5 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-border/80 bg-surface-subdued/70 px-5 py-3",
+          className,
+        )}
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          {logoPosition !== "hidden" && (
+            <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-xs font-bold text-primary">
+              {companyProfile.logoUrl ? (
+                <Image
+                  src={companyProfile.logoUrl}
+                  alt={companyName}
+                  width={28}
+                  height={28}
+                  className="size-7 object-contain"
+                />
+              ) : (
+                companyMonogram
+              )}
+            </div>
+          )}
+          <span className="truncate text-sm font-semibold text-foreground">
+            {companyName}
+          </span>
+          {companyProfile.gstin && (
+            <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">
+              · GSTIN {companyProfile.gstin}
+            </span>
+          )}
+          {stateName && (
+            <span className="hidden text-xs text-muted-foreground lg:inline">
+              · {stateName}
+            </span>
+          )}
+          {onEditBusinessProfile && (
+            <Button
+              type="button"
+              variant="tertiary"
+              size="sm"
+              onClick={onEditBusinessProfile}
+              className="h-6 px-2 text-xs font-medium text-primary hover:bg-primary/10"
+            >
+              Edit
+            </Button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex h-8 items-center rounded-lg bg-card px-1 shadow-input">
+            <InlineSelect
+              id="document-title-select"
+              ariaLabel="Document title"
+              value={safeDocumentTitle}
+              options={titleOptions}
+              onChange={onDocumentTitleChange}
+              align="end"
+              popoverAlign="end"
+              popoverWidthClass="w-56"
+              valueClassName="rounded-md px-2 py-0.5 text-xs font-semibold tracking-wide text-foreground whitespace-nowrap hover:bg-surface-hover"
+              aiFilled={aiFilledTitle}
+            />
+          </div>
+          <div className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-card px-1 shadow-input hover:bg-surface-hover">
+            <InlineSelect
+              ariaLabel="Print copy label"
+              value={safeCopyLabel}
+              options={copyOptions}
+              onChange={(val: string) =>
+                onCopyLabelChange(val as PrintCopyLabel)
+              }
+              align="end"
+              popoverAlign="end"
+              popoverWidthClass="w-56"
+              valueClassName="text-xs font-medium text-muted-foreground whitespace-nowrap"
+            />
+            {copyOptions.length > 1 && (
+              <ChevronDownIcon
+                className="pointer-events-none mr-1 size-3 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+          <div className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-card px-2.5 shadow-input">
+            <span className="text-xs font-medium text-muted-foreground">#</span>
+            <InlineTextField
+              id="voucher-number-button"
+              ariaLabel="Document number"
+              value={voucherNumber}
+              placeholder="INV/26-27/0001"
+              onChange={onVoucherNumberChange}
+              align="right"
+              noWrap
+              fullWidth={false}
+              showEditIcon={false}
+              valueClassName={cn(
+                "text-xs font-semibold tabular-nums whitespace-nowrap",
+                !voucherNumberUnique && "text-destructive",
+              )}
+              inputClassName="w-36 tabular-nums text-xs"
+              invalid={!voucherNumberUnique}
+            />
+          </div>
+          {reverseCharge && (
+            <Badge variant="warning-light" className="text-badge">
+              RCM
+            </Badge>
+          )}
+          {!voucherNumberUnique && (
+            <span className="text-xs font-medium text-destructive">
+              Duplicate #
+            </span>
+          )}
+        </div>
+      </header>
+    );
+  }
 
   // 1. Thermal POS Receipt Header (centered tabular)
   if (isThermalTemplate(canonicalTemplate)) {

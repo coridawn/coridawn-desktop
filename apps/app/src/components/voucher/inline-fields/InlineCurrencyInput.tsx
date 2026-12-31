@@ -208,7 +208,7 @@ function InlineNumericBase({
       <div
         className={cn(
           "relative inline-flex items-center",
-          fullWidth ? "w-full min-w-20" : "min-w-20",
+          fullWidth ? "w-full min-w-0" : "min-w-20",
           className,
         )}
       >
@@ -270,8 +270,8 @@ function InlineNumericBase({
       }
       onClick={() => setIsEditing(true)}
       className={cn(
-        "h-auto min-h-0 whitespace-nowrap rounded-control border-0 bg-transparent px-2 py-0.5 font-normal text-paper-foreground shadow-none tabular-nums transition-colors duration-150 motion-reduce:transition-none",
-        fullWidth && "w-full",
+        "h-auto min-h-0 whitespace-nowrap rounded-control border-0 bg-transparent px-2 py-1 font-normal text-paper-foreground shadow-none tabular-nums transition-colors duration-150 motion-reduce:transition-none",
+        fullWidth && "w-full min-w-0",
         align === "left"
           ? "justify-start text-left"
           : align === "center"

@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@coridawn/ui/components/ui/table";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   EditIcon,
   QrCodeIcon,
@@ -56,6 +57,10 @@ export interface FooterBlocksProps {
   showSignatureBlock?: boolean;
   showNotes?: boolean;
   showTerms?: boolean;
+  /** Stacked clean 2-column-deck mode for Voucher Studio Edit view. */
+  workspaceMode?: boolean;
+  /** When provided, hides unused IGST (intra-state) or CGST/SGST (interstate) HSN columns. */
+  isInterState?: boolean;
   className?: string;
 }
 
@@ -84,6 +89,8 @@ export function FooterBlocks({
   showSignatureBlock,
   showNotes = true,
   showTerms,
+  workspaceMode = false,
+  isInterState,
   className,
 }: FooterBlocksProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
@@ -192,6 +199,315 @@ export function FooterBlocks({
     );
   }
 
+  const showIgstCol =
+    isInterState !== undefined
+      ? isInterState
+      : hsnSummary.some((r) => Number(r.igstAmount) > 0);
+  const showCgstSgstCols =
+    isInterState !== undefined
+      ? !isInterState
+      : !showIgstCol ||
+        hsnSummary.some(
+          (r) => Number(r.cgstAmount) > 0 || Number(r.sgstAmount) > 0,
+        );
+
+  const hsnSummaryBlock =
+    hsnSummary.length > 0 && effectiveShowHsn ? (
+      <div
+        data-testid="hsn-tax-summary-table"
+        data-print-keep=""
+        className={cn(
+          "overflow-hidden",
+          isClassic
+            ? "border border-paper-foreground"
+            : "rounded-control border border-paper-border",
+        )}
+      >
+        <div
+          className={cn(
+            "px-3 py-1.5 print:py-1 text-caption font-semibold",
+            isClassic
+              ? "border-b border-paper-foreground bg-paper-accent/70 text-paper-foreground"
+              : "border-b border-paper-border bg-paper-accent/50 text-paper-muted",
+          )}
+        >
+          HSN / SAC Tax Summary
+        </div>
+        <Table
+          borderless
+          data-print-table="hsn"
+          className="w-full border-collapse"
+        >
+          <TableHeader>
+            <TableRow
+              className={cn(
+                "hover:bg-transparent",
+                isClassic &&
+                  "border-b border-paper-foreground divide-x divide-paper-foreground",
+              )}
+            >
+              <TableHead className="text-left text-th text-paper-muted">
+                HSN/SAC
+              </TableHead>
+              <TableHead className="text-right text-th text-paper-muted">
+                Taxable
+              </TableHead>
+              {showCgstSgstCols && (
+                <>
+                  <TableHead className="text-right text-th text-paper-muted">
+                    CGST
+                  </TableHead>
+                  <TableHead className="text-right text-th text-paper-muted">
+                    SGST
+                  </TableHead>
+                </>
+              )}
+              {showIgstCol && (
+                <TableHead className="text-right text-th text-paper-muted">
+                  IGST
+                </TableHead>
+              )}
+              <TableHead className="text-right text-th text-paper-muted">
+                Total Tax
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {hsnSummary.map((row) => (
+              <TableRow
+                key={`${row.hsnSac}-${row.taxRatePct}`}
+                className={cn(
+                  "hover:bg-paper-accent/40",
+                  isClassic &&
+                    "divide-x divide-paper-foreground border-b border-paper-foreground",
+                )}
+              >
+                <TableCell className="text-left text-caption tabular-nums text-paper-foreground">
+                  {row.hsnSac || "—"}
+                </TableCell>
+                <TableCell className="text-right text-table tabular-nums">
+                  {formatInr(row.taxableAmount)}
+                </TableCell>
+                {showCgstSgstCols && (
+                  <>
+                    <TableCell className="text-right text-table tabular-nums">
+                      {formatInr(row.cgstAmount)}
+                    </TableCell>
+                    <TableCell className="text-right text-table tabular-nums">
+                      {formatInr(row.sgstAmount)}
+                    </TableCell>
+                  </>
+                )}
+                {showIgstCol && (
+                  <TableCell className="text-right text-table tabular-nums">
+                    {formatInr(row.igstAmount)}
+                  </TableCell>
+                )}
+                <TableCell className="text-right text-table font-semibold tabular-nums text-paper-foreground">
+                  {formatInr(row.totalTax)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    ) : null;
+
+  const bankPaymentBlock =
+    hasBankDetails || hasUpiQr ? (
+      hasBank || qrDataUrl ? (
+        <div
+          className={cn(
+            "flex items-start justify-between gap-3 p-3",
+            isClassic
+              ? "border border-paper-foreground"
+              : "rounded-control border border-paper-border bg-paper-accent/40",
+          )}
+        >
+          <div className="space-y-0.5 min-w-0 text-caption">
+            <span className="block font-semibold text-paper-foreground">
+              Bank & UPI Payment
+            </span>
+            {hasBank && (
+              <>
+                <p className="text-paper-muted">
+                  {bankName}
+                  {branch ? ` · ${branch}` : ""}
+                </p>
+                <p className="tabular-nums text-paper-foreground">
+                  A/c: {accountNumber}
+                </p>
+                <p className="tabular-nums text-paper-muted">IFSC: {ifsc}</p>
+              </>
+            )}
+            {hasUpiQr && effectiveUpiId && (
+              <p className="tabular-nums text-paper-muted">
+                UPI: {effectiveUpiId}
+              </p>
+            )}
+          </div>
+
+          {hasUpiQr && qrDataUrl && (
+            <div className="flex flex-col items-center shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={qrDataUrl}
+                alt="Payment QR"
+                className="size-20 rounded-control border border-paper-border bg-paper p-1"
+              />
+              <span className="mt-1 text-caption text-paper-muted">
+                Scan to pay
+              </span>
+            </div>
+          )}
+        </div>
+      ) : onOpenBusinessProfile ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={onOpenBusinessProfile}
+          className="h-full min-h-16 justify-start gap-2 rounded-control border-border bg-surface-secondary/45 px-3 text-left text-xs text-muted-foreground hover:text-foreground voucher-no-print"
+        >
+          <QrCodeIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span>Add verified bank account &amp; UPI QR</span>
+        </Button>
+      ) : null
+    ) : null;
+
+  const signatoryBlock = effectiveShowSignature ? (
+    <div
+      className={cn("grid gap-4", isMinimal ? "grid-cols-2" : "grid-cols-1")}
+    >
+      {isMinimal && (
+        <div className="rounded-control border border-paper-border p-3 text-center">
+          <div className="h-12 border-b border-solid border-paper-border" />
+          <p className="mt-2 text-caption font-medium text-paper-muted">
+            Client Acceptance
+          </p>
+        </div>
+      )}
+
+      <div
+        data-print-keep=""
+        className={cn(
+          "flex flex-col justify-between p-3 print:p-2 text-right",
+          isClassic
+            ? "border border-paper-foreground"
+            : "rounded-control border border-paper-border",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-caption text-paper-muted">
+            For {companyName || "Authorised Issuer"}
+          </span>
+          {onOpenSignatureModal && (
+            <Button
+              type="button"
+              variant="tertiary"
+              size="sm"
+              onClick={onOpenSignatureModal}
+              className="h-6 shrink-0 gap-1 px-1.5 text-caption text-info-foreground voucher-no-print"
+            >
+              <EditIcon className="size-3" />
+              <span>Sign</span>
+            </Button>
+          )}
+        </div>
+
+        {companyProfile.signatoryImageUrl ? (
+          <div className="mt-2 flex justify-end">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={companyProfile.signatoryImageUrl}
+              alt="Authorised Signatory"
+              className="h-12 object-contain"
+            />
+          </div>
+        ) : (
+          <div className={cn(workspaceMode ? "h-6" : "h-12 print:h-6")} />
+        )}
+
+        <p className="border-t border-paper-border/70 pt-1.5 text-caption font-semibold text-paper-foreground">
+          {companyProfile.signatoryName || "Authorised Signatory"}
+        </p>
+      </div>
+    </div>
+  ) : null;
+
+  if (workspaceMode) {
+    return (
+      <footer
+        data-testid="paper-footer-blocks"
+        data-template-footer={canonicalTemplate}
+        className={cn("flex flex-col gap-4", className)}
+      >
+        {hsnSummaryBlock}
+
+        <div className="flex flex-col gap-3">
+          {showNotes && (
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="voucher-notes-input"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Customer Notes
+              </label>
+              <Textarea
+                id="voucher-notes-input"
+                aria-label="Customer Notes"
+                rows={2}
+                value={notes}
+                onChange={(e) => onNotesChange(e.target.value)}
+                placeholder="Enter notes or special delivery instructions (optional)"
+                className="min-h-16 bg-card text-sm"
+              />
+            </div>
+          )}
+
+          {hasDefaultTerms && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="voucher-terms-input"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Terms &amp; Conditions
+                </label>
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  onClick={() => onTermsChange(SUGGESTED_B2B_TERMS)}
+                  className="h-6 gap-1 rounded-full border border-badge-ai-border bg-badge-ai px-2.5 text-badge font-medium text-badge-ai-foreground hover:bg-badge-ai/80 voucher-no-print"
+                >
+                  <SparklesIcon className="size-3" aria-hidden="true" />
+                  <span>Suggest terms</span>
+                </Button>
+              </div>
+              <Textarea
+                id="voucher-terms-input"
+                aria-label="Terms and conditions"
+                rows={2}
+                value={terms}
+                onChange={(e) => onTermsChange(e.target.value)}
+                placeholder="Enter payment terms & conditions (optional)"
+                className="min-h-16 bg-card text-sm"
+              />
+            </div>
+          )}
+        </div>
+
+        {(bankPaymentBlock || signatoryBlock) && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {bankPaymentBlock}
+            {signatoryBlock}
+          </div>
+        )}
+      </footer>
+    );
+  }
+
   return (
     <footer
       data-testid="paper-footer-blocks"
@@ -199,94 +515,7 @@ export function FooterBlocks({
       className={cn("flex flex-col gap-6 print:gap-2", className)}
     >
       {/* 1. Synchronized Tax & HSN Summary Table */}
-      {hsnSummary.length > 0 && effectiveShowHsn && (
-        <div
-          data-testid="hsn-tax-summary-table"
-          data-print-keep=""
-          className={cn(
-            "overflow-hidden",
-            isClassic
-              ? "border border-paper-foreground"
-              : "rounded-control border border-paper-border",
-          )}
-        >
-          <div
-            className={cn(
-              "px-3 py-1.5 print:py-1 text-caption font-semibold",
-              isClassic
-                ? "border-b border-paper-foreground bg-paper-accent/70 text-paper-foreground"
-                : "border-b border-paper-border bg-paper-accent/50 text-paper-muted",
-            )}
-          >
-            HSN / SAC Tax Summary
-          </div>
-          <Table
-            borderless
-            data-print-table="hsn"
-            className="w-full border-collapse"
-          >
-            <TableHeader>
-              <TableRow
-                className={cn(
-                  "hover:bg-transparent",
-                  isClassic &&
-                    "border-b border-paper-foreground divide-x divide-paper-foreground",
-                )}
-              >
-                <TableHead className="text-th text-paper-muted">
-                  HSN/SAC
-                </TableHead>
-                <TableHead className="text-right text-th text-paper-muted">
-                  Taxable
-                </TableHead>
-                <TableHead className="text-right text-th text-paper-muted">
-                  CGST
-                </TableHead>
-                <TableHead className="text-right text-th text-paper-muted">
-                  SGST
-                </TableHead>
-                <TableHead className="text-right text-th text-paper-muted">
-                  IGST
-                </TableHead>
-                <TableHead className="text-right text-th text-paper-muted">
-                  Total Tax
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {hsnSummary.map((row) => (
-                <TableRow
-                  key={`${row.hsnSac}-${row.taxRatePct}`}
-                  className={cn(
-                    "hover:bg-paper-accent/40",
-                    isClassic &&
-                      "divide-x divide-paper-foreground border-b border-paper-foreground",
-                  )}
-                >
-                  <TableCell className="tabular-nums text-caption tabular-nums text-paper-foreground">
-                    {row.hsnSac || "—"}
-                  </TableCell>
-                  <TableCell className="text-right text-table tabular-nums">
-                    {formatInr(row.taxableAmount)}
-                  </TableCell>
-                  <TableCell className="text-right text-table tabular-nums">
-                    {formatInr(row.cgstAmount)}
-                  </TableCell>
-                  <TableCell className="text-right text-table tabular-nums">
-                    {formatInr(row.sgstAmount)}
-                  </TableCell>
-                  <TableCell className="text-right text-table tabular-nums">
-                    {formatInr(row.igstAmount)}
-                  </TableCell>
-                  <TableCell className="text-right text-table font-semibold tabular-nums text-paper-foreground">
-                    {formatInr(row.totalTax)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      {hsnSummaryBlock}
 
       {/* 2. Notes & Terms + Bank Details + Signatory */}
       <div
@@ -305,7 +534,7 @@ export function FooterBlocks({
                 id="voucher-notes-input"
                 ariaLabel="Notes"
                 value={notes}
-                placeholder="Enter notes or special delivery instructions (option)"
+                placeholder="Enter notes or special delivery instructions (optional)"
                 onChange={onNotesChange}
                 minRows={2}
                 maxRows={5}
@@ -364,133 +593,8 @@ export function FooterBlocks({
 
         {/* Right: Real Verified Bank / UPI QR + Authorized Signatory */}
         <div className="flex flex-col gap-4">
-          {hasBankDetails || hasUpiQr ? (
-            hasBank || qrDataUrl ? (
-              <div
-                className={cn(
-                  "flex items-start justify-between gap-3 p-3",
-                  isClassic
-                    ? "border border-paper-foreground"
-                    : "rounded-control border border-paper-border bg-paper-accent/40",
-                )}
-              >
-                <div className="space-y-0.5 min-w-0 text-caption">
-                  <span className="block font-semibold text-paper-foreground">
-                    Bank & UPI Payment
-                  </span>
-                  {hasBank && (
-                    <>
-                      <p className="text-paper-muted">
-                        {bankName}
-                        {branch ? ` · ${branch}` : ""}
-                      </p>
-                      <p className="tabular-nums text-paper-foreground">
-                        A/c: {accountNumber}
-                      </p>
-                      <p className="tabular-nums text-paper-muted">
-                        IFSC: {ifsc}
-                      </p>
-                    </>
-                  )}
-                  {hasUpiQr && effectiveUpiId && (
-                    <p className="tabular-nums text-paper-muted">
-                      UPI: {effectiveUpiId}
-                    </p>
-                  )}
-                </div>
-
-                {hasUpiQr && qrDataUrl && (
-                  <div className="flex flex-col items-center shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={qrDataUrl}
-                      alt="Payment QR"
-                      className="size-20 rounded-control border border-paper-border bg-paper p-1"
-                    />
-                    <span className="mt-1 text-caption text-paper-muted">
-                      Scan to pay
-                    </span>
-                  </div>
-                )}
-              </div>
-            ) : (
-              onOpenBusinessProfile && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={onOpenBusinessProfile}
-                  className="justify-start gap-2 border-solid text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
-                >
-                  <QrCodeIcon />
-                  <span>Add verified bank account & UPI QR</span>
-                </Button>
-              )
-            )
-          ) : null}
-
-          {effectiveShowSignature && (
-            <div
-              className={cn(
-                "grid gap-4",
-                isMinimal ? "grid-cols-2" : "grid-cols-1",
-              )}
-            >
-              {isMinimal && (
-                <div className="rounded-control border border-paper-border p-3 text-center">
-                  <div className="h-12 border-b border-solid border-paper-border" />
-                  <p className="mt-2 text-caption font-medium text-paper-muted">
-                    Client Acceptance
-                  </p>
-                </div>
-              )}
-
-              <div
-                data-print-keep=""
-                className={cn(
-                  "p-3 print:p-2 text-right",
-                  isClassic
-                    ? "border border-paper-foreground"
-                    : "rounded-control border border-paper-border",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-caption text-paper-muted">
-                    For {companyName || "Authorised Issuer"}
-                  </span>
-                  {onOpenSignatureModal && (
-                    <Button
-                      type="button"
-                      variant="tertiary"
-                      size="sm"
-                      onClick={onOpenSignatureModal}
-                      className="h-6 gap-1 px-1.5 text-caption text-info-foreground voucher-no-print"
-                    >
-                      <EditIcon className="size-3" />
-                      <span>Sign</span>
-                    </Button>
-                  )}
-                </div>
-
-                {companyProfile.signatoryImageUrl ? (
-                  <div className="mt-2 flex justify-end">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={companyProfile.signatoryImageUrl}
-                      alt="Authorised Signatory"
-                      className="h-12 object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div className="h-12 print:h-6" />
-                )}
-
-                <p className="border-t border-paper-border/70 pt-1.5 text-caption font-semibold text-paper-foreground">
-                  {companyProfile.signatoryName || "Authorised Signatory"}
-                </p>
-              </div>
-            </div>
-          )}
+          {bankPaymentBlock}
+          {signatoryBlock}
         </div>
       </div>
     </footer>

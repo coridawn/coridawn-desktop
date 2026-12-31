@@ -141,20 +141,20 @@ export function ReviewPopover({
 
       <PopoverContent
         align="end"
-        className="w-80 rounded-popover border-0 p-0 shadow-popover"
+        className="w-96 max-w-[92vw] rounded-popover border-0 p-0 shadow-popover"
       >
-        <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
-          <div>
-            <p className="text-body font-semibold text-foreground">
+        <div className="flex items-start justify-between gap-2 border-b border-border px-3.5 py-2.5">
+          <div className="min-w-0">
+            <p className="whitespace-nowrap text-body font-semibold text-foreground">
               Pre-Post Checklist
             </p>
             <p className="text-caption text-muted-foreground">
               {isClean
                 ? "All GST and accounting checks pass."
-                : "Resolve required fields before posting to books."}
+                : "Resolve required fields before posting."}
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {!isClean && (
               <Button
                 type="button"
@@ -177,7 +177,7 @@ export function ReviewPopover({
               {isClean
                 ? "Clear"
                 : blockingCount > 0 && warningCount > 0
-                  ? `${blockingCount} err · ${warningCount} warn`
+                  ? `${blockingCount} ${blockingCount === 1 ? "error" : "errors"} · ${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`
                   : blockingCount > 0
                     ? `${blockingCount} ${blockingCount === 1 ? "error" : "errors"}`
                     : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}

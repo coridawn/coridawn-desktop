@@ -140,11 +140,17 @@ export function isDocumentStudioRoute(pathname: string): boolean {
 export function isVoucherStudioRoute(pathname: string): boolean {
   return (
     pathname === "/sales/invoices/new" ||
-    pathname === "/vouchers/new" ||
+    pathname === "/sales/quotations/new" ||
+    pathname === "/sales/orders/new" ||
+    pathname === "/sales/delivery-notes/new" ||
+    pathname === "/sales/credit-notes/new" ||
+    pathname === "/purchases/bills/new" ||
     pathname === "/purchases/orders/new" ||
     pathname === "/purchases/grn/new" ||
-    pathname === "/sales/credit-notes/new" ||
-    pathname === "/purchases/debit-notes/new"
+    pathname === "/purchases/debit-notes/new" ||
+    pathname === "/vouchers/new" ||
+    /^\/vouchers\/[^/]+\/edit$/.test(pathname) ||
+    /^\/purchases\/bills\/[^/]+\/edit$/.test(pathname)
   );
 }
 
@@ -196,8 +202,12 @@ export function ShellProvider({
   );
   const router = useRouter();
   const isStudioLayout = isDocumentStudioRoute(pathname);
+  const isVoucherStudio = isVoucherStudioRoute(pathname);
   const isSettingsMode = pathname.startsWith("/settings") && !isStudioLayout;
   const isFocusLayout = isFocusLayoutRoute(pathname);
+  const [voucherSidebarOverride, setVoucherSidebarOverride] = React.useState<
+    boolean | null
+  >(null);
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
   const [workspaceMode, setWorkspaceModeState] = React.useState<WorkspaceMode>(
@@ -282,13 +292,15 @@ export function ShellProvider({
 
   const secondaryToggleKey = activeModuleId ?? activeSectionId;
 
-  // Contextual Secondary Sidebar stays closed on Home and opens cleanly inside multi-page modules
+  // Contextual Secondary Sidebar stays closed on Home and defaults closed on Voucher Studio focus routes
   const isSecondaryVisible =
     !isSettingsMode &&
     !isFocusLayout &&
     secondaryToggleKey !== null &&
     isSectionSecondary &&
-    !secondaryCollapsedBySection[secondaryToggleKey];
+    (isVoucherStudio
+      ? voucherSidebarOverride === true
+      : !secondaryCollapsedBySection[secondaryToggleKey]);
 
   // Desktop QuickBooks shell always renders the 76px labeled primary icon rail
   const isRail = true;
@@ -297,6 +309,7 @@ export function ShellProvider({
   React.useEffect(() => {
     setPendingHref(null);
     setShowNavProgress(false);
+    setVoucherSidebarOverride(null);
     if (progressTimerRef.current) {
       window.clearTimeout(progressTimerRef.current);
       progressTimerRef.current = null;
@@ -390,6 +403,10 @@ export function ShellProvider({
 
   const toggleSecondary = React.useCallback(
     (targetSectionId?: string) => {
+      if (isVoucherStudio) {
+        setVoucherSidebarOverride((prev) => !(prev === true));
+        return;
+      }
       const section = targetSectionId ?? secondaryToggleKey;
       if (!section) return;
       updatePrefs((prev) => {
@@ -403,7 +420,7 @@ export function ShellProvider({
         };
       });
     },
-    [secondaryToggleKey, updatePrefs],
+    [isVoucherStudio, secondaryToggleKey, updatePrefs],
   );
 
   const pinnedModules = React.useMemo(

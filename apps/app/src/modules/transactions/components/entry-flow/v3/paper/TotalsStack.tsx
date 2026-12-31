@@ -72,6 +72,9 @@ export interface TotalsStackProps {
   landedCostTotal?: string;
   roundOff: string;
   onRoundOffChange: (ro: string) => void;
+  autoRoundOff?: boolean;
+  onAutoRoundOffChange?: (enabled: boolean) => void;
+  workspaceMode?: boolean;
   total: string;
   isInterState?: boolean;
   taxInclusive?: boolean;
@@ -125,6 +128,9 @@ export function TotalsStack({
   landedCostTotal,
   roundOff,
   onRoundOffChange,
+  autoRoundOff = true,
+  onAutoRoundOffChange,
+  workspaceMode = false,
   total,
   isInterState = false,
   taxInclusive = false,
@@ -428,6 +434,63 @@ export function TotalsStack({
           </span>
         </div>
 
+        {/* Unified Optional Modifiers Pill Strip (workspace mode) */}
+        {workspaceMode && (
+          <div className="flex flex-wrap items-center gap-1.5 py-0.5 voucher-no-print">
+            {!showDiscount && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                shape="control"
+                id="add-discount-trigger"
+                onClick={() => setShowDiscount(true)}
+                className="h-7 gap-1 px-2.5 text-xs font-medium"
+              >
+                <PlusIcon className="size-3" aria-hidden="true" />
+                <span>Discount</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              shape="control"
+              onClick={handleAddCharge}
+              className="h-7 gap-1 px-2.5 text-xs font-medium"
+            >
+              <PlusIcon className="size-3" aria-hidden="true" />
+              <span>Charge</span>
+            </Button>
+            {!showTds && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                shape="control"
+                onClick={() => setShowTds(true)}
+                className="h-7 gap-1 px-2.5 text-xs font-medium"
+              >
+                <PlusIcon className="size-3" aria-hidden="true" />
+                <span>TDS</span>
+              </Button>
+            )}
+            {!showTcs && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                shape="control"
+                onClick={() => setShowTcs(true)}
+                className="h-7 gap-1 px-2.5 text-xs font-medium"
+              >
+                <PlusIcon className="size-3" aria-hidden="true" />
+                <span>TCS</span>
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Editable discount row (% / ₹ toggle) */}
         {showDiscount ? (
           <div className="flex items-center justify-between gap-2">
@@ -505,7 +568,7 @@ export function TotalsStack({
               )}
             </div>
           </div>
-        ) : (
+        ) : !workspaceMode ? (
           <div className="flex items-center justify-between voucher-no-print">
             <Button
               type="button"
@@ -518,7 +581,7 @@ export function TotalsStack({
               Add a Discount
             </Button>
           </div>
-        )}
+        ) : null}
 
         {/* Dynamic GST Breakdown: Intra-state CGST + SGST vs Inter-state IGST */}
         {reverseCharge ? (
@@ -970,184 +1033,364 @@ export function TotalsStack({
           </DialogPopup>
         </Dialog>
 
-        {/* Optional adjustment links */}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 voucher-no-print">
-          <PolarisActionPill
-            icon={<PlusIcon className="size-3" />}
-            label="Add Charge"
-            onClick={handleAddCharge}
-            className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
-          />
-          {!showTds && (
+        {/* Optional adjustment links (print/classic mode; workspace mode renders unified pill strip below Subtotal) */}
+        {!workspaceMode && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 voucher-no-print">
             <PolarisActionPill
               icon={<PlusIcon className="size-3" />}
-              label="TDS"
-              onClick={() => setShowTds(true)}
+              label="Add Charge"
+              onClick={handleAddCharge}
               className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
             />
-          )}
-          {!showTcs && (
-            <PolarisActionPill
-              icon={<PlusIcon className="size-3" />}
-              label="TCS"
-              onClick={() => setShowTcs(true)}
-              className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
-            />
-          )}
-        </div>
+            {!showTds && (
+              <PolarisActionPill
+                icon={<PlusIcon className="size-3" />}
+                label="TDS"
+                onClick={() => setShowTds(true)}
+                className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
+              />
+            )}
+            {!showTcs && (
+              <PolarisActionPill
+                icon={<PlusIcon className="size-3" />}
+                label="TCS"
+                onClick={() => setShowTcs(true)}
+                className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
+              />
+            )}
+          </div>
+        )}
 
         {/* Round-off */}
         <div className="flex items-center justify-between gap-4 border-t border-paper-border pt-2">
-          <span className="whitespace-nowrap text-caption text-paper-muted">
-            Round-off
-          </span>
-          <InlineCurrencyInput
-            ariaLabel="Round-off adjustment"
-            value={roundOff || "0.00"}
-            onChange={onRoundOffChange}
-            align="right"
-            valueClassName="tabular-nums text-caption text-paper-muted"
-          />
+          <div className="flex items-center gap-2">
+            <span className="whitespace-nowrap text-caption text-paper-muted">
+              Round-off
+            </span>
+            {onAutoRoundOffChange && (
+              <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground voucher-no-print">
+                <Switch
+                  checked={autoRoundOff}
+                  onCheckedChange={(checked) =>
+                    onAutoRoundOffChange(Boolean(checked))
+                  }
+                  aria-label="Auto round-off"
+                />
+                <span>Auto</span>
+              </label>
+            )}
+          </div>
+          {autoRoundOff && onAutoRoundOffChange ? (
+            <span
+              data-testid="totals-round-off"
+              className="pr-2 text-caption font-medium tabular-nums text-paper-muted"
+            >
+              {(() => {
+                const d = new Decimal(roundOff || "0");
+                if (d.isZero()) return formatInr("0.00");
+                return d.isNegative()
+                  ? `-${formatInr(d.abs().toFixed(2))}`
+                  : `+${formatInr(d.toFixed(2))}`;
+              })()}
+            </span>
+          ) : (
+            <InlineCurrencyInput
+              ariaLabel="Round-off adjustment"
+              value={roundOff || "0.00"}
+              onChange={(val) => {
+                onAutoRoundOffChange?.(false);
+                onRoundOffChange(val);
+              }}
+              align="right"
+              valueClassName="tabular-nums text-caption text-paper-muted"
+            />
+          )}
         </div>
 
-        {/* Total & Amount Paid */}
-        <div className="flex items-center justify-between gap-4 font-semibold text-paper-foreground">
-          <span className="whitespace-nowrap">Total</span>
-          <span data-testid="totals-grand-total" className="pr-2 tabular-nums">
-            {formatInr(total)}
-          </span>
-        </div>
+        {/* Total & Settlement */}
+        {workspaceMode ? (
+          <div className="flex flex-col gap-1 rounded-xl border border-border/70 bg-surface-secondary/75 px-3.5 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="whitespace-nowrap text-sm font-semibold text-foreground">
+                Total (INR)
+              </span>
+              <span
+                data-testid="totals-grand-total"
+                className="text-xl font-bold tabular-nums text-foreground"
+              >
+                {formatInr(total)}
+              </span>
+            </div>
+            <p
+              data-testid="totals-amount-in-words"
+              className="text-right text-xs italic leading-snug text-muted-foreground"
+            >
+              {amountWordsText}
+            </p>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-4 font-semibold text-paper-foreground">
+            <span className="whitespace-nowrap">Total</span>
+            <span
+              data-testid="totals-grand-total"
+              className="pr-2 tabular-nums"
+            >
+              {formatInr(total)}
+            </span>
+          </div>
+        )}
 
         {/* Settlement control ("Payment received now" — hidden on print) */}
-        {onSettlementModeChange && (
-          <div className="voucher-no-print flex flex-col gap-2 rounded-md border border-paper-border bg-muted/30 p-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-caption font-medium text-paper-muted">
+        {onSettlementModeChange && workspaceMode ? (
+          <div className="voucher-no-print flex flex-col gap-2.5 pt-1">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
                 {settlementLabel}
               </span>
-              <Select
-                items={[
-                  { value: "on_credit", label: "On credit" },
-                  { value: "paid_full", label: "Paid in full" },
-                  { value: "partly_paid", label: "Partly paid" },
-                ]}
-                value={settlementMode ?? "on_credit"}
-                onValueChange={(val) => {
-                  if (
-                    val === "on_credit" ||
-                    val === "paid_full" ||
-                    val === "partly_paid"
-                  ) {
-                    onSettlementModeChange(val);
-                  }
-                }}
+              <div
+                role="group"
+                aria-label={settlementLabel}
+                className="grid grid-cols-3 gap-1 rounded-xl border border-border/60 bg-surface-secondary p-1"
               >
-                <SelectTrigger
-                  className="h-7 w-36 text-xs"
-                  aria-label={settlementLabel}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="on_credit">On credit</SelectItem>
-                  <SelectItem value="paid_full">Paid in full</SelectItem>
-                  <SelectItem value="partly_paid">Partly paid</SelectItem>
-                </SelectContent>
-              </Select>
+                {(
+                  [
+                    { value: "on_credit", label: "On credit" },
+                    { value: "paid_full", label: "Paid in full" },
+                    { value: "partly_paid", label: "Partial" },
+                  ] as const
+                ).map((opt) => {
+                  const active = (settlementMode ?? "on_credit") === opt.value;
+                  return (
+                    <Button
+                      key={opt.value}
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      aria-pressed={active}
+                      onClick={() => onSettlementModeChange(opt.value)}
+                      className={cn(
+                        "h-8 rounded-lg px-2 text-xs",
+                        active
+                          ? "bg-card font-semibold text-foreground shadow-100 hover:bg-card"
+                          : "font-medium text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {opt.label}
+                    </Button>
+                  );
+                })}
+              </div>
             </div>
-            {settlementMode &&
-              settlementMode !== "on_credit" &&
-              cashAccounts.length > 0 &&
-              onSettlementCashAccountChange && (
+
+            {settlementMode && settlementMode !== "on_credit" && (
+              <div className="flex flex-col gap-2 rounded-lg bg-surface-secondary/50 p-2.5">
+                {cashAccounts.length > 0 && onSettlementCashAccountChange && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      Deposit / Pay via
+                    </span>
+                    <Select
+                      items={cashAccounts.map((ca) => ({
+                        value: ca.id,
+                        label: ca.name,
+                      }))}
+                      value={
+                        settlementCashAccountId || cashAccounts[0]?.id || ""
+                      }
+                      onValueChange={(val) => {
+                        if (val) onSettlementCashAccountChange(val);
+                      }}
+                    >
+                      <SelectTrigger
+                        className="h-8 w-40 bg-card text-xs"
+                        aria-label="Settlement account"
+                      >
+                        <SelectValue placeholder="Cash / Bank" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cashAccounts.map((ca) => (
+                          <SelectItem key={ca.id} value={ca.id}>
+                            {ca.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-muted-foreground">
+                    Amount Paid
+                  </span>
+                  {onAmountPaidChange ? (
+                    <InlineCurrencyInput
+                      id="voucher-amount-paid-input"
+                      ariaLabel="Amount paid"
+                      value={amountPaid || "0.00"}
+                      onChange={onAmountPaidChange}
+                      align="right"
+                      valueClassName="tabular-nums text-sm font-medium"
+                    />
+                  ) : (
+                    <span className="text-sm font-medium tabular-nums text-foreground">
+                      {formatInr(amountPaid)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-1.5">
+                  <span className="text-xs font-medium text-foreground">
+                    Balance Due
+                  </span>
+                  <span
+                    data-testid="totals-amount-due"
+                    className="text-sm font-semibold tabular-nums text-foreground"
+                  >
+                    {formatInr(dueNum.toFixed(2))}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            {onSettlementModeChange && (
+              <div className="voucher-no-print flex flex-col gap-2 rounded-md border border-paper-border bg-muted/30 p-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-caption text-paper-muted">
-                    Deposit / Pay via
+                  <span className="text-caption font-medium text-paper-muted">
+                    {settlementLabel}
                   </span>
                   <Select
-                    items={cashAccounts.map((ca) => ({
-                      value: ca.id,
-                      label: ca.name,
-                    }))}
-                    value={settlementCashAccountId || cashAccounts[0]?.id || ""}
+                    items={[
+                      { value: "on_credit", label: "On credit" },
+                      { value: "paid_full", label: "Paid in full" },
+                      { value: "partly_paid", label: "Partly paid" },
+                    ]}
+                    value={settlementMode ?? "on_credit"}
                     onValueChange={(val) => {
-                      if (val) onSettlementCashAccountChange(val);
+                      if (
+                        val === "on_credit" ||
+                        val === "paid_full" ||
+                        val === "partly_paid"
+                      ) {
+                        onSettlementModeChange(val);
+                      }
                     }}
                   >
                     <SelectTrigger
                       className="h-7 w-36 text-xs"
-                      aria-label="Settlement account"
+                      aria-label={settlementLabel}
                     >
-                      <SelectValue placeholder="Cash / Bank" />
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {cashAccounts.map((ca) => (
-                        <SelectItem key={ca.id} value={ca.id}>
-                          {ca.name}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="on_credit">On credit</SelectItem>
+                      <SelectItem value="paid_full">Paid in full</SelectItem>
+                      <SelectItem value="partly_paid">Partly paid</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
+                {settlementMode &&
+                  settlementMode !== "on_credit" &&
+                  cashAccounts.length > 0 &&
+                  onSettlementCashAccountChange && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-caption text-paper-muted">
+                        Deposit / Pay via
+                      </span>
+                      <Select
+                        items={cashAccounts.map((ca) => ({
+                          value: ca.id,
+                          label: ca.name,
+                        }))}
+                        value={
+                          settlementCashAccountId || cashAccounts[0]?.id || ""
+                        }
+                        onValueChange={(val) => {
+                          if (val) onSettlementCashAccountChange(val);
+                        }}
+                      >
+                        <SelectTrigger
+                          className="h-7 w-36 text-xs"
+                          aria-label="Settlement account"
+                        >
+                          <SelectValue placeholder="Cash / Bank" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {cashAccounts.map((ca) => (
+                            <SelectItem key={ca.id} value={ca.id}>
+                              {ca.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-4">
+              <span className="whitespace-nowrap text-paper-muted">
+                Amount Paid
+              </span>
+              {onAmountPaidChange ? (
+                <InlineCurrencyInput
+                  id="voucher-amount-paid-input"
+                  ariaLabel="Amount paid"
+                  value={amountPaid || "0.00"}
+                  onChange={onAmountPaidChange}
+                  align="right"
+                  valueClassName="tabular-nums text-table"
+                />
+              ) : (
+                <span className="pr-2 tabular-nums text-paper-muted">
+                  {formatInr(amountPaid)}
+                </span>
               )}
-          </div>
+            </div>
+          </>
         )}
+      </div>
 
-        <div className="flex items-center justify-between gap-4">
-          <span className="whitespace-nowrap text-paper-muted">
-            Amount Paid
-          </span>
-          {onAmountPaidChange ? (
-            <InlineCurrencyInput
-              id="voucher-amount-paid-input"
-              ariaLabel="Amount paid"
-              value={amountPaid || "0.00"}
-              onChange={onAmountPaidChange}
-              align="right"
-              valueClassName="tabular-nums text-table"
-            />
-          ) : (
-            <span className="pr-2 tabular-nums text-paper-muted">
-              {formatInr(amountPaid)}
+      {/* Amount due (classic/print mode; workspace mode renders inside Total card above) */}
+      {!workspaceMode && (
+        <>
+          <div className="flex items-center justify-between gap-4 border-t-3 border-double border-paper-border py-2.5 print:py-1">
+            <span className="whitespace-nowrap text-body font-semibold text-info-foreground">
+              Amount Due (INR)
             </span>
+            <span
+              data-testid="totals-amount-due"
+              className="pr-2 text-heading font-bold tabular-nums text-paper-foreground"
+            >
+              {formatInr(dueNum.toFixed(2))}
+            </span>
+          </div>
+
+          {/* Request a Deposit quick link */}
+          {onAmountPaidChange && paidNum === 0 && computedTotalNum > 0 && (
+            <div className="flex justify-end voucher-no-print">
+              <Button
+                type="button"
+                variant="tertiary"
+                size="sm"
+                onClick={handleRequestDeposit}
+                className="h-auto px-0 text-caption font-medium text-info-foreground"
+              >
+                Request a Deposit (50%)
+              </Button>
+            </div>
           )}
-        </div>
-      </div>
 
-      {/* Amount due */}
-      <div className="flex items-center justify-between gap-4 border-t-3 border-double border-paper-border py-2.5 print:py-1">
-        <span className="whitespace-nowrap text-body font-semibold text-info-foreground">
-          Amount Due (INR)
-        </span>
-        <span
-          data-testid="totals-amount-due"
-          className="pr-2 text-heading font-bold tabular-nums text-paper-foreground"
-        >
-          {formatInr(dueNum.toFixed(2))}
-        </span>
-      </div>
-
-      {/* Request a Deposit quick link */}
-      {onAmountPaidChange && paidNum === 0 && computedTotalNum > 0 && (
-        <div className="flex justify-end voucher-no-print">
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={handleRequestDeposit}
-            className="h-auto px-0 text-caption font-medium text-info-foreground"
+          {/* Amount in Words */}
+          <p
+            data-testid="totals-amount-in-words"
+            className="text-right text-caption italic leading-snug text-paper-muted"
           >
-            Request a Deposit (50%)
-          </Button>
-        </div>
+            {amountWordsText}
+          </p>
+        </>
       )}
-
-      {/* Amount in Words */}
-      <p
-        data-testid="totals-amount-in-words"
-        className="text-right text-caption italic leading-snug text-paper-muted"
-      >
-        {amountWordsText}
-      </p>
     </section>
   );
 }

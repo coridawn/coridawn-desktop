@@ -10,6 +10,13 @@ import {
 import { cn } from "@coridawn/ui/lib/utils";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@coridawn/ui/components/ui/select";
+import {
   CREDIT_DEBIT_NOTE_REASON_CODES,
   evaluateCreditNoteSec34Deadline,
   getDocTypeCapabilities,
@@ -59,6 +66,11 @@ export interface DetailsGridProps {
   noteReasonCode?: string;
   onNoteReasonCodeChange?: (code: string) => void;
   aiFilledDates?: boolean;
+  /** Optional tax-inclusive pricing flag for workspace mode metadata grid. */
+  taxInclusive?: boolean;
+  onTaxInclusiveChange?: (inclusive: boolean) => void;
+  /** Render crisp 2-row tactile metadata grid for Voucher Studio Edit mode. */
+  workspaceMode?: boolean;
   className?: string;
 }
 
@@ -97,6 +109,9 @@ export function DetailsGrid({
   noteReasonCode = "",
   onNoteReasonCodeChange,
   aiFilledDates = false,
+  taxInclusive = false,
+  onTaxInclusiveChange,
+  workspaceMode = false,
   className,
 }: DetailsGridProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
@@ -292,6 +307,327 @@ export function DetailsGrid({
             {formatInr(amountDue)}
           </span>
         </div>
+      </section>
+    );
+  }
+
+  // 1b. Structured Voucher Studio Edit Mode: Razor-straight 2-Row Metadata Grid
+  if (workspaceMode && !isThermalTemplate(canonicalTemplate)) {
+    const termsPresetValue = CREDIT_TERMS_OPTIONS.some(
+      (o) => o.value === String(creditDays),
+    )
+      ? String(creditDays)
+      : "custom";
+    return (
+      <section
+        data-testid="paper-details-grid"
+        data-template-details="workspace"
+        className={cn("flex flex-col gap-3", className)}
+      >
+        {/* Row 1: Issue Date | Payment Terms | Due Date (exact shared horizontal baseline) */}
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-3",
+            hasDueDate ? "sm:grid-cols-3" : "sm:grid-cols-1",
+          )}
+        >
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-foreground/80">
+              {issueDateLabel}
+            </span>
+            <div className="flex h-9 items-center rounded-lg bg-card px-2 shadow-input focus-within:shadow-input-focus">
+              <InlineDatePicker
+                id="voucher-date-button"
+                ariaLabel={issueDateLabel}
+                value={issueDate}
+                onChange={onIssueDateChange}
+                aiFilled={aiFilledDates}
+                className="w-full px-1"
+              />
+            </div>
+          </div>
+
+          {hasDueDate && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-foreground/80">
+                  Payment terms
+                </span>
+                <Select
+                  items={[
+                    ...CREDIT_TERMS_OPTIONS.map((o) => ({
+                      value: o.value,
+                      label: o.label,
+                    })),
+                    { value: "custom", label: "Custom" },
+                  ]}
+                  value={termsPresetValue}
+                  onValueChange={(val) => {
+                    if (!val || val === "custom") return;
+                    const days = Number(val);
+                    if (!Number.isFinite(days)) return;
+                    onCreditDaysChange(days);
+                    const base = issueDate
+                      ? new Date(`${issueDate}T12:00:00`)
+                      : new Date();
+                    const next = new Date(
+                      base.getFullYear(),
+                      base.getMonth(),
+                      base.getDate() + days,
+                      12,
+                      0,
+                      0,
+                    );
+                    const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+                    onDueDateChange(iso);
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label="Payment terms"
+                    className="h-9 w-full rounded-lg bg-card text-sm"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CREDIT_TERMS_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="custom">Custom</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-foreground/80">
+                  {dueDateLabel}
+                </span>
+                <div className="flex h-9 items-center rounded-lg bg-card px-2 shadow-input focus-within:shadow-input-focus">
+                  <InlineDatePicker
+                    id="due-date-button"
+                    ariaLabel={dueDateLabel}
+                    value={dueDate}
+                    onChange={onDueDateChange}
+                    baseDateIso={issueDate}
+                    aiFilled={aiFilledDates}
+                    className="w-full px-1"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Row 2: Reference / PO # | Tax pricing */}
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-3",
+            onTaxInclusiveChange ? "sm:grid-cols-2" : "sm:grid-cols-1",
+          )}
+        >
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-foreground/80">
+              {isCreditOrDebitNote ? "Reference / Note #" : "Reference / PO #"}
+            </span>
+            <div className="flex h-9 items-center rounded-lg bg-card px-2 shadow-input focus-within:shadow-input-focus">
+              <InlineTextField
+                id="voucher-reference-input"
+                ariaLabel="Reference or PO number"
+                value={poNumber || reference}
+                placeholder={
+                  isCreditOrDebitNote
+                    ? "Enter note reference"
+                    : "e.g. PO-2026-041"
+                }
+                onChange={(val) => {
+                  onReferenceChange(val);
+                  if (hasPoNumber) onPoNumberChange(val);
+                }}
+                fullWidth
+              />
+            </div>
+          </div>
+
+          {onTaxInclusiveChange && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-foreground/80">
+                Tax pricing
+              </span>
+              <Select
+                items={[
+                  { value: "exclusive", label: "Tax exclusive" },
+                  { value: "inclusive", label: "Tax inclusive" },
+                ]}
+                value={taxInclusive ? "inclusive" : "exclusive"}
+                onValueChange={(val) => {
+                  if (val === "inclusive" || val === "exclusive") {
+                    onTaxInclusiveChange(val === "inclusive");
+                  }
+                }}
+              >
+                <SelectTrigger
+                  aria-label="Tax pricing"
+                  className="h-9 w-full rounded-lg bg-card text-sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="exclusive">Tax exclusive</SelectItem>
+                  <SelectItem value="inclusive">Tax inclusive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+
+        {isCreditOrDebitNote && (
+          <div
+            data-testid="note-original-invoice-panel"
+            className="flex flex-col gap-2 rounded-lg bg-surface-secondary/60 p-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Original Invoice Link (Sec. 34)
+              </span>
+              {sec34Eval?.treatment === "commercial_only" && (
+                <Badge variant="warning-light" size="xs">
+                  Commercial only
+                </Badge>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex h-8 items-center rounded-md bg-card px-2 shadow-input">
+                <InlineTextField
+                  id="original-invoice-number-input"
+                  ariaLabel="Original invoice number"
+                  value={originalInvoiceNumber}
+                  placeholder="Orig Inv # (INV/26-27/0001)"
+                  onChange={(val) => onOriginalInvoiceNumberChange?.(val)}
+                  valueClassName="tabular-nums text-xs"
+                  fullWidth
+                />
+              </div>
+              <div className="flex h-8 items-center rounded-md bg-card px-2 shadow-input">
+                <InlineDatePicker
+                  id="original-invoice-date-button"
+                  ariaLabel="Original invoice date"
+                  value={originalInvoiceDate}
+                  onChange={(val) => onOriginalInvoiceDateChange?.(val)}
+                  showQuickPresets={false}
+                  valueClassName="tabular-nums text-xs"
+                />
+              </div>
+              <div className="flex h-8 items-center rounded-md bg-card px-2 shadow-input">
+                <InlineTextField
+                  id="original-invoice-value-input"
+                  ariaLabel="Original invoice value"
+                  value={originalInvoiceValue}
+                  placeholder="Original value (INR)"
+                  onChange={(val) => onOriginalInvoiceValueChange?.(val)}
+                  valueClassName="tabular-nums text-xs"
+                  fullWidth
+                />
+              </div>
+              <div className="flex h-8 items-center rounded-md bg-card px-2 shadow-input">
+                <InlineSelect
+                  id="note-reason-code-select"
+                  ariaLabel="Note reason code"
+                  value={noteReasonCode}
+                  options={noteReasonOptions}
+                  onChange={(val) => onNoteReasonCodeChange?.(val)}
+                  valueClassName="text-xs text-foreground"
+                  popoverWidthClass="w-64"
+                />
+              </div>
+            </div>
+            {sec34Eval?.warning && (
+              <p className="text-xs text-warning-foreground">
+                {sec34Eval.warning}
+              </p>
+            )}
+          </div>
+        )}
+
+        {hasTransportDetails && (
+          <div className="flex flex-col gap-2">
+            {showTransport ? (
+              <div className="flex flex-col gap-2 rounded-lg bg-surface-secondary/60 p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                    <TruckIcon className="size-3.5 text-muted-foreground" />
+                    E-Way / Dispatch details
+                  </span>
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="icon"
+                    aria-label="Hide transport details"
+                    onClick={() => setShowTransport(false)}
+                    className="size-6 text-muted-foreground hover:text-foreground"
+                  >
+                    <XIcon className="size-3.5" />
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="flex h-8 items-center rounded-md bg-card px-2 shadow-input">
+                    <InlineTextField
+                      ariaLabel="Vehicle number"
+                      value={transportDetails.vehicleNo ?? ""}
+                      placeholder="Vehicle No."
+                      onChange={(val) =>
+                        onTransportDetailsChange({
+                          ...transportDetails,
+                          vehicleNo: val,
+                        })
+                      }
+                      valueClassName="text-xs uppercase tabular-nums"
+                      fullWidth
+                    />
+                  </div>
+                  <div className="flex h-8 items-center rounded-md bg-card px-2 shadow-input">
+                    <InlineTextField
+                      ariaLabel="Transporter ID"
+                      value={transportDetails.transporterId ?? ""}
+                      placeholder="Transporter ID"
+                      onChange={(val) =>
+                        onTransportDetailsChange({
+                          ...transportDetails,
+                          transporterId: val,
+                        })
+                      }
+                      valueClassName="text-xs tabular-nums"
+                      fullWidth
+                    />
+                  </div>
+                  <div className="flex h-8 items-center rounded-md bg-card px-2 shadow-input">
+                    <InlineTextField
+                      ariaLabel="Distance km"
+                      value={transportDetails.distanceKm ?? ""}
+                      placeholder="Dist. (km)"
+                      onChange={(val) =>
+                        onTransportDetailsChange({
+                          ...transportDetails,
+                          distanceKm: val,
+                        })
+                      }
+                      valueClassName="text-xs tabular-nums"
+                      fullWidth
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <PolarisActionPill
+                  icon={<TruckIcon className="size-3.5" />}
+                  label="+ E-Way / Dispatch details"
+                  onClick={() => setShowTransport(true)}
+                />
+              </div>
+            )}
+          </div>
+        )}
       </section>
     );
   }

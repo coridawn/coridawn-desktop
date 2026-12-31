@@ -104,6 +104,33 @@ function safeD(val: string | number | null | undefined): Decimal {
   }
 }
 
+export function computeRoundOff(
+  exactTotal: string,
+  autoRoundOff: boolean,
+  manualRoundOff?: string,
+): { roundOff: string; grandTotal: string } {
+  const exactD = safeD(exactTotal);
+  if (autoRoundOff) {
+    const roundedD = exactD.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+    const diffD = roundedD
+      .minus(exactD)
+      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    return {
+      roundOff: diffD.toFixed(2),
+      grandTotal: roundedD.toFixed(2),
+    };
+  }
+  const manualD =
+    manualRoundOff && manualRoundOff !== ""
+      ? safeD(manualRoundOff).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+      : new Decimal(0);
+  const grandD = exactD.plus(manualD).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  return {
+    roundOff: manualD.toFixed(2),
+    grandTotal: grandD.toFixed(2),
+  };
+}
+
 export function useVoucherCalculations(
   input: UseVoucherCalculationsInput,
 ): VoucherCalculationsResult {
@@ -294,15 +321,16 @@ export function useVoucherCalculations(
         : totalTaxWithChargesD;
 
     const rawBeforeRoundD = taxableD.plus(chargesTotal).plus(partyTaxToBillD);
-    let effRoundD = safeD(computed.totals.roundOff);
-    let billGrandD = rawBeforeRoundD.plus(effRoundD);
-    if (autoRoundOff && chargeGstD.gt(0)) {
-      billGrandD = rawBeforeRoundD.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
-      effRoundD = billGrandD.minus(rawBeforeRoundD);
-    } else if (documentType === "purchase" && reverseCharge) {
-      billGrandD = rawBeforeRoundD;
-      effRoundD = new Decimal(0);
-    }
+    const roundResult =
+      documentType === "purchase" && reverseCharge
+        ? { roundOff: "0.00", grandTotal: rawBeforeRoundD.toFixed(2) }
+        : computeRoundOff(
+            rawBeforeRoundD.toFixed(2),
+            autoRoundOff,
+            manualRoundOff,
+          );
+    const effRoundD = safeD(roundResult.roundOff);
+    const billGrandD = safeD(roundResult.grandTotal);
 
     const tdsComputed = tdsSectionCode
       ? computeTdsOrTcs({

@@ -52,6 +52,8 @@ export interface PartyBlockProps {
   onGstinAutofill?: (payload: GstinAutofillPayload) => void;
   aiFilledParty?: boolean;
   aiFilledPoS?: boolean;
+  /** Render crisp tactile input styling for Voucher Studio Edit mode. */
+  workspaceMode?: boolean;
   className?: string;
 }
 
@@ -78,6 +80,7 @@ export function PartyBlock({
   onGstinAutofill,
   aiFilledParty = false,
   aiFilledPoS = false,
+  workspaceMode = false,
   className,
 }: PartyBlockProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
@@ -192,7 +195,15 @@ export function PartyBlock({
     >
       {/* Top Row: Label + Repeat last sale */}
       <div className="flex items-center justify-between gap-1">
-        <span className="text-label text-paper-label">{blockTitle}</span>
+        <span
+          className={cn(
+            workspaceMode
+              ? "text-xs font-medium text-foreground/80"
+              : "text-label text-paper-label",
+          )}
+        >
+          {blockTitle}
+        </span>
         {canRepeatLastSale && onRepeatLastSale && (
           <Button
             type="button"
@@ -208,7 +219,13 @@ export function PartyBlock({
       </div>
 
       {/* FreshBooks 3-state inline Party / Client Combobox */}
-      <div data-print-empty={!selectedPartyId ? "true" : undefined}>
+      <div
+        data-print-empty={!selectedPartyId ? "true" : undefined}
+        className={cn(
+          workspaceMode &&
+            "flex min-h-9 items-center rounded-lg bg-card px-2.5 shadow-input focus-within:shadow-input-focus",
+        )}
+      >
         <InlineEntityCombobox
           id="party-picker-button"
           label={blockTitle}
@@ -280,7 +297,11 @@ export function PartyBlock({
           options={stateOptions}
           onChange={onPlaceOfSupplyChange}
           searchPlaceholder="Search state or code..."
-          valueClassName="text-caption font-medium text-paper-foreground"
+          valueClassName={cn(
+            "text-xs font-medium text-foreground",
+            workspaceMode &&
+              "rounded-md bg-surface-secondary/70 px-2 py-0.5 hover:bg-surface-hover",
+          )}
           aiFilled={aiFilledPoS}
         />
         <Badge

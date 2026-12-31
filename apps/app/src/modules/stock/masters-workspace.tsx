@@ -993,7 +993,7 @@ export function MastersWorkspace({
             "w-11 text-center text-xs text-muted-foreground/80 tabular-nums",
         },
         cell: ({ row, table }) => {
-          const p = table.getState().pagination;
+          const p = table.atoms.pagination?.get();
           const idx = (p?.pageIndex ?? 0) * (p?.pageSize ?? 0) + row.index + 1;
           return (
             <span className="block w-full text-center tabular-nums">{idx}</span>

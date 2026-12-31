@@ -112,6 +112,7 @@ import {
   type FixWithIndiResult,
 } from "@/app/(shell)/vouchers/ai-actions";
 import { validateVoucherCandidate } from "@coridawn/validation";
+import { cn } from "@coridawn/ui/lib/utils";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
@@ -124,6 +125,7 @@ import {
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import {
+  SlidersIcon,
   SparklesIcon,
   UndoIcon,
   XIcon,
@@ -145,6 +147,7 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { type GstinAutofillPayload } from "@/components/voucher/inline-fields";
 import { type ReviewIssue } from "./components/entry-flow/v3/bar/ReviewPopover";
+import { VoucherStickyCommitBar } from "./components/entry-flow/v3/bar/VoucherStickyCommitBar";
 import {
   mapRawErrorToHuman,
   buildFieldErrors,
@@ -4642,6 +4645,7 @@ export function EntryFlowForm({
           checkVoucherAnomaliesAction({
             flowId: flow.id,
             supplyCategory,
+            partyId: partyAccountId || null,
             partyGstin: party?.gstin ?? null,
             grandTotal: res.data.total,
             hasUnverifiedRates: res.data.tax.hasUnverifiedRates,
@@ -5000,6 +5004,7 @@ export function EntryFlowForm({
       });
     }
     for (const a of anomalies) {
+      if (a.id === "anom-b2b-no-gstin" && !partyAccountId) continue;
       list.push({
         id: a.id,
         type: "warning",
@@ -5018,6 +5023,7 @@ export function EntryFlowForm({
     isCustomVoucherNumber,
     isServiceVoucher,
     items,
+    partyAccountId,
     serverErrors,
     sharedValidation.issues,
     voucherNumberUnique,
@@ -5380,12 +5386,40 @@ export function EntryFlowForm({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [allExpanded, handlePost, handleSaveDraft, postBlockReason]);
 
+  const entityBackLabel =
+    flow.id === "sale"
+      ? "Invoices"
+      : flow.id === "sale-return"
+        ? "Credit notes"
+        : flow.id === "purchase"
+          ? "Purchase bills"
+          : flow.id === "purchase-return"
+            ? "Debit notes"
+            : flow.label;
+
+  const postActionLabel =
+    mode === "amend"
+      ? "Post amendment"
+      : flow.id === "sale"
+        ? "Post Invoice"
+        : flow.id === "sale-return"
+          ? "Post Credit Note"
+          : flow.id === "purchase"
+            ? "Post Bill"
+            : flow.id === "purchase-return"
+              ? "Post Debit Note"
+              : "Post";
+
+  const isStudioWorkspaceEdit = flow.hasItems && paperMode !== "preview";
+
   const studioTitle =
     mode === "amend"
       ? `Amend ${flow.noun.toLowerCase()}`
       : mode === "edit-draft"
         ? `Edit ${flow.noun.toLowerCase()}`
-        : flow.label;
+        : flow.hasItems
+          ? entityBackLabel
+          : flow.label;
 
   const matchPanelCurrentLines = useMemo(
     () =>
@@ -5615,62 +5649,28 @@ export function EntryFlowForm({
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}
-        fullWidthEdit={flow.id === "sale" && paperMode !== "preview"}
+        fullWidthEdit={isStudioWorkspaceEdit}
+        hideCommitActions={isStudioWorkspaceEdit}
         fullWidthFooter={
-          flow.id === "sale" && paperMode !== "preview" ? (
-            <div
-              role="region"
-              aria-label="Invoice quick actions"
-              className="sticky bottom-0 z-30 flex w-full items-center justify-between gap-3 border-t border-border-subdued bg-card/95 px-4 py-3 backdrop-blur-sm sm:px-6 voucher-no-print"
-            >
-              <div className="flex min-w-0 items-baseline gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Grand total
-                </span>
-                <span className="text-base font-semibold text-foreground tabular-nums">
-                  {docCalculated.totals.grandTotal}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="sm"
-                  shape="control"
-                  onClick={() => {
-                    setPaperMode("preview");
-                    setInspectMode(false);
-                    setLeftSidebarOpen(false);
-                  }}
-                >
-                  Preview PDF
-                </Button>
-                {mode !== "amend" && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    shape="control"
-                    loading={isSavingDraft}
-                    disabled={isSavingDraft}
-                    onClick={handleSaveDraft}
-                  >
-                    Save draft
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  shape="control"
-                  loading={isPosting}
-                  disabled={isPosting}
-                  onClick={() => handlePost("default")}
-                >
-                  {mode === "amend" ? "Post amendment" : "Post"}
-                </Button>
-              </div>
-            </div>
+          isStudioWorkspaceEdit ? (
+            <VoucherStickyCommitBar
+              itemCount={items.filter((l) => !isBlankFlowLine(l)).length}
+              taxableAmount={docCalculated.totals.taxableAmount}
+              taxAmount={docCalculated.totals.totalTax}
+              grandTotal={docCalculated.totals.grandTotal}
+              isSavingDraft={isSavingDraft}
+              isPosting={isPosting}
+              showSaveDraft={mode !== "amend"}
+              showPostOptions={mode !== "amend"}
+              primaryActionLabel={postActionLabel}
+              onSaveDraft={handleSaveDraft}
+              onPost={(opts) => {
+                if (opts?.andSend) handlePost("send");
+                else if (opts?.andPrint) handlePost("print");
+                else if (opts?.andNew) handlePost("new");
+                else handlePost("default");
+              }}
+            />
           ) : undefined
         }
         leftSidebar={
@@ -5897,7 +5897,7 @@ export function EntryFlowForm({
                     type="button"
                     size="sm"
                     variant="secondary"
-                    shape="pill"
+                    shape="control"
                     className="whitespace-nowrap"
                   />
                 }
@@ -6182,366 +6182,367 @@ export function EntryFlowForm({
           </div>
         )}
 
-        {(cpcContext?.enabled ||
-          (flow.hasItems &&
-            getVoucherSectionVisibility(flow.voucherType).godown &&
-            godowns.length > 0)) && (
-          <div
-            data-testid="voucher-header-analysis-bar"
-            data-print-hide=""
-            className="voucher-no-print print:hidden order-last mt-4 flex w-full max-w-3xl flex-col gap-2 rounded-card bg-card px-4 py-2.5 text-xs shadow-container"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-foreground">
-                  {cpcContext?.enabled
-                    ? "Header defaults (Cost, Profit & Warehouse)"
-                    : "Header defaults"}
-                </span>
-                {cpcProvenanceLabel && (
-                  <Badge variant="outline">{cpcProvenanceLabel}</Badge>
-                )}
-                {(aiHeaderCc || aiHeaderPc) && (
-                  <Badge variant="info-light">AI suggested</Badge>
-                )}
-                {cpcConflictPrompt && (
-                  <div className="inline-flex flex-wrap items-center gap-1.5 rounded-control bg-muted px-2 py-1 text-xs text-foreground">
-                    <span>
-                      {cpcConflictPrompt.sourceLabel} specifies{" "}
-                      {[
-                        cpcConflictPrompt.costCentreName,
-                        cpcConflictPrompt.profitCentreName,
-                      ]
-                        .filter(Boolean)
-                        .join(" / ") || "different analysis"}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        if (cpcConflictPrompt.costCentreId) {
-                          applyHeaderDefaultChange(
-                            "costCentre",
-                            cpcConflictPrompt.costCentreId,
-                          );
-                        }
-                        if (cpcConflictPrompt.profitCentreId) {
-                          applyHeaderDefaultChange(
-                            "profitCentre",
-                            cpcConflictPrompt.profitCentreId,
-                          );
-                        }
-                        if (cpcConflictPrompt.lineOverrides?.length) {
-                          const byKey = new Map(
-                            cpcConflictPrompt.lineOverrides.map((o) => [
-                              o.lineKey,
-                              o,
-                            ]),
-                          );
-                          setItems((prev) =>
-                            prev.map((line) => {
-                              const ov = byKey.get(line.key);
-                              if (!ov) return line;
-                              lineTouchedRef.current[line.key] = {};
-                              return {
-                                ...line,
-                                ...(ov.accountId
-                                  ? { accountId: ov.accountId }
-                                  : {}),
-                                ...(ov.godownId !== undefined
-                                  ? { godownId: ov.godownId }
-                                  : {}),
-                                ...(ov.profitCentreId !== undefined
-                                  ? {
-                                      profitCentreId: ov.profitCentreId,
-                                      profitCentreSource: ov.profitCentreId
-                                        ? ("default" as const)
-                                        : null,
-                                    }
-                                  : {}),
-                                ...(ov.costCentreAllocations !== undefined
-                                  ? {
-                                      costCentreAllocations:
-                                        ov.costCentreAllocations,
-                                    }
-                                  : {}),
-                              };
-                            }),
-                          );
-                        }
-                        setCpcProvenanceLabel(
-                          `Applied from ${cpcConflictPrompt.sourceLabel}`,
-                        );
-                        setCpcConflictPrompt(null);
-                        setSaveStatus("dirty");
-                      }}
-                    >
-                      Apply from {cpcConflictPrompt.sourceLabel}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="tertiary"
-                      onClick={() => setCpcConflictPrompt(null)}
-                    >
-                      Keep manual
-                    </Button>
-                  </div>
-                )}
-                {aiIntelSuggestion.recommendedCostCentreNa &&
-                  !defaultCostCentreId && (
-                    <Badge
-                      variant="secondary"
-                      title={aiIntelSuggestion.naReason ?? undefined}
-                    >
-                      Cost Centre: N/A (Inventory Stock)
-                    </Badge>
-                  )}
-                {cpcContext?.enabled &&
-                  (aiIntelSuggestion.canSaveAsRule ||
-                    aiHeaderCc ||
-                    aiHeaderPc) &&
-                  (defaultCostCentreId || defaultProfitCentreId) &&
-                  savedLearnedRuleKey !==
-                    `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}` && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={savingLearnedRule}
-                      loading={savingLearnedRule}
-                      onClick={async () => {
-                        setSavingLearnedRule(true);
-                        const ruleKey = `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}`;
-                        const res = await saveLearnedCpcRuleAction({
-                          ruleName: `${flow.label} rule${party?.name ? ` · ${party.name}` : ""}`,
-                          voucherType: flow.id,
-                          accountId: firstLineAccountId || null,
-                          partyAccountId: partyAccountId || null,
-                          stockItemId: firstStockItemId,
-                          costCentreId: defaultCostCentreId,
-                          profitCentreId: defaultProfitCentreId,
-                        });
-                        setSavingLearnedRule(false);
-                        if (res.ok) {
-                          setSavedLearnedRuleKey(ruleKey);
-                          toastManager.add({
-                            title: "Saved rule for future vouchers (Tier 0)",
-                            type: "success",
-                          });
-                        } else {
-                          toastManager.add({
-                            title: res.error,
-                            type: "error",
-                          });
-                        }
-                      }}
-                    >
-                      <SparklesIcon className="size-3" aria-hidden="true" />
-                      Remember for future
-                    </Button>
-                  )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {flow.hasItems &&
-                  getVoucherSectionVisibility(flow.voucherType).godown &&
-                  godowns.length > 0 && (
-                    <div className="w-48">
-                      <GodownPicker
-                        id="header-default-godown"
-                        godowns={godowns}
-                        value={selectedGodownId}
-                        allowClear
-                        onValueChange={(nextWh) =>
-                          applyHeaderDefaultChange("godown", nextWh || null)
-                        }
-                        placeholder="Default warehouse..."
-                        size="sm"
-                      />
-                    </div>
-                  )}
-                {cpcContext?.enabled &&
-                  cpcContext.settings?.trackCostCentres && (
-                    <div className="w-48">
-                      <CostCentrePicker
-                        costCentres={cpcContext.costCentres}
-                        value={defaultCostCentreId}
-                        aiSuggested={aiHeaderCc}
-                        suggested={headerCcSuggestedProp}
-                        onChange={(id) =>
-                          applyHeaderDefaultChange("costCentre", id)
-                        }
-                        postingDate={date}
-                        allowClear
-                        placeholder="Default cost centre..."
-                        onCreated={cpcContext.onCreateCostCentre}
-                      />
-                    </div>
-                  )}
-                {cpcContext?.enabled &&
-                  cpcContext.settings?.trackProfitCentres && (
-                    <div className="w-48">
-                      <ProfitCentrePicker
-                        profitCentres={cpcContext.profitCentres}
-                        value={defaultProfitCentreId}
-                        aiSuggested={aiHeaderPc}
-                        suggested={headerPcSuggestedProp}
-                        onChange={(id) =>
-                          applyHeaderDefaultChange("profitCentre", id)
-                        }
-                        postingDate={date}
-                        allowClear
-                        placeholder="Default profit centre..."
-                        onCreated={cpcContext.onCreateProfitCentre}
-                      />
-                    </div>
-                  )}
-                {(flow.id === "sale" ||
-                  flow.id === "sale-return" ||
-                  Boolean(salesperson)) && (
-                  <Input
-                    size="sm"
-                    aria-label="Salesperson"
-                    value={salesperson ?? ""}
-                    onChange={(e) => {
-                      setSalesperson(e.target.value || null);
-                      setSaveStatus("dirty");
-                    }}
-                    placeholder="Salesperson..."
-                    className="w-36 text-xs"
-                  />
-                )}
-                {cpcContext?.enabled && flow.hasItems && (
-                  <label className="flex items-center gap-1.5 ps-2 text-xs text-muted-foreground cursor-pointer">
-                    <Switch
-                      id="split-by-line-cpc-toggle"
-                      aria-label="Split cost and profit centres by line"
-                      checked={splitByLine}
-                      onCheckedChange={(checked) =>
-                        setSplitByLine(Boolean(checked))
-                      }
-                    />
-                    <span className="whitespace-nowrap">Split by line</span>
-                  </label>
-                )}
-              </div>
-            </div>
-            {pendingHeaderApplyPrompt && (
-              <div
-                data-testid="header-default-apply-strip"
-                className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2"
-              >
-                <span className="text-xs text-foreground">
-                  Default{" "}
-                  {pendingHeaderApplyPrompt.dimension === "costCentre"
-                    ? "Cost Centre"
-                    : pendingHeaderApplyPrompt.dimension === "profitCentre"
-                      ? "Profit Centre"
-                      : "Warehouse"}{" "}
-                  updated to{" "}
-                  <strong>{pendingHeaderApplyPrompt.nextLabel}</strong>.
-                  Existing lines have custom values.
-                </span>
+        {!isStudioWorkspaceEdit &&
+          (cpcContext?.enabled ||
+            (flow.hasItems &&
+              getVoucherSectionVisibility(flow.voucherType).godown &&
+              godowns.length > 0)) && (
+            <div
+              data-testid="voucher-header-analysis-bar"
+              data-print-hide=""
+              className="voucher-no-print print:hidden order-last mt-4 flex w-full max-w-3xl flex-col gap-2 rounded-card bg-card px-4 py-2.5 text-xs shadow-container"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={pendingHeaderApplyPrompt.blankCount === 0}
-                    onClick={() => {
-                      applyHeaderDefaultToLines(
-                        pendingHeaderApplyPrompt.dimension,
-                        pendingHeaderApplyPrompt.nextId,
-                        "blank",
-                      );
-                      setPendingHeaderApplyPrompt(null);
-                      setSaveStatus("dirty");
-                    }}
-                  >
-                    Apply to blank lines only
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      applyHeaderDefaultToLines(
-                        pendingHeaderApplyPrompt.dimension,
-                        pendingHeaderApplyPrompt.nextId,
-                        "all",
-                      );
-                      setPendingHeaderApplyPrompt(null);
-                      setSaveStatus("dirty");
-                    }}
-                  >
-                    Apply to all lines
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    onClick={() => setPendingHeaderApplyPrompt(null)}
-                  >
-                    Keep existing
-                  </Button>
-                </div>
-              </div>
-            )}
-            {visibleCpcWarnings.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/60">
-                {visibleCpcWarnings.map((w) => {
-                  const warnKey = `${w.dimension}:${w.code}:${w.suggestedId}`;
-                  return (
-                    <div
-                      key={warnKey}
-                      data-testid="cpc-mistake-pill"
-                      className="inline-flex flex-wrap items-center gap-2 rounded-control bg-muted px-2.5 py-1 text-xs text-foreground"
-                    >
-                      <span>{w.message} — switch?</span>
+                  <span className="font-medium text-foreground">
+                    {cpcContext?.enabled
+                      ? "Header defaults (Cost, Profit & Warehouse)"
+                      : "Header defaults"}
+                  </span>
+                  {cpcProvenanceLabel && (
+                    <Badge variant="outline">{cpcProvenanceLabel}</Badge>
+                  )}
+                  {(aiHeaderCc || aiHeaderPc) && (
+                    <Badge variant="info-light">AI suggested</Badge>
+                  )}
+                  {cpcConflictPrompt && (
+                    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-control bg-muted px-2 py-1 text-xs text-foreground">
+                      <span>
+                        {cpcConflictPrompt.sourceLabel} specifies{" "}
+                        {[
+                          cpcConflictPrompt.costCentreName,
+                          cpcConflictPrompt.profitCentreName,
+                        ]
+                          .filter(Boolean)
+                          .join(" / ") || "different analysis"}
+                      </span>
                       <Button
                         type="button"
                         size="sm"
                         variant="secondary"
                         onClick={() => {
-                          if (w.dimension === "cost_centre") {
+                          if (cpcConflictPrompt.costCentreId) {
                             applyHeaderDefaultChange(
                               "costCentre",
-                              w.suggestedId,
-                            );
-                          } else {
-                            applyHeaderDefaultChange(
-                              "profitCentre",
-                              w.suggestedId,
+                              cpcConflictPrompt.costCentreId,
                             );
                           }
+                          if (cpcConflictPrompt.profitCentreId) {
+                            applyHeaderDefaultChange(
+                              "profitCentre",
+                              cpcConflictPrompt.profitCentreId,
+                            );
+                          }
+                          if (cpcConflictPrompt.lineOverrides?.length) {
+                            const byKey = new Map(
+                              cpcConflictPrompt.lineOverrides.map((o) => [
+                                o.lineKey,
+                                o,
+                              ]),
+                            );
+                            setItems((prev) =>
+                              prev.map((line) => {
+                                const ov = byKey.get(line.key);
+                                if (!ov) return line;
+                                lineTouchedRef.current[line.key] = {};
+                                return {
+                                  ...line,
+                                  ...(ov.accountId
+                                    ? { accountId: ov.accountId }
+                                    : {}),
+                                  ...(ov.godownId !== undefined
+                                    ? { godownId: ov.godownId }
+                                    : {}),
+                                  ...(ov.profitCentreId !== undefined
+                                    ? {
+                                        profitCentreId: ov.profitCentreId,
+                                        profitCentreSource: ov.profitCentreId
+                                          ? ("default" as const)
+                                          : null,
+                                      }
+                                    : {}),
+                                  ...(ov.costCentreAllocations !== undefined
+                                    ? {
+                                        costCentreAllocations:
+                                          ov.costCentreAllocations,
+                                      }
+                                    : {}),
+                                };
+                              }),
+                            );
+                          }
+                          setCpcProvenanceLabel(
+                            `Applied from ${cpcConflictPrompt.sourceLabel}`,
+                          );
+                          setCpcConflictPrompt(null);
+                          setSaveStatus("dirty");
                         }}
                       >
-                        Switch
+                        Apply from {cpcConflictPrompt.sourceLabel}
                       </Button>
                       <Button
                         type="button"
                         size="sm"
                         variant="tertiary"
-                        onClick={() =>
-                          setDismissedCpcWarningKeys((prev) => ({
-                            ...prev,
-                            [warnKey]: true,
-                          }))
-                        }
+                        onClick={() => setCpcConflictPrompt(null)}
                       >
-                        Dismiss
+                        Keep manual
                       </Button>
                     </div>
-                  );
-                })}
+                  )}
+                  {aiIntelSuggestion.recommendedCostCentreNa &&
+                    !defaultCostCentreId && (
+                      <Badge
+                        variant="secondary"
+                        title={aiIntelSuggestion.naReason ?? undefined}
+                      >
+                        Cost Centre: N/A (Inventory Stock)
+                      </Badge>
+                    )}
+                  {cpcContext?.enabled &&
+                    (aiIntelSuggestion.canSaveAsRule ||
+                      aiHeaderCc ||
+                      aiHeaderPc) &&
+                    (defaultCostCentreId || defaultProfitCentreId) &&
+                    savedLearnedRuleKey !==
+                      `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}` && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={savingLearnedRule}
+                        loading={savingLearnedRule}
+                        onClick={async () => {
+                          setSavingLearnedRule(true);
+                          const ruleKey = `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}`;
+                          const res = await saveLearnedCpcRuleAction({
+                            ruleName: `${flow.label} rule${party?.name ? ` · ${party.name}` : ""}`,
+                            voucherType: flow.id,
+                            accountId: firstLineAccountId || null,
+                            partyAccountId: partyAccountId || null,
+                            stockItemId: firstStockItemId,
+                            costCentreId: defaultCostCentreId,
+                            profitCentreId: defaultProfitCentreId,
+                          });
+                          setSavingLearnedRule(false);
+                          if (res.ok) {
+                            setSavedLearnedRuleKey(ruleKey);
+                            toastManager.add({
+                              title: "Saved rule for future vouchers (Tier 0)",
+                              type: "success",
+                            });
+                          } else {
+                            toastManager.add({
+                              title: res.error,
+                              type: "error",
+                            });
+                          }
+                        }}
+                      >
+                        <SparklesIcon className="size-3" aria-hidden="true" />
+                        Remember for future
+                      </Button>
+                    )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {flow.hasItems &&
+                    getVoucherSectionVisibility(flow.voucherType).godown &&
+                    godowns.length > 0 && (
+                      <div className="w-48">
+                        <GodownPicker
+                          id="header-default-godown"
+                          godowns={godowns}
+                          value={selectedGodownId}
+                          allowClear
+                          onValueChange={(nextWh) =>
+                            applyHeaderDefaultChange("godown", nextWh || null)
+                          }
+                          placeholder="Default warehouse..."
+                          size="sm"
+                        />
+                      </div>
+                    )}
+                  {cpcContext?.enabled &&
+                    cpcContext.settings?.trackCostCentres && (
+                      <div className="w-48">
+                        <CostCentrePicker
+                          costCentres={cpcContext.costCentres}
+                          value={defaultCostCentreId}
+                          aiSuggested={aiHeaderCc}
+                          suggested={headerCcSuggestedProp}
+                          onChange={(id) =>
+                            applyHeaderDefaultChange("costCentre", id)
+                          }
+                          postingDate={date}
+                          allowClear
+                          placeholder="Default cost centre..."
+                          onCreated={cpcContext.onCreateCostCentre}
+                        />
+                      </div>
+                    )}
+                  {cpcContext?.enabled &&
+                    cpcContext.settings?.trackProfitCentres && (
+                      <div className="w-48">
+                        <ProfitCentrePicker
+                          profitCentres={cpcContext.profitCentres}
+                          value={defaultProfitCentreId}
+                          aiSuggested={aiHeaderPc}
+                          suggested={headerPcSuggestedProp}
+                          onChange={(id) =>
+                            applyHeaderDefaultChange("profitCentre", id)
+                          }
+                          postingDate={date}
+                          allowClear
+                          placeholder="Default profit centre..."
+                          onCreated={cpcContext.onCreateProfitCentre}
+                        />
+                      </div>
+                    )}
+                  {(flow.id === "sale" ||
+                    flow.id === "sale-return" ||
+                    Boolean(salesperson)) && (
+                    <Input
+                      size="sm"
+                      aria-label="Salesperson"
+                      value={salesperson ?? ""}
+                      onChange={(e) => {
+                        setSalesperson(e.target.value || null);
+                        setSaveStatus("dirty");
+                      }}
+                      placeholder="Salesperson..."
+                      className="w-36 text-xs"
+                    />
+                  )}
+                  {cpcContext?.enabled && flow.hasItems && (
+                    <label className="flex items-center gap-1.5 ps-2 text-xs text-muted-foreground cursor-pointer">
+                      <Switch
+                        id="split-by-line-cpc-toggle"
+                        aria-label="Split cost and profit centres by line"
+                        checked={splitByLine}
+                        onCheckedChange={(checked) =>
+                          setSplitByLine(Boolean(checked))
+                        }
+                      />
+                      <span className="whitespace-nowrap">Split by line</span>
+                    </label>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
-        )}
+              {pendingHeaderApplyPrompt && (
+                <div
+                  data-testid="header-default-apply-strip"
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2"
+                >
+                  <span className="text-xs text-foreground">
+                    Default{" "}
+                    {pendingHeaderApplyPrompt.dimension === "costCentre"
+                      ? "Cost Centre"
+                      : pendingHeaderApplyPrompt.dimension === "profitCentre"
+                        ? "Profit Centre"
+                        : "Warehouse"}{" "}
+                    updated to{" "}
+                    <strong>{pendingHeaderApplyPrompt.nextLabel}</strong>.
+                    Existing lines have custom values.
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={pendingHeaderApplyPrompt.blankCount === 0}
+                      onClick={() => {
+                        applyHeaderDefaultToLines(
+                          pendingHeaderApplyPrompt.dimension,
+                          pendingHeaderApplyPrompt.nextId,
+                          "blank",
+                        );
+                        setPendingHeaderApplyPrompt(null);
+                        setSaveStatus("dirty");
+                      }}
+                    >
+                      Apply to blank lines only
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        applyHeaderDefaultToLines(
+                          pendingHeaderApplyPrompt.dimension,
+                          pendingHeaderApplyPrompt.nextId,
+                          "all",
+                        );
+                        setPendingHeaderApplyPrompt(null);
+                        setSaveStatus("dirty");
+                      }}
+                    >
+                      Apply to all lines
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => setPendingHeaderApplyPrompt(null)}
+                    >
+                      Keep existing
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {visibleCpcWarnings.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/60">
+                  {visibleCpcWarnings.map((w) => {
+                    const warnKey = `${w.dimension}:${w.code}:${w.suggestedId}`;
+                    return (
+                      <div
+                        key={warnKey}
+                        data-testid="cpc-mistake-pill"
+                        className="inline-flex flex-wrap items-center gap-2 rounded-control bg-muted px-2.5 py-1 text-xs text-foreground"
+                      >
+                        <span>{w.message} — switch?</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            if (w.dimension === "cost_centre") {
+                              applyHeaderDefaultChange(
+                                "costCentre",
+                                w.suggestedId,
+                              );
+                            } else {
+                              applyHeaderDefaultChange(
+                                "profitCentre",
+                                w.suggestedId,
+                              );
+                            }
+                          }}
+                        >
+                          Switch
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="tertiary"
+                          onClick={() =>
+                            setDismissedCpcWarningKeys((prev) => ({
+                              ...prev,
+                              [warnKey]: true,
+                            }))
+                          }
+                        >
+                          Dismiss
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
         {flow.hasItems ? (
-          <div className="flex flex-col pb-12 gap-6">
+          <div className="flex flex-col pb-12 gap-4">
             {(flow.id === "sale" || flow.id === "purchase") &&
               (isServiceVoucher || reverseCharge) && (
                 <div className="voucher-no-print order-last flex flex-wrap items-center justify-between gap-3 rounded-card bg-card px-4 py-2 text-xs shadow-container">
@@ -6604,12 +6605,12 @@ export function EntryFlowForm({
             {paginated.pages.map((pg) => (
               <Paper
                 key={pg.pageNumber}
-                fullWidth={flow.id === "sale" && paperMode !== "preview"}
+                fullWidth={isStudioWorkspaceEdit}
                 templateId={styleConfig.templateId}
                 accentColor={styleConfig.accentColor}
                 density={styleConfig.density}
                 pageNumber={pg.pageNumber}
-                totalPages={pg.totalPages}
+                totalPages={paginated.pages.length}
                 isPosted={isVoucherPosted}
                 header={
                   !pg.isFirst ? (
@@ -6666,14 +6667,28 @@ export function EntryFlowForm({
                         isCancelled={Boolean(
                           initialVoucher?.voucher.isCancelled,
                         )}
+                        workspaceMode={isStudioWorkspaceEdit}
                       />
                     </CanvasSection>
                   )
                 }
                 footer={
                   pg.isLast ? (
-                    <div className="flex flex-col gap-4 mt-auto">
-                      <div id="section-tax-totals">
+                    <div
+                      className={cn(
+                        isStudioWorkspaceEdit
+                          ? "grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
+                          : "mt-auto flex flex-col gap-4",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          isStudioWorkspaceEdit
+                            ? "lg:order-2 lg:col-span-5"
+                            : "",
+                        )}
+                        id="section-tax-totals"
+                      >
                         <TotalsStack
                           subtotal={docCalculated.totals.subtotal}
                           computedTotals={docCalculated.totals}
@@ -6716,8 +6731,18 @@ export function EntryFlowForm({
                           tcsPanMissing={docCalculated.tcsPanMissing}
                           tcsWarning={docCalculated.tcsWarning}
                           landedCostTotal={docCalculated.landedCostTotal}
-                          roundOff={roundOff}
-                          onRoundOffChange={setRoundOff}
+                          roundOff={docCalculated.totals.roundOff}
+                          onRoundOffChange={(val) => {
+                            setAutoRoundOff(false);
+                            setRoundOff(val);
+                            setSaveStatus("dirty");
+                          }}
+                          autoRoundOff={autoRoundOff}
+                          onAutoRoundOffChange={(val) => {
+                            setAutoRoundOff(val);
+                            setSaveStatus("dirty");
+                          }}
+                          workspaceMode={isStudioWorkspaceEdit}
                           total={docCalculated.totals.grandTotal}
                           isInterState={docCalculated.isInterState}
                           taxInclusive={taxInclusive}
@@ -6748,43 +6773,173 @@ export function EntryFlowForm({
                         />
                       </div>
 
-                      <FooterBlocks
-                        notes={narration}
-                        onNotesChange={(v) => {
-                          setNarration(v);
-                          setSaveStatus("dirty");
-                        }}
-                        terms={terms}
-                        onTermsChange={(v) => {
-                          setTerms(v);
-                          setSaveStatus("dirty");
-                        }}
-                        companyProfile={companyProfile}
-                        totalAmount={docCalculated.balanceDue}
-                        voucherNumber={voucherNumber}
-                        preview={preview}
-                        hsnSummary={docCalculated.taxSummaryByHsn}
-                        hsnCodes={Object.fromEntries(
-                          Object.entries(lineMeta).map(([k, v]) => [
-                            k,
-                            v.hsnSac || "",
-                          ]),
+                      <div
+                        className={cn(
+                          isStudioWorkspaceEdit
+                            ? "lg:order-1 lg:col-span-7"
+                            : "",
                         )}
-                        paymentLinkUrl={onlinePayment.paymentLinkUrl}
-                        onOpenBusinessProfile={() =>
-                          setBusinessProfileOpen(true)
-                        }
-                        onOpenSignatureModal={() => setSignatureModalOpen(true)}
-                        blueprint={blueprint}
-                        voucherType={flow.voucherType}
-                        templateId={styleConfig.templateId}
-                        showHsnSummary={styleConfig.showHsnSummary}
-                        showBankDetails={styleConfig.showBankDetails}
-                        showUpiQr={styleConfig.showUpiQr}
-                        showSignatureBlock={styleConfig.showSignatureBlock}
-                        showNotes={showNotesBlock}
-                        showTerms={showTermsBlock}
-                      />
+                      >
+                        <FooterBlocks
+                          notes={narration}
+                          onNotesChange={(v) => {
+                            setNarration(v);
+                            setSaveStatus("dirty");
+                          }}
+                          terms={terms}
+                          onTermsChange={(v) => {
+                            setTerms(v);
+                            setSaveStatus("dirty");
+                          }}
+                          companyProfile={companyProfile}
+                          totalAmount={docCalculated.balanceDue}
+                          voucherNumber={voucherNumber}
+                          preview={preview}
+                          hsnSummary={docCalculated.taxSummaryByHsn}
+                          hsnCodes={Object.fromEntries(
+                            Object.entries(lineMeta).map(([k, v]) => [
+                              k,
+                              v.hsnSac || "",
+                            ]),
+                          )}
+                          paymentLinkUrl={onlinePayment.paymentLinkUrl}
+                          onOpenBusinessProfile={() =>
+                            setBusinessProfileOpen(true)
+                          }
+                          onOpenSignatureModal={() =>
+                            setSignatureModalOpen(true)
+                          }
+                          blueprint={blueprint}
+                          voucherType={flow.voucherType}
+                          templateId={styleConfig.templateId}
+                          showHsnSummary={styleConfig.showHsnSummary}
+                          showBankDetails={styleConfig.showBankDetails}
+                          showUpiQr={styleConfig.showUpiQr}
+                          showSignatureBlock={styleConfig.showSignatureBlock}
+                          showNotes={showNotesBlock}
+                          showTerms={showTermsBlock}
+                          workspaceMode={isStudioWorkspaceEdit}
+                          isInterState={docCalculated.isInterState}
+                        />
+                      </div>
+                    </div>
+                  ) : null
+                }
+                meta={
+                  pg.isFirst ? (
+                    <div
+                      id="section-party"
+                      className={cn(
+                        isStudioWorkspaceEdit
+                          ? "grid shrink-0 grid-cols-1 items-start gap-6 lg:grid-cols-12"
+                          : "flex shrink-0 flex-col gap-4",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          isStudioWorkspaceEdit ? "lg:col-span-5" : "",
+                        )}
+                      >
+                        <PartyBlock
+                          blueprint={blueprint}
+                          parties={allParties}
+                          selectedPartyId={partyAccountId}
+                          onSelectPartyId={handleSelectParty}
+                          onOpenCreateParty={() => {
+                            setNewPartyInitialName("");
+                            setNewPartyOpen(true);
+                          }}
+                          onGstinAutofill={handleGstinAutofill}
+                          billingAddress={billingAddress}
+                          onBillingAddressChange={setBillingAddress}
+                          shippingAddress={shippingAddress}
+                          onShippingAddressChange={setShippingAddress}
+                          hasShipTo={!sameAsBilling}
+                          onToggleShipTo={(open) => setSameAsBilling(!open)}
+                          placeOfSupplyStateCode={placeOfSupplyStateCode}
+                          onPlaceOfSupplyChange={(c) => {
+                            setPlaceOfSupplyStateCode(c);
+                            setAiFilledFields((prev) => ({
+                              ...prev,
+                              pos: false,
+                            }));
+                            setSaveStatus("dirty");
+                          }}
+                          companyStateCode={companyProfile.stateCode ?? ""}
+                          canRepeatLastSale={Boolean(
+                            lastVoucherPrompt?.items.length,
+                          )}
+                          onRepeatLastSale={handleApplyLastVoucher}
+                          error={fieldErrors["partyAccountId"]}
+                          isInvalid={Boolean(
+                            fieldErrors["partyAccountId"] ||
+                            (attemptedSubmit && !hasPartyOrNotRequired),
+                          )}
+                          templateId={styleConfig.templateId}
+                          aiFilledParty={Boolean(aiFilledFields.party)}
+                          aiFilledPoS={Boolean(aiFilledFields.pos)}
+                          workspaceMode={isStudioWorkspaceEdit}
+                        />
+                      </div>
+
+                      <div
+                        className={cn(
+                          isStudioWorkspaceEdit ? "lg:col-span-7" : "",
+                        )}
+                      >
+                        <DetailsGrid
+                          issueDate={date}
+                          onIssueDateChange={(d) => {
+                            setDate(d);
+                            setAiFilledFields((prev) => ({
+                              ...prev,
+                              dates: false,
+                            }));
+                            setSaveStatus("dirty");
+                          }}
+                          dueDate={computedDueDate}
+                          onDueDateChange={(d) => {
+                            setDueDateOverride(d);
+                            setAiFilledFields((prev) => ({
+                              ...prev,
+                              dates: false,
+                            }));
+                            setSaveStatus("dirty");
+                          }}
+                          creditDays={paymentTermsDays}
+                          onCreditDaysChange={handleCreditDaysChange}
+                          amountDue={docCalculated.balanceDue}
+                          reference={reference}
+                          onReferenceChange={(r) => {
+                            setReference(r);
+                            setSaveStatus("dirty");
+                          }}
+                          poNumber={poNumber}
+                          onPoNumberChange={setPoNumber}
+                          transportDetails={transportDetails}
+                          onTransportDetailsChange={setTransportDetails}
+                          blueprint={blueprint}
+                          voucherType={flow.voucherType}
+                          originalInvoiceNumber={originalInvoiceNumber}
+                          onOriginalInvoiceNumberChange={
+                            setOriginalInvoiceNumber
+                          }
+                          originalInvoiceDate={originalInvoiceDate}
+                          onOriginalInvoiceDateChange={setOriginalInvoiceDate}
+                          originalInvoiceValue={originalInvoiceValue}
+                          onOriginalInvoiceValueChange={setOriginalInvoiceValue}
+                          noteReasonCode={noteReasonCode}
+                          onNoteReasonCodeChange={setNoteReasonCode}
+                          templateId={styleConfig.templateId}
+                          aiFilledDates={Boolean(aiFilledFields.dates)}
+                          taxInclusive={taxInclusive}
+                          onTaxInclusiveChange={(v) => {
+                            setTaxInclusive(v);
+                            setSaveStatus("dirty");
+                          }}
+                          workspaceMode={isStudioWorkspaceEdit}
+                        />
+                      </div>
                     </div>
                   ) : null
                 }
@@ -6843,96 +6998,119 @@ export function EntryFlowForm({
                     />
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-4 flex-1 min-h-0">
-                    <div
-                      id="section-party"
-                      className="flex flex-col gap-4 shrink-0"
-                    >
-                      <PartyBlock
-                        blueprint={blueprint}
-                        parties={allParties}
-                        selectedPartyId={partyAccountId}
-                        onSelectPartyId={handleSelectParty}
-                        onOpenCreateParty={() => {
-                          setNewPartyInitialName("");
-                          setNewPartyOpen(true);
-                        }}
-                        onGstinAutofill={handleGstinAutofill}
-                        billingAddress={billingAddress}
-                        onBillingAddressChange={setBillingAddress}
-                        shippingAddress={shippingAddress}
-                        onShippingAddressChange={setShippingAddress}
-                        hasShipTo={!sameAsBilling}
-                        onToggleShipTo={(open) => setSameAsBilling(!open)}
-                        placeOfSupplyStateCode={placeOfSupplyStateCode}
-                        onPlaceOfSupplyChange={(c) => {
-                          setPlaceOfSupplyStateCode(c);
-                          setAiFilledFields((prev) => ({
-                            ...prev,
-                            pos: false,
-                          }));
-                          setSaveStatus("dirty");
-                        }}
-                        companyStateCode={companyProfile.stateCode ?? ""}
-                        canRepeatLastSale={Boolean(
-                          lastVoucherPrompt?.items.length,
-                        )}
-                        onRepeatLastSale={handleApplyLastVoucher}
-                        error={fieldErrors["partyAccountId"]}
-                        isInvalid={Boolean(
-                          fieldErrors["partyAccountId"] ||
-                          (attemptedSubmit && !hasPartyOrNotRequired),
-                        )}
-                        templateId={styleConfig.templateId}
-                        aiFilledParty={Boolean(aiFilledFields.party)}
-                        aiFilledPoS={Boolean(aiFilledFields.pos)}
-                      />
+                  <div className="flex flex-col gap-3 flex-1 min-h-0">
+                    {isStudioWorkspaceEdit && pendingHeaderApplyPrompt && (
+                      <div
+                        data-testid="header-default-apply-strip"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary/70 px-3 py-2 text-xs voucher-no-print"
+                      >
+                        <span className="text-foreground">
+                          Default{" "}
+                          {pendingHeaderApplyPrompt.dimension === "costCentre"
+                            ? "Cost Centre"
+                            : pendingHeaderApplyPrompt.dimension ===
+                                "profitCentre"
+                              ? "Profit Centre"
+                              : "Warehouse"}{" "}
+                          updated to{" "}
+                          <strong>{pendingHeaderApplyPrompt.nextLabel}</strong>.
+                          Existing lines have custom values.
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={pendingHeaderApplyPrompt.blankCount === 0}
+                            onClick={() => {
+                              applyHeaderDefaultToLines(
+                                pendingHeaderApplyPrompt.dimension,
+                                pendingHeaderApplyPrompt.nextId,
+                                "blank",
+                              );
+                              setPendingHeaderApplyPrompt(null);
+                              setSaveStatus("dirty");
+                            }}
+                          >
+                            Apply to blank lines only
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              applyHeaderDefaultToLines(
+                                pendingHeaderApplyPrompt.dimension,
+                                pendingHeaderApplyPrompt.nextId,
+                                "all",
+                              );
+                              setPendingHeaderApplyPrompt(null);
+                              setSaveStatus("dirty");
+                            }}
+                          >
+                            Apply to all lines
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="tertiary"
+                            onClick={() => setPendingHeaderApplyPrompt(null)}
+                          >
+                            Keep existing
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
-                      <DetailsGrid
-                        issueDate={date}
-                        onIssueDateChange={(d) => {
-                          setDate(d);
-                          setAiFilledFields((prev) => ({
-                            ...prev,
-                            dates: false,
-                          }));
-                          setSaveStatus("dirty");
-                        }}
-                        dueDate={computedDueDate}
-                        onDueDateChange={(d) => {
-                          setDueDateOverride(d);
-                          setAiFilledFields((prev) => ({
-                            ...prev,
-                            dates: false,
-                          }));
-                          setSaveStatus("dirty");
-                        }}
-                        creditDays={paymentTermsDays}
-                        onCreditDaysChange={handleCreditDaysChange}
-                        amountDue={docCalculated.balanceDue}
-                        reference={reference}
-                        onReferenceChange={(r) => {
-                          setReference(r);
-                          setSaveStatus("dirty");
-                        }}
-                        poNumber={poNumber}
-                        onPoNumberChange={setPoNumber}
-                        transportDetails={transportDetails}
-                        onTransportDetailsChange={setTransportDetails}
-                        blueprint={blueprint}
-                        voucherType={flow.voucherType}
-                        originalInvoiceNumber={originalInvoiceNumber}
-                        onOriginalInvoiceNumberChange={setOriginalInvoiceNumber}
-                        originalInvoiceDate={originalInvoiceDate}
-                        onOriginalInvoiceDateChange={setOriginalInvoiceDate}
-                        originalInvoiceValue={originalInvoiceValue}
-                        onOriginalInvoiceValueChange={setOriginalInvoiceValue}
-                        noteReasonCode={noteReasonCode}
-                        onNoteReasonCodeChange={setNoteReasonCode}
-                        templateId={styleConfig.templateId}
-                        aiFilledDates={Boolean(aiFilledFields.dates)}
-                      />
-                    </div>
+                    {isStudioWorkspaceEdit && visibleCpcWarnings.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 voucher-no-print">
+                        {visibleCpcWarnings.map((w) => {
+                          const warnKey = `${w.dimension}:${w.code}:${w.suggestedId}`;
+                          return (
+                            <div
+                              key={warnKey}
+                              data-testid="cpc-mistake-pill"
+                              className="inline-flex flex-wrap items-center gap-2 rounded-control bg-muted px-2.5 py-1 text-xs text-foreground"
+                            >
+                              <span>{w.message}</span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => {
+                                  if (w.dimension === "cost_centre") {
+                                    applyHeaderDefaultChange(
+                                      "costCentre",
+                                      w.suggestedId,
+                                    );
+                                  } else {
+                                    applyHeaderDefaultChange(
+                                      "profitCentre",
+                                      w.suggestedId,
+                                    );
+                                  }
+                                }}
+                              >
+                                Switch
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="tertiary"
+                                onClick={() =>
+                                  setDismissedCpcWarningKeys((prev) => ({
+                                    ...prev,
+                                    [warnKey]: true,
+                                  }))
+                                }
+                              >
+                                Dismiss
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     <div
                       id="section-items"
@@ -6990,6 +7168,325 @@ export function EntryFlowForm({
                           handleAcceptAndRememberLineRule
                         }
                         onDismissLineSuggestion={handleDismissLineSuggestion}
+                        taxInclusive={taxInclusive}
+                        headerActions={
+                          isStudioWorkspaceEdit &&
+                          (cpcContext?.enabled ||
+                            (getVoucherSectionVisibility(flow.voucherType)
+                              .godown &&
+                              godowns.length > 0) ||
+                            flow.id === "sale" ||
+                            flow.id === "sale-return") ? (
+                            <Popover>
+                              <PopoverTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    shape="control"
+                                    data-testid="line-defaults-popover-trigger"
+                                  >
+                                    <SlidersIcon
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    <span>Defaults</span>
+                                    {(() => {
+                                      const count = [
+                                        selectedGodownId,
+                                        defaultCostCentreId,
+                                        defaultProfitCentreId,
+                                        salesperson,
+                                      ].filter(Boolean).length;
+                                      return count > 0 ? (
+                                        <Badge
+                                          variant="secondary"
+                                          className="tabular-nums"
+                                        >
+                                          {count}
+                                        </Badge>
+                                      ) : null;
+                                    })()}
+                                  </Button>
+                                }
+                              />
+                              <PopoverPopup
+                                align="end"
+                                className="w-96 max-w-screen-sm p-4 sm:w-lg"
+                              >
+                                <div className="flex flex-col gap-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-col gap-0.5">
+                                      <span className="text-sm font-semibold text-foreground">
+                                        Line item defaults
+                                      </span>
+                                      <span className="text-xs text-muted-foreground">
+                                        Applied automatically to new line items
+                                      </span>
+                                    </div>
+                                    {cpcProvenanceLabel && (
+                                      <Badge variant="outline">
+                                        {cpcProvenanceLabel}
+                                      </Badge>
+                                    )}
+                                  </div>
+
+                                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    {getVoucherSectionVisibility(
+                                      flow.voucherType,
+                                    ).godown &&
+                                      godowns.length > 0 && (
+                                        <div className="flex flex-col gap-1">
+                                          <Label
+                                            htmlFor="header-default-godown"
+                                            className="text-xs text-muted-foreground"
+                                          >
+                                            Default warehouse
+                                          </Label>
+                                          <GodownPicker
+                                            id="header-default-godown"
+                                            godowns={godowns}
+                                            value={selectedGodownId}
+                                            allowClear
+                                            onValueChange={(nextWh) =>
+                                              applyHeaderDefaultChange(
+                                                "godown",
+                                                nextWh || null,
+                                              )
+                                            }
+                                            placeholder="Default warehouse..."
+                                            size="sm"
+                                            className="w-full"
+                                          />
+                                        </div>
+                                      )}
+
+                                    {cpcContext?.enabled &&
+                                      cpcContext.settings?.trackCostCentres && (
+                                        <div className="flex flex-col gap-1">
+                                          <span className="text-xs text-muted-foreground">
+                                            Default cost centre
+                                          </span>
+                                          <CostCentrePicker
+                                            costCentres={cpcContext.costCentres}
+                                            value={defaultCostCentreId}
+                                            aiSuggested={aiHeaderCc}
+                                            suggested={headerCcSuggestedProp}
+                                            onChange={(id) =>
+                                              applyHeaderDefaultChange(
+                                                "costCentre",
+                                                id,
+                                              )
+                                            }
+                                            postingDate={date}
+                                            allowClear
+                                            placeholder="Default cost centre..."
+                                            onCreated={
+                                              cpcContext.onCreateCostCentre
+                                            }
+                                          />
+                                        </div>
+                                      )}
+
+                                    {cpcContext?.enabled &&
+                                      cpcContext.settings
+                                        ?.trackProfitCentres && (
+                                        <div className="flex flex-col gap-1">
+                                          <span className="text-xs text-muted-foreground">
+                                            Default profit centre
+                                          </span>
+                                          <ProfitCentrePicker
+                                            profitCentres={
+                                              cpcContext.profitCentres
+                                            }
+                                            value={defaultProfitCentreId}
+                                            aiSuggested={aiHeaderPc}
+                                            suggested={headerPcSuggestedProp}
+                                            onChange={(id) =>
+                                              applyHeaderDefaultChange(
+                                                "profitCentre",
+                                                id,
+                                              )
+                                            }
+                                            postingDate={date}
+                                            allowClear
+                                            placeholder="Default profit centre..."
+                                            onCreated={
+                                              cpcContext.onCreateProfitCentre
+                                            }
+                                          />
+                                        </div>
+                                      )}
+
+                                    {(flow.id === "sale" ||
+                                      flow.id === "sale-return" ||
+                                      Boolean(salesperson)) && (
+                                      <div className="flex flex-col gap-1">
+                                        <Label
+                                          htmlFor="defaults-salesperson-input"
+                                          className="text-xs text-muted-foreground"
+                                        >
+                                          Salesperson
+                                        </Label>
+                                        <Input
+                                          id="defaults-salesperson-input"
+                                          size="sm"
+                                          aria-label="Salesperson"
+                                          value={salesperson ?? ""}
+                                          onChange={(e) => {
+                                            setSalesperson(
+                                              e.target.value || null,
+                                            );
+                                            setSaveStatus("dirty");
+                                          }}
+                                          placeholder="Salesperson name..."
+                                          className="w-full text-xs"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {cpcContext?.enabled && (
+                                    <div className="flex items-start justify-between gap-3 border-t border-border pt-3">
+                                      <div className="flex flex-col gap-0.5">
+                                        <Label
+                                          htmlFor="split-by-line-cpc-toggle"
+                                          className="text-xs font-medium text-foreground"
+                                        >
+                                          Split by line
+                                        </Label>
+                                        <span className="text-xs text-muted-foreground">
+                                          Allow different cost/profit centres
+                                          per line item
+                                        </span>
+                                      </div>
+                                      <Switch
+                                        id="split-by-line-cpc-toggle"
+                                        aria-label="Split cost and profit centres by line"
+                                        checked={splitByLine}
+                                        onCheckedChange={(checked) =>
+                                          setSplitByLine(Boolean(checked))
+                                        }
+                                      />
+                                    </div>
+                                  )}
+
+                                  {cpcConflictPrompt && (
+                                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-2 text-xs text-foreground">
+                                      <span>
+                                        {cpcConflictPrompt.sourceLabel}{" "}
+                                        specifies{" "}
+                                        {[
+                                          cpcConflictPrompt.costCentreName,
+                                          cpcConflictPrompt.profitCentreName,
+                                        ]
+                                          .filter(Boolean)
+                                          .join(" / ") || "different analysis"}
+                                      </span>
+                                      <div className="flex items-center gap-1.5">
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="secondary"
+                                          onClick={() => {
+                                            if (
+                                              cpcConflictPrompt.costCentreId
+                                            ) {
+                                              applyHeaderDefaultChange(
+                                                "costCentre",
+                                                cpcConflictPrompt.costCentreId,
+                                              );
+                                            }
+                                            if (
+                                              cpcConflictPrompt.profitCentreId
+                                            ) {
+                                              applyHeaderDefaultChange(
+                                                "profitCentre",
+                                                cpcConflictPrompt.profitCentreId,
+                                              );
+                                            }
+                                            setCpcProvenanceLabel(
+                                              `Applied from ${cpcConflictPrompt.sourceLabel}`,
+                                            );
+                                            setCpcConflictPrompt(null);
+                                            setSaveStatus("dirty");
+                                          }}
+                                        >
+                                          Apply
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          size="sm"
+                                          variant="tertiary"
+                                          onClick={() =>
+                                            setCpcConflictPrompt(null)
+                                          }
+                                        >
+                                          Keep manual
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {cpcContext?.enabled &&
+                                    (aiIntelSuggestion.canSaveAsRule ||
+                                      aiHeaderCc ||
+                                      aiHeaderPc) &&
+                                    (defaultCostCentreId ||
+                                      defaultProfitCentreId) &&
+                                    savedLearnedRuleKey !==
+                                      `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}` && (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={savingLearnedRule}
+                                        loading={savingLearnedRule}
+                                        onClick={async () => {
+                                          setSavingLearnedRule(true);
+                                          const ruleKey = `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}`;
+                                          const res =
+                                            await saveLearnedCpcRuleAction({
+                                              ruleName: `${flow.label} rule${party?.name ? ` · ${party.name}` : ""}`,
+                                              voucherType: flow.id,
+                                              accountId:
+                                                firstLineAccountId || null,
+                                              partyAccountId:
+                                                partyAccountId || null,
+                                              stockItemId: firstStockItemId,
+                                              costCentreId: defaultCostCentreId,
+                                              profitCentreId:
+                                                defaultProfitCentreId,
+                                            });
+                                          setSavingLearnedRule(false);
+                                          if (res.ok) {
+                                            setSavedLearnedRuleKey(ruleKey);
+                                            toastManager.add({
+                                              title:
+                                                "Saved rule for future vouchers (Tier 0)",
+                                              type: "success",
+                                            });
+                                          } else {
+                                            toastManager.add({
+                                              title: res.error,
+                                              type: "error",
+                                            });
+                                          }
+                                        }}
+                                      >
+                                        <SparklesIcon
+                                          className="size-3"
+                                          aria-hidden="true"
+                                        />
+                                        Remember for future
+                                      </Button>
+                                    )}
+                                </div>
+                              </PopoverPopup>
+                            </Popover>
+                          ) : undefined
+                        }
                       />
                     </div>
                   </div>

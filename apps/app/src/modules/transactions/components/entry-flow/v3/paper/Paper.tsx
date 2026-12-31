@@ -19,6 +19,8 @@ export type PaperAccentColor = InvoiceAccentColor;
 export interface PaperProps {
   children?: React.ReactNode;
   header?: React.ReactNode;
+  /** Optional party & metadata block rendered inside Card 1 in fullWidth Edit mode, and above line items in print/preview. */
+  meta?: React.ReactNode;
   footer?: React.ReactNode;
   templateId?: string;
   accentColor?: PaperAccentColor;
@@ -122,6 +124,7 @@ function getTemplateFrameClasses(
 export function Paper({
   children,
   header,
+  meta,
   footer,
   templateId = "modern-gst-a4",
   accentColor = "blue",
@@ -171,20 +174,21 @@ export function Paper({
         data-posted={isPosted ? "true" : "false"}
         style={paperStyle}
         className={cn(
-          "relative flex w-full max-w-none flex-col gap-5 bg-transparent text-foreground",
+          "relative flex w-full max-w-none flex-col gap-4 bg-transparent text-foreground",
           className,
         )}
       >
-        {header && (
-          <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6">
+        {(header || meta) && (
+          <section className="rounded-xl bg-card p-5 shadow-container">
             {header}
+            {meta}
           </section>
         )}
-        <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6 overflow-x-auto">
+        <section className="overflow-visible rounded-xl bg-card p-5 shadow-container">
           {children}
         </section>
         {footer && (
-          <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6">
+          <section className="rounded-xl bg-card p-5 shadow-container">
             {footer}
           </section>
         )}
@@ -238,6 +242,7 @@ export function Paper({
         {header && <div className="shrink-0">{header}</div>}
 
         <div className="flex-1 flex flex-col gap-5 print:flex-none print:gap-2">
+          {meta}
           {children}
         </div>
 

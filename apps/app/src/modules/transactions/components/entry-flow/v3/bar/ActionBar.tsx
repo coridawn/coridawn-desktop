@@ -81,6 +81,8 @@ export interface ActionBarProps {
   showSaveDraft?: boolean;
   disableSaveDraft?: boolean;
   showPostOptions?: boolean;
+  hideCommitActions?: boolean;
+  voucherNumberBadge?: React.ReactNode;
   primaryActionLabel?: string;
   primaryPendingLabel?: string;
   postTooltip?: string;
@@ -128,6 +130,8 @@ export function ActionBar({
   showSaveDraft = true,
   disableSaveDraft = false,
   showPostOptions = true,
+  hideCommitActions = false,
+  voucherNumberBadge,
   primaryActionLabel = "Post",
   primaryPendingLabel: _primaryPendingLabel = "Posting...",
   postTooltip,
@@ -178,6 +182,7 @@ export function ActionBar({
         <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
           {title}
         </h1>
+        {voucherNumberBadge}
         <StatusPill status={status} />
         <div className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
           <span
@@ -193,10 +198,9 @@ export function ActionBar({
             {saveStatusText}
           </span>
         </div>
-        {importAction}
       </div>
 
-      {/* Center: Clean 3-option Studio Mode Switcher (Edit | Customize | Preview) */}
+      {/* Center: Clean 3-option Studio Mode Switcher (Edit | Preview | Template) */}
       {paperMode && onPaperModeChange && (
         <div
           role="group"
@@ -211,75 +215,65 @@ export function ActionBar({
             onClick={() => {
               onPaperModeChange("a4");
               if (inspectMode && onToggleInspectMode) onToggleInspectMode();
+              if (settingsPanelOpen && onToggleSettingsPanel) {
+                onToggleSettingsPanel();
+              }
             }}
             className={cn(
               "h-7 rounded-control px-3 text-label font-medium whitespace-nowrap",
               paperMode !== "preview" && !inspectMode
-                ? "bg-card text-foreground"
+                ? "bg-card text-foreground shadow-100"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             Edit
           </Button>
-          {onOpenCustomizePdf && (
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            shape="control"
+            onClick={() => {
+              onPaperModeChange("preview");
+              if (inspectMode && onToggleInspectMode) onToggleInspectMode();
+            }}
+            className={cn(
+              "h-7 rounded-control px-3 text-label font-medium whitespace-nowrap",
+              paperMode === "preview"
+                ? "bg-card text-foreground shadow-100"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Preview
+          </Button>
+          {(onOpenCustomizePdf || onToggleSettingsPanel) && (
             <Button
               type="button"
               variant="tertiary"
               size="sm"
               shape="control"
               onClick={() => {
-                onOpenCustomizePdf();
+                if (paperMode === "preview") onPaperModeChange("a4");
+                if (onOpenCustomizePdf) onOpenCustomizePdf();
+                else if (onToggleSettingsPanel) onToggleSettingsPanel();
                 if (!inspectMode && onToggleInspectMode) onToggleInspectMode();
               }}
               className={cn(
                 "h-7 rounded-control px-3 text-label font-medium whitespace-nowrap",
                 paperMode !== "preview" && inspectMode
-                  ? "bg-card text-foreground"
+                  ? "bg-card text-foreground shadow-100"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Customize
+              Template
             </Button>
           )}
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            shape="control"
-            onClick={() => onPaperModeChange("preview")}
-            className={cn(
-              "h-7 rounded-control px-3 text-label font-medium whitespace-nowrap",
-              paperMode === "preview"
-                ? "bg-card text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Preview
-          </Button>
         </div>
       )}
 
-      {/* Right: Customize/Settings toggle + Save Draft + Primary Post CTA + Secondary More Menu (⋯) */}
+      {/* Right: Utility actions ONLY (single-source commit actions live in bottom sticky bar when hideCommitActions=true) */}
       <div className="flex shrink-0 items-center gap-1.5">
-        {onToggleSettingsPanel && (
-          <Button
-            type="button"
-            variant={settingsPanelOpen ? "secondary" : "tertiary"}
-            size="sm"
-            shape="control"
-            onClick={onToggleSettingsPanel}
-            aria-pressed={settingsPanelOpen}
-            aria-label={
-              settingsPanelOpen
-                ? "Hide customize & settings panel"
-                : "Show customize & settings panel"
-            }
-            className="hidden xl:inline-flex whitespace-nowrap"
-          >
-            <PaletteIcon className="size-3.5" aria-hidden="true" />
-            <span>Customize</span>
-          </Button>
-        )}
+        {importAction}
         <ReviewPopover
           issues={reviewIssues}
           hasAttemptedSubmit={hasAttemptedSubmit}
@@ -289,7 +283,7 @@ export function ActionBar({
           fixableCount={fixableCount}
         />
 
-        {showSaveDraft && (
+        {!hideCommitActions && showSaveDraft && (
           <Button
             type="button"
             variant="secondary"
@@ -304,75 +298,77 @@ export function ActionBar({
           </Button>
         )}
 
-        <div className="inline-flex items-center">
-          {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  shape="control"
-                  onClick={handlePostClick}
-                  loading={isPosting}
-                  disabled={isPosting || !canPost}
-                  className={cn(
-                    "-mr-0.5 whitespace-nowrap",
-                    showPostOptions && "rounded-s-control rounded-e-none",
-                  )}
-                  aria-label={primaryActionLabel}
-                >
-                  {primaryActionLabel}
-                </Button>
-              }
-            />
-            <TooltipPopup>
-              {canPost
-                ? (postTooltip ?? "Post entry to books (Ctrl + Enter)")
-                : "Fix review issues to post"}
-            </TooltipPopup>
-          </Tooltip>
-
-          {showPostOptions && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
+        {!hideCommitActions && (
+          <div className="inline-flex items-center">
+            {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
+            <Tooltip>
+              <TooltipTrigger
                 render={
                   <Button
                     type="button"
                     variant="primary"
                     size="sm"
-                    disabled={isPosting}
-                    aria-label="More posting options"
-                    className="rounded-e-full rounded-s-none px-2"
+                    shape="control"
+                    onClick={handlePostClick}
+                    loading={isPosting}
+                    disabled={isPosting || !canPost}
+                    className={cn(
+                      "-mr-0.5 whitespace-nowrap",
+                      showPostOptions && "rounded-s-control rounded-e-none",
+                    )}
+                    aria-label={primaryActionLabel}
                   >
-                    <ChevronDownIcon />
+                    {primaryActionLabel}
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem
-                  onClick={() => onPost({ andSend: true })}
-                  disabled={!canPost}
-                >
-                  <span>Post &amp; send</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => onPost({ andPrint: true })}
-                  disabled={!canPost}
-                >
-                  <span>Post &amp; print</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => onPost({ andNew: true })}
-                  disabled={!canPost}
-                >
-                  <span>Post &amp; new</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
+              <TooltipPopup>
+                {canPost
+                  ? (postTooltip ?? "Post entry to books (Ctrl + Enter)")
+                  : "Fix review issues to post"}
+              </TooltipPopup>
+            </Tooltip>
+
+            {showPostOptions && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={isPosting}
+                      aria-label="More posting options"
+                      className="rounded-e-control rounded-s-none px-2"
+                    >
+                      <ChevronDownIcon />
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    onClick={() => onPost({ andSend: true })}
+                    disabled={!canPost}
+                  >
+                    <span>Post &amp; send</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => onPost({ andPrint: true })}
+                    disabled={!canPost}
+                  >
+                    <span>Post &amp; print</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => onPost({ andNew: true })}
+                    disabled={!canPost}
+                  >
+                    <span>Post &amp; new</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        )}
 
         {/* Secondary Actions Menu (⋯) — Keeps top bar calm and collision-free */}
         <DropdownMenu>
