@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import {
   D,
   ensureMoneyDecimalConfig,
+  formatFixed,
   formatMoney,
   roundTo,
 } from "@coridawn/contracts/money";
@@ -1233,10 +1234,7 @@ async function persistVoucherStockLineGranularityInTx(
     const enteredQtyStr = stock.enteredQty?.trim() || stock.quantity;
     const baseQtyStr =
       stock.baseQty?.trim() ||
-      D(enteredQtyStr)
-        .times(D(convFactor))
-        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
-        .toFixed(6);
+      formatFixed(D(enteredQtyStr).times(D(convFactor)), 6);
     const ratePerEnteredStr = stock.ratePerEnteredUnit?.trim() || stock.rate;
     const enteredUnitSym =
       stock.enteredUnitSymbol?.trim() || stock.unitSymbol?.trim() || null;
