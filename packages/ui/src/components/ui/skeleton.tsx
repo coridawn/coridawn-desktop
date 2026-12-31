@@ -2,12 +2,7 @@ import type React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export type SkeletonVariant =
-  | "default"
-  | "text"
-  | "heading"
-  | "card"
-  | "circle"
-  | "pill";
+  "default" | "text" | "heading" | "card" | "circle" | "pill";
 
 const SKELETON_VARIANT_CLASSES: Record<SkeletonVariant, string> = {
   default: "rounded-control",

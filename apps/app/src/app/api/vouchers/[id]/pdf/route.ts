@@ -21,7 +21,14 @@ export async function GET(
 
   const rawFormat = request.nextUrl.searchParams.get("format");
   const format =
-    rawFormat === "thermal-80" || rawFormat === "thermal-58" ? rawFormat : "a4";
+    rawFormat === "thermal-80" ||
+    rawFormat === "thermal-58" ||
+    rawFormat === "a4-landscape" ||
+    rawFormat === "a5" ||
+    rawFormat === "a5-landscape" ||
+    rawFormat === "letter"
+      ? rawFormat
+      : "a4";
 
   const vm = await loadVoucherDocumentViewModel({
     companyId: tenantRes.tenant.companyId,

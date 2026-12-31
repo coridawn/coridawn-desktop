@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import { TrashIcon } from "@coridawn/ui/components/ui/icons";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 
 export interface MemoryPreferenceRow {
@@ -155,9 +156,12 @@ export function AiMemoryDialog({
               <Skeleton className="h-12 w-full" />
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-control border border-border bg-surface-subdued p-4 text-center text-xs text-muted-foreground">
-              No saved style preferences yet. Feedback notes or concise requests
-              will appear here.
+            <div className="flex flex-col items-center gap-2 rounded-control bg-surface-subdued p-4 text-center text-xs text-muted-foreground">
+              <Illustration name="ai-memory-empty" size="sm" />
+              <p>
+                No saved style preferences yet. Feedback notes or concise
+                requests will appear here.
+              </p>
             </div>
           ) : (
             <div className="flex flex-col gap-2">

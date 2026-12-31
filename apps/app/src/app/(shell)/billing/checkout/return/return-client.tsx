@@ -67,10 +67,10 @@ export function BillingCheckoutReturnClient({
 
   if (loading) {
     return (
-      <div className="rounded-2xl bg-surface p-8 shadow-container space-y-5">
+      <div className="rounded-2xl bg-card p-8 shadow-container flex flex-col gap-5">
         <div className="flex items-center gap-3">
           <Skeleton className="size-10 rounded-full" />
-          <div className="space-y-2 flex-1">
+          <div className="flex flex-col gap-2 flex-1">
             <Skeleton className="h-5 w-48" />
             <Skeleton className="h-3.5 w-72" />
           </div>
@@ -86,7 +86,7 @@ export function BillingCheckoutReturnClient({
 
   if (error) {
     return (
-      <div className="rounded-2xl bg-surface p-6 shadow-container">
+      <div className="rounded-2xl bg-card p-6 shadow-container">
         <ErrorState
           title="Could not verify AutoPay mandate"
           description={error}
@@ -106,7 +106,7 @@ export function BillingCheckoutReturnClient({
 
   if (isFailed) {
     return (
-      <div className="rounded-2xl bg-surface p-8 shadow-container space-y-6">
+      <div className="rounded-2xl bg-card p-8 shadow-container flex flex-col gap-6">
         <ErrorState
           title="AutoPay authorization was not completed"
           description="No recurring debit was activated. You can retry checkout or switch payment rails anytime."
@@ -134,13 +134,13 @@ export function BillingCheckoutReturnClient({
 
   if (!isActive) {
     return (
-      <div className="rounded-2xl bg-surface p-8 shadow-container space-y-6">
+      <div className="rounded-2xl bg-card p-8 shadow-container flex flex-col gap-6">
         <div className="flex items-start gap-3">
           <ClockIcon
-            className="size-6 text-warning shrink-0 mt-0.5"
+            className="size-4.5 text-warning shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <div className="space-y-1">
+          <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-semibold text-foreground">
                 Awaiting Cashfree webhook confirmation
@@ -180,15 +180,15 @@ export function BillingCheckoutReturnClient({
 
   return (
     <div
-      className="rounded-2xl bg-surface p-8 shadow-container space-y-6"
+      className="rounded-2xl bg-card p-8 shadow-container flex flex-col gap-6"
       data-testid="billing-return-success"
     >
-      <div className="flex items-start gap-3.5">
+      <div className="flex items-start gap-3">
         <CheckCircle2Icon
-          className="size-7 text-success shrink-0 mt-0.5"
+          className="size-4.5 text-success shrink-0 mt-1"
           aria-hidden="true"
         />
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
               {subscription.planDisplayName} plan activated

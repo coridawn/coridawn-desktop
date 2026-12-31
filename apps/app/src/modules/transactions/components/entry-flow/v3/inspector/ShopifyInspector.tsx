@@ -24,7 +24,7 @@ const ALL_TAB_DEFS: readonly {
   shortcut: string;
   salesOnly?: boolean;
 }[] = [
-  { id: "books", label: "Books & CPC", icon: ScaleIcon, shortcut: "Alt+1" },
+  { id: "books", label: "Books", icon: ScaleIcon, shortcut: "Alt+1" },
   {
     id: "document",
     label: "Document",

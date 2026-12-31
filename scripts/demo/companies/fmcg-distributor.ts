@@ -31,12 +31,66 @@ const GODOWNS = [
 ] as const;
 
 const FMCG_SKUS = [
-  { sku: "FMCG-001", name: "Cold-Pressed Groundnut Oil 1L", hsn: "1508", gstRate: "5", buyRate: "145.00", sellRate: "198.00", unit: "Btl", shelfDays: 270 },
-  { sku: "FMCG-002", name: "Organic Basmati Rice 5kg", hsn: "1006", gstRate: "5", buyRate: "420.00", sellRate: "560.00", unit: "Bag", shelfDays: 365 },
-  { sku: "FMCG-003", name: "Artisan Filter Coffee 250g", hsn: "0901", gstRate: "5", buyRate: "165.00", sellRate: "245.00", unit: "Pck", shelfDays: 180 },
-  { sku: "FMCG-004", name: "Almond Protein Bar Box (12s)", hsn: "1904", gstRate: "18", buyRate: "280.00", sellRate: "420.00", unit: "Box", shelfDays: 150 },
-  { sku: "FMCG-005", name: "Natural Liquid Handwash 500ml", hsn: "3401", gstRate: "18", buyRate: "92.00", sellRate: "149.00", unit: "Btl", shelfDays: 540 },
-  { sku: "FMCG-006", name: "Herbal Dishwash Gel 1L", hsn: "3402", gstRate: "18", buyRate: "110.00", sellRate: "175.00", unit: "Btl", shelfDays: 540 },
+  {
+    sku: "FMCG-001",
+    name: "Cold-Pressed Groundnut Oil 1L",
+    hsn: "1508",
+    gstRate: "5",
+    buyRate: "145.00",
+    sellRate: "198.00",
+    unit: "Btl",
+    shelfDays: 270,
+  },
+  {
+    sku: "FMCG-002",
+    name: "Organic Basmati Rice 5kg",
+    hsn: "1006",
+    gstRate: "5",
+    buyRate: "420.00",
+    sellRate: "560.00",
+    unit: "Bag",
+    shelfDays: 365,
+  },
+  {
+    sku: "FMCG-003",
+    name: "Artisan Filter Coffee 250g",
+    hsn: "0901",
+    gstRate: "5",
+    buyRate: "165.00",
+    sellRate: "245.00",
+    unit: "Pck",
+    shelfDays: 180,
+  },
+  {
+    sku: "FMCG-004",
+    name: "Almond Protein Bar Box (12s)",
+    hsn: "1904",
+    gstRate: "18",
+    buyRate: "280.00",
+    sellRate: "420.00",
+    unit: "Box",
+    shelfDays: 150,
+  },
+  {
+    sku: "FMCG-005",
+    name: "Natural Liquid Handwash 500ml",
+    hsn: "3401",
+    gstRate: "18",
+    buyRate: "92.00",
+    sellRate: "149.00",
+    unit: "Btl",
+    shelfDays: 540,
+  },
+  {
+    sku: "FMCG-006",
+    name: "Herbal Dishwash Gel 1L",
+    hsn: "3402",
+    gstRate: "18",
+    buyRate: "110.00",
+    sellRate: "175.00",
+    unit: "Btl",
+    shelfDays: 540,
+  },
 ] as const;
 
 const B2B_CUSTOMERS = [
@@ -47,9 +101,21 @@ const B2B_CUSTOMERS = [
 ] as const;
 
 const SUPPLIERS = [
-  { name: "Saurashtra Agro Mills", stateCode: "24", gstin: makeValidGstin("24AABCS4411K1Z") },
-  { name: "Kaveri Foods & Spices", stateCode: "27", gstin: makeValidGstin("27AABCK8822L1Z") },
-  { name: "Narmada Hygiene Labs", stateCode: "27", gstin: makeValidGstin("27AABCN3399M1Z") },
+  {
+    name: "Saurashtra Agro Mills",
+    stateCode: "24",
+    gstin: makeValidGstin("24AABCS4411K1Z"),
+  },
+  {
+    name: "Kaveri Foods & Spices",
+    stateCode: "27",
+    gstin: makeValidGstin("27AABCK8822L1Z"),
+  },
+  {
+    name: "Narmada Hygiene Labs",
+    stateCode: "27",
+    gstin: makeValidGstin("27AABCN3399M1Z"),
+  },
 ] as const;
 
 export function buildFmcgDistributorDataset(params: {
@@ -175,7 +241,9 @@ export function buildFmcgDistributorDataset(params: {
       const booksTax = new MoneyDecimal(pGst.totalTax);
       const portalTax =
         mismatchKind === "amount_mismatch"
-          ? booksTax.minus("180.00").toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP)
+          ? booksTax
+              .minus("180.00")
+              .toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP)
           : new MoneyDecimal("0.00");
       gstr2bMismatches.push({
         mismatchId: `G2B-MM-${gstr2bMismatches.length + 1}`,
@@ -432,7 +500,9 @@ export function buildFmcgDistributorDataset(params: {
       lines: [
         {
           accountCode: isProfessional ? "5410" : "5310",
-          accountName: isProfessional ? "Professional Fees" : "Freight & Forwarding",
+          accountName: isProfessional
+            ? "Professional Fees"
+            : "Freight & Forwarding",
           debit: tds.baseAmount,
           credit: "0.00",
           narration: `Expense accrual ${expNo}`,
@@ -446,7 +516,9 @@ export function buildFmcgDistributorDataset(params: {
         },
         {
           accountCode: "2090",
-          accountName: isProfessional ? "Mehta Tax Advisory" : "VRL Cold Logistics",
+          accountName: isProfessional
+            ? "Mehta Tax Advisory"
+            : "VRL Cold Logistics",
           debit: "0.00",
           credit: tds.netPayable,
           narration: `Net payable after TDS`,

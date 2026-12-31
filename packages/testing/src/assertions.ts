@@ -19,7 +19,12 @@ export class InvariantViolationError extends Error {
  */
 export function assertBooksBalanced(vouchers: readonly FixtureVoucher[]): void {
   for (const v of vouchers) {
-    if (v.status !== "posted" || v.isCancelled || v.isOptional || v.isPostDated) {
+    if (
+      v.status !== "posted" ||
+      v.isCancelled ||
+      v.isOptional ||
+      v.isPostDated
+    ) {
       continue;
     }
     if (v.voucherType === "memorandum") continue;
@@ -52,7 +57,10 @@ export function assertBooksBalanced(vouchers: readonly FixtureVoucher[]): void {
         s.plus(D(b.cgst)).plus(D(b.sgst)).plus(D(b.igst)).plus(D(b.cess)),
       D(0),
     );
-    const lineTaxSum = v.lineTaxes.reduce((s, lt) => s.plus(D(lt.taxAmount)), D(0));
+    const lineTaxSum = v.lineTaxes.reduce(
+      (s, lt) => s.plus(D(lt.taxAmount)),
+      D(0),
+    );
 
     if (v.lineTaxes.length > 0 && !bucketTaxTotal.equals(lineTaxSum)) {
       throw new InvariantViolationError(
@@ -233,7 +241,10 @@ export interface PagedReportResponse<T = unknown> {
  */
 export function assertNoSilentCap<T>(response: PagedReportResponse<T>): void {
   if (response.offset < 0) {
-    throw new InvariantViolationError("I17", `Negative pagination offset: ${String(response.offset)}`);
+    throw new InvariantViolationError(
+      "I17",
+      `Negative pagination offset: ${String(response.offset)}`,
+    );
   }
   if (response.offset + response.rows.length > response.totalCount) {
     throw new InvariantViolationError(
@@ -241,7 +252,11 @@ export function assertNoSilentCap<T>(response: PagedReportResponse<T>): void {
       `Returned range offset(${String(response.offset)}) + rows(${String(response.rows.length)}) exceeds totalCount(${String(response.totalCount)})`,
     );
   }
-  if (response.limit === null && response.offset === 0 && response.rows.length !== response.totalCount) {
+  if (
+    response.limit === null &&
+    response.offset === 0 &&
+    response.rows.length !== response.totalCount
+  ) {
     throw new InvariantViolationError(
       "I17",
       `Unpaginated response silently truncated: returned ${String(response.rows.length)} of ${String(response.totalCount)} rows`,

@@ -10,10 +10,7 @@ const MoneyDecimal = Decimal.clone({
 export type TallyRuntime = "tauri_desktop" | "web_browser";
 export type TallyTransport = "native_local_xml" | "bridge_v2_relay";
 export type ConflictResolutionStrategy =
-  | "prefer_coridawn"
-  | "prefer_tally"
-  | "manual_review"
-  | "skip_conflict";
+  "prefer_coridawn" | "prefer_tally" | "manual_review" | "skip_conflict";
 
 export interface TallyTransportSelection {
   transport: TallyTransport;
@@ -49,7 +46,8 @@ export function selectTallyTransport(
       transport: "native_local_xml",
       endpointUrl: `http://${host}:${String(port)}`,
       requiresBridgeExe: false,
-      reason: "Using embedded local TallyPrime XML connector inside desktop app.",
+      reason:
+        "Using embedded local TallyPrime XML connector inside desktop app.",
     };
   }
 
@@ -129,7 +127,10 @@ export function decideTallySyncAction(
   strategy: ConflictResolutionStrategy = "manual_review",
 ): TallySyncDecisionResult {
   if (record.dropped) {
-    return { decision: "skip_dropped", reason: "Row selectively dropped by user." };
+    return {
+      decision: "skip_dropped",
+      reason: "Row selectively dropped by user.",
+    };
   }
 
   const hasCoridawn = Boolean(record.coridawnId);
@@ -142,7 +143,10 @@ export function decideTallySyncAction(
         reason: "Push-only mode ignores Tally-only records.",
       };
     }
-    return { decision: "pull_from_tally", reason: "New record exists only in Tally." };
+    return {
+      decision: "pull_from_tally",
+      reason: "New record exists only in Tally.",
+    };
   }
 
   if (hasCoridawn && !hasTally) {
@@ -152,7 +156,10 @@ export function decideTallySyncAction(
         reason: "Pull-only mode ignores Coridawn-only records.",
       };
     }
-    return { decision: "push_to_tally", reason: "New record exists only in Coridawn." };
+    return {
+      decision: "push_to_tally",
+      reason: "New record exists only in Coridawn.",
+    };
   }
 
   const tallyChanged =

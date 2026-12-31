@@ -107,9 +107,7 @@ export function SettingsScreen({
     <div className="flex max-w-2xl flex-col gap-6">
       <section className="rounded-lg border bg-card">
         <div className="px-4 py-2.5 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
-            E-invoice
-          </h2>
+          <h2 className="text-xs font-semibold">E-invoice</h2>
         </div>
         <div className="flex flex-col gap-4 p-4">
           <Label className="flex items-center justify-between gap-4 text-sm font-normal">
@@ -151,9 +149,7 @@ export function SettingsScreen({
 
       <section className="rounded-lg border bg-card">
         <div className="px-4 py-2.5 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
-            E-way bill
-          </h2>
+          <h2 className="text-xs font-semibold">E-way bill</h2>
         </div>
         <div className="flex flex-col gap-4 p-4">
           <Label className="flex items-center justify-between gap-4 text-sm font-normal">
@@ -191,7 +187,7 @@ export function SettingsScreen({
 
       <section className="rounded-lg border bg-card">
         <div className="px-4 py-2.5 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
+          <h2 className="text-xs font-semibold">
             Where the thresholds came from
           </h2>
         </div>
@@ -211,7 +207,7 @@ export function SettingsScreen({
 
       <section className="rounded-lg border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
+          <h2 className="text-xs font-semibold">
             gstinapi.in GSP &amp; NIC IRP Credentials
           </h2>
           <Badge
@@ -346,7 +342,7 @@ export function SettingsScreen({
 
       <section className="rounded-lg border bg-card">
         <div className="px-4 py-2.5 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
+          <h2 className="text-xs font-semibold">
             TDS &amp; TCS Statutory Numbers
           </h2>
         </div>

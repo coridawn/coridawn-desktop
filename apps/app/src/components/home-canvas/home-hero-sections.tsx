@@ -18,14 +18,6 @@ import { cn } from "@coridawn/ui/lib/utils";
 import { useEffectsMode } from "@/hooks/use-effects-mode";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
-  Dialog,
-  DialogFooter,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-} from "@coridawn/ui/components/ui/dialog";
-import {
   Frame,
   FrameDescription,
   FrameHeader,
@@ -43,120 +35,32 @@ import {
   UploadIcon,
   UsersIcon,
 } from "@coridawn/ui/components/ui/icons";
-import { Input } from "@coridawn/ui/components/ui/input";
-import { Label } from "@coridawn/ui/components/ui/label";
 import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
-import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { useCompanyHref } from "@/lib/company-urls";
 import { useOptionalShell } from "@/components/shell/shell-context";
 import { TALLY_CA_PRO_SHORTCUTS } from "@/components/shell/workspace-mode";
-import { updateBusinessProfileAction } from "@/app/(shell)/settings/[[...section]]/actions";
 import type { DashboardData } from "@/lib/dashboard-data";
 import type { CpcDashboardWidgets } from "@coridawn/services/cpc";
 
 export function RenameCompanyTitle({
   companyName,
-  canEdit,
+  canEdit: _canEdit = true,
 }: {
   companyName: string;
-  canEdit: boolean;
+  canEdit?: boolean;
 }) {
-  const router = useRouter();
-  const [open, setOpen] = React.useState(false);
-  const [name, setName] = React.useState(companyName);
-  const [saving, setSaving] = React.useState(false);
-
-  React.useEffect(() => {
-    setName(companyName);
-  }, [companyName]);
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    setSaving(true);
-    try {
-      const res = await updateBusinessProfileAction({ legalName: trimmed });
-      if (!res.ok) {
-        toastManager.add({
-          type: "error",
-          title: "Rename failed",
-          description: res.error,
-        });
-        return;
-      }
-      toastManager.add({
-        type: "success",
-        title: "Company renamed",
-        description: `Updated workspace name to ${trimmed}.`,
-      });
-      setOpen(false);
-      router.refresh();
-    } finally {
-      setSaving(false);
-    }
-  }
+  const hrefFor = useCompanyHref();
 
   return (
-    <>
-      <span className="inline-flex items-center gap-1.5">
-        {canEdit ? (
-          <Button
-            type="button"
-            variant="tertiary"
-            onClick={() => setOpen(true)}
-            title="Rename company"
-            className="h-auto px-1 py-0 text-kpi font-semibold leading-tight tracking-tight text-foreground rounded-md underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:text-foreground/75 hover:bg-transparent overflow-visible"
-          >
-            <span>{companyName}</span>
-          </Button>
-        ) : (
-          <span className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-6">
-            {companyName}
-          </span>
-        )}
+    <Link
+      href={hrefFor("/settings/company")}
+      title="Open business settings"
+      className="group inline-flex items-center rounded-md px-0.5 text-title sm:text-kpi font-semibold leading-tight tracking-tight text-foreground transition-colors hover:text-foreground/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="underline decoration-dotted decoration-2 underline-offset-4 decoration-primary/55 transition-colors group-hover:decoration-primary group-focus-visible:decoration-primary">
+        {companyName}
       </span>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup size="sm">
-          <DialogHeader>
-            <DialogTitle>Rename company</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
-            <DialogPanel className="flex flex-col gap-1.5">
-              <Label htmlFor="home-rename-company">Business legal name</Label>
-              <Input
-                id="home-rename-company"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                disabled={saving}
-                autoFocus
-              />
-            </DialogPanel>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setOpen(false)}
-                disabled={saving}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                loading={saving}
-                disabled={!name.trim()}
-              >
-                Save name
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogPopup>
-      </Dialog>
-    </>
+    </Link>
   );
 }
 
@@ -224,12 +128,15 @@ export function LiveBusinessOverviewStrip({
           dashboardData.recent.length > 0
             ? `${dashboardData.recent.length} recent entries`
             : "No invoices yet",
+        emptyAction: "Create invoice",
         href: "/sales/invoices",
         color: "var(--chart-1)",
         series: dashboardData.trend.map((p) => ({
           label: p.label,
           value: new Decimal(p.sales || "0").toDecimalPlaces(2).toNumber(),
-          compare: new Decimal(p.purchases || "0").toDecimalPlaces(2).toNumber(),
+          compare: new Decimal(p.purchases || "0")
+            .toDecimalPlaces(2)
+            .toNumber(),
         })),
         primaryLabel: "Sales",
         compareLabel: "Purchases",
@@ -240,6 +147,7 @@ export function LiveBusinessOverviewStrip({
         value: netCash,
         changePercent: cashKpi?.changePercent ?? null,
         subtitle: "Closing cash & bank",
+        emptyAction: "Add bank account",
         href: "/banking",
         color: "var(--chart-7)",
         series: dashboardData.cashFlow.map((p) => ({
@@ -258,6 +166,7 @@ export function LiveBusinessOverviewStrip({
         subtitle: new Decimal(overdueTotal).gt(0)
           ? `${dashboardData.overdue.length} overdue`
           : "All within terms",
+        emptyAction: "View receivables",
         href: "/reports/receivables",
         color: "var(--chart-3)",
         series: [] as Array<{ label: string; value: number; compare: number }>,
@@ -274,6 +183,7 @@ export function LiveBusinessOverviewStrip({
         ).gt(0)
           ? "Includes overdue bills"
           : "Open supplier balance",
+        emptyAction: "Record bill",
         href: "/reports/payables",
         color: "var(--chart-9)",
         series: [] as Array<{ label: string; value: number; compare: number }>,
@@ -288,6 +198,7 @@ export function LiveBusinessOverviewStrip({
         subtitle: latestGst?.label
           ? `${latestGst.label} return`
           : "Current period",
+        emptyAction: "Open GST hub",
         href: "/gst",
         color: "var(--chart-2)",
         series: dashboardData.gstLiability.map((g) => ({
@@ -317,14 +228,14 @@ export function LiveBusinessOverviewStrip({
 
   return (
     <section
-      aria-label="Business pulse"
-      className="flex w-full flex-col gap-3"
+      aria-label="Financial pulse"
+      className="flex w-full flex-col gap-2.5"
     >
       {/* Header Row: Period Selector & Range */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <h2 className="text-heading-sm font-semibold text-foreground">
-            {isCaPro ? "Financial Snapshot (CA Pro)" : "Business pulse"}
+            {isCaPro ? "Financial Snapshot (Accountant)" : "Financial pulse"}
           </h2>
           <span className="hidden text-caption text-muted-foreground sm:inline tabular-nums">
             {dashboardData.period.from} to {dashboardData.period.to}
@@ -372,190 +283,211 @@ export function LiveBusinessOverviewStrip({
         </div>
       )}
 
-      {/* Unified Coridawn Single-Container Metric Strip + Integrated Chart */}
-      <div className="cd-card overflow-hidden">
-        {/* 5-Segment KPI Strip: clean 2-col grid on mobile, 5-col grid on lg+ */}
-        <div
-          role="tablist"
-          aria-label="Key business metrics"
-          className="grid grid-cols-2 divide-x divide-y divide-border-subdued sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
-        >
-          {metrics.map((metric) => {
-            const selected = hasLiveActivity && activeMetric.id === metric.id;
-            const formatted = formatIndianMetric(metric.value, {
-              compact: true,
-              kind: "money",
-            });
-            let changeDec: Decimal | null = null;
-            if (
-              metric.changePercent !== null &&
-              metric.changePercent !== undefined &&
-              metric.changePercent !== ""
-            ) {
-              try {
-                const parsed = new Decimal(metric.changePercent);
-                if (parsed.isFinite()) changeDec = parsed;
-              } catch {
-                changeDec = null;
+      {/* Unified IBM-Precision Single-Container 5-Column KPI Strip + Integrated Chart */}
+      <div className="rounded-2xl bg-card shadow-container">
+        <div className="overflow-hidden rounded-2xl">
+          {/* 5-Segment KPI Strip with vertical hairlines on desktop */}
+          <div
+            role="tablist"
+            aria-label="Key business metrics"
+            className="grid grid-cols-2 divide-y divide-border/70 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0"
+          >
+            {metrics.map((metric) => {
+              const selected = hasLiveActivity && activeMetric.id === metric.id;
+              const formatted = formatIndianMetric(metric.value, {
+                compact: true,
+                kind: "money",
+              });
+              const isZero = new Decimal(metric.value || "0").isZero();
+              let changeDec: Decimal | null = null;
+              if (
+                metric.changePercent !== null &&
+                metric.changePercent !== undefined &&
+                metric.changePercent !== ""
+              ) {
+                try {
+                  const parsed = new Decimal(metric.changePercent);
+                  if (parsed.isFinite()) changeDec = parsed;
+                } catch {
+                  changeDec = null;
+                }
               }
-            }
 
-            return (
-              <Toggle
-                key={metric.id}
-                pressed={selected}
-                role="tab"
-                aria-selected={selected}
-                style={{ height: "auto" }}
-                onPressedChange={() => {
-                  if (hasLiveActivity && metric.series.length >= 2) {
-                    setActiveMetricId(metric.id);
-                  } else {
-                    router.push(hrefFor(metric.href));
-                  }
-                }}
-                className={cn(
-                  "group relative flex min-h-22 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3.5 text-left transition-colors",
-                  selected
-                    ? "bg-surface-subdued"
-                    : "bg-card hover:bg-surface-hover",
-                )}
-              >
-                {/* Calm top active hairline indicator */}
-                {selected && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-0.5 bg-primary"
-                  />
-                )}
+              return (
+                <Toggle
+                  key={metric.id}
+                  pressed={selected}
+                  role="tab"
+                  aria-selected={selected}
+                  style={{ height: "auto" }}
+                  onPressedChange={() => {
+                    if (hasLiveActivity && metric.series.length >= 2) {
+                      setActiveMetricId(metric.id);
+                    } else {
+                      router.push(hrefFor(metric.href));
+                    }
+                  }}
+                  className={cn(
+                    "group relative flex min-h-20 min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-none px-4 py-3 text-left transition-colors duration-fast",
+                    selected
+                      ? "bg-surface-secondary/70 text-foreground"
+                      : "bg-transparent hover:bg-surface-hover/70",
+                  )}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-1.5 text-caption font-medium text-muted-foreground">
+                      <span
+                        aria-hidden="true"
+                        className="size-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: metric.color }}
+                      />
+                      <span className="truncate">{metric.title}</span>
+                    </span>
+                  </div>
 
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="truncate text-caption font-medium text-muted-foreground">
-                    {metric.title}
-                  </span>
-                  <ArrowRightIcon
-                    className="size-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100"
-                    aria-hidden="true"
-                  />
-                </div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="whitespace-nowrap text-title font-semibold tracking-tight text-foreground tabular-nums">
+                      {formatted}
+                    </span>
+                    {changeDec !== null && (
+                      <span
+                        className={cn(
+                          "whitespace-nowrap rounded-full px-1.5 py-0.5 text-caption font-medium tabular-nums",
+                          changeDec.gte(0)
+                            ? "bg-badge-success text-badge-success-foreground"
+                            : "bg-badge-critical text-badge-critical-foreground",
+                        )}
+                      >
+                        {changeDec.gte(0) ? "+" : ""}
+                        {changeDec.toDecimalPlaces(1).toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
 
-                <div className="flex items-baseline gap-1.5">
-                  <span className="whitespace-nowrap text-heading font-semibold tracking-tight text-foreground tabular-nums">
-                    {formatted}
-                  </span>
-                  {changeDec !== null && (
+                  {isZero ? (
+                    <span className="truncate text-caption text-muted-foreground">
+                      <span className="group-hover:hidden">
+                        {metric.subtitle}
+                      </span>
+                      <span className="hidden items-center gap-1 font-medium text-primary group-hover:inline-flex">
+                        {metric.emptyAction}
+                        <ArrowRightIcon className="size-3" aria-hidden="true" />
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="truncate text-caption text-muted-foreground">
+                      {metric.subtitle}
+                    </span>
+                  )}
+                </Toggle>
+              );
+            })}
+          </div>
+
+          {/* Integrated Shopify-Style Clean Trend Chart (renders on active workspaces) */}
+          {showInteractiveChart && (
+            <div className="mt-1.5 border-t border-border-subdued px-4 pt-4 pb-3">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3 text-caption">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                     <span
-                      className={cn(
-                        "whitespace-nowrap text-2xs font-semibold tabular-nums",
-                        changeDec.gte(0) ? "text-success" : "text-critical",
-                      )}
-                    >
-                      {changeDec.gte(0) ? "+" : ""}
-                      {changeDec.toDecimalPlaces(1).toFixed(1)}%
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: activeMetric.color }}
+                    />
+                    {activeMetric.primaryLabel}
+                  </span>
+                  {activeMetric.compareLabel && (
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <span className="size-2 rounded-full bg-chart-7" />
+                      {activeMetric.compareLabel}
                     </span>
                   )}
                 </div>
 
-                <span className="truncate text-2xs text-muted-foreground">
-                  {metric.subtitle}
-                </span>
-              </Toggle>
-            );
-          })}
-        </div>
-
-        {/* Integrated Shopify-Style Clean Trend Chart (renders on active workspaces) */}
-        {showInteractiveChart && (
-          <div className="border-t border-border-subdued px-5 pt-4 pb-3">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3 text-caption">
-                <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ backgroundColor: activeMetric.color }}
-                  />
-                  {activeMetric.primaryLabel}
-                </span>
-                {activeMetric.compareLabel && (
-                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                    <span className="size-2 rounded-full bg-chart-7" />
-                    {activeMetric.compareLabel}
-                  </span>
-                )}
+                <Link
+                  href={hrefFor(activeMetric.href)}
+                  className="inline-flex items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
+                >
+                  Open {activeMetric.title.toLowerCase()}
+                  <ArrowRightIcon className="size-3" aria-hidden="true" />
+                </Link>
               </div>
 
-              <Link
-                href={hrefFor(activeMetric.href)}
-                className="inline-flex items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
-              >
-                Open {activeMetric.title.toLowerCase()}
-                <ArrowRightIcon className="size-3" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={activeMetric.series}
-                  margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
+              <div className="h-48 w-full">
+                <ResponsiveContainer
+                  width="100%"
+                  height="100%"
+                  minWidth={0}
+                  initialDimension={{ width: 640, height: 180 }}
                 >
-                  <defs>
-                    <linearGradient id={chartGradId} x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="0%"
-                        stopColor={activeMetric.color}
-                        stopOpacity={0.14}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor={activeMetric.color}
-                        stopOpacity={0}
-                      />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    vertical={false}
-                    strokeDasharray="3 3"
-                    stroke="var(--border-subdued)"
-                  />
-                  <XAxis
-                    dataKey="label"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
-                    tickMargin={8}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    width={48}
-                    tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke={activeMetric.color}
-                    strokeWidth={2}
-                    fill={`url(#${chartGradId})`}
-                    isAnimationActive={effects.chartAnimations}
-                    animationDuration={300}
-                  />
-                  {activeMetric.compareLabel && (
+                  <AreaChart
+                    data={activeMetric.series}
+                    margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id={chartGradId}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={activeMetric.color}
+                          stopOpacity={0.14}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={activeMetric.color}
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      vertical={false}
+                      strokeDasharray="3 3"
+                      stroke="var(--border-subdued)"
+                    />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
+                      tickMargin={8}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      width={48}
+                      tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
+                    />
                     <Area
                       type="monotone"
-                      dataKey="compare"
-                      stroke="var(--chart-7)"
-                      strokeWidth={1.75}
-                      fill="transparent"
+                      dataKey="value"
+                      stroke={activeMetric.color}
+                      strokeWidth={2}
+                      fill={`url(#${chartGradId})`}
                       isAnimationActive={effects.chartAnimations}
                       animationDuration={300}
                     />
-                  )}
-                </AreaChart>
-              </ResponsiveContainer>
+                    {activeMetric.compareLabel && (
+                      <Area
+                        type="monotone"
+                        dataKey="compare"
+                        stroke="var(--chart-7)"
+                        strokeWidth={1.75}
+                        fill="transparent"
+                        isAnimationActive={effects.chartAnimations}
+                        animationDuration={300}
+                      />
+                    )}
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   );

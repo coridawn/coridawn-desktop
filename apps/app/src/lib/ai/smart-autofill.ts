@@ -141,6 +141,50 @@ const STOP_WORDS = new Set([
   "ltd",
   "llp",
   "inc",
+  "private",
+  "limited",
+  "india",
+  "traders",
+  "trading",
+  "enterprise",
+  "enterprises",
+  "industry",
+  "industries",
+  "industrial",
+  "solution",
+  "solutions",
+  "service",
+  "services",
+  "supply",
+  "supplies",
+  "product",
+  "products",
+  "general",
+  "global",
+  "national",
+  "international",
+  "corp",
+  "corporation",
+  "company",
+  "associates",
+  "agency",
+  "agencies",
+  "dealer",
+  "dealers",
+  "distributor",
+  "distributors",
+  "wholesaler",
+  "wholesalers",
+  "retailer",
+  "retailers",
+  "manufacturing",
+  "works",
+  "pack",
+  "packs",
+  "box",
+  "boxes",
+  "pcs",
+  "nos",
   "account",
   "ledger",
   "group",
@@ -299,10 +343,24 @@ function inferPreferredCostCentreType(
     return "administration";
   }
   if (itemType === "service") return "service";
-  if (flowType === "sale" || flowType === "credit_note") return "selling";
+  if (
+    flowType === "sale" ||
+    flowType === "sales" ||
+    flowType === "credit_note" ||
+    flowType === "credit-note" ||
+    flowType === "sale-return" ||
+    flowType === "sale_return"
+  ) {
+    return "selling";
+  }
   if (
     flowType === "purchase" ||
+    flowType === "purchase-order" ||
+    flowType === "purchase_order" ||
     flowType === "debit_note" ||
+    flowType === "debit-note" ||
+    flowType === "purchase-return" ||
+    flowType === "purchase_return" ||
     flowType === "po" ||
     flowType === "grn"
   ) {
@@ -323,14 +381,18 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
     input.flowType === "purchase_order" ||
     input.flowType === "grn" ||
     input.flowType === "debit_note" ||
-    input.flowType === "debit-note";
+    input.flowType === "debit-note" ||
+    input.flowType === "purchase-return" ||
+    input.flowType === "purchase_return";
   const isSalesFlow =
     input.flowType === "sale" ||
     input.flowType === "sales" ||
     input.flowType === "sale-order" ||
     input.flowType === "sales_order" ||
     input.flowType === "credit_note" ||
-    input.flowType === "credit-note";
+    input.flowType === "credit-note" ||
+    input.flowType === "sale-return" ||
+    input.flowType === "sale_return";
 
   const validCc = input.costCentres.filter((c) => {
     if (!isCentreValidForDate(c, input.postingDate)) return false;
@@ -350,9 +412,10 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
   const ccById = new Map(salesSafeCc.map((c) => [c.id, c]));
   const pcById = new Map(validPc.map((p) => [p.id, p]));
 
-  const isPurchaseStockLedger = /\b(purchase|purchases|stock[-\s]?in[-\s]?trade|raw\s+material)\b/i.test(
-    input.ledger?.name ?? "",
-  );
+  const isPurchaseStockLedger =
+    /\b(purchase|purchases|stock[-\s]?in[-\s]?trade|raw\s+material)\b/i.test(
+      input.ledger?.name ?? "",
+    );
   const isInventoryPurchase =
     isPurchaseFlow &&
     (isPurchaseStockLedger ||
@@ -503,7 +566,9 @@ export function suggestCpcForContext(input: SuggestCpcInput): SuggestCpcResult {
         input.ledger?.name ?? input.lineDescription,
       );
       if (preferredType) {
-        const typedMatches = salesSafeCc.filter((c) => c.type === preferredType);
+        const typedMatches = salesSafeCc.filter(
+          (c) => c.type === preferredType,
+        );
         if (typedMatches.length === 1) {
           costCentre = buildSuggestion(
             typedMatches[0],
@@ -824,19 +889,44 @@ export function suggestLedgerForLineContext(input: {
   stockItem?: SmartItemContext | null;
   description?: string | null;
   accounts: readonly SmartLedgerCandidate[];
+  isImport?: boolean;
+  supplyType?: string | null;
+  supplierCountry?: string | null;
+  billOfEntryNumber?: string | null;
 }): SmartSuggestion | null {
+  const isImport =
+    input.isImport === true ||
+    input.supplyType?.trim().toUpperCase() === "IMPORT" ||
+    input.supplyType?.trim().toUpperCase() === "IMPORT_GOODS" ||
+    input.supplyType?.trim().toUpperCase() === "IMPORT_SERVICES" ||
+    Boolean(
+      input.supplierCountry &&
+      !["IN", "INDIA"].includes(input.supplierCountry.trim().toUpperCase()),
+    ) ||
+    Boolean(input.billOfEntryNumber?.trim());
+
+  const isImportAccount = (a: SmartLedgerCandidate) =>
+    /\bimports?\b/i.test(a.name);
+
   const nonParty = input.accounts.filter((a) => !a.isParty && !a.isSystem);
   const byId = new Map(nonParty.map((a) => [a.id, a]));
 
   const isSalesFlow =
-    input.flowType === "sale" || input.flowType === "credit_note";
+    input.flowType === "sale" ||
+    input.flowType === "sales" ||
+    input.flowType === "credit_note" ||
+    input.flowType === "credit-note" ||
+    input.flowType === "sale-return" ||
+    input.flowType === "sale_return";
   const preferredItemAccountId = isSalesFlow
     ? input.stockItem?.incomeAccountId
     : input.stockItem?.expenseAccountId;
 
   if (preferredItemAccountId) {
     const hit = byId.get(preferredItemAccountId);
-    if (hit) {
+    const blockedImportOnDomestic =
+      !isSalesFlow && !isImport && hit && isImportAccount(hit);
+    if (hit && !blockedImportOnDomestic) {
       return {
         id: hit.id,
         name: hit.name,
@@ -854,7 +944,9 @@ export function suggestLedgerForLineContext(input: {
   if (desc.length >= 3) {
     const targetNature = isSalesFlow ? "income" : "expense";
     const candidates = nonParty.filter(
-      (a) => !a.nature || a.nature.toLowerCase() === targetNature,
+      (a) =>
+        (!a.nature || a.nature.toLowerCase() === targetNature) &&
+        (isSalesFlow || isImport || !isImportAccount(a)),
     );
     for (const rule of LEDGER_KEYWORD_RULES) {
       if (!rule.pattern.test(desc)) continue;
@@ -897,7 +989,13 @@ export interface SmartUnitMaster {
 export interface SmartStockItemDefaultsResult {
   stockGroup: SmartSuggestion | null;
   profitCentre: SmartSuggestion | null;
-  uom: { id: string; name: string; symbol: string | null; confidenceLabel: string; reason: string } | null;
+  uom: {
+    id: string;
+    name: string;
+    symbol: string | null;
+    confidenceLabel: string;
+    reason: string;
+  } | null;
   /** Strictly inherited from matched Stock Group configured defaults; never invented. */
   hsnSac: string | null;
   gstRate: string | null;
@@ -1002,7 +1100,11 @@ export function suggestStockItemDefaultsForContext(input: {
   if (matchedGroup && input.existingItems) {
     const counts = new Map<string, number>();
     for (const it of input.existingItems) {
-      if (it.stockGroupId === matchedGroup.id && it.unitId && unitById.has(it.unitId)) {
+      if (
+        it.stockGroupId === matchedGroup.id &&
+        it.unitId &&
+        unitById.has(it.unitId)
+      ) {
         counts.set(it.unitId, (counts.get(it.unitId) ?? 0) + 1);
       }
     }
@@ -1027,9 +1129,13 @@ export function suggestStockItemDefaultsForContext(input: {
   }
   if (!uom) {
     const stdUnit =
-      input.units.find((u) => /^(nos|pcs|units?|each)$/i.test(u.symbol ?? u.name)) ??
+      input.units.find((u) =>
+        /^(nos|pcs|units?|each)$/i.test(u.symbol ?? u.name),
+      ) ??
       (input.itemType === "service"
-        ? input.units.find((u) => /^(hrs?|hours?|nos|service)$/i.test(u.symbol ?? u.name))
+        ? input.units.find((u) =>
+            /^(hrs?|hours?|nos|service)$/i.test(u.symbol ?? u.name),
+          )
         : undefined);
     if (stdUnit) {
       uom = {

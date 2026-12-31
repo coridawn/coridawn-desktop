@@ -11,28 +11,43 @@ import {
   SheetTitle,
 } from "@coridawn/ui/components/ui/sheet";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { SlidersIcon, ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
+import { SlidersIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   children: React.ReactNode;
   railContent: React.ReactNode;
+  /** Optional Shopify Customizer-style left panel (`48px` rail + `300px` contextual inspector). */
+  leftSidebar?: React.ReactNode;
+  /** Controlled open state for `leftSidebar` (defaults to `false` — hidden by default). */
+  leftSidebarOpen?: boolean;
+  onLeftSidebarOpenChange?: (open: boolean) => void;
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
   templateId?: string;
   assistantTrigger?: React.ReactNode;
   isMobileStacked?: boolean;
+  primaryPendingLabel?: string;
+  postTooltip?: string;
+  importAction?: React.ReactNode;
+  entryModeControl?: React.ReactNode;
   mobileFormContent?: React.ReactNode;
   customCanvas?: React.ReactNode;
+  /** When true, renders `children` in a spacious full-width Edit workspace (no 210mm A4 cap). */
+  fullWidthEdit?: boolean;
+  /** Optional sticky bottom action bar content when `fullWidthEdit` is true. */
+  fullWidthFooter?: React.ReactNode;
   className?: string;
 }
 
 export function EntryStudio({
   title,
+  onBack,
   status,
   saveStatus,
   lastSavedAt,
   reviewIssues,
+  hasAttemptedSubmit,
   onFixWithIndi,
   fixableCount,
   isPosting,
@@ -42,6 +57,14 @@ export function EntryStudio({
   onPost,
   onOpenTemplates,
   onOpenCustomizePdf,
+  paperMode,
+  onPaperModeChange,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  inspectMode,
+  onToggleInspectMode,
   onOpenShortcuts,
   onPrintPreview,
   onDeleteDraft,
@@ -52,22 +75,57 @@ export function EntryStudio({
   primaryActionLabel,
   primaryPendingLabel,
   postTooltip,
+  importAction,
+  entryModeControl,
   onReplayTour,
   children,
   railContent,
+  leftSidebar,
+  leftSidebarOpen: controlledLeftOpen,
+  onLeftSidebarOpenChange,
   currentPage = 1,
   totalPages = 1,
   onPageChange,
   templateId = "modern-gst-a4",
-  assistantTrigger,
+  assistantTrigger: _assistantTrigger,
   isMobileStacked: _isMobileStacked = false,
   mobileFormContent,
   customCanvas,
+  fullWidthEdit = false,
+  fullWidthFooter,
   className,
 }: EntryStudioProps) {
   const [isFocusMode, setIsFocusMode] = React.useState(false);
-  const [railCollapsed, setRailCollapsed] = React.useState(false);
+  // Hide Settings / Customize side panels by default across ALL voucher entry pages
+  const [railCollapsed, setRailCollapsed] = React.useState(true);
+  const [uncontrolledLeftOpen, setUncontrolledLeftOpen] = React.useState(false);
   const [mobileRailOpen, setMobileRailOpen] = React.useState(false);
+
+  const leftSidebarOpen = controlledLeftOpen ?? uncontrolledLeftOpen;
+  const setLeftSidebarOpen = React.useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      const resolved =
+        typeof next === "function" ? next(leftSidebarOpen) : next;
+      if (controlledLeftOpen === undefined) {
+        setUncontrolledLeftOpen(resolved);
+      }
+      onLeftSidebarOpenChange?.(resolved);
+    },
+    [controlledLeftOpen, leftSidebarOpen, onLeftSidebarOpenChange],
+  );
+
+  // Allow Escape to close open Customize / Settings panel cleanly
+  React.useEffect(() => {
+    if (!leftSidebarOpen && railCollapsed) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (leftSidebarOpen) setLeftSidebarOpen(false);
+        else if (!railCollapsed) setRailCollapsed(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [leftSidebarOpen, railCollapsed, setLeftSidebarOpen]);
 
   // Toggle Focus Mode (collapses navigation + rail for maximum desk space)
   const toggleFocusMode = () => {
@@ -106,10 +164,12 @@ export function EntryStudio({
       {/* 56px Single-Row Action Bar */}
       <ActionBar
         title={title}
+        onBack={onBack}
         status={status}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
+        hasAttemptedSubmit={hasAttemptedSubmit}
         onFixWithIndi={onFixWithIndi}
         fixableCount={fixableCount}
         isPosting={isPosting}
@@ -119,10 +179,24 @@ export function EntryStudio({
         onPost={onPost}
         onOpenTemplates={onOpenTemplates}
         onOpenCustomizePdf={onOpenCustomizePdf}
+        paperMode={paperMode}
+        onPaperModeChange={onPaperModeChange}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={onUndo}
+        onRedo={onRedo}
+        inspectMode={inspectMode}
+        onToggleInspectMode={onToggleInspectMode}
         onToggleFocusMode={toggleFocusMode}
         isFocusMode={isFocusMode}
         onToggleRail={() => setRailCollapsed((prev) => !prev)}
         railCollapsed={railCollapsed}
+        settingsPanelOpen={leftSidebar ? leftSidebarOpen : !railCollapsed}
+        onToggleSettingsPanel={
+          leftSidebar
+            ? () => setLeftSidebarOpen((prev) => !prev)
+            : () => setRailCollapsed((prev) => !prev)
+        }
         onReplayTour={onReplayTour}
         onOpenShortcuts={onOpenShortcuts}
         onPrintPreview={onPrintPreview}
@@ -134,10 +208,12 @@ export function EntryStudio({
         primaryActionLabel={primaryActionLabel}
         primaryPendingLabel={primaryPendingLabel}
         postTooltip={postTooltip}
+        importAction={importAction}
+        entryModeControl={entryModeControl}
       />
 
       {/* Main Studio Viewport (Remaining Height) */}
-      <div className="relative flex flex-1 overflow-hidden print:overflow-visible">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden print:overflow-visible">
         {/* Mobile View (< 768px): Stacked Cards Form */}
         {mobileFormContent && (
           <div className="flex md:hidden flex-1 flex-col overflow-y-auto overflow-x-hidden w-full bg-background">
@@ -152,10 +228,17 @@ export function EntryStudio({
           </div>
         )}
 
+        {/* Optional Left Customizer Panel (hidden by default; opens via Customize toggle) */}
+        {!isFocusMode && leftSidebar && leftSidebarOpen && (
+          <div className="hidden xl:flex h-full shrink-0 border-r border-border-subdued bg-card voucher-no-print">
+            {leftSidebar}
+          </div>
+        )}
+
         {/* Desktop / Tablet Viewport: Paper Desk (or custom canvas for fallback entry form) */}
         <div
           className={cn(
-            "flex-1 overflow-hidden relative print:overflow-visible",
+            "relative min-h-0 min-w-0 flex-1 overflow-hidden print:overflow-visible",
             mobileFormContent ? "hidden md:flex" : "flex",
           )}
         >
@@ -164,13 +247,15 @@ export function EntryStudio({
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {customCanvas}
               </div>
-              {assistantTrigger && (
-                <div className="relative z-20 flex shrink-0 justify-center border-t border-border/50 bg-card/90 px-4 py-2 voucher-no-print">
-                  <div className="flex w-full max-w-2xl justify-center">
-                    {assistantTrigger}
-                  </div>
+            </div>
+          ) : fullWidthEdit ? (
+            <div className="flex h-full w-full flex-col overflow-hidden bg-page-bg">
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 pb-20 sm:px-6">
+                  {children}
                 </div>
-              )}
+              </div>
+              {fullWidthFooter}
             </div>
           ) : (
             <Desk
@@ -178,41 +263,22 @@ export function EntryStudio({
               totalPages={totalPages}
               onPageChange={onPageChange}
               templateId={templateId}
-              assistantTrigger={assistantTrigger}
             >
               {children}
             </Desk>
           )}
         </div>
 
-        {/* Desktop Sticky Rail (Shopify Inspector: 360px) */}
-        {!isFocusMode && (
+        {/* Desktop Sticky Rail (only when not replaced by leftSidebar and explicitly opened) */}
+        {!isFocusMode && !leftSidebar && !railCollapsed && (
           <aside
             data-testid="settings-rail"
             aria-label="Document settings inspector"
-            className={cn(
-              "hidden xl:flex shrink-0 flex-col border-l border-border bg-card transition-colors duration-200 voucher-no-print",
-              railCollapsed ? "w-14 items-center py-3" : "w-90 overflow-hidden",
-            )}
+            className="hidden xl:flex w-90 shrink-0 flex-col overflow-hidden border-l border-border-subdued bg-card transition-colors duration-200 voucher-no-print"
           >
-            {railCollapsed ? (
-              <div className="flex flex-col items-center gap-3">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon"
-                  className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-                  onClick={() => setRailCollapsed(false)}
-                  aria-label="Expand settings rail"
-                >
-                  <ChevronLeftIcon />
-                </Button>
-              </div>
-            ) : (
-              <div className="flex h-full w-full flex-col overflow-hidden">
-                <div className="flex-1 overflow-hidden">{railContent}</div>
-              </div>
-            )}
+            <div className="flex h-full w-full flex-col overflow-hidden">
+              <div className="flex-1 overflow-hidden">{railContent}</div>
+            </div>
           </aside>
         )}
 

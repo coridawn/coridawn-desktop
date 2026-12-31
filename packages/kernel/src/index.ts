@@ -16,6 +16,7 @@ type KernelCpcCaps = {
   voucherLineTransferCols: boolean;
   allocWave1Cols: boolean;
   lineGranularityCols: boolean;
+  multiUnitSnapshotCols: boolean;
 };
 
 let cachedKernelCpcCaps: KernelCpcCaps | null = null;
@@ -28,19 +29,23 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
     cachedKernelCpcCaps &&
     ((cachedKernelCpcCaps.voucherLineTransferCols &&
       cachedKernelCpcCaps.allocWave1Cols &&
-      cachedKernelCpcCaps.lineGranularityCols) ||
+      cachedKernelCpcCaps.lineGranularityCols &&
+      cachedKernelCpcCaps.multiUnitSnapshotCols) ||
       now - cachedKernelCpcCapsAt < KERNEL_CAPS_FALSE_TTL_MS)
   ) {
     return cachedKernelCpcCaps;
   }
   const exec = (
-    tx as { execute?: (query: ReturnType<typeof sql>) => Promise<unknown> } | null
+    tx as {
+      execute?: (query: ReturnType<typeof sql>) => Promise<unknown>;
+    } | null
   )?.execute;
   if (typeof exec !== "function") {
     return {
       voucherLineTransferCols: false,
       allocWave1Cols: false,
       lineGranularityCols: false,
+      multiUnitSnapshotCols: false,
     };
   }
   const rows = await (
@@ -56,7 +61,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
         )
         OR (
           table_name = 'voucher_stock_line'
-          AND column_name = 'account_id'
+          AND column_name IN ('account_id', 'conversion_factor')
         )
         OR (
           table_name = 'cost_centre_allocation'
@@ -73,6 +78,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
   let hasVlInternalOrder = false;
   let hasVlItc = false;
   let hasVslAccount = false;
+  let hasVslMultiUnit = false;
   let allocColCount = 0;
   for (const r of list as Array<{
     table_name?: string;
@@ -103,6 +109,12 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
       hasVslAccount = true;
     }
     if (
+      r.table_name === "voucher_stock_line" &&
+      r.column_name === "conversion_factor"
+    ) {
+      hasVslMultiUnit = true;
+    }
+    if (
       r.table_name === "cost_centre_allocation" &&
       (r.column_name === "posting_type" ||
         r.column_name === "profit_centre_id" ||
@@ -115,6 +127,7 @@ async function getKernelCpcCapsInTx(tx: unknown): Promise<KernelCpcCaps> {
     voucherLineTransferCols: hasVlTransfer,
     allocWave1Cols: allocColCount >= 3,
     lineGranularityCols: hasVlInternalOrder && hasVlItc && hasVslAccount,
+    multiUnitSnapshotCols: hasVslMultiUnit,
   };
   cachedKernelCpcCaps = caps;
   cachedKernelCpcCapsAt = now;
@@ -310,6 +323,12 @@ export const voucherStockLineSchema = z.object({
   }),
   billedQuantity: z.string().optional().nullable(),
   unitSymbol: z.string().optional().nullable(),
+  enteredQty: z.string().optional().nullable(),
+  enteredUnitId: z.string().uuid().optional().nullable(),
+  enteredUnitSymbol: z.string().optional().nullable(),
+  conversionFactor: z.string().optional().nullable(),
+  baseQty: z.string().optional().nullable(),
+  ratePerEnteredUnit: z.string().optional().nullable(),
   rate: z.string().refine(isNonNegativeDecimalString, {
     message: "Rate must be a non-negative number string",
   }),
@@ -380,81 +399,83 @@ export const voucherLineSchema = z.object({
 
 export type VoucherLineInput = z.input<typeof voucherLineSchema>;
 
-export const createVoucherSchema = z.object({
-  companyId: z.string().uuid(),
-  userId: z.string(),
-  voucherType: z.enum(VOUCHER_TYPES),
-  voucherNumber: z.string().optional(),
-  draftRef: z.string().max(24).optional().nullable(),
-  customVoucherNumber: z.boolean().optional(),
-  noteReasonCode: z.string().max(64).optional().nullable(),
-  originalInvoiceLinks: z
-    .array(
-      z.object({
-        voucherId: z.string().optional().nullable(),
-        invoiceNumber: z.string(),
-        invoiceDate: z.string(),
-        invoiceValue: z.string(),
-      }),
-    )
-    .optional(),
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
-  narration: z.string().optional().nullable(),
-  partyName: z.string().optional().nullable(),
-  partyGstin: z.string().optional().nullable(),
-  placeOfSupply: z.string().optional().nullable(),
-  effectiveDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" })
-    .optional()
-    .nullable(),
-  referenceNo: z.string().optional().nullable(),
-  referenceDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" })
-    .optional()
-    .nullable(),
-  isInvoice: z.boolean().optional().default(false),
-  isOptional: z.boolean().optional().default(false),
-  isPostDated: z.boolean().optional().default(false),
-  purchaseOrderId: z.string().uuid().optional().nullable(),
-  grnId: z.string().uuid().optional().nullable(),
-  isServiceVoucher: z.boolean().optional(),
-  isReverseCharge: z.boolean().optional(),
-  serviceBillingMode: z
-    .enum(["one_time", "recurring", "milestone"])
-    .optional()
-    .nullable(),
-  serviceMilestoneLabel: z.string().max(120).optional().nullable(),
-  defaultCostCentreId: z.string().uuid().optional().nullable(),
-  defaultProfitCentreId: z.string().uuid().optional().nullable(),
-  referenceId: z.string().uuid().optional().nullable(),
-  voucherSubtype: z.string().max(120).optional().nullable(),
-  lines: z.array(voucherLineSchema).default([]),
-  stockLines: z.array(voucherStockLineSchema).optional().default([]),
-}).superRefine((data, ctx) => {
-  if (data.voucherType !== "stock_journal" && data.lines.length < 1) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["lines"],
-      message: "Voucher must have at least 1 line",
-    });
-  }
-  if (
-    data.voucherType === "stock_journal" &&
-    data.lines.length === 0 &&
-    data.stockLines.length === 0
-  ) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["stockLines"],
-      message:
-        "Stock journal must have at least 1 stock line or balanced GL lines",
-    });
-  }
-});
+export const createVoucherSchema = z
+  .object({
+    companyId: z.string().uuid(),
+    userId: z.string(),
+    voucherType: z.enum(VOUCHER_TYPES),
+    voucherNumber: z.string().optional(),
+    draftRef: z.string().max(24).optional().nullable(),
+    customVoucherNumber: z.boolean().optional(),
+    noteReasonCode: z.string().max(64).optional().nullable(),
+    originalInvoiceLinks: z
+      .array(
+        z.object({
+          voucherId: z.string().optional().nullable(),
+          invoiceNumber: z.string(),
+          invoiceDate: z.string(),
+          invoiceValue: z.string(),
+        }),
+      )
+      .optional(),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
+    narration: z.string().optional().nullable(),
+    partyName: z.string().optional().nullable(),
+    partyGstin: z.string().optional().nullable(),
+    placeOfSupply: z.string().optional().nullable(),
+    effectiveDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" })
+      .optional()
+      .nullable(),
+    referenceNo: z.string().optional().nullable(),
+    referenceDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" })
+      .optional()
+      .nullable(),
+    isInvoice: z.boolean().optional().default(false),
+    isOptional: z.boolean().optional().default(false),
+    isPostDated: z.boolean().optional().default(false),
+    purchaseOrderId: z.string().uuid().optional().nullable(),
+    grnId: z.string().uuid().optional().nullable(),
+    isServiceVoucher: z.boolean().optional(),
+    isReverseCharge: z.boolean().optional(),
+    serviceBillingMode: z
+      .enum(["one_time", "recurring", "milestone"])
+      .optional()
+      .nullable(),
+    serviceMilestoneLabel: z.string().max(120).optional().nullable(),
+    defaultCostCentreId: z.string().uuid().optional().nullable(),
+    defaultProfitCentreId: z.string().uuid().optional().nullable(),
+    referenceId: z.string().uuid().optional().nullable(),
+    voucherSubtype: z.string().max(120).optional().nullable(),
+    lines: z.array(voucherLineSchema).default([]),
+    stockLines: z.array(voucherStockLineSchema).optional().default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (data.voucherType !== "stock_journal" && data.lines.length < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["lines"],
+        message: "Voucher must have at least 1 line",
+      });
+    }
+    if (
+      data.voucherType === "stock_journal" &&
+      data.lines.length === 0 &&
+      data.stockLines.length === 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["stockLines"],
+        message:
+          "Stock journal must have at least 1 stock line or balanced GL lines",
+      });
+    }
+  });
 
 export type CreateVoucherInput = z.input<typeof createVoucherSchema>;
 
@@ -1174,9 +1195,8 @@ async function persistVoucherStockLineGranularityInTx(
   stock: z.output<typeof voucherStockLineSchema>,
 ): Promise<void> {
   if (
-    !caps.lineGranularityCols ||
-    !(
-      stock.accountId ||
+    caps.lineGranularityCols &&
+    (stock.accountId ||
       stock.profitCentreId ||
       stock.costCentreId ||
       stock.internalOrderId ||
@@ -1186,28 +1206,54 @@ async function persistVoucherStockLineGranularityInTx(
       stock.discountPercent != null ||
       stock.sourceOrderLineId ||
       stock.sourceGrnLineId ||
-      stock.sourceChallanLineId
-    )
+      stock.sourceChallanLineId)
   ) {
-    return;
+    await tx.execute(sql`
+      UPDATE voucher_stock_line
+      SET
+        account_id = ${stock.accountId ?? null}::uuid,
+        profit_centre_id = ${stock.profitCentreId ?? null}::uuid,
+        cost_centre_id = ${stock.costCentreId ?? null}::uuid,
+        internal_order_id = ${stock.internalOrderId ?? null}::uuid,
+        itc_eligibility = ${stock.itcEligibility ?? null},
+        tds_section = ${stock.tdsSection ?? null},
+        tds_rate = ${stock.tdsRate ?? null}::numeric,
+        discount_percent = ${stock.discountPercent ?? null}::numeric,
+        source_order_line_id = ${stock.sourceOrderLineId ?? null}::uuid,
+        source_grn_line_id = ${stock.sourceGrnLineId ?? null}::uuid,
+        source_challan_line_id = ${stock.sourceChallanLineId ?? null}::uuid
+      WHERE id = ${stockLineId}::uuid
+        AND company_id = ${companyId}::uuid
+    `);
   }
-  await tx.execute(sql`
-    UPDATE voucher_stock_line
-    SET
-      account_id = ${stock.accountId ?? null}::uuid,
-      profit_centre_id = ${stock.profitCentreId ?? null}::uuid,
-      cost_centre_id = ${stock.costCentreId ?? null}::uuid,
-      internal_order_id = ${stock.internalOrderId ?? null}::uuid,
-      itc_eligibility = ${stock.itcEligibility ?? null},
-      tds_section = ${stock.tdsSection ?? null},
-      tds_rate = ${stock.tdsRate ?? null}::numeric,
-      discount_percent = ${stock.discountPercent ?? null}::numeric,
-      source_order_line_id = ${stock.sourceOrderLineId ?? null}::uuid,
-      source_grn_line_id = ${stock.sourceGrnLineId ?? null}::uuid,
-      source_challan_line_id = ${stock.sourceChallanLineId ?? null}::uuid
-    WHERE id = ${stockLineId}::uuid
-      AND company_id = ${companyId}::uuid
-  `);
+
+  if (caps.multiUnitSnapshotCols) {
+    const rawFactor = stock.conversionFactor?.trim();
+    const convFactor = rawFactor && D(rawFactor).gt(0) ? rawFactor : "1.000000";
+    const enteredQtyStr = stock.enteredQty?.trim() || stock.quantity;
+    const baseQtyStr =
+      stock.baseQty?.trim() ||
+      D(enteredQtyStr)
+        .times(D(convFactor))
+        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP)
+        .toFixed(6);
+    const ratePerEnteredStr = stock.ratePerEnteredUnit?.trim() || stock.rate;
+    const enteredUnitSym =
+      stock.enteredUnitSymbol?.trim() || stock.unitSymbol?.trim() || null;
+
+    await tx.execute(sql`
+      UPDATE voucher_stock_line
+      SET
+        entered_qty = ${enteredQtyStr}::numeric,
+        entered_unit_id = ${stock.enteredUnitId ?? null}::uuid,
+        entered_unit_symbol = ${enteredUnitSym},
+        conversion_factor = ${convFactor}::numeric,
+        base_qty = ${baseQtyStr}::numeric,
+        rate_per_entered_unit = ${ratePerEnteredStr}::numeric
+      WHERE id = ${stockLineId}::uuid
+        AND company_id = ${companyId}::uuid
+    `);
+  }
 }
 
 async function cloneVoucherLineGranularityInTx(
@@ -1217,7 +1263,11 @@ async function cloneVoucherLineGranularityInTx(
   origLines: Array<{ id: string }>,
   clonedLines: Array<{ id: string }>,
 ): Promise<void> {
-  if (!caps.lineGranularityCols || origLines.length === 0 || clonedLines.length === 0) {
+  if (
+    !caps.lineGranularityCols ||
+    origLines.length === 0 ||
+    clonedLines.length === 0
+  ) {
     return;
   }
   const origIds = origLines.map((l) => l.id).filter(Boolean);
@@ -1236,7 +1286,10 @@ async function cloneVoucherLineGranularityInTx(
       discount_percent::text AS discount_percent
     FROM voucher_line
     WHERE company_id = ${companyId}::uuid
-      AND id IN (${sql.join(origIds.map((id) => sql`${id}::uuid`), sql`, `)})
+      AND id IN (${sql.join(
+        origIds.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
   `);
   const list = Array.isArray(rows)
     ? rows
@@ -2130,7 +2183,8 @@ export async function createAndPostVoucher(
     tx,
     {
       companyId: input.companyId,
-      operation: options?.operation ?? `kernel:createAndPost:${input.voucherType}`,
+      operation:
+        options?.operation ?? `kernel:createAndPost:${input.voucherType}`,
       idempotencyKey: options?.idempotencyKey,
     },
     async () => {
@@ -2527,7 +2581,12 @@ export async function cancelVoucher(
     await assertNotPeriodLocked(tx, companyId, revDate);
   }
   const lines = await lockVoucherAccounts(tx, companyId, voucherId);
-  const counterNum = await getNextVoucherNumber(tx, companyId, "journal", revDate);
+  const counterNum = await getNextVoucherNumber(
+    tx,
+    companyId,
+    "journal",
+    revDate,
+  );
 
   const [counterDraft] = await tx
     .insert(schema.voucher)
@@ -3342,7 +3401,8 @@ export async function verifyBooksHealth(
     companyId,
     healthy,
     checkedAt: new Date().toISOString(),
-    postedVoucherCount: parseInt(String(summaryRow?.posted_count ?? 0), 10) || 0,
+    postedVoucherCount:
+      parseInt(String(summaryRow?.posted_count ?? 0), 10) || 0,
     totalDebit,
     totalCredit,
     openingImbalance,
@@ -3661,3 +3721,4 @@ export * from "./migration/tally";
 export * from "./migration/tally-json";
 export * from "./migration/busy";
 export * from "./migration/commit";
+export * from "./document-type-compiler";

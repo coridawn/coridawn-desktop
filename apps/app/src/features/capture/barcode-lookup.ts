@@ -199,7 +199,10 @@ async function fetchOpenFactsProduct(
   try {
     const url = `https://${host}/api/v2/product/${encodeURIComponent(code)}?fields=product_name,brands,categories,quantity,packaging,image_front_small_url`;
     const res = await fetchImpl(url, {
-      headers: { "User-Agent": EXTERNAL_USER_AGENT, Accept: "application/json" },
+      headers: {
+        "User-Agent": EXTERNAL_USER_AGENT,
+        Accept: "application/json",
+      },
       signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
       cache: "no-store",
     });
@@ -242,7 +245,10 @@ async function fetchUpcItemDbProduct(
   try {
     const url = `https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`;
     const res = await fetchImpl(url, {
-      headers: { "User-Agent": EXTERNAL_USER_AGENT, Accept: "application/json" },
+      headers: {
+        "User-Agent": EXTERNAL_USER_AGENT,
+        Accept: "application/json",
+      },
       signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
       cache: "no-store",
     });
@@ -326,7 +332,9 @@ export async function lookupBarcodeWaterfall(
 ): Promise<BarcodeLookupResult> {
   const raw = input.code.trim();
   const gs1128 = parseGs1128Fields(raw);
-  const effectiveCode = gs1128.gtin ? gs1128.gtin.replace(/^0(?=\d{13}$)/, "") : raw;
+  const effectiveCode = gs1128.gtin
+    ? gs1128.gtin.replace(/^0(?=\d{13}$)/, "")
+    : raw;
   const capture = resolveBarcodeOrQr(raw);
   const format = detectBarcodeFormat(raw);
   const digits = effectiveCode.replace(/\D/g, "");
@@ -425,8 +433,10 @@ export async function lookupBarcodeWaterfall(
       existingItem: null,
       title:
         capture.kind === "gst_qr"
-          ? capture.gstQr?.docNo ?? capture.gstQr?.sellerGstin ?? "GST e-Invoice"
-          : capture.upiQr?.payeeName ?? capture.upiQr?.payeeVpa ?? "UPI QR",
+          ? (capture.gstQr?.docNo ??
+            capture.gstQr?.sellerGstin ??
+            "GST e-Invoice")
+          : (capture.upiQr?.payeeName ?? capture.upiQr?.payeeVpa ?? "UPI QR"),
       brand: null,
       description: null,
       barcode: null,
@@ -453,8 +463,10 @@ export async function lookupBarcodeWaterfall(
       const hsn = inferHsnFromMetadata(external.title, external.categories);
       const suggestedUom = mapQuantityToUom(external.quantity);
       const firstCategory =
-        external.categories?.split(",")[0]?.replace(/^[a-z]{2}:/i, "").trim() ||
-        null;
+        external.categories
+          ?.split(",")[0]
+          ?.replace(/^[a-z]{2}:/i, "")
+          .trim() || null;
       return {
         code: raw,
         format,

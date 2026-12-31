@@ -29,6 +29,7 @@ import {
   ensureSqlParserLoaded,
   validateReportSqlAst,
 } from "./sql-ast-allowlist";
+import { suggestVisualization, type ResultVizType } from "./sql-chart-suggest";
 import type { SqlCostClass } from "./sql-status-reducer";
 import {
   codepointOffsetToUtf16Index,
@@ -936,6 +937,151 @@ export async function executeGuardedSqlReport(
     throw new Error(mapped.message, { cause: err });
   } finally {
     if (pidKey) activeBackendPids.delete(pidKey);
+  }
+}
+
+export interface ScoutAnalyticalSqlResult {
+  ok: true;
+  columns: string[];
+  rows: Array<Record<string, unknown>>;
+  rowCount: number;
+  truncated: boolean;
+  durationMs: number;
+  suggestedChart: ResultVizType;
+}
+
+export interface ScoutAnalyticalSqlError {
+  ok: false;
+  error: string;
+  hint?: string;
+}
+
+/**
+ * Strictly read-only, AST-allowlisted, `report_reader`-scoped SQL runner for Scout.
+ * Enables dynamic ad-hoc analytics over `reporting.rpt_*` views without hardcoding
+ * canned reports, while preserving FORCE RLS, statement timeout, EXPLAIN cost cap,
+ * and full audit logging.
+ */
+export async function executeScoutAnalyticalSql(
+  scope: Pick<ReportScope, "companyId" | "userId">,
+  input: {
+    sqlText: string;
+    limit?: number;
+  },
+): Promise<ScoutAnalyticalSqlResult | ScoutAnalyticalSqlError> {
+  const start = Date.now();
+  let readSqlClient: ReturnType<typeof createSql>;
+  try {
+    readSqlClient = getSafeReadSqlClient();
+  } catch {
+    return {
+      ok: false,
+      error: "Read-only analytical query database is not configured.",
+    };
+  }
+
+  await ensureSqlParserLoaded();
+  const schema = await getReportingSchema(scope);
+  const analysis = analyzeReportSql(input.sqlText, schema.views);
+  if (!analysis.ok) {
+    await recordStudioAudit(scope, {
+      mode: "sql",
+      queryText: input.sqlText,
+      rowCount: 0,
+      durationMs: Date.now() - start,
+      status: "rejected",
+      errorMessage: analysis.error,
+    });
+    return {
+      ok: false,
+      error: analysis.error ?? "Query rejected by safety allowlist.",
+      hint: "Query only allowed reporting.rpt_* views with a single read-only SELECT statement.",
+    };
+  }
+
+  const limit = Math.min(Math.max(Math.floor(input.limit ?? 50), 1), 100);
+  const timeoutMs = 3000;
+  const safeWrappedQuery = `SELECT * FROM (${analysis.cleanedSql}) AS _scout_q LIMIT ${limit + 1}`;
+
+  try {
+    const execResult = await withTenantTx(
+      readSqlClient,
+      scope.companyId,
+      scope.userId,
+      async (tx) => {
+        await tx.execute(sql.raw("SET TRANSACTION READ ONLY"));
+        await tx.execute(sql.raw("SET LOCAL ROLE report_reader"));
+        await tx.execute(
+          sql.raw(`SET LOCAL statement_timeout = '${timeoutMs}ms'`),
+        );
+        await tx.execute(sql.raw("SET LOCAL search_path = reporting"));
+
+        const explainRows = await tx.execute<{
+          "QUERY PLAN": Array<{ Plan?: { "Total Cost"?: number } }>;
+        }>(sql.raw(`EXPLAIN (FORMAT JSON) ${safeWrappedQuery}`));
+
+        const totalCost = Number(
+          explainRows[0]?.["QUERY PLAN"]?.[0]?.Plan?.["Total Cost"] ?? 0,
+        );
+        if (Number.isFinite(totalCost) && totalCost > MAX_EXPLAIN_COST) {
+          throw new Error(
+            "Query is too expensive. Add a date range filter or aggregate with GROUP BY.",
+          );
+        }
+
+        const raw = await tx.execute<Record<string, unknown>>(
+          sql.raw(safeWrappedQuery),
+        );
+        return Array.from(raw);
+      },
+    );
+
+    const truncated = execResult.length > limit;
+    const sliced = truncated ? execResult.slice(0, limit) : execResult;
+    const serialized = serializeRows(sliced);
+    const durationMs = Date.now() - start;
+
+    await recordStudioAudit(scope, {
+      mode: "sql",
+      queryText: analysis.cleanedSql,
+      rowCount: serialized.rows.length,
+      durationMs,
+      status: "ok",
+    });
+
+    return {
+      ok: true,
+      columns: serialized.columns,
+      rows: serialized.rows,
+      rowCount: serialized.rows.length,
+      truncated,
+      durationMs,
+      suggestedChart: suggestVisualization(
+        serialized.columns,
+        serialized.rows,
+        schema.views,
+      ),
+    };
+  } catch (err) {
+    const mapped = mapPostgresErrorToDiagnostic(
+      err,
+      analysis.normalizedSql,
+      schema.views,
+      "SELECT * FROM (".length,
+    );
+    await recordStudioAudit(scope, {
+      mode: "sql",
+      queryText: analysis.cleanedSql,
+      rowCount: 0,
+      durationMs: Date.now() - start,
+      status: "error",
+      errorMessage: mapped.message,
+    });
+    return {
+      ok: false,
+      error: mapped.message,
+      hint: "Call describe_data_schema to verify exact view and column names, then retry with a valid SELECT.",
+    };
   }
 }
 

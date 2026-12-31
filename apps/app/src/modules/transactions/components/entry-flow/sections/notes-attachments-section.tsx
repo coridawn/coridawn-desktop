@@ -169,7 +169,7 @@ export function NotesAttachmentsSection({
           <div className="flex items-center justify-between gap-2">
             <Label
               htmlFor="voucher-notes-textarea"
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-xs font-semibold text-muted-foreground"
             >
               Notes / Narration
             </Label>
@@ -217,7 +217,7 @@ export function NotesAttachmentsSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Label
               htmlFor="voucher-terms-textarea"
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="text-xs font-semibold text-muted-foreground"
             >
               Terms &amp; Conditions
             </Label>
@@ -252,7 +252,7 @@ export function NotesAttachmentsSection({
           <div className="flex items-center justify-between">
             <Label
               htmlFor="voucher-attachment-input"
-              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"
+              className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5"
             >
               <PaperclipIcon className="size-3.5" aria-hidden="true" />
               <span>Attachments ({attachments.length})</span>

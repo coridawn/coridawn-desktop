@@ -6,49 +6,49 @@
 
 ## Counts per Entity
 
-| Entity | Field Entries | Distinct Files | Target Checklist |
-| --- | ---: | ---: | --- |
-| `voucher_header` | 346 | 49 | Required entity |
-| `UNRESOLVED` | 316 | 69 | Module / auxiliary |
-| `company_profile` | 177 | 20 | Required entity |
-| `item` | 160 | 17 | Required entity |
-| `bridge` | 93 | 20 | Module / auxiliary |
-| `capture` | 63 | 13 | Module / auxiliary |
-| `auth_account` | 59 | 10 | Module / auxiliary |
-| `settings` | 47 | 11 | Required entity |
-| `cpc_split` | 33 | 7 | Required entity |
-| `party` | 31 | 2 | Required entity |
-| `cost_centre` | 30 | 8 | Required entity |
-| `voucher_line` | 28 | 3 | Required entity |
-| `bill_allocation` | 24 | 7 | Required entity |
-| `ledger_account` | 24 | 3 | Required entity |
-| `godown` | 22 | 3 | Required entity |
-| `unit` | 14 | 2 | Required entity |
-| `profit_centre` | 13 | 11 | Required entity |
-| `stock_group` | 9 | 2 | Required entity |
-| `additional_charge` | 8 | 2 | Required entity |
-| `stock_category` | 6 | 2 | Required entity |
+| Entity              | Field Entries | Distinct Files | Target Checklist   |
+| ------------------- | ------------: | -------------: | ------------------ |
+| `voucher_header`    |           346 |             49 | Required entity    |
+| `UNRESOLVED`        |           316 |             69 | Module / auxiliary |
+| `company_profile`   |           177 |             20 | Required entity    |
+| `item`              |           160 |             17 | Required entity    |
+| `bridge`            |            93 |             20 | Module / auxiliary |
+| `capture`           |            63 |             13 | Module / auxiliary |
+| `auth_account`      |            59 |             10 | Module / auxiliary |
+| `settings`          |            47 |             11 | Required entity    |
+| `cpc_split`         |            33 |              7 | Required entity    |
+| `party`             |            31 |              2 | Required entity    |
+| `cost_centre`       |            30 |              8 | Required entity    |
+| `voucher_line`      |            28 |              3 | Required entity    |
+| `bill_allocation`   |            24 |              7 | Required entity    |
+| `ledger_account`    |            24 |              3 | Required entity    |
+| `godown`            |            22 |              3 | Required entity    |
+| `unit`              |            14 |              2 | Required entity    |
+| `profit_centre`     |            13 |             11 | Required entity    |
+| `stock_group`       |             9 |              2 | Required entity    |
+| `additional_charge` |             8 |              2 | Required entity    |
+| `stock_category`    |             6 |              2 | Required entity    |
 
 ## Required Entity Confirmation Checklist
 
-| Target Entity | Status | Count | Sample Files |
-| --- | --- | ---: | --- |
-| `voucher_header` | PRESENT | 346 | `apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx`, `apps/app/src/app/(shell)/vouchers/ai-actions.ts`, `apps/app/src/app/(shell)/vouchers/flow-actions.ts` |
-| `voucher_line` | PRESENT | 28 | `apps/app/src/modules/transactions/components/entry-flow/sections/items-section.tsx`, `apps/app/src/modules/transactions/components/entry-flow/v3/paper/LineTable/LineTable.tsx`, `apps/app/src/modules/transactions/entry-flow-form.tsx` |
-| `additional_charge` | PRESENT | 8 | `apps/app/src/modules/transactions/components/entry-flow/v3/inspector/DocumentTab.tsx`, `apps/app/src/modules/transactions/components/entry-flow/v3/paper/TotalsStack.tsx` |
-| `bill_allocation` | PRESENT | 24 | `apps/app/src/components/billwise/apply-to-bills-card.tsx`, `apps/app/src/components/billwise/bill-breakup-grid.tsx`, `apps/app/src/components/billwise/bill-drawer.tsx` |
-| `cpc_split` | PRESENT | 33 | `apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx`, `apps/app/src/components/patterns/allocation-editor-popover.tsx`, `apps/app/src/modules/cpc/allocations-workspace.tsx` |
-| `item` | PRESENT | 160 | `apps/app/src/app/(shell)/items/[itemId]/page.tsx`, `apps/app/src/app/(shell)/items/item-editor/components/master-picker-combobox.tsx`, `apps/app/src/app/(shell)/items/item-editor/components/opening-stock-distribution-card.tsx` |
-| `stock_group` | PRESENT | 9 | `apps/app/src/app/(shell)/items/item-editor/components/quick-add/group-quick-add.tsx`, `apps/app/src/components/masters/stock-group-form.tsx` |
-| `stock_category` | PRESENT | 6 | `apps/app/src/app/(shell)/items/item-editor/components/quick-add/category-quick-add.tsx`, `apps/app/src/components/masters/stock-category-form.tsx` |
-| `unit` | PRESENT | 14 | `apps/app/src/app/(shell)/items/item-editor/components/quick-add/unit-quick-add.tsx`, `apps/app/src/components/masters/stock-unit-form.tsx` |
-| `godown` | PRESENT | 22 | `apps/app/src/components/masters/godown-form.tsx`, `apps/app/src/components/patterns/godown-opening-stock-grid.tsx`, `apps/app/src/components/patterns/godown-picker.tsx` |
-| `party` | PRESENT | 31 | `apps/app/src/modules/parties/parties-screen.tsx`, `apps/app/src/modules/parties/party-profile.tsx` |
-| `ledger_account` | PRESENT | 24 | `apps/app/src/components/patterns/account-group-combobox.tsx`, `apps/app/src/modules/accounts/accounts-screen.tsx`, `apps/app/src/modules/reports/ledger-report-view.tsx` |
-| `cost_centre` | PRESENT | 30 | `apps/app/src/app/(shell)/analytics/analytics-client.tsx`, `apps/app/src/components/patterns/cpc-defaults-fields.tsx`, `apps/app/src/modules/cpc/centres-workspace.tsx` |
-| `profit_centre` | PRESENT | 13 | `apps/app/src/components/import/import-review-grid.tsx`, `apps/app/src/components/patterns/allocation-editor-popover.tsx`, `apps/app/src/components/patterns/cpc-defaults-fields.tsx` |
-| `company_profile` | PRESENT | 177 | `apps/accounts/src/app/api/onboarding/autofill/route.ts`, `apps/accounts/src/app/api/onboarding/bridge/[jobId]/companies/route.ts`, `apps/accounts/src/app/api/onboarding/bridge/[jobId]/complete/route.ts` |
-| `settings` | PRESENT | 47 | `apps/accounts/src/lib/onboarding-actions.ts`, `apps/app/src/app/(shell)/settings/duplicates/resolve-duplicates-client.tsx`, `apps/app/src/app/api/bridge/v2/settings/route.ts` |
+| Target Entity       | Status  | Count | Sample Files                                                                                                                                                                                                                              |
+| ------------------- | ------- | ----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `voucher_header`    | PRESENT |   346 | `apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx`, `apps/app/src/app/(shell)/vouchers/ai-actions.ts`, `apps/app/src/app/(shell)/vouchers/flow-actions.ts`                                                                |
+| `voucher_line`      | PRESENT |    28 | `apps/app/src/modules/transactions/components/entry-flow/sections/items-section.tsx`, `apps/app/src/modules/transactions/components/entry-flow/v3/paper/LineTable/LineTable.tsx`, `apps/app/src/modules/transactions/entry-flow-form.tsx` |
+| `additional_charge` | PRESENT |     8 | `apps/app/src/modules/transactions/components/entry-flow/v3/inspector/DocumentTab.tsx`, `apps/app/src/modules/transactions/components/entry-flow/v3/paper/TotalsStack.tsx`                                                                |
+| `bill_allocation`   | PRESENT |    24 | `apps/app/src/components/billwise/apply-to-bills-card.tsx`, `apps/app/src/components/billwise/bill-breakup-grid.tsx`, `apps/app/src/components/billwise/bill-drawer.tsx`                                                                  |
+| `cpc_split`         | PRESENT |    33 | `apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx`, `apps/app/src/components/patterns/allocation-editor-popover.tsx`, `apps/app/src/modules/cpc/allocations-workspace.tsx`                                                |
+| `item`              | PRESENT |   160 | `apps/app/src/app/(shell)/items/[itemId]/page.tsx`, `apps/app/src/app/(shell)/items/item-editor/components/master-picker-combobox.tsx`, `apps/app/src/app/(shell)/items/item-editor/components/opening-stock-distribution-card.tsx`       |
+| `stock_group`       | PRESENT |     9 | `apps/app/src/app/(shell)/items/item-editor/components/quick-add/group-quick-add.tsx`, `apps/app/src/components/masters/stock-group-form.tsx`                                                                                             |
+| `stock_category`    | PRESENT |     6 | `apps/app/src/app/(shell)/items/item-editor/components/quick-add/category-quick-add.tsx`, `apps/app/src/components/masters/stock-category-form.tsx`                                                                                       |
+| `unit`              | PRESENT |    14 | `apps/app/src/app/(shell)/items/item-editor/components/quick-add/unit-quick-add.tsx`, `apps/app/src/components/masters/stock-unit-form.tsx`                                                                                               |
+| `godown`            | PRESENT |    22 | `apps/app/src/components/masters/godown-form.tsx`, `apps/app/src/components/patterns/godown-opening-stock-grid.tsx`, `apps/app/src/components/patterns/godown-picker.tsx`                                                                 |
+| `party`             | PRESENT |    31 | `apps/app/src/modules/parties/parties-screen.tsx`, `apps/app/src/modules/parties/party-profile.tsx`                                                                                                                                       |
+| `ledger_account`    | PRESENT |    24 | `apps/app/src/components/patterns/account-group-combobox.tsx`, `apps/app/src/modules/accounts/accounts-screen.tsx`, `apps/app/src/modules/reports/ledger-report-view.tsx`                                                                 |
+| `cost_centre`       | PRESENT |    30 | `apps/app/src/app/(shell)/analytics/analytics-client.tsx`, `apps/app/src/components/patterns/cpc-defaults-fields.tsx`, `apps/app/src/modules/cpc/centres-workspace.tsx`                                                                   |
+| `profit_centre`     | PRESENT |    13 | `apps/app/src/components/import/import-review-grid.tsx`, `apps/app/src/components/patterns/allocation-editor-popover.tsx`, `apps/app/src/components/patterns/cpc-defaults-fields.tsx`                                                     |
+| `company_profile`   | PRESENT |   177 | `apps/accounts/src/app/api/onboarding/autofill/route.ts`, `apps/accounts/src/app/api/onboarding/bridge/[jobId]/companies/route.ts`, `apps/accounts/src/app/api/onboarding/bridge/[jobId]/complete/route.ts`                               |
+| `settings`          | PRESENT |    47 | `apps/accounts/src/lib/onboarding-actions.ts`, `apps/app/src/app/(shell)/settings/duplicates/resolve-duplicates-client.tsx`, `apps/app/src/app/api/bridge/v2/settings/route.ts`                                                           |
 
 ## `UNRESOLVED` Field Bindings
 

@@ -11,11 +11,11 @@ import {
 import {
   CheckIcon,
   ChevronsUpDownIcon,
-  Loader2Icon,
   PlusIcon,
   SearchIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   renderSelectDot,
   selectIconVisibilityClassName,
@@ -218,9 +218,9 @@ export function ComboboxInput({
         {...props}
       />
       {loading && (
-        <Loader2Icon
+        <Spinner
           aria-hidden="true"
-          className={cn(adornmentClassName, "pointer-events-none animate-spin")}
+          className={cn(adornmentClassName, "pointer-events-none")}
         />
       )}
       {!loading && showTrigger && (
@@ -322,10 +322,7 @@ export function ComboboxButton({
         <span className="inline-flex shrink-0 items-center">{endAddon}</span>
       )}
       {loading ? (
-        <Loader2Icon
-          aria-hidden="true"
-          className={cn(selectTriggerIconClassName, "animate-spin")}
-        />
+        <Spinner aria-hidden="true" className={selectTriggerIconClassName} />
       ) : (
         iconMode !== "never" && (
           <ComboboxPrimitive.Icon
@@ -368,7 +365,7 @@ export function ComboboxSearch({
       <ComboboxPrimitive.Input
         autoFocus={autoFocus}
         className={cn(
-          "h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground outline-none placeholder:text-text-disabled",
+          "h-control-default w-full min-w-0 bg-transparent ps-9 pe-9 text-label text-foreground caret-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground selection:bg-primary/20 selection:text-foreground",
           className,
         )}
         data-slot="combobox-search-input"
@@ -722,11 +719,11 @@ export function ComboboxChips({
     <ComboboxPrimitive.Chips
       aria-invalid={ariaData["aria-invalid"]}
       className={cn(
-        "relative inline-flex min-h-control-default w-full flex-wrap gap-1 rounded-control border-0 bg-surface p-1 text-label shadow-input outline-none transition-shadow duration-fast *:min-h-6",
-        "hover:shadow-input-strong focus-within:shadow-input-focus",
+        "relative inline-flex min-h-control-default w-full flex-wrap gap-1 rounded-control border-0 bg-surface p-1 text-label shadow-input outline-none transition-[background-color,box-shadow] duration-fast *:min-h-6",
+        "hover:shadow-input-strong focus-within:shadow-none focus-within:outline-solid focus-within:outline-2 focus-within:outline-ring focus-within:-outline-offset-1",
         "data-ai:bg-ai-field-bg data-ai:shadow-input-ai",
-        "aria-invalid:shadow-input-critical focus-within:aria-invalid:shadow-input-critical-focus",
-        "has-aria-invalid:shadow-input-critical focus-within:has-aria-invalid:shadow-input-critical-focus",
+        "aria-invalid:shadow-input-critical focus-within:aria-invalid:shadow-none focus-within:aria-invalid:outline-solid focus-within:aria-invalid:outline-2 focus-within:aria-invalid:outline-destructive focus-within:aria-invalid:-outline-offset-1",
+        "has-aria-invalid:shadow-input-critical focus-within:has-aria-invalid:shadow-none focus-within:has-aria-invalid:outline-solid focus-within:has-aria-invalid:outline-2 focus-within:has-aria-invalid:outline-destructive focus-within:has-aria-invalid:-outline-offset-1",
         "has-disabled:pointer-events-none has-disabled:bg-surface-subdued has-disabled:text-text-disabled has-disabled:shadow-input-disabled",
         className,
       )}
@@ -826,7 +823,8 @@ export interface UnifiedComboboxProps<TMeta = unknown> {
   value?: string | string[] | null;
   onValueChange: (
     value: string | string[] | null,
-    option?: UnifiedComboboxOption<TMeta> | UnifiedComboboxOption<TMeta>[] | null,
+    option?:
+      UnifiedComboboxOption<TMeta> | UnifiedComboboxOption<TMeta>[] | null,
   ) => void;
   options: readonly UnifiedComboboxOption<TMeta>[];
 
@@ -902,13 +900,16 @@ function writeUnifiedRecent(key: string | undefined, value: string): void {
 }
 
 function renderLeadingNode(
-  icon: React.ComponentType<{ className?: string }> | React.ReactNode | undefined,
+  icon:
+    React.ComponentType<{ className?: string }> | React.ReactNode | undefined,
 ): React.ReactNode {
   if (!icon) return null;
   if (React.isValidElement(icon)) return icon;
   if (typeof icon === "function") {
     const IconComp = icon as React.ComponentType<{ className?: string }>;
-    return <IconComp className="size-4 text-muted-foreground" aria-hidden="true" />;
+    return (
+      <IconComp className="size-4 text-muted-foreground" aria-hidden="true" />
+    );
   }
   return icon;
 }
@@ -970,11 +971,22 @@ export function UnifiedCombobox<TMeta = unknown>({
     return () => window.clearTimeout(timer);
   }, [open, search, onSearchChange]);
 
+  const dedupedOptions = React.useMemo(() => {
+    const seen = new Set<string>();
+    const out: UnifiedComboboxOption<TMeta>[] = [];
+    for (const opt of options) {
+      if (seen.has(opt.value)) continue;
+      seen.add(opt.value);
+      out.push(opt);
+    }
+    return out;
+  }, [options]);
+
   const optionByValue = React.useMemo(() => {
     const map = new Map<string, UnifiedComboboxOption<TMeta>>();
-    for (const opt of options) map.set(opt.value, opt);
+    for (const opt of dedupedOptions) map.set(opt.value, opt);
     return map;
-  }, [options]);
+  }, [dedupedOptions]);
 
   const selectedValues = React.useMemo(() => {
     if (multiple) {
@@ -1020,7 +1032,7 @@ export function UnifiedCombobox<TMeta = unknown>({
   const sections = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     const filtered = q
-      ? options.filter((o) => {
+      ? dedupedOptions.filter((o) => {
           const hay = [
             o.label,
             o.description ?? "",
@@ -1031,7 +1043,7 @@ export function UnifiedCombobox<TMeta = unknown>({
             .toLowerCase();
           return hay.includes(q);
         })
-      : [...options];
+      : [...dedupedOptions];
 
     const capped =
       filtered.length > UNIFIED_WINDOW_THRESHOLD && !q
@@ -1080,7 +1092,7 @@ export function UnifiedCombobox<TMeta = unknown>({
       totalMatches: filtered.length,
       truncated: filtered.length > capped.length,
     };
-  }, [options, search, recentIds, optionByValue]);
+  }, [dedupedOptions, search, recentIds, optionByValue]);
 
   const handleSelectSingle = (nextVal: string) => {
     if (emptyOption && nextVal === emptyValue) {
@@ -1130,9 +1142,7 @@ export function UnifiedCombobox<TMeta = unknown>({
             {opt.label}
           </span>
         </div>
-        {opt.badge ? (
-          <ComboboxItemMeta>{opt.badge}</ComboboxItemMeta>
-        ) : null}
+        {opt.badge ? <ComboboxItemMeta>{opt.badge}</ComboboxItemMeta> : null}
       </div>
     );
   };
@@ -1175,8 +1185,13 @@ export function UnifiedCombobox<TMeta = unknown>({
           ai={ai}
           loading={loading}
           startAddon={renderLeadingNode(leadingIcon)}
+          endAddon={
+            showClearBtn ? (
+              <span aria-hidden="true" className="w-5 shrink-0" />
+            ) : undefined
+          }
           title={triggerText ?? placeholder}
-          className={cn(showClearBtn && "pe-12", className)}
+          className={className}
         >
           {triggerText ? (
             <span
@@ -1198,7 +1213,7 @@ export function UnifiedCombobox<TMeta = unknown>({
             type="button"
             aria-label="Clear selection"
             onClick={handleClear}
-            className="absolute top-1/2 end-7 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute top-1/2 end-8 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <XIcon className="size-3" aria-hidden="true" />
           </button>
@@ -1207,10 +1222,7 @@ export function UnifiedCombobox<TMeta = unknown>({
 
       <ComboboxPopup
         align={align}
-        className={cn(
-          !popoverMatchTriggerWidth && "min-w-64",
-          popupClassName,
-        )}
+        className={cn(!popoverMatchTriggerWidth && "min-w-64", popupClassName)}
       >
         {searchable && <ComboboxSearch placeholder={searchPlaceholder} />}
 
@@ -1220,9 +1232,7 @@ export function UnifiedCombobox<TMeta = unknown>({
               value={emptyValue}
               description={emptyOption.description}
             >
-              <span className="text-muted-foreground">
-                {emptyOption.label}
-              </span>
+              <span className="text-muted-foreground">{emptyOption.label}</span>
             </ComboboxItem>
           )}
 

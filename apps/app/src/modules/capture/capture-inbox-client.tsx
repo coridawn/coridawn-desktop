@@ -14,6 +14,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useOptionalCaptureContext } from "./capture-provider";
 import { CompanionModal } from "./companion-modal";
@@ -227,17 +228,12 @@ export function CaptureInboxClient({
         </div>
 
         {documents.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 p-8 text-center">
-            <FileTextIcon
-              className="size-6 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <p className="text-sm font-medium">No captured documents yet</p>
-            <p className="text-xs text-muted-foreground">
-              Upload a supplier bill or pair your phone camera to create your
-              first draft.
-            </p>
-          </div>
+          <EmptyState
+            illustration="capture-inbox-empty"
+            icon={FileTextIcon}
+            title="No captured documents yet"
+            description="Upload a supplier bill or pair your phone camera to create your first draft."
+          />
         ) : (
           <div className="divide-y">
             {documents.map((doc) => (

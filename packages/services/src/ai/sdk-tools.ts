@@ -4,12 +4,14 @@ import { z } from "zod";
 import Decimal from "decimal.js";
 import type { ReportScope } from "@coridawn/contracts";
 import {
+  createTurnToolDedupeCache,
   getCurrentIstDate,
   resolveIndianPeriod,
   sanitizeForAssistant,
   sanitizeToolSlugLeakage,
   type StagedWorkspaceEntityType,
   type ToolName,
+  type TurnToolDedupeCache,
 } from "@coridawn/ai";
 import {
   createStagedChange,
@@ -29,6 +31,10 @@ import { suggestHsnAndTax } from "../stock/hsn-suggestions";
 import { createPartyService } from "../parties/index";
 import { createTransactionService } from "../transactions/index";
 import { resolveEntryFlow } from "../transactions/flows";
+import {
+  executeScoutAnalyticalSql,
+  getReportingSchema,
+} from "../reports/studio";
 import type { AiUserRole } from "./answer";
 
 const executor = createAiExecutor();
@@ -229,10 +235,26 @@ async function runCachedReadTool(
     status: "ok" | "failed";
     output: unknown;
   }) => void,
+  turnDedupe?: TurnToolDedupeCache,
 ) {
+  if (turnDedupe) {
+    const dup = turnDedupe.get(toolName, input);
+    if (dup.hit) {
+      const wrapped = turnDedupe.wrapDuplicateResult(dup.value);
+      onTrace?.({
+        tool: toolName,
+        input,
+        status: "ok",
+        output: wrapped,
+      });
+      return wrapped;
+    }
+  }
+
   const key = cacheKey(scope, toolName, input);
   const hit = readToolCache.get(key);
   if (hit && hit.expiresAt > Date.now()) {
+    turnDedupe?.set(toolName, input, hit.value);
     return hit.value;
   }
 
@@ -261,6 +283,7 @@ async function runCachedReadTool(
       value: clean,
       expiresAt: Date.now() + READ_CACHE_TTL_MS,
     });
+    turnDedupe?.set(toolName, input, clean);
     onTrace?.({
       tool: toolName,
       input: normalized,
@@ -298,6 +321,7 @@ export function createScoutSdkTools(
     }) => void;
   },
 ) {
+  const turnDedupe = createTurnToolDedupeCache();
   const persistStagedProposal = async (params: {
     entityType: StagedWorkspaceEntityType;
     label: string;
@@ -380,6 +404,7 @@ export function createScoutSdkTools(
           "get_business_snapshot",
           input,
           options.onTrace,
+          turnDedupe,
         ),
     }),
 
@@ -389,7 +414,13 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_sales", input, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "get_sales",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_expenses: tool({
@@ -397,7 +428,13 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_expenses", input, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "get_expenses",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_receivables: tool({
@@ -406,7 +443,13 @@ export function createScoutSdkTools(
       inputSchema: z.object({}),
       toModelOutput: toCompactModelOutput(),
       execute: async () =>
-        runCachedReadTool(scope, "get_receivables", {}, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "get_receivables",
+          {},
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_payables: tool({
@@ -414,7 +457,13 @@ export function createScoutSdkTools(
       inputSchema: z.object({}),
       toModelOutput: toCompactModelOutput(),
       execute: async () =>
-        runCachedReadTool(scope, "get_payables", {}, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "get_payables",
+          {},
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_gst_summary: tool({
@@ -423,7 +472,13 @@ export function createScoutSdkTools(
       inputSchema: periodSchema,
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_gst_summary", input, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "get_gst_summary",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_stock_position: tool({
@@ -432,7 +487,13 @@ export function createScoutSdkTools(
       inputSchema: z.object({ search: z.string().optional() }),
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_stock_position", input, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "get_stock_position",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     get_party_statement: tool({
@@ -445,7 +506,13 @@ export function createScoutSdkTools(
       }),
       toModelOutput: toCompactModelOutput(),
       execute: async (input) =>
-        runCachedReadTool(scope, "get_party_statement", input, options.onTrace),
+        runCachedReadTool(
+          scope,
+          "get_party_statement",
+          input,
+          options.onTrace,
+          turnDedupe,
+        ),
     }),
 
     search_accounting_records: tool({
@@ -462,7 +529,91 @@ export function createScoutSdkTools(
           "search_accounting_records",
           input,
           options.onTrace,
+          turnDedupe,
         ),
+    }),
+
+    top_n: tool({
+      description:
+        'Rank top records from real books. Use dimension="products" for best-selling products by actual posted sales revenue & qty, "customers" for top customers, "suppliers" for top suppliers, "expenses" for top expenses, or "items" for highest closing stock value.',
+      inputSchema: z.object({
+        dimension: z
+          .enum(["products", "customers", "suppliers", "expenses", "items"])
+          .default("products"),
+        limit: z.number().int().min(1).max(25).optional(),
+        period: z.string().optional(),
+        from: z.string().optional(),
+        to: z.string().optional(),
+      }),
+      toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
+      execute: async (input) =>
+        runCachedReadTool(scope, "top_n", input, options.onTrace, turnDedupe),
+    }),
+
+    describe_data_schema: tool({
+      description:
+        "Inspect the exact read-only reporting SQL views, columns, types, enum values, and join keys available for dynamic ad-hoc analytics via run_analytical_sql. Call once before writing custom SQL.",
+      inputSchema: z.object({}),
+      toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
+      execute: async () => {
+        const schema = await getReportingSchema(scope);
+        const out = sanitizeForAssistant({
+          views: schema.views.map((v) => ({
+            viewName: v.viewName,
+            description: v.description,
+            dateField: v.dateField,
+            joinKeys: v.joinKeys,
+            columns: v.columns.map((c) => ({
+              key: c.key,
+              type: c.type,
+              description: c.description,
+              ...(c.enumValues ? { enumValues: c.enumValues } : {}),
+            })),
+          })),
+          note: "For individual sold line-item product rankings (qty & revenue sold per item), prefer top_n(dimension='products'). For any other custom filter, grouping, comparison, or metric across vouchers, invoices, bills, ledger entries, parties, stock, cost centres, or budgets, write a single read-only PostgreSQL SELECT against reporting.rpt_* and pass it to run_analytical_sql.",
+        });
+        options.onTrace?.({
+          tool: "describe_data_schema",
+          input: {},
+          status: "ok",
+          output: out,
+        });
+        return out;
+      },
+    }),
+
+    run_analytical_sql: tool({
+      description:
+        "Execute a dynamic read-only PostgreSQL SELECT (or WITH CTE) query against allowlisted reporting.rpt_* views inside FORCE RLS + report_reader sandbox. Use for ANY custom, comparative, filtered, grouped, or ad-hoc question not covered verbatim by another tool. NEVER show raw SQL to the user.",
+      inputSchema: z.object({
+        sql: z
+          .string()
+          .min(6)
+          .max(4000)
+          .describe(
+            "Single read-only PostgreSQL SELECT query against reporting.rpt_* views (no trailing semicolon needed, no DDL/DML).",
+          ),
+        purpose: z
+          .string()
+          .max(120)
+          .optional()
+          .describe("Short plain-English summary of what this query answers"),
+        limit: z.number().int().min(1).max(100).optional(),
+      }),
+      toModelOutput: toCompactModelOutput(MAX_TOOL_REPORT_ROWS),
+      execute: async (input) => {
+        const result = await executeScoutAnalyticalSql(scope, {
+          sqlText: input.sql,
+          limit: input.limit ?? 50,
+        });
+        options.onTrace?.({
+          tool: "run_analytical_sql",
+          input: { purpose: input.purpose ?? "Custom analytical query" },
+          status: result.ok ? "ok" : "failed",
+          output: result.ok ? undefined : result.error,
+        });
+        return sanitizeForAssistant(result);
+      },
     }),
 
     generate_financial_report: tool({
@@ -517,6 +668,17 @@ export function createScoutSdkTools(
       }),
       toModelOutput: toCompactModelOutput(5),
       execute: async (input) => {
+        const dup = turnDedupe.get("suggest_hsn_sac", input);
+        if (dup.hit) {
+          const wrapped = turnDedupe.wrapDuplicateResult(dup.value);
+          options.onTrace?.({
+            tool: "suggest_hsn_sac",
+            input,
+            status: "ok",
+            output: wrapped,
+          });
+          return wrapped;
+        }
         try {
           const res = await suggestHsnAndTax(
             scope,
@@ -542,6 +704,7 @@ export function createScoutSdkTools(
               source: s.source,
             })),
           });
+          turnDedupe.set("suggest_hsn_sac", input, out);
           options.onTrace?.({
             tool: "suggest_hsn_sac",
             input,
@@ -975,7 +1138,7 @@ export function createScoutSdkTools(
 
     stage_draft_item: tool({
       description:
-        "Stage a proposed Stock Item or Service for Workspace Change Review without mutating the database.",
+        "Stage a proposed Stock Item or Service for Workspace Change Review without mutating the database. Call directly once HSN/GST and unit/group are fetched (target 2 steps total).",
       inputSchema: z.object({
         name: z.string().min(1).max(160),
         itemType: z.enum(["stock", "service"]).default("stock"),
@@ -1795,6 +1958,9 @@ export const VOICE_CALL_READ_ONLY_TOOL_NAMES = [
   "get_party_statement",
   "search_accounting_records",
   "generate_financial_report",
+  "describe_data_schema",
+  "run_analytical_sql",
+  "top_n",
   "navigate_to_page",
   "suggest_hsn_sac",
   "read_company_settings",
@@ -1811,13 +1977,31 @@ export const VOICE_CALL_READ_ONLY_TOOL_NAMES = [
 export type VoiceCallReadOnlyToolName =
   (typeof VOICE_CALL_READ_ONLY_TOOL_NAMES)[number];
 
+export const VOICE_CALL_TOOL_NAMES = [
+  ...VOICE_CALL_READ_ONLY_TOOL_NAMES,
+  "stage_draft_item",
+  "stage_draft_stock_group",
+  "stage_draft_party",
+  "stage_draft_invoice",
+  "stage_ledger_allocation",
+  "update_staged_change",
+  "create_item_draft",
+  "create_invoice_draft",
+  "record_receipt_draft",
+] as const;
+
+export type VoiceCallToolName = (typeof VOICE_CALL_TOOL_NAMES)[number];
+
 /**
- * Strictly read-only + navigation toolset for Conversational Voice Call mode.
- * Excludes all draft creation, staging, approval, and subagent mutation tools.
+ * Full safe toolset for Conversational Voice Call mode:
+ * read/analytics/SQL/navigation + human-in-the-loop draft staging tools.
+ * Never auto-posts accounting entries; all writes create drafts or staged proposals.
  */
 export function createScoutVoiceCallTools(
   scope: ReportScope,
   options: {
+    role?: AiUserRole;
+    chatId?: string;
     aiRequestId?: string;
     companyStateCode?: string | null;
     onTrace?: (trace: {
@@ -1829,14 +2013,15 @@ export function createScoutVoiceCallTools(
   } = {},
 ) {
   const full = createScoutSdkTools(scope, {
-    role: "viewer",
-    mode: "interactive",
+    role: options.role ?? "viewer",
+    chatId: options.chatId,
+    mode: "full",
     aiRequestId: options.aiRequestId,
     companyStateCode: options.companyStateCode,
     onTrace: options.onTrace,
   });
 
-  const allowedSet = new Set<string>(VOICE_CALL_READ_ONLY_TOOL_NAMES);
+  const allowedSet = new Set<string>(VOICE_CALL_TOOL_NAMES);
   const picked: Record<string, unknown> = {};
   for (const [name, def] of Object.entries(full)) {
     if (allowedSet.has(name)) {
@@ -1845,6 +2030,6 @@ export function createScoutVoiceCallTools(
   }
   return picked as Pick<
     ReturnType<typeof createScoutSdkTools>,
-    VoiceCallReadOnlyToolName
+    VoiceCallToolName
   >;
 }

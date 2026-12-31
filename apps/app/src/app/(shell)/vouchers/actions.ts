@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import {
   and,
   asc,
@@ -33,6 +34,7 @@ import {
   type ReportScope,
   type TaxCalculationType,
 } from "@coridawn/contracts";
+import type { UnitConversionInputRow } from "@coridawn/services/inventory/unit-conversion";
 import {
   DuplicateGuardError,
   enforceDuplicatesInTx,
@@ -66,6 +68,13 @@ import {
 
 const dbSql = createSql();
 
+function revalidateVoucherPaths() {
+  revalidatePath("/", "layout");
+  revalidatePath("/vouchers");
+  revalidatePath("/purchases/bills");
+  revalidatePath("/sales/invoices");
+}
+
 type DraftResult = Awaited<ReturnType<typeof createDraftVoucher>>;
 type PostResult = Awaited<ReturnType<typeof postVoucher>>;
 type ReverseResult = Awaited<ReturnType<typeof reverseVoucher>>;
@@ -78,13 +87,14 @@ type BillAllocationRow = typeof schema.billAllocation.$inferSelect;
 export type StockItemOption = {
   id: string;
   name: string;
-  itemType: "stock" | "service";
+  itemType: "stock" | "service" | "non-stock";
   unitId?: string | null;
   baseUnit: string | null;
   defaultPurchaseUnitId?: string | null;
   defaultPurchaseUnit?: string | null;
   defaultSalesUnitId?: string | null;
   defaultSalesUnit?: string | null;
+  unitConversions?: UnitConversionInputRow[];
   hsnSac: string | null;
   gstRate: string | null;
   standardSellingPrice: string | null;
@@ -580,10 +590,14 @@ export async function getVoucherByIdAction(
 
     return { ok: true, data };
   } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : "";
+    const isNotFound =
+      /voucher not found/i.test(rawMsg) ||
+      /invalid input syntax for type uuid/i.test(rawMsg);
     return {
       ok: false,
       error: messageOf(err, "Failed to load voucher details"),
-      code: "NOT_FOUND",
+      code: isNotFound ? "NOT_FOUND" : "ACTION_FAILED",
     };
   }
 }
@@ -777,6 +791,7 @@ export async function getInventoryMastersAction(
       }));
 
       const [
+        convRows,
         godowns,
         units,
         stockGroups,
@@ -785,6 +800,42 @@ export async function getInventoryMastersAction(
         expenseLedgers,
         companyFlags,
       ] = await Promise.all([
+        tx.execute<{
+          itemId: string;
+          altUnitId: string;
+          altUnitSymbol: string | null;
+          altUnitName: string;
+          baseUnitId: string;
+          parentUnitId: string | null;
+          parentUnitSymbol: string | null;
+          parentUnitName: string | null;
+          parentFactor: string | null;
+          purchaseRate: string | null;
+          salesRate: string | null;
+          factor: string;
+          role: string | null;
+          sortOrder: number;
+        }>(sql`
+          SELECT c.item_id::text AS "itemId",
+                 c.alt_unit_id::text AS "altUnitId",
+                 au.symbol AS "altUnitSymbol",
+                 au.name AS "altUnitName",
+                 c.base_unit_id::text AS "baseUnitId",
+                 c.parent_unit_id::text AS "parentUnitId",
+                 pu.symbol AS "parentUnitSymbol",
+                 pu.name AS "parentUnitName",
+                 c.parent_factor::text AS "parentFactor",
+                 c.purchase_rate::text AS "purchaseRate",
+                 c.sales_rate::text AS "salesRate",
+                 c.factor::text AS factor,
+                 COALESCE(c.role, 'both') AS role,
+                 c.sort_order::int AS "sortOrder"
+          FROM item_unit_conversion c
+          JOIN unit au ON au.id = c.alt_unit_id AND au.company_id = c.company_id
+          LEFT JOIN unit pu ON pu.id = c.parent_unit_id AND pu.company_id = c.company_id
+          WHERE c.company_id = ${companyId}::uuid
+          ORDER BY c.sort_order ASC, c.created_at ASC
+        `),
         tx
           .select({
             id: schema.godown.id,
@@ -877,14 +928,40 @@ export async function getInventoryMastersAction(
           .limit(1),
       ]);
 
+      const convByItem = new Map<string, UnitConversionInputRow[]>();
+      for (const c of convRows) {
+        const list = convByItem.get(c.itemId);
+        const row: UnitConversionInputRow = {
+          altUnitId: c.altUnitId,
+          altUnitSymbol: c.altUnitSymbol ?? null,
+          altUnitName: c.altUnitName,
+          baseUnitId: c.baseUnitId,
+          parentUnitId: c.parentUnitId ?? null,
+          parentUnitSymbol: c.parentUnitSymbol ?? null,
+          parentUnitName: c.parentUnitName ?? null,
+          parentFactor: c.parentFactor ?? null,
+          purchaseRate: c.purchaseRate ?? null,
+          salesRate: c.salesRate ?? null,
+          factor: c.factor,
+          role: c.role ?? "both",
+          sortOrder: c.sortOrder ?? 0,
+        };
+        if (list) list.push(row);
+        else convByItem.set(c.itemId, [row]);
+      }
+
       const enrichedItems = items.map((item) => {
-        if (!item.stockGroupId) return item;
+        const unitConversions = convByItem.get(item.id) ?? [];
+        if (!item.stockGroupId) {
+          return { ...item, unitConversions };
+        }
         const grp = resolveInheritedGroupCpcDefaults(
           stockGroups,
           item.stockGroupId,
         );
         return {
           ...item,
+          unitConversions,
           resolvedGroupCostCentreId: grp.defaultCostCentreId,
           resolvedGroupCostCentreName: grp.costCentreSourceGroupName,
           resolvedGroupProfitCentreId: grp.defaultProfitCentreId,
@@ -919,7 +996,7 @@ export interface QuickCreateItemInput {
   sku?: string | null;
   alias?: string | null;
   description?: string | null;
-  itemType: "stock" | "service";
+  itemType: "stock" | "service" | "non-stock";
   stockGroupId?: string | null;
   stockCategoryId?: string | null;
   defaultGodownId?: string | null;
@@ -1127,7 +1204,7 @@ export async function quickCreateItemAction(
         }
       }
 
-      // 2. Resolve default sales and purchase ledgers for income/expense (respect explicit overrides)
+      // 2. Resolve default sales and purchase ledgers for income/expense (respect explicit overrides; exclude import/export/return ledgers)
       const salesAccount = input.incomeAccountId
         ? [{ id: input.incomeAccountId }]
         : await tx.execute<{ id: string }>(sql`
@@ -1135,7 +1212,18 @@ export async function quickCreateItemAction(
             JOIN account_group g ON g.id = a.account_group_id
             WHERE a.company_id = ${companyId}::uuid
               AND (g.reserved_key = 'sales_accounts' OR g.nature = 'income' OR lower(btrim(a.name)) = 'sales')
-            ORDER BY CASE WHEN g.reserved_key = 'sales_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'sales' THEN 1 ELSE 2 END
+              AND upper(coalesce(a.code, '')) NOT IN ('SAL_EXPORT', 'SAL_EXEMPT', 'SAL_RET')
+              AND lower(a.name) NOT LIKE '%export%'
+              AND lower(a.name) NOT LIKE '%exempt%'
+              AND lower(a.name) NOT LIKE '%return%'
+            ORDER BY
+              CASE
+                WHEN upper(coalesce(a.code, '')) = 'SAL01' THEN 0
+                WHEN lower(btrim(a.name)) IN ('sales account', 'sales') THEN 1
+                WHEN g.reserved_key = 'sales_accounts' THEN 2
+                ELSE 3
+              END,
+              a.name ASC
             LIMIT 1
           `);
       const purchaseAccount = input.expenseAccountId
@@ -1145,7 +1233,17 @@ export async function quickCreateItemAction(
             JOIN account_group g ON g.id = a.account_group_id
             WHERE a.company_id = ${companyId}::uuid
               AND (g.reserved_key = 'purchase_accounts' OR g.nature = 'expense' OR lower(btrim(a.name)) = 'purchase')
-            ORDER BY CASE WHEN g.reserved_key = 'purchase_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'purchase' THEN 1 ELSE 2 END
+              AND upper(coalesce(a.code, '')) NOT IN ('PUR_IMPORT', 'PUR_RET')
+              AND lower(a.name) NOT LIKE '%import%'
+              AND lower(a.name) NOT LIKE '%return%'
+            ORDER BY
+              CASE
+                WHEN upper(coalesce(a.code, '')) = 'PUR01' THEN 0
+                WHEN lower(btrim(a.name)) IN ('purchase account', 'purchases', 'purchase') THEN 1
+                WHEN g.reserved_key = 'purchase_accounts' THEN 2
+                ELSE 3
+              END,
+              a.name ASC
             LIMIT 1
           `);
 
@@ -1611,6 +1709,7 @@ export async function createDraftVoucherAction(
       });
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: result };
   } catch (err) {
     return {
@@ -1642,6 +1741,7 @@ export async function updateDraftVoucherAction(
       });
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: result };
   } catch (err) {
     return {
@@ -1673,6 +1773,7 @@ export async function postVoucherAction(
       return postVoucher(tx, companyId, userId, voucherId);
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: posted };
   } catch (err) {
     return {
@@ -1727,6 +1828,7 @@ export async function reverseVoucherAction(
       return reversed;
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: res };
   } catch (err) {
     return {
@@ -1810,6 +1912,7 @@ export async function amendVoucherAction(
       return result;
     });
 
+    revalidateVoucherPaths();
     return { ok: true, data: amended };
   } catch (err) {
     return {

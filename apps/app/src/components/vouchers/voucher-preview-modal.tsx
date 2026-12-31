@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { formatVoucherType } from "@coridawn/contracts";
 import { type VoucherPreviewResult } from "@coridawn/kernel";
 import {
   Dialog,
@@ -50,8 +51,8 @@ export function VoucherPreviewModal({
           <div className="flex items-center justify-between">
             <DialogTitle>Accounting Ledger Preview</DialogTitle>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="uppercase tabular-nums">
-                {voucherType}
+              <Badge variant="outline">
+                {formatVoucherType(voucherType, "ca_pro")}
               </Badge>
               <span className="text-xs text-muted-foreground">
                 {voucherDate}

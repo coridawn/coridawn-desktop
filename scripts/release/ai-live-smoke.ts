@@ -6,7 +6,10 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { getScoutModelConfig, runAiHealthSmoke } from "../../packages/ai/src/server";
+import {
+  getScoutModelConfig,
+  runAiHealthSmoke,
+} from "../../packages/ai/src/server";
 
 function loadWorkspaceEnv(): void {
   for (const filename of [".env", ".env.local"]) {

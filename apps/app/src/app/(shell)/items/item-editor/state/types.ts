@@ -7,10 +7,7 @@ import type {
   ItemType,
   ItemVariantRow,
 } from "@coridawn/contracts";
-import type {
-  CostCentreRow,
-  ProfitCentreRow,
-} from "@coridawn/services/cpc";
+import type { CostCentreRow, ProfitCentreRow } from "@coridawn/services/cpc";
 import type {
   GodownRow,
   HsnSuggestion,
@@ -54,10 +51,7 @@ export interface ItemEditorBundle {
 }
 
 export type ExtendedItemItcEligibility =
-  | "eligible"
-  | "ineligible_17_5"
-  | "capital_goods"
-  | "input_services";
+  "eligible" | "ineligible_17_5" | "capital_goods" | "input_services";
 
 export interface ItemEditorState {
   data: ItemFormData;

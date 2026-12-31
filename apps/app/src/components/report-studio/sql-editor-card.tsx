@@ -40,13 +40,13 @@ import {
   CopyIcon,
   HelpCircleIcon,
   KeyboardIcon,
-  LoaderIcon,
   RedoIcon,
   SlidersIcon,
   TerminalIcon,
   UndoIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   Popover,
   PopoverContent,
@@ -604,10 +604,7 @@ export function SqlEditorCard({
               data-testid="sql-cancel-run"
               onClick={onCancelRun}
             >
-              <LoaderIcon
-                className="size-3.5 animate-spin"
-                aria-hidden="true"
-              />
+              <Spinner className="size-3.5" aria-hidden="true" />
               Cancel
             </Button>
           ) : (

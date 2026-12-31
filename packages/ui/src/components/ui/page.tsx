@@ -16,7 +16,10 @@ export interface PageProps extends React.HTMLAttributes<HTMLElement> {
   children?: React.ReactNode;
 }
 
-const INLINE_SIZE_TOKENS: Record<NonNullable<PageProps["inlineSize"]>, string> = {
+const INLINE_SIZE_TOKENS: Record<
+  NonNullable<PageProps["inlineSize"]>,
+  string
+> = {
   small: "var(--cd-page-inline-small)",
   base: "var(--cd-page-inline-base)",
   large: "var(--cd-page-inline-large)",
@@ -41,7 +44,10 @@ export function Page({
     <main
       data-slot="page"
       aria-label={heading}
-      className={cn("mx-auto flex w-full flex-col gap-5 cd-scroll-pb", className)}
+      className={cn(
+        "mx-auto flex w-full flex-col gap-5 cd-scroll-pb",
+        className,
+      )}
       style={{
         maxWidth: INLINE_SIZE_TOKENS[inlineSize],
         ...style,

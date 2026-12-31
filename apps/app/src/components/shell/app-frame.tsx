@@ -4,14 +4,7 @@ import { SidebarProvider } from "@coridawn/ui/components/ui/sidebar";
 import { Sheet, SheetPopup } from "@coridawn/ui/components/ui/sheet";
 import { ToastProvider } from "@coridawn/ui/components/ui/toast";
 import { TooltipProvider } from "@coridawn/ui/components/ui/tooltip";
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { PageContextSnapshot } from "@coridawn/ai";
@@ -32,11 +25,16 @@ import { SidekickPal } from "@/components/assistant/sidekick-pal";
 import { WorkspaceReviewFrame } from "@/components/assistant/workspace-review-frame";
 import { FavoritesProvider, useFavorites } from "./favorites-context";
 import { KeyboardShortcutsModal } from "./modals/keyboard-shortcuts-modal";
+import { CustomizeRailDialog } from "./modals/customize-rail-dialog";
 import { StarredManagerModal } from "./modals/starred-manager-modal";
-import { PrimarySidebar } from "./primary-sidebar";
+import {
+  PrimarySidebar,
+  ShellTrialAurora,
+  shouldShowTrialAurora,
+} from "./primary-sidebar";
 import { SectionSidebar } from "./section-sidebar";
 import { SettingsSidebar } from "./settings-sidebar";
-import { ShellProvider, useShell } from "./shell-context";
+import { isVoucherStudioRoute, ShellProvider, useShell } from "./shell-context";
 import {
   AssistantContextProvider,
   buildRouteFallbackContext,
@@ -71,6 +69,7 @@ export function AppFrame({
   initialNavFavorites,
   initialBillingSummary = null,
   accountsUrl = DEFAULT_ACCOUNTS_URL,
+  demoSwitcherAllowed = false,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
@@ -78,6 +77,7 @@ export function AppFrame({
   initialNavFavorites?: InitialNavFavoritesBundle;
   initialBillingSummary?: BillingSummary | null;
   accountsUrl?: string;
+  demoSwitcherAllowed?: boolean;
 }) {
   return (
     <ShellProvider
@@ -101,6 +101,7 @@ export function AppFrame({
             initialTenant={initialTenant}
             initialNavFavorites={initialNavFavorites}
             initialBillingSummary={initialBillingSummary}
+            demoSwitcherAllowed={demoSwitcherAllowed}
           >
             {children}
           </AppFrameContent>
@@ -161,21 +162,29 @@ function AppFrameContent({
   initialTenant,
   initialNavFavorites,
   initialBillingSummary = null,
+  demoSwitcherAllowed = false,
 }: {
   children: React.ReactNode;
   initialTenant?: Tenant | null;
   initialNavFavorites?: InitialNavFavoritesBundle;
   initialBillingSummary?: BillingSummary | null;
+  demoSwitcherAllowed?: boolean;
 }) {
   const hrefFor = useCompanyHref(initialTenant?.handle);
   const { open: dashboardDrawerOpen } = useDashboardDrawerState();
   const {
     prefs,
     isSettingsMode,
+    isSecondaryVisible,
+    isStudioLayout,
     isRail,
+    workspaceMode,
+    setScoutAutoRail,
     hideAdvanced,
     mobileDrawerOpen,
     setMobileDrawerOpen,
+    customizeOpen,
+    setCustomizeOpen,
   } = useShell();
 
   useEffect(() => {
@@ -288,10 +297,7 @@ function AppFrameContent({
 
   const [aiPanelWidth, setAiPanelWidth] = useState(396);
   const [viewportWidth, setViewportWidth] = useState<number>(1440);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const userPreferredSidebarOpenRef = useRef(true);
-  const autoCollapsedRef = useRef(false);
-  const manualOverrideInCrampRef = useRef(false);
+  const [manualOverrideInCramp, setManualOverrideInCramp] = useState(false);
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
@@ -300,37 +306,40 @@ function AppFrameContent({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const isDesktop = viewportWidth >= 768;
-  const isSmudged =
-    isDesktop && viewportWidth - (open ? aiPanelWidth : 0) - 220 < 900;
+  const isVoucherStudio = isVoucherStudioRoute(pathname);
+  const isEntryStudio =
+    pathname === "/sales/invoices/new" ||
+    pathname === "/vouchers/new" ||
+    pathname === "/sales/credit-notes/new" ||
+    pathname === "/purchases/debit-notes/new";
+  const shouldAutoRailForScout =
+    (open && viewportWidth >= 1024 && viewportWidth < 1600) ||
+    (isVoucherStudio && viewportWidth >= 1024 && viewportWidth < 1500);
 
   useEffect(() => {
-    if (isSmudged) {
-      if (!manualOverrideInCrampRef.current && sidebarOpen) {
-        autoCollapsedRef.current = true;
-        setSidebarOpen(false);
-      }
-    } else {
-      manualOverrideInCrampRef.current = false;
-      if (autoCollapsedRef.current && userPreferredSidebarOpenRef.current) {
-        autoCollapsedRef.current = false;
-        setSidebarOpen(true);
-      }
+    if (!shouldAutoRailForScout) {
+      setManualOverrideInCramp(false);
+      setScoutAutoRail(false);
+      return;
     }
-  }, [isSmudged, sidebarOpen]);
+    if (!manualOverrideInCramp) {
+      setScoutAutoRail(true);
+    }
+  }, [shouldAutoRailForScout, manualOverrideInCramp, setScoutAutoRail]);
 
   const handleSidebarOpenChange = useCallback(
     (nextOpen: boolean) => {
-      userPreferredSidebarOpenRef.current = nextOpen;
-      if (isSmudged && nextOpen) {
-        manualOverrideInCrampRef.current = true;
-        autoCollapsedRef.current = false;
-      } else if (!nextOpen) {
-        autoCollapsedRef.current = false;
+      if (shouldAutoRailForScout) {
+        if (nextOpen) {
+          setManualOverrideInCramp(true);
+          setScoutAutoRail(false);
+        } else {
+          setManualOverrideInCramp(false);
+          setScoutAutoRail(true);
+        }
       }
-      setSidebarOpen(nextOpen);
     },
-    [isSmudged],
+    [shouldAutoRailForScout, setScoutAutoRail],
   );
 
   const ai = useMemo<AiPanelContextValue>(
@@ -382,151 +391,218 @@ function AppFrameContent({
                   data-layer="L0"
                   data-slot="app-frame"
                   data-effects-mode={prefs.effectsMode}
-                  className="flex h-dvh w-full overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
+                  className="relative flex h-dvh w-full flex-col overflow-hidden bg-shell-bg text-shell-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
                   open={!isRail}
                   onOpenChange={handleSidebarOpenChange}
                 >
-                  {/* Desktop primary sidebar + optional secondary (Settings or Section) sidebar */}
-                  <div
-                    data-print-hide
-                    className="hidden h-dvh shrink-0 lg:flex print:hidden"
-                  >
-                    <Suspense fallback={null}>
-                      <PrimarySidebar
+                  {/* Shared L0 Chalkhill fluid aurora extending seamlessly under top bar, rail & behind the rounded L1 sheet */}
+                  {!isStudioLayout &&
+                    shouldShowTrialAurora(initialBillingSummary) && (
+                      <ShellTrialAurora className="shell-trial-fluid-backdrop hidden lg:block print:hidden" />
+                    )}
+
+                  {/* Unified Seamless L0 Top Bar (48px, spans edge-to-edge above rail + L1 sheet) */}
+                  {!isStudioLayout && (
+                    <Suspense fallback={<div className="h-12 shrink-0" />}>
+                      <FrameHeader
+                        isDemo={Boolean(initialTenant?.isDemo)}
+                        currentUserId={initialTenant?.userId}
+                        demoSwitcherAllowed={demoSwitcherAllowed}
                         initialTenant={initialTenant}
                         initialBillingSummary={initialBillingSummary}
                       />
                     </Suspense>
-                    {isSettingsMode ? (
-                      <SettingsSidebar initialTenant={initialTenant} />
-                    ) : (
-                      <SectionSidebar />
-                    )}
-                  </div>
+                  )}
 
-                  {/* Mobile off-canvas drawer (<1024px / lg) */}
-                  <Sheet
-                    open={mobileDrawerOpen}
-                    onOpenChange={setMobileDrawerOpen}
-                  >
-                    <SheetPopup
-                      side="left"
-                      showCloseButton={false}
-                      className="z-50 w-nav max-w-drawer-mobile border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
-                    >
-                      <Suspense fallback={null}>
-                        {isSettingsMode ? (
-                          <SettingsSidebar initialTenant={initialTenant} />
-                        ) : (
+                  {/* Horizontal Workspace Row: Left Rail (+ optional secondary sidebar) + Rounded L1 Sheet + AI Panel */}
+                  <div className="relative z-10 flex min-h-0 w-full flex-1 flex-row">
+                    {!isStudioLayout && (
+                      <div
+                        data-print-hide
+                        className="relative z-10 hidden h-full shrink-0 lg:flex print:hidden"
+                      >
+                        <Suspense fallback={null}>
                           <PrimarySidebar
                             initialTenant={initialTenant}
                             initialBillingSummary={initialBillingSummary}
-                            forceExpanded
+                            forceRail={isSettingsMode || isSecondaryVisible}
+                            renderLocalAurora={false}
+                            transparentCanvas
                           />
-                        )}
-                      </Suspense>
-                    </SheetPopup>
-                  </Sheet>
-
-                  {/* White rounded content card + AI side panel */}
-                  <div className="flex h-dvh min-w-0 flex-1 flex-row gap-1 overflow-hidden bg-shell-bg py-shell-gutter pr-shell-gutter pb-shell-gutter pl-0 max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0">
-                    <div
-                      data-layer="L1"
-                      data-drawer-open={
-                        dashboardDrawerOpen ? "true" : undefined
-                      }
-                      className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-shell-card bg-page-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:block print:h-auto print:overflow-visible print:rounded-none print:bg-print-surface"
-                    >
-                      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
-                        <WorkspaceReviewFrame />
-                        <Suspense fallback={<div className="h-12 shrink-0" />}>
-                          <FrameHeader
-                            isDemo={Boolean(initialTenant?.isDemo)}
-                            currentUserId={initialTenant?.userId}
-                          />
-                        </Suspense>
-                        <OfflineStatusBanner outbox={offlineOutbox} />
-                        {initialBillingSummary?.isWriteBlocked && (
                           <div
-                            role="status"
-                            data-testid="billing-lock-banner"
-                            className="flex flex-wrap items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-xs text-foreground print:hidden"
+                            data-slot="section-sidebar-slot"
+                            data-open={
+                              !isSettingsMode && isSecondaryVisible
+                                ? "true"
+                                : "false"
+                            }
+                            aria-hidden={isSettingsMode || !isSecondaryVisible}
+                            inert={isSettingsMode || !isSecondaryVisible}
+                            className="shell-secondary-slot h-full shrink-0"
                           >
-                            <div className="flex items-center gap-2 font-medium">
-                              <LockIcon
-                                className="size-3.5 shrink-0 text-destructive"
-                                aria-hidden="true"
-                              />
-                              <span>
-                                Subscription locked — read-only mode. Creating
-                                or editing vouchers is disabled until renewed,
-                                while all reports and exports remain accessible.
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                render={
-                                  <Link href={hrefFor("/settings/backup")} />
-                                }
-                                variant="secondary"
-                                size="sm"
-                                className="gap-1"
-                              >
-                                <DownloadIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                                <span>Export data</span>
-                              </Button>
-                              <Button
-                                render={
-                                  <Link href={hrefFor("/billing/plans")} />
-                                }
-                                size="sm"
-                                variant="primary"
-                                tone="critical"
-                              >
-                                Renew plan
-                              </Button>
-                            </div>
+                            <SectionSidebar />
                           </div>
-                        )}
-                        {!initialBillingSummary?.isWriteBlocked &&
-                          initialBillingSummary?.status === "past_due" && (
+                          <div
+                            data-slot="settings-sidebar-slot"
+                            data-open={isSettingsMode ? "true" : "false"}
+                            aria-hidden={!isSettingsMode}
+                            inert={!isSettingsMode}
+                            className="shell-secondary-slot h-full shrink-0"
+                          >
+                            <SettingsSidebar
+                              initialTenant={initialTenant}
+                              widthClassName="w-nav-secondary"
+                              isOpen={isSettingsMode}
+                              transparentCanvas
+                            />
+                          </div>
+                        </Suspense>
+                      </div>
+                    )}
+
+                    {/* Mobile off-canvas drawer (<1024px / lg) */}
+                    <Sheet
+                      open={mobileDrawerOpen}
+                      onOpenChange={setMobileDrawerOpen}
+                    >
+                      <SheetPopup
+                        side="left"
+                        showCloseButton={false}
+                        className="z-50 w-nav max-w-drawer-mobile border-r border-shell-border bg-shell-bg p-0 text-shell-text lg:hidden"
+                      >
+                        <Suspense fallback={null}>
+                          {isSettingsMode ? (
+                            <SettingsSidebar
+                              initialTenant={initialTenant}
+                              widthClassName="w-nav"
+                            />
+                          ) : (
+                            <PrimarySidebar
+                              initialTenant={initialTenant}
+                              initialBillingSummary={initialBillingSummary}
+                              forceExpanded
+                            />
+                          )}
+                        </Suspense>
+                      </SheetPopup>
+                    </Sheet>
+
+                    {/* White rounded L1 workspace sheet + AI side panel (overflow-visible so card shadows are never clipped) */}
+                    <div
+                      className={
+                        isStudioLayout
+                          ? "relative z-10 flex h-full min-w-0 flex-1 flex-row gap-0 bg-page-bg p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
+                          : "relative z-10 flex h-full min-w-0 flex-1 flex-row gap-2.5 bg-transparent pb-0 pl-0 md:pt-1 md:pr-2.5 md:pb-2.5 max-lg:bg-shell-bg max-lg:p-0 print:block print:h-auto print:overflow-visible print:bg-print-surface print:p-0"
+                      }
+                    >
+                      <div
+                        data-layer="L1"
+                        data-slot="l1-workspace-sheet"
+                        data-workspace-mode={workspaceMode}
+                        data-drawer-open={
+                          dashboardDrawerOpen ? "true" : undefined
+                        }
+                        className={
+                          isStudioLayout
+                            ? "relative z-10 flex h-full min-w-0 flex-1 flex-col bg-frame-bg text-frame-text print:block print:h-auto print:overflow-visible print:bg-print-surface"
+                            : "relative z-10 flex h-full min-w-0 flex-1 flex-col rounded-tl-2xl bg-frame-bg text-frame-text shadow-100 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] md:rounded-2xl max-lg:rounded-none data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:block print:h-auto print:overflow-visible print:rounded-none print:bg-print-surface"
+                        }
+                      >
+                        <div
+                          className={
+                            isStudioLayout
+                              ? "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:overflow-visible"
+                              : "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl md:rounded-2xl max-lg:rounded-none print:block print:h-auto print:overflow-visible print:rounded-none"
+                          }
+                        >
+                          <WorkspaceReviewFrame />
+                          <OfflineStatusBanner outbox={offlineOutbox} />
+                          {initialBillingSummary?.isWriteBlocked && (
                             <div
                               role="status"
-                              data-testid="billing-grace-banner"
-                              className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs text-foreground print:hidden"
+                              data-testid="billing-lock-banner"
+                              className="flex flex-wrap items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-xs text-foreground print:hidden"
                             >
                               <div className="flex items-center gap-2 font-medium">
-                                <AlertTriangleIcon
-                                  className="size-3.5 shrink-0 text-warning-foreground"
+                                <LockIcon
+                                  className="size-3.5 shrink-0 text-destructive"
                                   aria-hidden="true"
                                 />
                                 <span>
-                                  Payment past due — 7-day grace window active.
-                                  Update your payment method to avoid read-only
-                                  lock.
+                                  Subscription locked: read-only mode. Creating
+                                  or editing vouchers is disabled until renewed,
+                                  while all reports and exports remain
+                                  accessible.
                                 </span>
                               </div>
-                              <Button
-                                render={<Link href={hrefFor("/billing")} />}
-                                size="sm"
-                                variant="secondary"
-                              >
-                                Update payment
-                              </Button>
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  render={
+                                    <Link href={hrefFor("/settings/backup")} />
+                                  }
+                                  variant="secondary"
+                                  size="sm"
+                                  className="gap-1"
+                                >
+                                  <DownloadIcon
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Export data</span>
+                                </Button>
+                                <Button
+                                  render={
+                                    <Link href={hrefFor("/billing/plans")} />
+                                  }
+                                  size="sm"
+                                  variant="primary"
+                                  tone="critical"
+                                >
+                                  Renew plan
+                                </Button>
+                              </div>
                             </div>
                           )}
-                        <AppFrameMainContainer aiOpen={open}>
-                          {children}
-                        </AppFrameMainContainer>
+                          {!initialBillingSummary?.isWriteBlocked &&
+                            initialBillingSummary?.status === "past_due" && (
+                              <div
+                                role="status"
+                                data-testid="billing-grace-banner"
+                                className="flex flex-wrap items-center justify-between gap-2 border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs text-foreground print:hidden"
+                              >
+                                <div className="flex items-center gap-2 font-medium">
+                                  <AlertTriangleIcon
+                                    className="size-3.5 shrink-0 text-warning-foreground"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    Payment past due: 7-day grace window active.
+                                    Update your payment method to avoid
+                                    read-only lock.
+                                  </span>
+                                </div>
+                                <Button
+                                  render={<Link href={hrefFor("/billing")} />}
+                                  size="sm"
+                                  variant="secondary"
+                                >
+                                  Update payment
+                                </Button>
+                              </div>
+                            )}
+                          <AppFrameMainContainer
+                            aiOpen={open}
+                            isVoucherStudio={isEntryStudio}
+                          >
+                            {children}
+                          </AppFrameMainContainer>
+                        </div>
                       </div>
+                      <AiPanel
+                        widthPx={aiPanelWidth}
+                        onWidthChange={setAiPanelWidth}
+                      />
                     </div>
-                    <AiPanel
-                      widthPx={aiPanelWidth}
-                      onWidthChange={setAiPanelWidth}
-                    />
                   </div>
 
                   <CommandPalette initialTenant={initialTenant} />
@@ -535,6 +611,10 @@ function AppFrameContent({
                     <SidekickPal />
                   ) : null}
                   <StarredManagerModal />
+                  <CustomizeRailDialog
+                    open={customizeOpen}
+                    onOpenChange={setCustomizeOpen}
+                  />
                   <KeyboardShortcutsModal />
                   <MobileBottomNav
                     companyHandle={initialTenant?.handle}
@@ -565,9 +645,11 @@ function AppFrameContent({
 
 function AppFrameMainContainer({
   aiOpen,
+  isVoucherStudio = false,
   children,
 }: {
   aiOpen: boolean;
+  isVoucherStudio?: boolean;
   children: React.ReactNode;
 }) {
   const topBar = useOptionalPageTopBar();
@@ -575,14 +657,22 @@ function AppFrameMainContainer({
 
   return (
     <div
+      id="main-content"
+      tabIndex={-1}
       data-slot="app-frame-main"
       data-ai-panel-open={aiOpen ? "true" : undefined}
       onScroll={(e) => {
         setScrolled?.(e.currentTarget.scrollTop > 4);
       }}
-      className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg pb-24 lg:pb-0 print:h-auto print:overflow-visible print:bg-print-surface print:pb-0"
+      className={
+        isVoucherStudio
+          ? "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-page-bg focus:outline-none print:h-auto print:overflow-visible print:bg-print-surface"
+          : "@container/main flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-page-bg focus:outline-none print:h-auto print:overflow-visible print:bg-print-surface"
+      }
     >
-      <PageTransitionShell>{children}</PageTransitionShell>
+      <PageTransitionShell fillHeight={isVoucherStudio}>
+        {children}
+      </PageTransitionShell>
     </div>
   );
 }

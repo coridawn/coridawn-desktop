@@ -136,14 +136,39 @@ export interface FullParityResult {
   missingEntities: FieldEntity[];
   duplicateKeys: string[];
   invalidSpecs: Array<{ entity: string; key: string; reason: string }>;
-  missingDbColumns: Array<{ entity: string; key: string; table: string; column: string; reason: string }>;
+  missingDbColumns: Array<{
+    entity: string;
+    key: string;
+    table: string;
+    column: string;
+    reason: string;
+  }>;
   unregisteredDbColumns: Array<{ table: string; column: string }>;
-  unmappedInventoryFields: Array<{ entityGuess: string; fieldName: string; file: string; reason: string }>;
-  brokenInventoryMappings: Array<{ entityGuess: string; fieldName: string; target: string }>;
-  zodStrippedFields: Array<{ entity: string; key: string; zodPath: string; trackedInManifest: boolean }>;
+  unmappedInventoryFields: Array<{
+    entityGuess: string;
+    fieldName: string;
+    file: string;
+    reason: string;
+  }>;
+  brokenInventoryMappings: Array<{
+    entityGuess: string;
+    fieldName: string;
+    target: string;
+  }>;
+  zodStrippedFields: Array<{
+    entity: string;
+    key: string;
+    zodPath: string;
+    trackedInManifest: boolean;
+  }>;
   openManifestNoColumn: ParityManifestItem[];
   openManifestItems: ParityManifestItem[];
-  inventoryStats: { total: number; mapped: number; uiOnly: number; unmapped: number };
+  inventoryStats: {
+    total: number;
+    mapped: number;
+    uiOnly: number;
+    unmapped: number;
+  };
   summary: string;
 }
 
@@ -160,10 +185,7 @@ function introspectDbTables(): Map<string, Set<string>> {
   for (const val of Object.values(dbSchema)) {
     if (val && typeof val === "object" && isTable(val)) {
       const cfg = getTableConfig(val);
-      map.set(
-        cfg.name,
-        new Set(cfg.columns.map((c) => c.name)),
-      );
+      map.set(cfg.name, new Set(cfg.columns.map((c) => c.name)));
     }
   }
   return map;
@@ -201,8 +223,11 @@ export function verifyParityRegistry(
   requiredEntities: readonly FieldEntity[] = REQUIRED_PARITY_ENTITIES,
 ): ParityVerificationResult {
   const presentEntities = new Set(registry.map((spec) => spec.entity));
-  const missingEntities = requiredEntities.filter((e) => !presentEntities.has(e));
-  const invalidSpecs: Array<{ entity: string; key: string; reason: string }> = [];
+  const missingEntities = requiredEntities.filter(
+    (e) => !presentEntities.has(e),
+  );
+  const invalidSpecs: Array<{ entity: string; key: string; reason: string }> =
+    [];
 
   for (const spec of registry) {
     if (spec.persistence === "stored") {
@@ -210,7 +235,8 @@ export function verifyParityRegistry(
         invalidSpecs.push({
           entity: spec.entity,
           key: spec.key,
-          reason: "Stored field must specify non-empty ui.formPath and api.zodPath.",
+          reason:
+            "Stored field must specify non-empty ui.formPath and api.zodPath.",
         });
       }
       if (!spec.db.table.trim() || !spec.db.column.trim()) {
@@ -231,11 +257,9 @@ export function verifyParityRegistry(
 
   let summary: string;
   if (registry.length === 0) {
-    summary =
-      `Parity registry incomplete: FIELD_REGISTRY is empty (0 specs registered). Missing required entities: ${missingEntities.join(", ")}.`;
+    summary = `Parity registry incomplete: FIELD_REGISTRY is empty (0 specs registered). Missing required entities: ${missingEntities.join(", ")}.`;
   } else if (!ok) {
-    summary =
-      `Parity check failed: missingEntities=[${missingEntities.join(", ")}], invalidSpecs=${String(invalidSpecs.length)}.`;
+    summary = `Parity check failed: missingEntities=[${missingEntities.join(", ")}], invalidSpecs=${String(invalidSpecs.length)}.`;
   } else {
     summary = `Parity registry valid: ${String(registry.length)} specs (${String(storedSpecs)} stored) covering all ${String(requiredEntities.length)} core entities.`;
   }
@@ -260,14 +284,18 @@ export function verifyParityRegistry(
  * 5) Reads `docs/audit/PARITY-MANIFEST.json`; untracked failures or open `no-column` entries fail immediately,
  *    and `--strict` fails if any manifest item remains `"open"`.
  */
-export function verifyFullParity(options: FullParityOptions = {}): FullParityResult {
+export function verifyFullParity(
+  options: FullParityOptions = {},
+): FullParityResult {
   const registry = options.registry ?? FIELD_REGISTRY;
   const requiredEntities = options.requiredEntities ?? REQUIRED_PARITY_ENTITIES;
   const repoRoot = options.repoRoot ?? getRepoRoot();
   const inventoryPath =
-    options.inventoryPath ?? resolve(repoRoot, "docs/audit/field-inventory.json");
+    options.inventoryPath ??
+    resolve(repoRoot, "docs/audit/field-inventory.json");
   const manifestPath =
-    options.manifestPath ?? resolve(repoRoot, "docs/audit/PARITY-MANIFEST.json");
+    options.manifestPath ??
+    resolve(repoRoot, "docs/audit/PARITY-MANIFEST.json");
   const strict = Boolean(options.strict);
 
   const basic = verifyParityRegistry(registry, requiredEntities);
@@ -287,10 +315,14 @@ export function verifyFullParity(options: FullParityOptions = {}): FullParityRes
   // 1. Load manifest if present
   let manifestItems: ParityManifestItem[] = [];
   if (existsSync(manifestPath)) {
-    const parsed = JSON.parse(readFileSync(manifestPath, "utf8")) as ParityManifestFile;
+    const parsed = JSON.parse(
+      readFileSync(manifestPath, "utf8"),
+    ) as ParityManifestFile;
     manifestItems = Array.isArray(parsed.items) ? parsed.items : [];
   }
-  const openManifestItems = manifestItems.filter((item) => item.status === "open");
+  const openManifestItems = manifestItems.filter(
+    (item) => item.status === "open",
+  );
   const openManifestNoColumn = openManifestItems.filter(
     (item) => item.failure === "no-column",
   );
@@ -369,8 +401,10 @@ export function verifyFullParity(options: FullParityOptions = {}): FullParityRes
   }
 
   // 4. UI field inventory verification
-  const unmappedInventoryFields: FullParityResult["unmappedInventoryFields"] = [];
-  const brokenInventoryMappings: FullParityResult["brokenInventoryMappings"] = [];
+  const unmappedInventoryFields: FullParityResult["unmappedInventoryFields"] =
+    [];
+  const brokenInventoryMappings: FullParityResult["brokenInventoryMappings"] =
+    [];
   let invTotal = 0;
   let invMapped = 0;
   let invUiOnly = 0;
@@ -421,7 +455,9 @@ export function verifyFullParity(options: FullParityOptions = {}): FullParityRes
     }
   }
 
-  const untrackedZodDrops = zodStrippedFields.filter((z) => !z.trackedInManifest);
+  const untrackedZodDrops = zodStrippedFields.filter(
+    (z) => !z.trackedInManifest,
+  );
   const manifestBlocks =
     openManifestNoColumn.length > 0 || (strict && openManifestItems.length > 0);
 

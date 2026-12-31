@@ -67,7 +67,11 @@ function collectFiles(dirAbs: string): string[] {
   return out;
 }
 
-function isSurroundingIdentifierUpperEnv(line: string, idx: number, len: number): boolean {
+function isSurroundingIdentifierUpperEnv(
+  line: string,
+  idx: number,
+  len: number,
+): boolean {
   const before = line.slice(0, idx);
   const after = line.slice(idx + len);
   const tokenStartMatch = /[A-Z0-9_]*$/.exec(before);
@@ -141,7 +145,8 @@ function classifyMatch(
     /^indisoftpro\/[a-z0-9-]+$/.test(lowerToken) ||
     lowerToken.includes("indisoftpro/no-") ||
     lowerToken.includes("indisoftproplugin") ||
-    (lowerRel.includes("eslint") && /"indisoftpro"|indisoftpro:\s*\{/.test(line))
+    (lowerRel.includes("eslint") &&
+      /"indisoftpro"|indisoftpro:\s*\{/.test(line))
   ) {
     return {
       category: "A",
@@ -243,7 +248,9 @@ function classifyMatch(
     lowerToken.includes("indisoftprobridgetrayclass") ||
     /\bconst\s+issuer\s*=/.test(lowerLine) ||
     (lowerRel.startsWith("apps/tally-bridge/") &&
-      /(?:report:\s*"indisoftpro|vouchercollectionname\s*=\s*"indisoftpro)/i.test(line))
+      /(?:report:\s*"indisoftpro|vouchercollectionname\s*=\s*"indisoftpro)/i.test(
+        line,
+      ))
   ) {
     return {
       category: "B",
@@ -258,7 +265,8 @@ function classifyMatch(
     return {
       category: "B",
       bReason: "B6_GIT_REMOTES",
-      migrationPlan: "Update repository remote URLs only when GitHub org/repo slug is renamed.",
+      migrationPlan:
+        "Update repository remote URLs only when GitHub org/repo slug is renamed.",
     };
   }
 
@@ -284,7 +292,8 @@ function classifyMatch(
   // Remaining hits -> Category A
   let aKind = "code-comment-or-identifier";
   if (lowerRel.endsWith("package.json")) aKind = "package-manifest";
-  else if (lowerRel.endsWith(".md") || lowerRel.endsWith(".txt")) aKind = "documentation";
+  else if (lowerRel.endsWith(".md") || lowerRel.endsWith(".txt"))
+    aKind = "documentation";
   else if (lowerRel.includes("eslint")) aKind = "eslint-config";
   else if (lowerRel.startsWith("apps/tally-bridge/")) aKind = "go-code-or-ui";
   else if (

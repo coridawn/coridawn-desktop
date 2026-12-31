@@ -311,7 +311,7 @@ function GstRateDataGrid({
 
   return (
     <FramePanel className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued bg-card px-4 py-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           <p className="text-xs text-muted-foreground">{description}</p>
@@ -343,19 +343,20 @@ function GstRateDataGrid({
         getRowId={(r) => `${section}-${r.rate}`}
         embedded
         density="comfortable"
-        showToolbar={false}
+        showToolbar={true}
         showPagination={false}
         emptyContent={emptyMessage}
         features={{
           sorting: true,
           columnResizing: true,
           footerAggregates: true,
-          export: false,
+          export: true,
           pagination: false,
-          globalSearch: false,
-          columnFilters: false,
-          columnVisibility: false,
-          columnPinning: false,
+          globalSearch: true,
+          columnFilters: true,
+          filterBuilder: true,
+          columnVisibility: true,
+          columnPinning: true,
         }}
       />
     </FramePanel>
@@ -525,7 +526,7 @@ function HsnSummaryDataGrid({
 
   return (
     <FramePanel className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued bg-card px-4 py-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">
             HSN / SAC summary
@@ -561,19 +562,20 @@ function HsnSummaryDataGrid({
         getRowId={(r) => `${r.hsnSac}-${r.rate}`}
         embedded
         density="comfortable"
-        showToolbar={false}
+        showToolbar={true}
         showPagination={false}
         emptyContent="No HSN / SAC outward supplies recorded in this period."
         features={{
           sorting: true,
           columnResizing: true,
           footerAggregates: true,
-          export: false,
+          export: true,
           pagination: false,
-          globalSearch: false,
-          columnFilters: false,
-          columnVisibility: false,
-          columnPinning: false,
+          globalSearch: true,
+          columnFilters: true,
+          filterBuilder: true,
+          columnVisibility: true,
+          columnPinning: true,
         }}
       />
     </FramePanel>
@@ -994,7 +996,7 @@ export function GstWorkspace({
           </div>
 
           <FramePanel className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued bg-card px-4 py-3">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">
                   Registered (B2B) vs Walk-in (B2C) supplies

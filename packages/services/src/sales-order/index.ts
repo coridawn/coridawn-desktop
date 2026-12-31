@@ -27,6 +27,7 @@ import { decimalToPaise, paiseToDecimalString } from "../billwise/types";
 import { requireFeature } from "../billing/entitlements";
 import { recordGstDocument } from "../gst/documents";
 import { recordStockMovementInTx } from "../stock/postings";
+import { resolveBatchLineConversionSnapshotsInTx } from "../stock/unit-snapshot";
 import {
   rescaleCostCentreAllocations,
   type PickupAllocationDraft,
@@ -185,6 +186,10 @@ export interface SalesLineInput {
   hsnCode?: string | null;
   quantity: string;
   unitName?: string | null;
+  enteredUnitId?: string | null;
+  enteredUnitSymbol?: string | null;
+  conversionFactor?: string | null;
+  ratePerEnteredUnit?: string | null;
   rate: string;
   discountPct?: string;
   gstRate?: string;
@@ -257,8 +262,21 @@ export async function createSalesQuotation(
       .returning();
 
     if (computedLines.length > 0 && created) {
+      const qtSnapshots = await resolveBatchLineConversionSnapshotsInTx(
+        tx,
+        scope.companyId,
+        computedLines.map((l) => ({
+          stockItemId: l.stockItemId,
+          enteredQty: l.quantity,
+          enteredUnitId: l.enteredUnitId ?? null,
+          enteredUnitSymbol: l.enteredUnitSymbol ?? l.unitName ?? null,
+          ratePerEnteredUnit: l.ratePerEnteredUnit ?? l.rate,
+          explicitFactor: l.conversionFactor ?? null,
+        })),
+      );
       await tx.insert(salesQuotationLine).values(
-        computedLines.map((l) => {
+        computedLines.map((l, idx) => {
+          const snap = qtSnapshots[idx]!;
           const lineTaxable = round2(
             D(l.quantity)
               .times(l.rate)
@@ -281,7 +299,13 @@ export async function createSalesQuotation(
             description: l.description ?? null,
             hsnCode: l.hsnCode ?? null,
             quantity: l.quantity,
-            unitName: l.unitName ?? null,
+            unitName: l.unitName ?? snap.enteredUnitSymbol ?? null,
+            enteredQty: snap.enteredQty,
+            enteredUnitId: snap.enteredUnitId,
+            enteredUnitSymbol: snap.enteredUnitSymbol,
+            conversionFactor: snap.conversionFactorToBase,
+            baseQty: snap.baseQty,
+            ratePerEnteredUnit: snap.ratePerEnteredUnit,
             rate: l.rate,
             discountPct: l.discountPct ?? "0.00",
             gstRate: l.gstRate ?? "0.00",
@@ -412,7 +436,13 @@ export async function convertQuotationToOrder(
           description: ql.description,
           hsnCode: ql.hsnCode,
           orderedQty: ql.quantity,
-          unitName: ql.unitName,
+          unitName: ql.unitName ?? ql.enteredUnitSymbol ?? null,
+          enteredQty: ql.enteredQty ?? ql.quantity,
+          enteredUnitId: ql.enteredUnitId ?? null,
+          enteredUnitSymbol: ql.enteredUnitSymbol ?? ql.unitName ?? null,
+          conversionFactor: ql.conversionFactor ?? "1.000000",
+          baseQty: ql.baseQty ?? ql.quantity,
+          ratePerEnteredUnit: ql.ratePerEnteredUnit ?? ql.rate,
           rate: ql.rate,
           discountPct: ql.discountPct,
           gstRate: ql.gstRate,
@@ -528,8 +558,21 @@ export async function createSalesOrder(
       .returning();
 
     if (computedLines.length > 0 && so) {
+      const soSnapshots = await resolveBatchLineConversionSnapshotsInTx(
+        tx,
+        scope.companyId,
+        computedLines.map((l) => ({
+          stockItemId: l.stockItemId,
+          enteredQty: l.quantity,
+          enteredUnitId: l.enteredUnitId ?? null,
+          enteredUnitSymbol: l.enteredUnitSymbol ?? l.unitName ?? null,
+          ratePerEnteredUnit: l.ratePerEnteredUnit ?? l.rate,
+          explicitFactor: l.conversionFactor ?? null,
+        })),
+      );
       await tx.insert(salesOrderLine).values(
-        computedLines.map((l) => {
+        computedLines.map((l, idx) => {
+          const snap = soSnapshots[idx]!;
           const lineTaxable = round2(
             D(l.quantity)
               .times(l.rate)
@@ -552,7 +595,13 @@ export async function createSalesOrder(
             description: l.description ?? null,
             hsnCode: l.hsnCode ?? null,
             orderedQty: l.quantity,
-            unitName: l.unitName ?? null,
+            unitName: l.unitName ?? snap.enteredUnitSymbol ?? null,
+            enteredQty: snap.enteredQty,
+            enteredUnitId: snap.enteredUnitId,
+            enteredUnitSymbol: snap.enteredUnitSymbol,
+            conversionFactor: snap.conversionFactorToBase,
+            baseQty: snap.baseQty,
+            ratePerEnteredUnit: snap.ratePerEnteredUnit,
             rate: l.rate,
             discountPct: l.discountPct ?? "0.00",
             gstRate: l.gstRate ?? "0.00",
@@ -1054,8 +1103,7 @@ export async function createDeliveryNote(
         Array.isArray(reqLine.allocationsJson) &&
         reqLine.allocationsJson.length > 0
           ? reqLine.allocationsJson
-          : Array.isArray(sol.allocationsJson) &&
-              sol.allocationsJson.length > 0
+          : Array.isArray(sol.allocationsJson) && sol.allocationsJson.length > 0
             ? (sol.allocationsJson as PickupAllocationDraft[])
             : lineCostCentreId
               ? [
@@ -1071,6 +1119,18 @@ export async function createDeliveryNote(
         targetAmountPaise: moneyToPaise(formatMoney(dnNetTotal)),
       });
 
+      const solFactor =
+        sol.conversionFactor && D(sol.conversionFactor).gt(0)
+          ? D(sol.conversionFactor)
+          : D(1);
+      const dnBaseQty = qtyDec
+        .times(solFactor)
+        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+      const dnBaseRate = solRateDec
+        .div(solFactor)
+        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+      const dnUnitSym = sol.enteredUnitSymbol ?? sol.unitName ?? null;
+
       const [dnl] = await tx
         .insert(deliveryNoteLine)
         .values({
@@ -1085,6 +1145,13 @@ export async function createDeliveryNote(
             input.godownId ??
             soHeader?.deliveryGodownId ??
             null,
+          unitSymbol: dnUnitSym,
+          enteredQty: formatQty(qtyDec),
+          enteredUnitId: sol.enteredUnitId ?? null,
+          enteredUnitSymbol: dnUnitSym,
+          conversionFactor: formatRate6(solFactor),
+          baseQty: formatRate6(dnBaseQty),
+          ratePerEnteredUnit: formatRate6(solRateDec),
           quantity: formatQty(qtyDec),
           rate: sol.rate,
           costCentreId:
@@ -1124,54 +1191,74 @@ export async function createDeliveryNote(
         );
 
       if (sol.stockItemId) {
-        await recordStockMovementInTx(
-          tx,
-          {
-            companyId: scope.companyId,
-            userId: scope.userId,
-            period: {
-              key: "custom",
-              from: input.deliveryDate as IsoDate,
-              to: input.deliveryDate as IsoDate,
+        const dnItemMeta = await tx
+          .select({ itemType: stockItem.itemType })
+          .from(stockItem)
+          .where(
+            and(
+              eq(stockItem.companyId, scope.companyId),
+              eq(stockItem.id, sol.stockItemId),
+            ),
+          )
+          .limit(1);
+        const dnItemType =
+          dnItemMeta[0]?.itemType?.trim().toLowerCase() ?? "stock";
+        if (dnItemType === "stock") {
+          await recordStockMovementInTx(
+            tx,
+            {
+              companyId: scope.companyId,
+              userId: scope.userId,
+              period: {
+                key: "custom",
+                from: input.deliveryDate as IsoDate,
+                to: input.deliveryDate as IsoDate,
+              },
             },
-          },
-          {
-            companyId: scope.companyId,
-            stockItemId: sol.stockItemId,
-            godownId:
-              reqLine.godownId ?? sol.godownId ?? input.godownId ?? null,
-            voucherId: null,
-            voucherLineId: null,
-            deliveryNoteId: dn!.id,
-            batchName: reqLine.batchName ?? null,
-            serialNumber: reqLine.serialNumber ?? null,
-            direction: "out",
-            quantity: formatQty(qtyDec),
-            rate: sol.rate,
-            amount: formatMoney(qtyDec.times(sol.rate)) as Money,
-            date: input.deliveryDate as IsoDate,
-            idempotencyKey: `dn:${dn!.id}:${sol.id}`,
-          },
-          {
-            confirmNegativeStock: input.confirmNegativeStock ?? false,
-            cogsAnalysis:
-              lineProfitCentreId || scaledAllocs.length > 0
-                ? {
-                    profitCentreId: lineProfitCentreId,
-                    profitCentreSource: "rule",
-                    internalOrderId: lineInternalOrderId,
-                    costCentreAllocations: scaledAllocs.map((a) => ({
-                      costCategoryId: a.costCategoryId ?? null,
-                      costCentreId: a.costCentreId,
-                      costCentreName: a.costCentreName || "Cost Centre",
-                      sharePercent: a.percent ?? null,
-                      amount: a.amount,
-                      source: "rule" as const,
-                    })),
-                  }
-                : undefined,
-          },
-        );
+            {
+              companyId: scope.companyId,
+              stockItemId: sol.stockItemId,
+              godownId:
+                reqLine.godownId ?? sol.godownId ?? input.godownId ?? null,
+              voucherId: null,
+              voucherLineId: null,
+              deliveryNoteId: dn!.id,
+              batchName: reqLine.batchName ?? null,
+              serialNumber: reqLine.serialNumber ?? null,
+              direction: "out",
+              quantity: formatQty(dnBaseQty),
+              enteredQty: formatQty(qtyDec),
+              enteredUnitId: sol.enteredUnitId ?? null,
+              enteredUnitSymbol: dnUnitSym,
+              conversionFactor: formatRate6(solFactor),
+              baseQty: formatRate6(dnBaseQty),
+              ratePerEnteredUnit: formatRate6(solRateDec),
+              rate: formatRate6(dnBaseRate),
+              amount: formatMoney(qtyDec.times(sol.rate)) as Money,
+              date: input.deliveryDate as IsoDate,
+              idempotencyKey: `dn:${dn!.id}:${sol.id}`,
+            },
+            {
+              confirmNegativeStock: input.confirmNegativeStock ?? false,
+              cogsAnalysis:
+                lineProfitCentreId || scaledAllocs.length > 0
+                  ? {
+                      profitCentreId: lineProfitCentreId,
+                      profitCentreSource: "rule",
+                      internalOrderId: lineInternalOrderId,
+                      costCentreAllocations: scaledAllocs.map((a) => ({
+                        costCategoryId: a.costCategoryId ?? null,
+                        costCentreId: a.costCentreId,
+                        costCentreName: a.costCentreName || "Cost Centre",
+                        sharePercent: a.percent ?? null,
+                        amount: a.amount,
+                        source: "rule" as const,
+                      })),
+                    }
+                  : undefined,
+            },
+          );
+        }
       }
 
       await tx.insert(documentLinks).values({
@@ -1322,6 +1409,12 @@ export async function createInvoiceFromSalesOrders(
       quantity: string;
       billedQuantity: string;
       unitSymbol: string | null;
+      enteredQty?: string | null;
+      enteredUnitId?: string | null;
+      enteredUnitSymbol?: string | null;
+      conversionFactor?: string | null;
+      baseQty?: string | null;
+      ratePerEnteredUnit?: string | null;
       rate: string;
       amount: string;
       discount: string;
@@ -1551,8 +1644,7 @@ export async function createInvoiceFromSalesOrders(
         Array.isArray(firstAbsorbedDnLine.allocations_json) &&
         firstAbsorbedDnLine.allocations_json.length > 0
           ? (firstAbsorbedDnLine.allocations_json as PickupAllocationDraft[])
-          : Array.isArray(sol.allocationsJson) &&
-              sol.allocationsJson.length > 0
+          : Array.isArray(sol.allocationsJson) && sol.allocationsJson.length > 0
             ? (sol.allocationsJson as PickupAllocationDraft[])
             : lineCostCentreId
               ? [
@@ -1568,13 +1660,29 @@ export async function createInvoiceFromSalesOrders(
         targetAmountPaise: moneyToPaise(taxableStr),
       });
 
+      const solInvFactor =
+        sol.conversionFactor && D(sol.conversionFactor).gt(0)
+          ? D(sol.conversionFactor)
+          : D(1);
+      const solInvUnitSym =
+        sol.enteredUnitSymbol ?? sol.unitName ?? itemMeta?.baseUnit ?? null;
+      const solInvBaseQty = qtyDec
+        .times(solInvFactor)
+        .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+
       stockLinesPayload.push({
         stockItemId: sol.stockItemId,
         stockItemName: sol.description?.trim() || itemMeta?.name || "Item",
         godownId: resolvedGodownId,
         quantity: formatQty(qtyDec),
         billedQuantity: formatQty(qtyDec),
-        unitSymbol: sol.unitName ?? itemMeta?.baseUnit ?? null,
+        unitSymbol: solInvUnitSym,
+        enteredQty: formatQty(qtyDec),
+        enteredUnitId: sol.enteredUnitId ?? null,
+        enteredUnitSymbol: solInvUnitSym,
+        conversionFactor: formatRate6(solInvFactor),
+        baseQty: formatRate6(solInvBaseQty),
+        ratePerEnteredUnit: formatRate6(rateDec),
         rate: formatRate6(rateDec),
         amount: formatMoney(taxable),
         discount: formatMoney(discAmt),
@@ -1867,7 +1975,23 @@ export async function createInvoiceFromSalesOrders(
           );
       }
 
-      if (m.stockOutQty.gt(0) && m.itemType !== "service") {
+      if (
+        m.stockOutQty.gt(0) &&
+        (m.itemType?.trim().toLowerCase() ?? "stock") === "stock"
+      ) {
+        const outLine = stockLinesPayload.find(
+          (sl) => sl.sourceOrderLineId === m.solId,
+        );
+        const outFactor =
+          outLine?.conversionFactor && D(outLine.conversionFactor).gt(0)
+            ? D(outLine.conversionFactor)
+            : D(1);
+        const outBaseQty = m.stockOutQty
+          .times(outFactor)
+          .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+        const outBaseRate = D(m.rate)
+          .div(outFactor)
+          .toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
         await recordStockMovementInTx(
           tx,
           {
@@ -1886,8 +2010,15 @@ export async function createInvoiceFromSalesOrders(
             voucherId: v.id,
             voucherLineId: custLine?.id ?? null,
             direction: "out",
-            quantity: formatQty(m.stockOutQty),
-            rate: m.rate,
+            quantity: formatQty(outBaseQty),
+            enteredQty: formatQty(m.stockOutQty),
+            enteredUnitId: outLine?.enteredUnitId ?? null,
+            enteredUnitSymbol:
+              outLine?.enteredUnitSymbol ?? outLine?.unitSymbol ?? null,
+            conversionFactor: formatRate6(outFactor),
+            baseQty: formatRate6(outBaseQty),
+            ratePerEnteredUnit: m.rate,
+            rate: formatRate6(outBaseRate),
             amount: formatMoney(m.stockOutQty.times(m.rate)) as Money,
             date: input.invoiceDate as IsoDate,
             idempotencyKey: `so-inv:${v.id}:${m.solId}`,
@@ -2069,11 +2200,39 @@ export async function getSalesOrderDetails(
       .where(eq(account.id, order.customerAccountId))
       .limit(1);
 
-    const lines = await tx
+    const rawLines = await tx
       .select()
       .from(salesOrderLine)
       .where(eq(salesOrderLine.orderId, orderId))
       .orderBy(asc(salesOrderLine.lineNo));
+
+    const itemIds = Array.from(
+      new Set(rawLines.map((l) => l.stockItemId).filter(Boolean)),
+    );
+    const itemUnitById = new Map<string, string>();
+    if (itemIds.length > 0) {
+      const unitRows = await tx.execute<{
+        item_id: string;
+        base_unit: string | null;
+        unit_symbol: string | null;
+      }>(sql`
+        SELECT i.id::text AS item_id, i.base_unit, u.symbol AS unit_symbol
+        FROM stock_item i
+        LEFT JOIN unit u ON u.id = i.unit_id AND u.company_id = i.company_id
+        WHERE i.company_id = ${scope.companyId}::uuid
+          AND i.id IN (${sql.join(
+            itemIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+      `);
+      for (const ur of unitRows) {
+        itemUnitById.set(ur.item_id, ur.unit_symbol ?? ur.base_unit ?? "Nos");
+      }
+    }
+    const lines = rawLines.map((l) => ({
+      ...l,
+      baseUnit: itemUnitById.get(l.stockItemId) ?? l.unitName ?? "Nos",
+    }));
 
     const approvals = await tx
       .select()

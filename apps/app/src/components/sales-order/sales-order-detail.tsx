@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Decimal from "decimal.js";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
@@ -65,6 +66,10 @@ export interface SalesOrderDetailProps {
     deliveredQty: string;
     invoicedQty: string;
     reservedQty: string;
+    unitSymbol?: string | null;
+    conversionFactor?: string | null;
+    baseQty?: string | null;
+    baseUnit?: string | null;
     rate: string;
     lineTotal: string;
   }>;
@@ -461,31 +466,73 @@ export function SalesOrderDetail({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {lines.map((line) => (
-                <TableRow key={line.id}>
-                  <TableCell className="text-sm font-medium">
-                    {line.description}
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    {Number(line.orderedQty)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    {Number(line.reservedQty)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    {Number(line.deliveredQty)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    {Number(line.invoicedQty)}
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    <Money value={line.rate} />
-                  </TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    <Money value={line.lineTotal} />
-                  </TableCell>
-                </TableRow>
-              ))}
+              {lines.map((line) => {
+                let ordDec = new Decimal(0);
+                let factorDec = new Decimal(1);
+                let resDec = new Decimal(0);
+                let delDec = new Decimal(0);
+                let invDec = new Decimal(0);
+                try {
+                  ordDec = new Decimal(line.orderedQty || "0");
+                  factorDec = new Decimal(line.conversionFactor || "1");
+                  resDec = new Decimal(line.reservedQty || "0");
+                  delDec = new Decimal(line.deliveredQty || "0");
+                  invDec = new Decimal(line.invoicedQty || "0");
+                } catch {
+                  // preserve zero defaults
+                }
+                const sym = line.unitSymbol?.trim() || "";
+                const showBase =
+                  factorDec.gt(1) &&
+                  Boolean(sym) &&
+                  (line.baseUnit?.trim() || "Nos").toLowerCase() !==
+                    sym.toLowerCase();
+                const baseTotal = line.baseQty
+                  ? new Decimal(line.baseQty).toDecimalPlaces(4).toString()
+                  : ordDec.times(factorDec).toDecimalPlaces(4).toString();
+                return (
+                  <TableRow key={line.id}>
+                    <TableCell className="text-sm font-medium">
+                      {line.description}
+                    </TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      <div>
+                        {ordDec.toDecimalPlaces(4).toString()}
+                        {sym ? ` ${sym}` : ""}
+                      </div>
+                      {showBase ? (
+                        <div className="text-xs text-muted-foreground">
+                          {baseTotal} {line.baseUnit || "Nos"}
+                        </div>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      {resDec.toDecimalPlaces(4).toString()}
+                      {sym ? ` ${sym}` : ""}
+                    </TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      {delDec.toDecimalPlaces(4).toString()}
+                      {sym ? ` ${sym}` : ""}
+                    </TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      {invDec.toDecimalPlaces(4).toString()}
+                      {sym ? ` ${sym}` : ""}
+                    </TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      <Money value={line.rate} />
+                      {sym ? (
+                        <span className="text-xs text-muted-foreground">
+                          {" "}
+                          / {sym}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-right text-sm tabular-nums">
+                      <Money value={line.lineTotal} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </FramePanel>
@@ -689,6 +736,10 @@ export function SalesOrderDetail({
           id: l.id,
           description: l.description,
           orderedQty: l.orderedQty,
+          unitSymbol: l.unitSymbol ?? null,
+          conversionFactor: l.conversionFactor ?? null,
+          baseQty: l.baseQty ?? null,
+          baseUnit: l.baseUnit ?? null,
           rate: l.rate,
           taxRate: "0",
           lineTotal: l.lineTotal,

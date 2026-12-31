@@ -347,7 +347,7 @@ export function ScoutInteractiveChartCard({
       {/* Visualization Canvas or Table */}
       {viewMode === "table" ? (
         <div className="overflow-x-auto border-t border-border/50 pt-2">
-          <Table>
+          <Table borderless>
             <TableHeader>
               <TableRow>
                 <TableHead className="text-xs font-medium">Category</TableHead>
@@ -434,8 +434,8 @@ export function ScoutInteractiveChartCard({
                     name={primaryLabel}
                     stroke="var(--color-primary)"
                     strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
+                    dot={false}
+                    activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
                   />
                 )}
                 {showSecondary && (
@@ -445,8 +445,9 @@ export function ScoutInteractiveChartCard({
                     name={secondaryLabel}
                     stroke="var(--color-secondary)"
                     strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
+                    strokeDasharray="4 4"
+                    dot={false}
+                    activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
                   />
                 )}
               </LineChart>
@@ -566,7 +567,8 @@ export function ScoutInteractiveChartCard({
                     dataKey="primary"
                     name={primaryLabel}
                     fill="var(--color-primary)"
-                    radius={[4, 4, 0, 0]}
+                    barSize={26}
+                    radius={[6, 6, 0, 0]}
                   />
                 )}
                 {showSecondary && (
@@ -574,7 +576,8 @@ export function ScoutInteractiveChartCard({
                     dataKey="secondary"
                     name={secondaryLabel}
                     fill="var(--color-secondary)"
-                    radius={[4, 4, 0, 0]}
+                    barSize={26}
+                    radius={[6, 6, 0, 0]}
                   />
                 )}
               </BarChart>
@@ -583,18 +586,18 @@ export function ScoutInteractiveChartCard({
         </div>
       )}
 
-      {/* Summary KPI footer */}
+      {/* Summary KPI footer — borderless hairline strip */}
       {summaryMetrics.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-2.5">
+        <div className="grid grid-cols-3 divide-x divide-border-subdued border-t border-border-subdued">
           {summaryMetrics.slice(0, 3).map((m) => (
             <div
               key={m.label}
-              className="flex flex-col gap-0.5 rounded-control bg-surface-secondary/60 px-2.5 py-1.5"
+              className="flex min-w-0 flex-col gap-0.5 px-2.5 py-2"
             >
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-caption text-muted-foreground">
                 {m.label}
               </span>
-              <span className="truncate text-xs font-semibold tabular-nums text-foreground">
+              <span className="truncate text-caption font-semibold tabular-nums text-foreground">
                 {m.value}
               </span>
             </div>

@@ -146,7 +146,9 @@ function normalizeViewName(raw: string): string {
   return clean.includes(".") ? clean : `public.${clean}`;
 }
 
-function listOrderedMigrations(rootDir: string): Array<{ file: string; sql: string }> {
+function listOrderedMigrations(
+  rootDir: string,
+): Array<{ file: string; sql: string }> {
   const drizzleDir = resolve(rootDir, "packages/db/drizzle");
   const migDir = resolve(rootDir, "packages/db/migrations");
   const readDir = (dir: string) =>
@@ -162,7 +164,9 @@ function listOrderedMigrations(rootDir: string): Array<{ file: string; sql: stri
   return [...readDir(drizzleDir), ...readDir(migDir)];
 }
 
-export function verifyMigrationsSecurity(rootDir: string = process.cwd()): VerifyRlsResult {
+export function verifyMigrationsSecurity(
+  rootDir: string = process.cwd(),
+): VerifyRlsResult {
   const files = listOrderedMigrations(rootDir);
   const tables = new Map<string, TableRlsState>();
   const views = new Map<string, ViewSecurityState>();
@@ -257,7 +261,9 @@ export function verifyMigrationsSecurity(rootDir: string = process.cwd()): Verif
       /FOREACH\s+[a-zA-Z_][a-zA-Z0-9_]*\s+IN\s+ARRAY\s+(?:ARRAY\[([\s\S]*?)\]|([a-zA-Z_][a-zA-Z0-9_]*))\s+LOOP([\s\S]*?)END\s+LOOP/gi;
     while ((m = foreachRx.exec(clean)) !== null) {
       const tableList = m[1]
-        ? [...m[1].matchAll(/'([a-zA-Z0-9_]+)'/g)].map((s) => s[1]!.toLowerCase())
+        ? [...m[1].matchAll(/'([a-zA-Z0-9_]+)'/g)].map((s) =>
+            s[1]!.toLowerCase(),
+          )
         : (arrayVars.get((m[2] ?? "").toLowerCase()) ?? []);
       const loopBody = m[3]!;
       const doesEnable = /ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(loopBody);
@@ -284,10 +290,18 @@ export function verifyMigrationsSecurity(rootDir: string = process.cwd()): Verif
     }
 
     // Track audit_log UPDATE/DELETE protection vs GRANT ALL overwrite
-    if (/REVOKE\s+(?:ALL|UPDATE\s*,\s*DELETE)\s+ON\s+(?:TABLE\s+)?(?:"?public"?\.)?"?audit_log"?\s+FROM\b/i.test(clean)) {
+    if (
+      /REVOKE\s+(?:ALL|UPDATE\s*,\s*DELETE)\s+ON\s+(?:TABLE\s+)?(?:"?public"?\.)?"?audit_log"?\s+FROM\b/i.test(
+        clean,
+      )
+    ) {
       auditLogUpdateDeleteSafe = true;
     }
-    if (/GRANT\s+[^;]*(?:ALL|UPDATE|DELETE)[^;]*\bON\s+ALL\s+TABLES\b[^;]*TO\s+"?app"?/i.test(clean)) {
+    if (
+      /GRANT\s+[^;]*(?:ALL|UPDATE|DELETE)[^;]*\bON\s+ALL\s+TABLES\b[^;]*TO\s+"?app"?/i.test(
+        clean,
+      )
+    ) {
       auditLogUpdateDeleteSafe = false;
     }
 

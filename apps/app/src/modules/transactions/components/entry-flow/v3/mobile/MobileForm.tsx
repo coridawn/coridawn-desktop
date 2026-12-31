@@ -147,7 +147,7 @@ export function MobileForm({
       {blueprint.partyRole !== "none" && (
         <div className="flex flex-col gap-2 rounded-xl bg-surface p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-caption font-semibold text-muted-foreground">
               {blueprint.partyLabel}
             </span>
             {selectedParty && (
@@ -172,7 +172,7 @@ export function MobileForm({
       {blueprint.hasItems && (
         <div className="flex flex-col gap-3 rounded-xl bg-surface p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-caption font-semibold text-muted-foreground">
               Items ({items.length})
             </span>
             <span className="tabular-nums font-semibold text-foreground">
@@ -252,9 +252,7 @@ export function MobileForm({
       {/* 5. Mobile Sticky Bottom Action Bar (44px min tap target) */}
       <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-border bg-surface/95 p-3.5 backdrop-blur-md">
         <div className="flex flex-col min-w-0">
-          <span className="text-caption uppercase tracking-wider text-muted-foreground">
-            Total Due
-          </span>
+          <span className="text-caption text-muted-foreground">Total Due</span>
           <span className="tabular-nums text-base font-bold text-foreground truncate">
             {formatInr(totalAmount)}
           </span>

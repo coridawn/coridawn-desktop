@@ -221,18 +221,14 @@ export async function createInvoiceFromSoAction(input: {
 export async function listBillableSalesSourcesAction(
   customerAccountId?: string,
 ): Promise<
-  | { ok: true; data: BillableSalesSource[] }
-  | { ok: false; error: string }
+  { ok: true; data: BillableSalesSource[] } | { ok: false; error: string }
 > {
   const gate = await readGate();
   if (!gate.ok) {
     return { ok: false, error: gate.error };
   }
   try {
-    const data = await listBillableSalesSources(
-      gate.scope,
-      customerAccountId,
-    );
+    const data = await listBillableSalesSources(gate.scope, customerAccountId);
     return { ok: true, data };
   } catch (err) {
     return {

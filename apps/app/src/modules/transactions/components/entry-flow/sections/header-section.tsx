@@ -16,9 +16,9 @@ import {
   CheckCircle2Icon,
   EditIcon,
   ImageAdd02Icon,
-  LoaderIcon,
   TriangleAlertIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
@@ -230,7 +230,7 @@ export function HeaderSection({
                   className="group flex size-full cursor-pointer flex-col items-center justify-center text-muted-foreground/60 hover:text-foreground transition-colors"
                 >
                   <ImageAdd02Icon className="size-5" />
-                  <span className="text-caption uppercase tracking-wider font-semibold opacity-70">
+                  <span className="text-caption font-semibold opacity-70">
                     Logo
                   </span>
                 </div>
@@ -315,7 +315,10 @@ export function HeaderSection({
             />
 
             {numberChecking ? (
-              <LoaderIcon className="size-3 animate-spin text-muted-foreground print:hidden" />
+              <Spinner
+                aria-hidden="true"
+                className="size-3 text-muted-foreground print:hidden"
+              />
             ) : numberError ? (
               <span
                 title={numberError}

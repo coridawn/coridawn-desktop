@@ -16,9 +16,19 @@ You are an autonomous engineer and Indian accounting-rules researcher for Corida
 - **Surfaces & Shadows:** Never combine a border (`border`, `border-*`) with a `shadow-*` on the same element. Never nest a bordered container inside a bordered container.
 - **Alerts:** Rely on the variant's built-in status icon; never add a separate leading/status icon to `Alert` or a decorative icon to `AlertDescription`. Keep `AlertDescription` free of layout classes (`flex`, alignment, `gap`); place actions in `AlertAction`.
 - **Icons:** UI chrome & stroke icons → 100% Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`) consumed strictly through `@coridawn/ui/components/ui/icons`. Non-chrome filled/duotone illustrations stay isolated in `@coridawn/ui/components/ui/icons/fill` and `@coridawn/ui/components/ui/icons/duotone`. Never mix icon libraries inside one component.
+- **Illustrations:** Whenever adding a new module, empty state, or onboarding card that needs a spot illustration: (1) reuse an existing `IllustrationName` from `design/illustrations.manifest.json` if one fits; (2) otherwise append a new manifest entry following the one-hero-object + module-accent rule and run `pnpm illus:generate --id <new-id>`; (3) capture a screenshot of `/dev/illustrations` to verify visual parity with the existing grid before committing.
 - **Spacing, Type & Motion:** Use `gap-1`–`gap-2` in rows, `gap-3`–`gap-4` between groups, `gap-6`–`gap-8` between sections. `text-sm` body, `text-xs` meta (nothing smaller); never resize `FrameTitle` or `CardTitle`. Hover: `transition-colors`. Reveal: `duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]` (transform/opacity only; no `transition-all`, bounce, or stagger on 20+ rows; respect `MotionConfig reducedMotion="user"` and `motion-reduce:`).
 - **Every Data Region:** Must include an empty state with a primary action, `Skeleton` loading state, and inline error with Retry.
 - **ReUI Self-Check:** Before UI edits, read `.agents/skills/reui/SKILL.md` (if present) and self-check changed UI files before finishing (max 2 fix rounds).
+
+## Accessibility & AccessLint Standard (WCAG 2.2 AA/AAA)
+
+Every future code-agent change touching UI MUST comply with the following:
+
+1. Run `accessibility` MCP (`audit_live` on touched routes/overlays and/or `audit_html` on modified UI components) and fix ALL actionable violations before finishing.
+2. Never create clickable `<div>`/`<span>` controls, unlabeled icon buttons, missing form labels, color-only status indicators, or non-restoring focus modals. Mark decorative icons with `aria-hidden="true"` and link inline validation errors via `aria-describedby` + `aria-invalid="true"`.
+3. Maintain WCAG 2.2 AA contrast (`>= 4.5:1` text, `>= 3:1` UI controls/borders/focus rings), `>= 24×24px` target sizes, semantic OKLCH tokens from `packages/ui/src/styles/globals.css`, and full compatibility with `[data-contrast="high"]`, `[data-font-scale="120"]`, `[data-effects-mode="low"]`, and `prefers-reduced-motion: reduce`.
+4. Add or update an a11y assertion in `packages/testing/src/__tests__/ui-a11y-primitives.test.tsx` or `apps/app/e2e/accessibility.spec.ts` whenever introducing a new UI primitive, modal, or page route.
 
 ## Accounting, Tax & AI Integrity Rules
 

@@ -188,7 +188,12 @@ describe("M8 Canonical Item Form Mapper & Opening Stock", () => {
       },
       {
         openingBalances: [
-          { godownId: GODOWN_A, quantity: "10.0000", rate: "50.00", occurredOn: "2026-04-01" },
+          {
+            godownId: GODOWN_A,
+            quantity: "10.0000",
+            rate: "50.00",
+            occurredOn: "2026-04-01",
+          },
         ],
       },
     );
@@ -439,7 +444,12 @@ describe("Opening Stock Alternate-Unit Math & Rule A/B/C Reconciliation", () => 
     expect(merged[0]?.rate).toBe("105.00"); // (1200 + 1320) / 24
 
     const orphans = findOrphanOpeningAllocations(new Set(["bearing"]), [
-      { itemKey: "Missing Item", godownName: "Delhi", quantity: "5", rate: "10" },
+      {
+        itemKey: "Missing Item",
+        godownName: "Delhi",
+        quantity: "5",
+        rate: "10",
+      },
       { itemKey: "Bearing", godownName: "Delhi", quantity: "5", rate: "10" },
     ]);
     expect(orphans).toHaveLength(1);

@@ -560,11 +560,11 @@ export function StockGroupForm({
             const effectivePcId =
               defaultProfitCentreId ?? inheritedControlling.profitCentreId;
             const effectivePcName = effectivePcId
-              ? (profitCentres.find((p) => p.id === effectivePcId)?.name ||
+              ? profitCentres.find((p) => p.id === effectivePcId)?.name ||
                 (effectivePcId === initial?.defaultProfitCentreId
                   ? initial?.defaultProfitCentreName
                   : null) ||
-                "Configured Profit Centre")
+                "Configured Profit Centre"
               : null;
             const inheritedPcName = inheritedControlling.profitCentreId
               ? (profitCentres.find(
@@ -579,11 +579,11 @@ export function StockGroupForm({
             const effectiveGodownId =
               defaultGodownId ?? inheritedControlling.godownId;
             const effectiveGodownName = effectiveGodownId
-              ? (godownOptions.find((g) => g.id === effectiveGodownId)?.name ||
+              ? godownOptions.find((g) => g.id === effectiveGodownId)?.name ||
                 (effectiveGodownId === initial?.defaultGodownId
                   ? initial?.defaultGodownName
                   : null) ||
-                "Configured Warehouse")
+                "Configured Warehouse"
               : null;
             const inheritedGodownName = inheritedControlling.godownId
               ? (godownOptions.find(
@@ -614,8 +614,8 @@ export function StockGroupForm({
                       value={defaultProfitCentreId}
                     />
                     <span className="text-xs text-muted-foreground">
-                      Child items in this group inherit this product vertical for
-                      revenue and COGS reporting.
+                      Child items in this group inherit this product vertical
+                      for revenue and COGS reporting.
                     </span>
                   </div>
 

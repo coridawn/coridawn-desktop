@@ -13,12 +13,7 @@ import {
 export type AaFiType = "DEPOSIT" | "TERM_DEPOSIT" | "RECURRING_DEPOSIT";
 
 export type AaConsentStatus =
-  | "PENDING"
-  | "ACTIVE"
-  | "PAUSED"
-  | "REVOKED"
-  | "EXPIRED"
-  | "REJECTED";
+  "PENDING" | "ACTIVE" | "PAUSED" | "REVOKED" | "EXPIRED" | "REJECTED";
 
 export interface AaConsentRequest {
   companyId: string;
@@ -73,8 +68,14 @@ export interface SahamatiAaAdapter {
   readonly providerName: string;
   readonly isLiveEnabled: boolean;
   createConsent(request: AaConsentRequest): Promise<AaConsentHandle>;
-  getConsentStatus(companyId: string, consentHandle: string): Promise<AaConsentHandle>;
-  revokeConsent(companyId: string, consentId: string): Promise<{ revoked: boolean }>;
+  getConsentStatus(
+    companyId: string,
+    consentHandle: string,
+  ): Promise<AaConsentHandle>;
+  revokeConsent(
+    companyId: string,
+    consentId: string,
+  ): Promise<{ revoked: boolean }>;
   fetchTransactions(request: AaFetchRequest): Promise<AaFetchResult>;
 }
 
@@ -95,7 +96,9 @@ export function mapAaDepositTxnToStatementLine(
   const description = (txn.narration ?? txn.mode ?? "AA Transaction").trim();
   const reference = txn.reference ?? txn.txnId ?? null;
   const balance =
-    txn.currentBalance !== undefined ? formatMoney(toDecimal(txn.currentBalance)) : null;
+    txn.currentBalance !== undefined
+      ? formatMoney(toDecimal(txn.currentBalance))
+      : null;
 
   return {
     txnDate,
@@ -104,7 +107,14 @@ export function mapAaDepositTxnToStatementLine(
     debit,
     credit,
     balance,
-    rowHash: computeStatementRowHash(txnDate, debit, credit, reference, description, 0),
+    rowHash: computeStatementRowHash(
+      txnDate,
+      debit,
+      credit,
+      reference,
+      description,
+      0,
+    ),
     source: "aa",
   };
 }

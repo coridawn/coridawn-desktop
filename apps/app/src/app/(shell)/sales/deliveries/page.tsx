@@ -14,6 +14,7 @@ import {
   FrameTitle,
 } from "@coridawn/ui/components/ui/frame";
 import { TruckIcon } from "@coridawn/ui/components/ui/icons";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   Table,
   TableBody,
@@ -98,13 +99,14 @@ export default async function DeliveryNotesPage() {
             </TableHeader>
             <TableBody>
               {rows.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="py-8 text-center text-sm text-muted-foreground"
-                  >
-                    No delivery notes posted yet. Open a confirmed sales order
-                    to dispatch a delivery note.
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="p-4 whitespace-normal">
+                    <EmptyState
+                      illustration="sales-deliveries-empty"
+                      icon={TruckIcon}
+                      title="No delivery notes posted yet"
+                      description="Open a confirmed sales order to dispatch a delivery note."
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

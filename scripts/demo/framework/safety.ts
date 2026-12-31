@@ -41,10 +41,52 @@ export const DEMO_STARTER_SPEC: DemoCompanySpec = {
   ),
 };
 
+export const DEMO_APEX_SPEC: DemoCompanySpec = {
+  target: "trio",
+  slug: "apex-distributors",
+  companyId: deterministicUuid("company", "apex-distributors"),
+  companyName: "Apex Precision Distributors Pvt. Ltd.",
+  gstin: makeValidGstin("27AABCA1920P1Z"),
+  emailDomain: "apex.demo.example",
+  ownerEmail: "owner@apex.demo.example",
+  ownerUserId: deterministicUuid("user", "owner@apex.demo.example"),
+};
+
+export const DEMO_KORA_SPEC: DemoCompanySpec = {
+  target: "trio",
+  slug: "kora-components",
+  companyId: deterministicUuid("company", "kora-components"),
+  companyName: "Kora Precision Components Pvt. Ltd.",
+  gstin: makeValidGstin("24AABCK2841Q1Z"),
+  emailDomain: "kora.demo.example",
+  ownerEmail: "owner@kora.demo.example",
+  ownerUserId: deterministicUuid("user", "owner@kora.demo.example"),
+};
+
+export const DEMO_VERMA_SPEC: DemoCompanySpec = {
+  target: "trio",
+  slug: "verma-advisory",
+  companyId: deterministicUuid("company", "verma-advisory"),
+  companyName: "Verma & Co. Advisory LLP",
+  gstin: makeValidGstin("07AABCV3912R1Z"),
+  emailDomain: "verma.demo.example",
+  ownerEmail: "owner@verma.demo.example",
+  ownerUserId: deterministicUuid("user", "owner@verma.demo.example"),
+};
+
 export function resolveDemoSpecs(target: DemoCompanyTarget): DemoCompanySpec[] {
   if (target === "showcase") return [DEMO_SHOWCASE_SPEC];
   if (target === "starter") return [DEMO_STARTER_SPEC];
-  return [DEMO_SHOWCASE_SPEC, DEMO_STARTER_SPEC];
+  if (target === "trio") {
+    return [DEMO_APEX_SPEC, DEMO_KORA_SPEC, DEMO_VERMA_SPEC];
+  }
+  return [
+    DEMO_SHOWCASE_SPEC,
+    DEMO_STARTER_SPEC,
+    DEMO_APEX_SPEC,
+    DEMO_KORA_SPEC,
+    DEMO_VERMA_SPEC,
+  ];
 }
 
 export function isLocalDatabaseHost(hostname: string): boolean {

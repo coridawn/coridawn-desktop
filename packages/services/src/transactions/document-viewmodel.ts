@@ -101,6 +101,12 @@ export interface DocumentStockLineInput {
   expiryDate?: string | null;
   quantity: string;
   unitSymbol?: string | null;
+  enteredQty?: string | null;
+  enteredUnitId?: string | null;
+  enteredUnitSymbol?: string | null;
+  conversionFactor?: string | null;
+  baseQty?: string | null;
+  ratePerEnteredUnit?: string | null;
   rate: string;
   amount: string;
   discount?: string | null;
@@ -158,6 +164,9 @@ export interface DocumentLineItemVM {
   hsnSac: string | null;
   quantity: string;
   unit: string;
+  baseQty?: string | null;
+  baseUnit?: string | null;
+  conversionFactor?: string | null;
   rate: string;
   discount: string;
   taxableAmount: string;
@@ -713,13 +722,39 @@ export function buildVoucherDocumentViewModel(
             .plus(cl.cessAmount)
         : new Decimal(0);
 
+      const baseUnitSym = master?.baseUnit || null;
+      const effUnit =
+        sl.enteredUnitSymbol || sl.unitSymbol || baseUnitSym || "Nos";
+      const factorStr = sl.conversionFactor || "1";
+      const rawEnteredQty = sl.enteredQty || sl.quantity || "0";
+      const rawBaseQty = sl.baseQty
+        ? sl.baseQty
+        : (() => {
+            try {
+              const f = D(factorStr);
+              if (f.gt(0) && !f.eq(1)) {
+                return D(rawEnteredQty).abs().times(f).toString();
+              }
+            } catch {
+              // ignore
+            }
+            return null;
+          })();
+      const formattedBaseQty = rawBaseQty
+        ? formatMoney(D(rawBaseQty).abs()).replace(/\.00$/, "")
+        : null;
+
       items.push({
         id: sl.id,
         description: sl.stockItemName || master?.name || "Stock item",
         hsnSac: sl.hsnSac || master?.hsnSac || null,
-        quantity: formatMoney(D(sl.quantity || "0").abs()).replace(/\.00$/, ""),
-        unit: sl.unitSymbol || master?.baseUnit || "Nos",
-        rate: formatDisplayRate(sl.rate || "0"),
+        quantity: formatMoney(D(rawEnteredQty).abs()).replace(/\.00$/, ""),
+        unit: effUnit,
+        baseQty: formattedBaseQty,
+        baseUnit: baseUnitSym,
+        conversionFactor:
+          factorStr && !D(factorStr).eq(1) ? D(factorStr).toString() : null,
+        rate: formatDisplayRate(sl.ratePerEnteredUnit || sl.rate || "0"),
         discount: formatMoney(D(sl.discount || "0")),
         taxableAmount: cl ? cl.taxableValue : formatMoney(D(sl.amount || "0")),
         gstRatePct: formatMoney(D(sl.gstRate ?? master?.gstRate ?? "0")),
@@ -919,7 +954,25 @@ function pdfText(text: string): string {
   return `(${ascii})`;
 }
 
-export type PdfPaperFormat = "a4" | "thermal-80" | "thermal-58";
+export type PdfPaperFormat =
+  | "a4"
+  | "a4-landscape"
+  | "a5"
+  | "a5-landscape"
+  | "letter"
+  | "thermal-80"
+  | "thermal-58";
+
+const PDF_MEDIABOX_PT: Record<
+  Exclude<PdfPaperFormat, "thermal-80" | "thermal-58">,
+  [number, number]
+> = {
+  a4: [595.28, 841.89],
+  "a4-landscape": [841.89, 595.28],
+  a5: [419.53, 595.28],
+  "a5-landscape": [595.28, 419.53],
+  letter: [612, 792],
+};
 
 export interface RenderVoucherPdfOptions {
   format?: PdfPaperFormat;
@@ -980,7 +1033,7 @@ export function renderVoucherPdfBuffer(
 
   if (format === "thermal-80" || format === "thermal-58") {
     const is58 = format === "thermal-58";
-    const pageW = is58 ? 164 : 226;
+    const pageW = is58 ? 164.41 : 226.77;
     const marginX = 8;
     const rightX = pageW - marginX;
     const maxChars = is58 ? 26 : 38;
@@ -1037,7 +1090,14 @@ export function renderVoucherPdfBuffer(
         marginX,
         "F1",
         7,
-        `${item.quantity} ${item.unit} x Rs.${item.rate} (${D(item.gstRatePct || "0").toString()}%)`.slice(
+        `${item.quantity} ${item.unit}${
+          item.conversionFactor &&
+          item.baseQty &&
+          item.baseUnit &&
+          item.unit.toLowerCase() !== item.baseUnit.toLowerCase()
+            ? ` (${item.baseQty} ${item.baseUnit})`
+            : ""
+        } x Rs.${item.rate} (${D(item.gstRatePct || "0").toString()}%)`.slice(
           0,
           is58 ? 20 : 28,
         ),
@@ -1191,7 +1251,7 @@ export function renderVoucherPdfBuffer(
     drawText(40, "F1", 9, String(idx + 1));
     drawText(58, "F1", 9, item.description.slice(0, 32));
     drawText(250, "F1", 9, (item.hsnSac || "-").slice(0, 8));
-    drawText(305, "F1", 9, `${item.quantity} ${item.unit}`.slice(0, 10));
+    drawText(305, "F1", 9, `${item.quantity} ${item.unit}`.slice(0, 12));
     drawText(365, "F1", 9, `Rs. ${item.rate}`);
     drawText(
       435,
@@ -1200,6 +1260,20 @@ export function renderVoucherPdfBuffer(
       `${gstDec.isInteger() ? gstDec.toString() : formatMoney(gstDec)}%`,
     );
     drawText(480, "F1", 9, `Rs. ${item.taxableAmount}`);
+    if (
+      item.conversionFactor &&
+      item.baseQty &&
+      item.baseUnit &&
+      item.unit.toLowerCase() !== item.baseUnit.toLowerCase()
+    ) {
+      y -= 11;
+      drawText(
+        305,
+        "F1",
+        7.5,
+        `(= ${item.baseQty} ${item.baseUnit})`.slice(0, 20),
+      );
+    }
     y -= 15;
   }
 
@@ -1314,9 +1388,10 @@ export function renderVoucherPdfBuffer(
     }
   }
 
+  const [mediaW, mediaH] = PDF_MEDIABOX_PT[format] ?? PDF_MEDIABOX_PT.a4;
   return assemblePdf(
     pagesOps.map((p) => p.join("\n")),
-    595,
-    842,
+    mediaW,
+    mediaH,
   );
 }

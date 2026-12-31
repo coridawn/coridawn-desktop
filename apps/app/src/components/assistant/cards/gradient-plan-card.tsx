@@ -31,7 +31,7 @@ export function GradientPlanCard({
   return (
     <div
       data-testid="assistant-gradient-plan-card"
-      className={`mb-4 flex flex-col overflow-hidden rounded-card bg-card shadow-container transition-colors ${className}`}
+      className={`mb-3 flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors ${className}`}
     >
       {/* Slim Tokenized Accent Header Strip */}
       <div className="scout-plan-rim relative flex items-center justify-between px-3.5 py-2 text-primary-foreground">

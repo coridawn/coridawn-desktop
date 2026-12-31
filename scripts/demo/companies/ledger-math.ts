@@ -19,11 +19,15 @@ export interface DemoMonthWindow {
 }
 
 export function fmtMoney(value: MoneyDecimal | string | number): string {
-  return new MoneyDecimal(value).toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP).toFixed(2);
+  return new MoneyDecimal(value)
+    .toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_UP)
+    .toFixed(2);
 }
 
 export function fmtQty(value: MoneyDecimal | string | number): string {
-  return new MoneyDecimal(value).toDecimalPlaces(4, MoneyDecimal.ROUND_HALF_UP).toFixed(4);
+  return new MoneyDecimal(value)
+    .toDecimalPlaces(4, MoneyDecimal.ROUND_HALF_UP)
+    .toFixed(4);
 }
 
 export function addMoney(a: string, b: string): string {
@@ -60,7 +64,8 @@ export function buildTrailingMonthWindows(
     const monthKey = `${year}-${String(month).padStart(2, "0")}`;
     const totalDays = daysInCalendarMonth(year, month);
     const firstDay = `${monthKey}-01` as IsoDate;
-    const rawLastDay = `${monthKey}-${String(totalDays).padStart(2, "0")}` as IsoDate;
+    const rawLastDay =
+      `${monthKey}-${String(totalDays).padStart(2, "0")}` as IsoDate;
     const lastDay = rawLastDay > asOf ? asOf : rawLastDay;
     windows.push({
       index: monthCount - 1 - offset,
@@ -186,7 +191,9 @@ export function assertBalancedLines(
     const lineDr = new MoneyDecimal(line.debit);
     const lineCr = new MoneyDecimal(line.credit);
     if (lineDr.lt(0) || lineCr.lt(0)) {
-      throw new Error(`Voucher ${voucherNumber} contains negative line amount.`);
+      throw new Error(
+        `Voucher ${voucherNumber} contains negative line amount.`,
+      );
     }
     if (lineDr.gt(0) && lineCr.gt(0)) {
       throw new Error(
@@ -255,7 +262,10 @@ export function buildVoucherSummary(
   };
 }
 
-export function deterministicIrn(seedPrefix: string, voucherNumber: string): string {
+export function deterministicIrn(
+  seedPrefix: string,
+  voucherNumber: string,
+): string {
   // Synthetic placeholder IRN (never a live NIC IRN).
   const raw = `${seedPrefix}:${voucherNumber}`.replace(/[^A-Za-z0-9]/g, "");
   return `MOCK-IRN-${raw.toUpperCase().padEnd(24, "0").slice(0, 24)}`;

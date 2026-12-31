@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  DEMO_E2E_APP_URL,
-  DEMO_E2E_ROUTES,
-} from "./fixtures/demo-e2e-config";
+import { DEMO_E2E_APP_URL, DEMO_E2E_ROUTES } from "./fixtures/demo-e2e-config";
 
 test.describe("P4-03 Demo Voucher Creation, GST Reports & AI Draft Approval", () => {
   test("opens voucher day book and verifies balanced voucher entry screen", async ({

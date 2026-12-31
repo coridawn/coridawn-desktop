@@ -5,6 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
     "./globals.css": "./src/styles/globals.css",
     "./styles/alerts-toasts.json": "./src/styles/alerts-toasts.json",
     "./postcss.config": "./postcss.config.mjs",
@@ -18,8 +19,10 @@
     "./components/data-grid/components/*": "./src/components/data-grid/components/*.tsx",
     "./components/patterns": "./src/components/patterns/index.ts",
     "./components/patterns/*": "./src/components/patterns/*.tsx",
+    "./components/ui/illustration-registry": "./src/components/ui/illustration-registry.ts",
     "./components/*": "./src/components/*.tsx",
     "./components/ui/icons/duotone": "./src/components/ui/icons/duotone.tsx",
+    "./print": "./src/print/index.ts",
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts"
   },

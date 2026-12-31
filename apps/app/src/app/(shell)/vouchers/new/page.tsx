@@ -10,7 +10,10 @@ import {
   listCustomDocumentTypes,
   type CustomDocumentTypeRecord,
 } from "@coridawn/services/custom-document-types";
-import { resolveEntryFlow, ENTRY_FLOWS } from "@coridawn/services/transactions/flows";
+import {
+  resolveEntryFlow,
+  ENTRY_FLOWS,
+} from "@coridawn/services/transactions/flows";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
@@ -182,15 +185,21 @@ export default async function NewVoucherPage({
   }
 
   const refVoucherId = params.cloneFromId ?? params.sourceVoucherId ?? null;
-  const [accountsRes, inventoryRes, ratesRes, companyRes, numberingRes, refVoucherRes] =
-    await Promise.all([
-      getFlowAccountsAction(),
-      getInventoryMastersAction({ includeInactive: true }),
-      getTaxRatesAction(),
-      getCompanyInvoiceProfileAction(),
-      getInitialNumberingAction(flow.voucherType),
-      refVoucherId ? getVoucherByIdAction(refVoucherId) : Promise.resolve(null),
-    ]);
+  const [
+    accountsRes,
+    inventoryRes,
+    ratesRes,
+    companyRes,
+    numberingRes,
+    refVoucherRes,
+  ] = await Promise.all([
+    getFlowAccountsAction(),
+    getInventoryMastersAction({ includeInactive: true }),
+    getTaxRatesAction(),
+    getCompanyInvoiceProfileAction(),
+    getInitialNumberingAction(flow.voucherType),
+    refVoucherId ? getVoucherByIdAction(refVoucherId) : Promise.resolve(null),
+  ]);
 
   const initialMode: "create" | "clone" | "credit-note-ref" | "debit-note-ref" =
     refVoucherRes && refVoucherRes.ok
@@ -239,7 +248,9 @@ export default async function NewVoucherPage({
         numberingRes.ok ? numberingRes.data.seriesPrefix : undefined
       }
       mode={initialMode}
-      initialVoucher={refVoucherRes && refVoucherRes.ok ? refVoucherRes.data : undefined}
+      initialVoucher={
+        refVoucherRes && refVoucherRes.ok ? refVoucherRes.data : undefined
+      }
       initialPoId={params.poId ?? null}
       initialGrnId={params.grnId ?? null}
       initialSoId={params.soId ?? null}

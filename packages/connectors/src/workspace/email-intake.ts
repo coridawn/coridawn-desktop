@@ -63,7 +63,9 @@ export function extractVendorBillEmailDrafts(
       requiresApproval: true,
       receivedAt: email.receivedAtIso,
       warnings:
-        att.sizeBytes === 0 ? ["Attachment reported 0 bytes; inspect source."] : [],
+        att.sizeBytes === 0
+          ? ["Attachment reported 0 bytes; inspect source."]
+          : [],
       payload: {
         provider: email.provider,
         messageId: email.messageId,

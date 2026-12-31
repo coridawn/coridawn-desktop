@@ -549,7 +549,8 @@ function parseBusyXml(source: string): ParsedBusyBundle {
       symbol,
       originalName: firstTagAcross(node, "FormalName", "Name") ?? symbol,
       isSimple: true,
-      decimalPlaces: parseInt(firstTagAcross(node, "DecimalPlaces") ?? "2", 10) || 2,
+      decimalPlaces:
+        parseInt(firstTagAcross(node, "DecimalPlaces") ?? "2", 10) || 2,
     };
     pushRecord(
       records,

@@ -27,6 +27,7 @@ import type {
   UnitEconomicsReport,
 } from "@coridawn/services/cpc";
 import { sanitizeCsvCell } from "@coridawn/ui/components/data-grid";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Alert,
   AlertAction,
@@ -368,8 +369,9 @@ export function CpcReportsSuite({
   const [matrixMeasure, setMatrixMeasure] = React.useState<CpcMatrixMeasure>(
     initialSuite.matrixMeasure ?? "all",
   );
-  const [comparisonMode, setComparisonMode] =
-    React.useState<PcComparisonMode>(initialSuite.comparisonMode ?? "single");
+  const [comparisonMode, setComparisonMode] = React.useState<PcComparisonMode>(
+    initialSuite.comparisonMode ?? "single",
+  );
   const [registerFilter, setRegisterFilter] =
     React.useState<CpcRegisterFilterMode>(initialSuite.registerFilter ?? "all");
   const [exportingXlsx, setExportingXlsx] = React.useState(false);
@@ -424,8 +426,10 @@ export function CpcReportsSuite({
     CpcTimelineEventDto[]
   >([]);
   const [globalTimelineTotal, setGlobalTimelineTotal] = React.useState(0);
-  const [globalTimelineHasMore, setGlobalTimelineHasMore] = React.useState(false);
-  const [globalTimelineLoading, setGlobalTimelineLoading] = React.useState(false);
+  const [globalTimelineHasMore, setGlobalTimelineHasMore] =
+    React.useState(false);
+  const [globalTimelineLoading, setGlobalTimelineLoading] =
+    React.useState(false);
   const [globalTimelineLoadingMore, setGlobalTimelineLoadingMore] =
     React.useState(false);
   const [globalTimelineError, setGlobalTimelineError] = React.useState<
@@ -455,7 +459,9 @@ export function CpcReportsSuite({
     }) => {
       const nextCat = opts?.cat ?? globalTimelineCategory;
       const nextQ = opts?.q ?? globalTimelineSearch;
-      const nextOffset = opts?.append ? (opts.offset ?? globalTimelineEvents.length) : 0;
+      const nextOffset = opts?.append
+        ? (opts.offset ?? globalTimelineEvents.length)
+        : 0;
       if (opts?.append) setGlobalTimelineLoadingMore(true);
       else setGlobalTimelineLoading(true);
       setGlobalTimelineError(null);
@@ -837,6 +843,7 @@ export function CpcReportsSuite({
         />
         <Empty>
           <EmptyHeader>
+            <Illustration name="cpc-disabled" size="md" />
             <EmptyTitle>Cost &amp; profit centres are turned off</EmptyTitle>
             <EmptyDescription>
               Enable Cost Centres or Profit Centres in settings to view
@@ -901,7 +908,7 @@ export function CpcReportsSuite({
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <div
-                className="flex items-center gap-0.5 rounded-full bg-muted p-0.5"
+                className="flex items-center gap-0.5 rounded-full bg-surface-secondary p-0.5"
                 role="group"
                 aria-label="Experience mode"
               >
@@ -927,7 +934,7 @@ export function CpcReportsSuite({
                   }}
                   className="rounded-full whitespace-nowrap"
                 >
-                  CA Pro
+                  Accountant
                 </Button>
               </div>
 
@@ -936,7 +943,10 @@ export function CpcReportsSuite({
                   render={
                     <Button size="sm" variant="secondary">
                       More actions
-                      <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                      <ChevronDownIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
                     </Button>
                   }
                 />
@@ -949,7 +959,9 @@ export function CpcReportsSuite({
                       className="size-4 text-muted-foreground"
                       aria-hidden="true"
                     />
-                    {loadingInsights ? "Analyzing insights…" : "AI CFO Insights"}
+                    {loadingInsights
+                      ? "Analyzing insights…"
+                      : "AI CFO Insights"}
                   </MenuItem>
                   <MenuSeparator />
                   <MenuItem
@@ -1190,13 +1202,15 @@ export function CpcReportsSuite({
               </Button>
             </div>
             {nlPreview && (
-              <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+              <div className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-foreground">
                     {nlPreview.summary}
                   </span>
                   <Badge variant="secondary">
-                    {nlPreview.aiUsed ? "Gemini 4 Hydrogen" : "Structured Draft"}
+                    {nlPreview.aiUsed
+                      ? "Gemini 4 Hydrogen"
+                      : "Structured Draft"}
                   </Badge>
                 </div>
                 <ul className="list-disc pl-4 text-xs text-muted-foreground">
@@ -1250,7 +1264,10 @@ export function CpcReportsSuite({
         <Card className="print:hidden voucher-no-print">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
             <div className="flex items-center gap-2">
-              <SparklesIcon className="size-4 text-primary" aria-hidden="true" />
+              <SparklesIcon
+                className="size-4 text-primary"
+                aria-hidden="true"
+              />
               <CardTitle className="text-sm">{cfoInsights.headline}</CardTitle>
               <Badge
                 variant={
@@ -1301,44 +1318,45 @@ export function CpcReportsSuite({
         </Card>
       )}
 
-      {!proMode && (() => {
-        const topPc = suite.profitCentrePnl.rows[0];
-        const invReclass = (suite.reconciliation.excludedSchedule ?? []).find(
-          (e) => e.category === "INVENTORY_RECLASSIFICATION",
-        );
-        const topPcName = topPc?.cells.profitCentre?.text ?? "Profit Centres";
-        const topGp = formatCellText(topPc?.cells.grossProfit, true);
-        const gpTot = formatCellText(
-          suite.profitCentrePnl.footer?.grossProfit,
-          true,
-        );
-        return (
-          <Alert variant="info" className="print:hidden voucher-no-print">
-            <AlertTitle>Executive Controlling Summary</AlertTitle>
-            <AlertDescription>
-              {suite.profitCentrePnl.rows.length > 0
-                ? `${topPcName} leads with ${topGp} gross profit (Company Gross Profit: ${gpTot}). `
-                : "No P&L postings in this range yet. "}
-              {invReclass
-                ? `${formatINR(invReclass.grossDebit)} of perpetual inventory purchase reclassification is cleanly excluded from departmental P&L.`
-                : suite.reconciliation.reconciled
-                  ? "All Cost & Profit Centres reconcile 100% to your General Ledger (₹0.00 variance)."
-                  : "GL variance detected — review the GL Reconciliation tab."}
-            </AlertDescription>
-            <AlertAction>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => void handleExportWorkbookXlsx()}
-                disabled={exportingXlsx}
-              >
-                {exportingXlsx ? "Exporting…" : "Audit Pack (.xlsx)"}
-              </Button>
-            </AlertAction>
-          </Alert>
-        );
-      })()}
+      {!proMode &&
+        (() => {
+          const topPc = suite.profitCentrePnl.rows[0];
+          const invReclass = (suite.reconciliation.excludedSchedule ?? []).find(
+            (e) => e.category === "INVENTORY_RECLASSIFICATION",
+          );
+          const topPcName = topPc?.cells.profitCentre?.text ?? "Profit Centres";
+          const topGp = formatCellText(topPc?.cells.grossProfit, true);
+          const gpTot = formatCellText(
+            suite.profitCentrePnl.footer?.grossProfit,
+            true,
+          );
+          return (
+            <Alert variant="info" className="print:hidden voucher-no-print">
+              <AlertTitle>Executive Controlling Summary</AlertTitle>
+              <AlertDescription>
+                {suite.profitCentrePnl.rows.length > 0
+                  ? `${topPcName} leads with ${topGp} gross profit (Company Gross Profit: ${gpTot}). `
+                  : "No P&L postings in this range yet. "}
+                {invReclass
+                  ? `${formatINR(invReclass.grossDebit)} of perpetual inventory purchase reclassification is cleanly excluded from departmental P&L.`
+                  : suite.reconciliation.reconciled
+                    ? "All Cost & Profit Centres reconcile 100% to your General Ledger (₹0.00 variance)."
+                    : "GL variance detected — review the GL Reconciliation tab."}
+              </AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void handleExportWorkbookXlsx()}
+                  disabled={exportingXlsx}
+                >
+                  {exportingXlsx ? "Exporting…" : "Audit Pack (.xlsx)"}
+                </Button>
+              </AlertAction>
+            </Alert>
+          );
+        })()}
 
       {/* Unified Polaris KPI Reconciliation Strip */}
       <StatStrip
@@ -1415,7 +1433,10 @@ export function CpcReportsSuite({
               setLoadingEnterpriseTab(false);
             });
           } else if (next === "timeline" && globalTimelineEvents.length === 0) {
-            void loadGlobalTimeline({ cat: globalTimelineCategory, q: globalTimelineSearch });
+            void loadGlobalTimeline({
+              cat: globalTimelineCategory,
+              q: globalTimelineSearch,
+            });
           }
         }}
       >
@@ -1434,7 +1455,9 @@ export function CpcReportsSuite({
           </TabsTrigger>
           {proMode && (
             <>
-              <TabsTrigger value="pc-bs">PC Balance Sheet &amp; ROCE</TabsTrigger>
+              <TabsTrigger value="pc-bs">
+                PC Balance Sheet &amp; ROCE
+              </TabsTrigger>
               <TabsTrigger value="segments">Ind AS 108 Segments</TabsTrigger>
             </>
           )}
@@ -1481,10 +1504,18 @@ export function CpcReportsSuite({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="single">Single period</SelectItem>
-                        <SelectItem value="pop">Previous period (PoP)</SelectItem>
-                        <SelectItem value="mom">Month-over-Month (MoM)</SelectItem>
-                        <SelectItem value="qoq">Quarter (Indian FY QoQ)</SelectItem>
-                        <SelectItem value="yoy">Year-over-Year (YoY)</SelectItem>
+                        <SelectItem value="pop">
+                          Previous period (PoP)
+                        </SelectItem>
+                        <SelectItem value="mom">
+                          Month-over-Month (MoM)
+                        </SelectItem>
+                        <SelectItem value="qoq">
+                          Quarter (Indian FY QoQ)
+                        </SelectItem>
+                        <SelectItem value="yoy">
+                          Year-over-Year (YoY)
+                        </SelectItem>
                         <SelectItem value="budget">Actual vs Budget</SelectItem>
                       </SelectContent>
                     </Select>
@@ -1502,7 +1533,10 @@ export function CpcReportsSuite({
                       variant="secondary"
                       render={<Link href="/reports/pc-pnl" />}
                     >
-                      <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                      <ExternalLinkIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
                       Standalone report
                     </Button>
                   </div>
@@ -1514,121 +1548,132 @@ export function CpcReportsSuite({
                   <Skeleton className="h-8 w-full" />
                   <Skeleton className="h-8 w-full" />
                 </div>
-              ) : (() => {
-                const activeReport =
-                  comparisonMode === "single"
-                    ? suite.profitCentrePnl
-                    : suite.pcComparison;
-                if (activeReport.rows.length === 0) {
+              ) : (
+                (() => {
+                  const activeReport =
+                    comparisonMode === "single"
+                      ? suite.profitCentrePnl
+                      : suite.pcComparison;
+                  if (activeReport.rows.length === 0) {
+                    return (
+                      <Empty>
+                        <EmptyHeader>
+                          <Illustration name="reports-pnl-empty" size="sm" />
+                          <EmptyTitle>
+                            No P&amp;L activity in this period
+                          </EmptyTitle>
+                          <EmptyDescription>
+                            Post a sales invoice, purchase bill, or journal
+                            entry within {rangeLabel} to populate Profit Centre
+                            P&amp;L.
+                          </EmptyDescription>
+                        </EmptyHeader>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          render={<Link href="/vouchers/new?type=sales" />}
+                        >
+                          Record sales invoice
+                        </Button>
+                      </Empty>
+                    );
+                  }
                   return (
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyTitle>No P&amp;L activity in this period</EmptyTitle>
-                        <EmptyDescription>
-                          Post a sales invoice, purchase bill, or journal entry
-                          within {rangeLabel} to populate Profit Centre P&amp;L.
-                        </EmptyDescription>
-                      </EmptyHeader>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        render={<Link href="/vouchers/new?type=sales" />}
-                      >
-                        Record sales invoice
-                      </Button>
-                    </Empty>
-                  );
-                }
-                return (
-                  <div className="overflow-x-auto p-4 pt-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          {activeReport.columns.map((col) => (
-                            <TableHead
-                              key={col.key}
-                              className={col.numeric ? "text-right" : undefined}
-                            >
-                              {col.label}
-                            </TableHead>
-                          ))}
-                          <TableHead className="text-right print:hidden voucher-no-print">
-                            SKU Economics
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {activeReport.rows.map((row) => (
-                          <TableRow key={row.id}>
-                            {activeReport.columns.map((col, idx) => {
-                              const cell = row.cells[col.key];
-                              const content = formatCellText(cell, col.numeric);
-                              return (
-                                <TableCell
-                                  key={col.key}
-                                  className={[
-                                    col.numeric
-                                      ? "text-right tabular-nums"
-                                      : undefined,
-                                    cell?.strong ? "font-medium" : undefined,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" ")}
-                                >
-                                  {idx === 0 && row.href ? (
-                                    <Link
-                                      href={row.href}
-                                      className="text-foreground hover:text-primary hover:underline"
-                                    >
-                                      {content}
-                                    </Link>
-                                  ) : (
-                                    content
-                                  )}
-                                </TableCell>
-                              );
-                            })}
-                            <TableCell className="text-right print:hidden voucher-no-print">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="tertiary"
-                                onClick={() =>
-                                  void handleOpenUnitEconomicsDrawer(row.id)
-                                }
-                              >
-                                Drill down
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                      {activeReport.footer && (
-                        <TableFooter>
+                    <div className="overflow-x-auto p-4 pt-0">
+                      <Table>
+                        <TableHeader>
                           <TableRow>
                             {activeReport.columns.map((col) => (
-                              <TableCell
+                              <TableHead
                                 key={col.key}
                                 className={
-                                  col.numeric
-                                    ? "text-right tabular-nums font-semibold"
-                                    : "font-semibold"
+                                  col.numeric ? "text-right" : undefined
                                 }
                               >
-                                {formatCellText(
-                                  activeReport.footer?.[col.key],
-                                  col.numeric,
-                                )}
-                              </TableCell>
+                                {col.label}
+                              </TableHead>
                             ))}
-                            <TableCell className="print:hidden voucher-no-print" />
+                            <TableHead className="text-right print:hidden voucher-no-print">
+                              SKU Economics
+                            </TableHead>
                           </TableRow>
-                        </TableFooter>
-                      )}
-                    </Table>
-                  </div>
-                );
-              })()}
+                        </TableHeader>
+                        <TableBody>
+                          {activeReport.rows.map((row) => (
+                            <TableRow key={row.id}>
+                              {activeReport.columns.map((col, idx) => {
+                                const cell = row.cells[col.key];
+                                const content = formatCellText(
+                                  cell,
+                                  col.numeric,
+                                );
+                                return (
+                                  <TableCell
+                                    key={col.key}
+                                    className={[
+                                      col.numeric
+                                        ? "text-right tabular-nums"
+                                        : undefined,
+                                      cell?.strong ? "font-medium" : undefined,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" ")}
+                                  >
+                                    {idx === 0 && row.href ? (
+                                      <Link
+                                        href={row.href}
+                                        className="text-foreground hover:text-primary hover:underline"
+                                      >
+                                        {content}
+                                      </Link>
+                                    ) : (
+                                      content
+                                    )}
+                                  </TableCell>
+                                );
+                              })}
+                              <TableCell className="text-right print:hidden voucher-no-print">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="tertiary"
+                                  onClick={() =>
+                                    void handleOpenUnitEconomicsDrawer(row.id)
+                                  }
+                                >
+                                  Drill down
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                        {activeReport.footer && (
+                          <TableFooter>
+                            <TableRow>
+                              {activeReport.columns.map((col) => (
+                                <TableCell
+                                  key={col.key}
+                                  className={
+                                    col.numeric
+                                      ? "text-right tabular-nums font-semibold"
+                                      : "font-semibold"
+                                  }
+                                >
+                                  {formatCellText(
+                                    activeReport.footer?.[col.key],
+                                    col.numeric,
+                                  )}
+                                </TableCell>
+                              ))}
+                              <TableCell className="print:hidden voucher-no-print" />
+                            </TableRow>
+                          </TableFooter>
+                        )}
+                      </Table>
+                    </div>
+                  );
+                })()
+              )}
             </FramePanel>
           </Frame>
         </TabsContent>
@@ -1666,6 +1711,10 @@ export function CpcReportsSuite({
               ) : suite.costCentreSummary.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration
+                      name="accounting-cost-centres-empty"
+                      size="sm"
+                    />
                     <EmptyTitle>No cost centre spend recorded</EmptyTitle>
                     <EmptyDescription>
                       Tag purchase bills or expense vouchers to cost centres to
@@ -1931,6 +1980,7 @@ export function CpcReportsSuite({
               ) : suite.costCentreBreakup.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="reports-pnl-empty" size="sm" />
                     <EmptyTitle>No account group breakup data</EmptyTitle>
                     <EmptyDescription>
                       Allocate P&amp;L entries to cost centres to compare
@@ -2000,8 +2050,8 @@ export function CpcReportsSuite({
                             >
                               {suite.costCentreBreakup.footer?.[col.key]
                                 ?.side === "Dr" ||
-                              suite.costCentreBreakup.footer?.[col.key]?.side ===
-                                "Cr"
+                              suite.costCentreBreakup.footer?.[col.key]
+                                ?.side === "Cr"
                                 ? suite.costCentreBreakup.footer[col.key]?.text
                                 : formatCellText(
                                     suite.costCentreBreakup.footer?.[col.key],
@@ -2042,12 +2092,18 @@ export function CpcReportsSuite({
                         <SelectValue placeholder="Measure lens" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All measures (Net Focus)</SelectItem>
+                        <SelectItem value="all">
+                          All measures (Net Focus)
+                        </SelectItem>
                         <SelectItem value="net_profit">Net profit</SelectItem>
-                        <SelectItem value="gross_profit">Gross profit</SelectItem>
+                        <SelectItem value="gross_profit">
+                          Gross profit
+                        </SelectItem>
                         <SelectItem value="revenue">Revenue</SelectItem>
                         <SelectItem value="cogs">COGS</SelectItem>
-                        <SelectItem value="direct_expenses">Direct OpEx</SelectItem>
+                        <SelectItem value="direct_expenses">
+                          Direct OpEx
+                        </SelectItem>
                         <SelectItem value="allocated_overheads">
                           Allocated overheads
                         </SelectItem>
@@ -2058,7 +2114,10 @@ export function CpcReportsSuite({
                       variant="secondary"
                       render={<Link href="/reports/pc-cc-cross" />}
                     >
-                      <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                      <ExternalLinkIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
                       Standalone report
                     </Button>
                   </div>
@@ -2072,6 +2131,10 @@ export function CpcReportsSuite({
               ) : suite.allocationMatrix.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration
+                      name="accounting-allocations-empty"
+                      size="sm"
+                    />
                     <EmptyTitle>No cross-allocation data yet</EmptyTitle>
                     <EmptyDescription>
                       Assign both Cost Centres and Profit Centres on posted
@@ -2138,15 +2201,22 @@ export function CpcReportsSuite({
                                     }
                                   >
                                     <span className="flex flex-col items-end gap-0.5">
-                                      <span>{formatCellText(cell, col.numeric)}</span>
-                                      {matrixMeasure === "all" && m && (m.revenuePaise !== 0 || m.cogsPaise !== 0 || m.allocatedOverheadsPaise !== 0) && (
-                                        <span className="text-xs font-normal text-muted-foreground">
-                                          Rev {formatINR(m.revenue)} · COGS {formatINR(m.cogs)}
-                                          {m.allocatedOverheadsPaise !== 0
-                                            ? ` · OH ${formatINR(m.allocatedOverheads)}`
-                                            : ""}
-                                        </span>
-                                      )}
+                                      <span>
+                                        {formatCellText(cell, col.numeric)}
+                                      </span>
+                                      {matrixMeasure === "all" &&
+                                        m &&
+                                        (m.revenuePaise !== 0 ||
+                                          m.cogsPaise !== 0 ||
+                                          m.allocatedOverheadsPaise !== 0) && (
+                                          <span className="text-xs font-normal text-muted-foreground">
+                                            Rev {formatINR(m.revenue)} · COGS{" "}
+                                            {formatINR(m.cogs)}
+                                            {m.allocatedOverheadsPaise !== 0
+                                              ? ` · OH ${formatINR(m.allocatedOverheads)}`
+                                              : ""}
+                                          </span>
+                                        )}
                                     </span>
                                   </Button>
                                 ) : (
@@ -2195,8 +2265,9 @@ export function CpcReportsSuite({
                   <div>
                     <FrameTitle>{suite.voucherRegister.title}</FrameTitle>
                     <FrameDescription>
-                      Line-level Cost &amp; Profit Centre ledger with source refs,
-                      GRN, SKU, warehouse, and P&amp;L impact classification.
+                      Line-level Cost &amp; Profit Centre ledger with source
+                      refs, GRN, SKU, warehouse, and P&amp;L impact
+                      classification.
                     </FrameDescription>
                   </div>
                   <div className="flex flex-wrap items-center gap-1 print:hidden voucher-no-print">
@@ -2234,6 +2305,7 @@ export function CpcReportsSuite({
               ) : suite.voucherRegister.rows.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration name="reports-registers-empty" size="sm" />
                     <EmptyTitle>No matching register entries</EmptyTitle>
                     <EmptyDescription>
                       Adjust your filter or date range to inspect voucher
@@ -2261,66 +2333,74 @@ export function CpcReportsSuite({
                     </TableHeader>
                     <TableBody>
                       {suite.voucherRegister.rows.map((row) => {
-                        const voucherIdFromHref = row.href?.startsWith("/vouchers/")
+                        const voucherIdFromHref = row.href?.startsWith(
+                          "/vouchers/",
+                        )
                           ? row.href.slice("/vouchers/".length)
                           : null;
-                        const vNumber = row.cells.voucherNumber?.text ?? "Voucher";
+                        const vNumber =
+                          row.cells.voucherNumber?.text ?? "Voucher";
                         return (
-                        <TableRow key={row.id}>
-                          {suite.voucherRegister.columns.map((col) => {
-                            const cell = row.cells[col.key];
-                            if (col.key === "pnlImpactIndicator") {
-                              const status = cell?.value ?? "";
+                          <TableRow key={row.id}>
+                            {suite.voucherRegister.columns.map((col) => {
+                              const cell = row.cells[col.key];
+                              if (col.key === "pnlImpactIndicator") {
+                                const status = cell?.value ?? "";
+                                return (
+                                  <TableCell key={col.key}>
+                                    <Badge
+                                      variant={
+                                        status === "INCLUDED_PNL"
+                                          ? "success-light"
+                                          : status === "INCLUDED_ALLOCATION"
+                                            ? "info-light"
+                                            : "secondary"
+                                      }
+                                    >
+                                      {cell?.text ?? "—"}
+                                    </Badge>
+                                  </TableCell>
+                                );
+                              }
                               return (
-                                <TableCell key={col.key}>
-                                  <Badge
-                                    variant={
-                                      status === "INCLUDED_PNL"
-                                        ? "success-light"
-                                        : status === "INCLUDED_ALLOCATION"
-                                          ? "info-light"
-                                          : "secondary"
-                                    }
-                                  >
-                                    {cell?.text ?? "—"}
-                                  </Badge>
+                                <TableCell
+                                  key={col.key}
+                                  className={
+                                    col.numeric
+                                      ? "text-right tabular-nums"
+                                      : undefined
+                                  }
+                                >
+                                  {formatCellText(cell, col.numeric)}
                                 </TableCell>
                               );
-                            }
-                            return (
-                              <TableCell
-                                key={col.key}
-                                className={
-                                  col.numeric
-                                    ? "text-right tabular-nums"
-                                    : undefined
-                                }
-                              >
-                                {formatCellText(cell, col.numeric)}
-                              </TableCell>
-                            );
-                          })}
-                          <TableCell className="print:hidden voucher-no-print">
-                            {voucherIdFromHref ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="tertiary"
-                                onClick={() =>
-                                  void openVoucherCausalChain(
-                                    voucherIdFromHref,
-                                    vNumber,
-                                  )
-                                }
-                              >
-                                <HistoryIcon className="size-3" aria-hidden="true" />
-                                Causal chain
-                              </Button>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
-                            )}
-                          </TableCell>
-                        </TableRow>
+                            })}
+                            <TableCell className="print:hidden voucher-no-print">
+                              {voucherIdFromHref ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="tertiary"
+                                  onClick={() =>
+                                    void openVoucherCausalChain(
+                                      voucherIdFromHref,
+                                      vNumber,
+                                    )
+                                  }
+                                >
+                                  <HistoryIcon
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                  Causal chain
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">
+                                  —
+                                </span>
+                              )}
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
                     </TableBody>
@@ -2389,20 +2469,32 @@ export function CpcReportsSuite({
                       <TableHead>Account Group</TableHead>
                       <TableHead>Ledger</TableHead>
                       <TableHead>Nature</TableHead>
-                      <TableHead className="text-right">GL Net P&amp;L</TableHead>
+                      <TableHead className="text-right">
+                        GL Net P&amp;L
+                      </TableHead>
                       <TableHead className="text-right">Allocated CC</TableHead>
-                      <TableHead className="text-right">Unallocated CC</TableHead>
+                      <TableHead className="text-right">
+                        Unallocated CC
+                      </TableHead>
                       <TableHead className="text-right">Allocated PC</TableHead>
-                      <TableHead className="text-right">Unallocated PC</TableHead>
+                      <TableHead className="text-right">
+                        Unallocated PC
+                      </TableHead>
                       <TableHead className="text-right">Variance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {(suite.reconciliation.accountGroupRows ?? []).map((r) => (
                       <TableRow key={r.accountId}>
-                        <TableCell className="text-xs">{r.accountGroupName}</TableCell>
-                        <TableCell className="text-xs font-medium">{r.accountName}</TableCell>
-                        <TableCell className="text-xs capitalize">{r.nature}</TableCell>
+                        <TableCell className="text-xs">
+                          {r.accountGroupName}
+                        </TableCell>
+                        <TableCell className="text-xs font-medium">
+                          {r.accountName}
+                        </TableCell>
+                        <TableCell className="text-xs capitalize">
+                          {r.nature}
+                        </TableCell>
                         <TableCell className="text-right text-xs tabular-nums">
                           {formatINR(r.glNetPnl)}
                         </TableCell>
@@ -2444,7 +2536,10 @@ export function CpcReportsSuite({
               {(suite.reconciliation.excludedSchedule ?? []).length === 0 ? (
                 <Empty>
                   <EmptyHeader>
-                    <EmptyTitle>No excluded movements in this period</EmptyTitle>
+                    <Illustration name="reports-registers-empty" size="sm" />
+                    <EmptyTitle>
+                      No excluded movements in this period
+                    </EmptyTitle>
                     <EmptyDescription>
                       Perpetual inventory reclassifications and tax control
                       lines appear here whenever recorded.
@@ -2460,35 +2555,45 @@ export function CpcReportsSuite({
                         <TableHead>Description</TableHead>
                         <TableHead className="text-right">Vouchers</TableHead>
                         <TableHead className="text-right">Lines</TableHead>
-                        <TableHead className="text-right">Gross Debit</TableHead>
-                        <TableHead className="text-right">Gross Credit</TableHead>
-                        <TableHead className="text-right">Net Movement</TableHead>
+                        <TableHead className="text-right">
+                          Gross Debit
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Gross Credit
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Net Movement
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(suite.reconciliation.excludedSchedule ?? []).map((ex) => (
-                        <TableRow key={ex.category}>
-                          <TableCell className="text-xs font-medium">{ex.label}</TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {ex.description}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {ex.voucherCount}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {ex.lineCount}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatINR(ex.grossDebit)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums">
-                            {formatINR(ex.grossCredit)}
-                          </TableCell>
-                          <TableCell className="text-right text-xs tabular-nums font-medium">
-                            {formatINR(ex.netMovement)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {(suite.reconciliation.excludedSchedule ?? []).map(
+                        (ex) => (
+                          <TableRow key={ex.category}>
+                            <TableCell className="text-xs font-medium">
+                              {ex.label}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {ex.description}
+                            </TableCell>
+                            <TableCell className="text-right text-xs tabular-nums">
+                              {ex.voucherCount}
+                            </TableCell>
+                            <TableCell className="text-right text-xs tabular-nums">
+                              {ex.lineCount}
+                            </TableCell>
+                            <TableCell className="text-right text-xs tabular-nums">
+                              {formatINR(ex.grossDebit)}
+                            </TableCell>
+                            <TableCell className="text-right text-xs tabular-nums">
+                              {formatINR(ex.grossCredit)}
+                            </TableCell>
+                            <TableCell className="text-right text-xs tabular-nums font-medium">
+                              {formatINR(ex.netMovement)}
+                            </TableCell>
+                          </TableRow>
+                        ),
+                      )}
                     </TableBody>
                   </Table>
                 </div>
@@ -2505,8 +2610,8 @@ export function CpcReportsSuite({
                       Section C — Mapping &amp; Period-End Close Diagnostics
                     </FrameTitle>
                     <FrameDescription>
-                      Detect unallocated shared overhead cost centres and preview
-                      a DRAFT allocation cycle before month-end close.
+                      Detect unallocated shared overhead cost centres and
+                      preview a DRAFT allocation cycle before month-end close.
                     </FrameDescription>
                   </div>
                   <Button
@@ -2544,42 +2649,46 @@ export function CpcReportsSuite({
                     )}
                   </Alert>
                 ))}
-                {allocDraftSuggestion && allocDraftSuggestion.hasUnallocatedOverhead && (
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <CardTitle className="text-sm">
-                          Draft Proposal: {allocDraftSuggestion.suggestedCycleName}
-                        </CardTitle>
-                        <Badge variant="warning-light">
-                          {allocDraftSuggestion.aiUsed
-                            ? "Draft · Gemini 4 Hydrogen"
-                            : "Draft · Rule Simulation"}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-3">
-                      <p className="text-xs text-muted-foreground">
-                        {allocDraftSuggestion.rationale}
-                      </p>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          Senders:{" "}
-                          {allocDraftSuggestion.senderCentres
-                            .map((s) => `${s.name} (${formatINR(s.poolAmount)})`)
-                            .join(", ")}
-                        </span>
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          render={<Link href="/accounting/cost-allocation" />}
-                        >
-                          Configure &amp; post in Cost Allocation
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
+                {allocDraftSuggestion &&
+                  allocDraftSuggestion.hasUnallocatedOverhead && (
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <CardTitle className="text-sm">
+                            Draft Proposal:{" "}
+                            {allocDraftSuggestion.suggestedCycleName}
+                          </CardTitle>
+                          <Badge variant="warning-light">
+                            {allocDraftSuggestion.aiUsed
+                              ? "Draft · Gemini 4 Hydrogen"
+                              : "Draft · Rule Simulation"}
+                          </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="flex flex-col gap-3">
+                        <p className="text-xs text-muted-foreground">
+                          {allocDraftSuggestion.rationale}
+                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            Senders:{" "}
+                            {allocDraftSuggestion.senderCentres
+                              .map(
+                                (s) => `${s.name} (${formatINR(s.poolAmount)})`,
+                              )
+                              .join(", ")}
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            render={<Link href="/accounting/cost-allocation" />}
+                          >
+                            Configure &amp; post in Cost Allocation
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
               </div>
             </FramePanel>
           </Frame>
@@ -2764,6 +2873,10 @@ export function CpcReportsSuite({
               ) : allAuditItems.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
+                    <Illustration
+                      name="accounting-allocations-empty"
+                      size="sm"
+                    />
                     <EmptyTitle>All transactions are cleanly tagged</EmptyTitle>
                     <EmptyDescription>
                       Zero unallocated entries and zero historical mismatches
@@ -2947,7 +3060,10 @@ export function CpcReportsSuite({
                   <div>
                     <FrameTitle>Controlling Activity Timeline</FrameTitle>
                     <FrameDescription>
-                      Causal audit feed spanning vouchers, inventory reclassifications, allocations, budgets, governance, and AI suggestions ({globalTimelineTotal} event{globalTimelineTotal === 1 ? "" : "s"}).
+                      Causal audit feed spanning vouchers, inventory
+                      reclassifications, allocations, budgets, governance, and
+                      AI suggestions ({globalTimelineTotal} event
+                      {globalTimelineTotal === 1 ? "" : "s"}).
                     </FrameDescription>
                   </div>
                   <Button
@@ -3013,7 +3129,9 @@ export function CpcReportsSuite({
               <FrameHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <FrameTitle>Profit Centre Balance Sheet &amp; ROCE</FrameTitle>
+                    <FrameTitle>
+                      Profit Centre Balance Sheet &amp; ROCE
+                    </FrameTitle>
                     <FrameDescription>
                       Per-PC Assets, Liabilities, Capital Employed, and ROCE %
                     </FrameDescription>
@@ -3045,8 +3163,12 @@ export function CpcReportsSuite({
                       <TableRow>
                         <TableHead>Profit Centre</TableHead>
                         <TableHead className="text-right">Assets</TableHead>
-                        <TableHead className="text-right">Liabilities</TableHead>
-                        <TableHead className="text-right">Capital Employed</TableHead>
+                        <TableHead className="text-right">
+                          Liabilities
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Capital Employed
+                        </TableHead>
                         <TableHead className="text-right">EBIT</TableHead>
                         <TableHead className="text-right">ROCE %</TableHead>
                       </TableRow>
@@ -3090,12 +3212,14 @@ export function CpcReportsSuite({
                   <div>
                     <FrameTitle>Ind AS 108 Operating Segments</FrameTitle>
                     <FrameDescription>
-                      External vs. Inter-Segment Revenue &amp; Consolidated Eliminations
+                      External vs. Inter-Segment Revenue &amp; Consolidated
+                      Eliminations
                     </FrameDescription>
                   </div>
                   {segmentReport && (
                     <Badge variant="secondary">
-                      Eliminations: {formatINR(segmentReport.eliminationsInterSegment)}
+                      Eliminations:{" "}
+                      {formatINR(segmentReport.eliminationsInterSegment)}
                     </Badge>
                   )}
                 </div>
@@ -3111,10 +3235,18 @@ export function CpcReportsSuite({
                     <TableHeader>
                       <TableRow>
                         <TableHead>Segment</TableHead>
-                        <TableHead className="text-right">External Revenue</TableHead>
-                        <TableHead className="text-right">Inter-Segment</TableHead>
-                        <TableHead className="text-right">Segment EBIT</TableHead>
-                        <TableHead className="text-right">Segment Assets</TableHead>
+                        <TableHead className="text-right">
+                          External Revenue
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Inter-Segment
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Segment EBIT
+                        </TableHead>
+                        <TableHead className="text-right">
+                          Segment Assets
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -3170,7 +3302,10 @@ export function CpcReportsSuite({
             ) : !unitEconReport || unitEconReport.rows.length === 0 ? (
               <Empty>
                 <EmptyHeader>
-                  <EmptyTitle>No item unit economics in this selection</EmptyTitle>
+                  <Illustration name="reports-pnl-empty" size="sm" />
+                  <EmptyTitle>
+                    No item unit economics in this selection
+                  </EmptyTitle>
                   <EmptyDescription>
                     Post item-based sales invoices to inspect ASP, Avg Cost,
                     GP/Unit, and perpetual closing inventory.
@@ -3216,7 +3351,9 @@ export function CpcReportsSuite({
                       <TableHead className="text-right">GP / Unit</TableHead>
                       <TableHead className="text-right">Margin %</TableHead>
                       <TableHead className="text-right">Closing Qty</TableHead>
-                      <TableHead className="text-right">Closing Value</TableHead>
+                      <TableHead className="text-right">
+                        Closing Value
+                      </TableHead>
                       {proMode && (
                         <TableHead className="text-right">GMROI</TableHead>
                       )}
@@ -3224,7 +3361,9 @@ export function CpcReportsSuite({
                   </TableHeader>
                   <TableBody>
                     {unitEconReport.rows.map((u, idx) => (
-                      <TableRow key={`${u.profitCentreId}-${u.stockItemId ?? idx}`}>
+                      <TableRow
+                        key={`${u.profitCentreId}-${u.stockItemId ?? idx}`}
+                      >
                         <TableCell className="text-xs font-medium">
                           {u.itemName}
                           <div className="text-xs text-muted-foreground">
@@ -3273,7 +3412,8 @@ export function CpcReportsSuite({
           <SheetHeader>
             <SheetTitle>{matrixCellTitle}</SheetTitle>
             <SheetDescription>
-              Source vouchers, stock items, and measure breakdown for {rangeLabel}
+              Source vouchers, stock items, and measure breakdown for{" "}
+              {rangeLabel}
             </SheetDescription>
           </SheetHeader>
           <SheetPanel>
@@ -3285,6 +3425,7 @@ export function CpcReportsSuite({
             ) : matrixCellRows.length === 0 ? (
               <Empty>
                 <EmptyHeader>
+                  <Illustration name="system-search-empty" size="sm" />
                   <EmptyTitle>No vouchers in this intersection</EmptyTitle>
                   <EmptyDescription>
                     No P&amp;L postings matched this Cost Centre and Profit
@@ -3362,7 +3503,9 @@ export function CpcReportsSuite({
           <SheetHeader>
             <SheetTitle>Causal Timeline · {causalTitle}</SheetTitle>
             <SheetDescription>
-              Ordered lifecycle from Purchase Order / GRN / Invoice through COGS, Inventory Reclassification, Reversals, and Reclassifications.
+              Ordered lifecycle from Purchase Order / GRN / Invoice through
+              COGS, Inventory Reclassification, Reversals, and
+              Reclassifications.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel>

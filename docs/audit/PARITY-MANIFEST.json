@@ -506,9 +506,7 @@
       "entity": "voucher_line",
       "field": "discountMode_discountPercent_cess",
       "failure": "not-hydrated",
-      "files": [
-        "apps/app/src/modules/transactions/hydrate-initial-flow.ts"
-      ],
+      "files": ["apps/app/src/modules/transactions/hydrate-initial-flow.ts"],
       "exactFixSteps": [
         "Hydrate actual line `discountMode`, `discountPercent`, and match `taxRateId` by both `gstRate` and `cessRate` instead of hardcoding `discountMode='amount'` and `discountPercent='0'`."
       ],

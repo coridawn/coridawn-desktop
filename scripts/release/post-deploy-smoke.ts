@@ -92,7 +92,8 @@ export async function runPostDeploySmoke(): Promise<SmokeCheckResult[]> {
     const url = `${accountsUrl}/sign-in`;
     const res = await fetchWithTimeout(url);
     const html = await res.text();
-    const ok = res.status === 200 && /Log in|Continue with email|Sign in/i.test(html);
+    const ok =
+      res.status === 200 && /Log in|Continue with email|Sign in/i.test(html);
     results.push({
       name: "accounts-sign-in",
       url,
@@ -148,7 +149,9 @@ export async function runPostDeploySmoke(): Promise<SmokeCheckResult[]> {
       ? res.status === 200 && body?.ok === true
       : res.status === 401 && body?.code === "TENANT_BLOCKED";
     results.push({
-      name: sessionCookie ? "reports-studio-api-live" : "reports-studio-api-auth-guard",
+      name: sessionCookie
+        ? "reports-studio-api-live"
+        : "reports-studio-api-auth-guard",
       url,
       status: res.status,
       ok,
@@ -179,7 +182,9 @@ export async function runPostDeploySmoke(): Promise<SmokeCheckResult[]> {
       ? res.status === 200 && body?.ok === true
       : res.status === 401 || res.status === 503;
     results.push({
-      name: cronSecret ? "internal-ai-health-live" : "internal-ai-health-auth-guard",
+      name: cronSecret
+        ? "internal-ai-health-live"
+        : "internal-ai-health-auth-guard",
       url,
       status: res.status,
       ok,
@@ -202,11 +207,17 @@ if (
   process.argv[1]?.endsWith("post-deploy-smoke.ts")
 ) {
   const results = await runPostDeploySmoke();
-  console.log(JSON.stringify({ checkedAt: new Date().toISOString(), results }, null, 2));
+  console.log(
+    JSON.stringify({ checkedAt: new Date().toISOString(), results }, null, 2),
+  );
   const failed = results.filter((r) => !r.ok);
   if (failed.length > 0) {
-    console.error(`Post-deploy smoke FAILED (${failed.map((f) => f.name).join(", ")})`);
+    console.error(
+      `Post-deploy smoke FAILED (${failed.map((f) => f.name).join(", ")})`,
+    );
     process.exit(1);
   }
-  console.log(`Post-deploy smoke PASSED (${results.length}/${results.length} checks).`);
+  console.log(
+    `Post-deploy smoke PASSED (${results.length}/${results.length} checks).`,
+  );
 }

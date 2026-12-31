@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@coridawn/ui/lib/utils";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -28,9 +29,13 @@ const DEMO_BADGE_DISMISSED_KEY = "indisoftpro_demo_badge_dismissed";
 export function DemoHeaderControls({
   isDemo,
   currentUserId,
+  demoSwitcherAllowed = false,
+  className,
 }: {
   isDemo: boolean;
   currentUserId?: string;
+  demoSwitcherAllowed?: boolean;
+  className?: string;
 }) {
   const [badgeDismissed, setBadgeDismissed] = React.useState(false);
 
@@ -46,9 +51,7 @@ export function DemoHeaderControls({
 
   if (!isDemo) return null;
 
-  const switcherAllowed =
-    process.env.NODE_ENV !== "production" &&
-    process.env.NEXT_PUBLIC_ENABLE_DEMO_SWITCHER === "true";
+  const switcherAllowed = demoSwitcherAllowed;
 
   const handleDismissBadge = () => {
     setBadgeDismissed(true);
@@ -60,7 +63,7 @@ export function DemoHeaderControls({
   };
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className={cn("flex items-center gap-1.5", className)}>
       {!badgeDismissed && (
         <Badge variant="info-light" data-demo-badge="">
           <span>Demo</span>

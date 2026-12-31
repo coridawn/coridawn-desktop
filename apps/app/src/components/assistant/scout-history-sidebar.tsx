@@ -27,6 +27,7 @@ import {
   TrashIcon,
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import { cn } from "@coridawn/ui/lib/utils";
@@ -75,9 +76,7 @@ export function formatRelativeAge(
 
 function groupHistoryItems(items: ScoutHistoryItem[], nowMs: number | null) {
   if (nowMs === null) {
-    return items.length > 0
-      ? [{ key: "recent", label: "RECENT", items }]
-      : [];
+    return items.length > 0 ? [{ key: "recent", label: "RECENT", items }] : [];
   }
 
   const ref = new Date(nowMs);
@@ -254,6 +253,12 @@ export function ScoutHistorySidebar({
         ) : filtered.length === 0 ? (
           <Empty className="px-2 py-8 md:py-10">
             <EmptyHeader>
+              <Illustration
+                name={
+                  search.trim() ? "system-search-empty" : "ai-scout-welcome"
+                }
+                size="sm"
+              />
               <EmptyTitle className="text-sm font-medium">
                 {search.trim() ? "No matching chats" : "No chats yet"}
               </EmptyTitle>

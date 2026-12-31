@@ -14,7 +14,10 @@ import {
   type OpeningBalanceFormRow,
   type Taxability,
 } from "./item-registry";
-import type { ItemTaxSlabInput, ItemUnitConversionRow } from "./masters-hierarchy";
+import type {
+  ItemTaxSlabInput,
+  ItemUnitConversionRow,
+} from "./masters-hierarchy";
 
 export interface CanonicalOpeningBalanceRecord {
   branchGstinId?: string | null;
@@ -305,10 +308,10 @@ export function convertOpeningRowToBase(params: {
   const effectiveFactor = factor.gt(0) ? factor : new Decimal(1);
   const baseQty = qty.gt(0) ? qty.times(effectiveFactor) : new Decimal(0);
   const lineVal =
-    qty.gt(0) && rate.gte(0) ? new Decimal(qty.times(rate).toFixed(2)) : new Decimal(0);
-  const baseRate = baseQty.gt(0)
-    ? rate.div(effectiveFactor)
-    : rate;
+    qty.gt(0) && rate.gte(0)
+      ? new Decimal(qty.times(rate).toFixed(2))
+      : new Decimal(0);
+  const baseRate = baseQty.gt(0) ? rate.div(effectiveFactor) : rate;
   return {
     baseQuantity: baseQty.toFixed(4),
     baseRate: baseRate.toFixed(2),
@@ -339,9 +342,7 @@ export function summarizeOpeningStockRows(
     const factor = safeDecimal(rawFactor, "1");
     const effectiveFactor = factor.gt(0) ? factor : new Decimal(1);
     const baseQty = qty.gt(0) ? qty.times(effectiveFactor) : new Decimal(0);
-    const lineVal = qty.gt(0) && rate.gte(0)
-      ? qty.times(rate)
-      : new Decimal(0);
+    const lineVal = qty.gt(0) && rate.gte(0) ? qty.times(rate) : new Decimal(0);
     const roundedLine = new Decimal(lineVal.toFixed(2));
     rowValues.push(roundedLine.toFixed(2));
     if (baseQty.gt(0)) {
@@ -370,7 +371,9 @@ export interface DuplicateOpeningAllocationGroup {
 }
 
 export function findDuplicateOpeningAllocations(
-  rows: ReadonlyArray<Pick<OpeningBalanceFormRow, "godownId" | "batchName" | "quantity">>,
+  rows: ReadonlyArray<
+    Pick<OpeningBalanceFormRow, "godownId" | "batchName" | "quantity">
+  >,
 ): DuplicateOpeningAllocationGroup[] {
   const buckets = new Map<
     string,
@@ -432,7 +435,9 @@ export function mergeDuplicateOpeningRows(
           godownId: gid,
           batchName: batch,
           unitId:
-            row.unitId && rawFactor ? (baseUnitId ?? null) : (row.unitId ?? baseUnitId ?? null),
+            row.unitId && rawFactor
+              ? (baseUnitId ?? null)
+              : (row.unitId ?? baseUnitId ?? null),
         },
         baseQty: rowBaseQty,
         totalValue: rowVal,
@@ -601,6 +606,10 @@ export function mapStockItemRecordToFormData(
   const unitConversions = (item.unitConversions ?? []).map((conv, idx) => ({
     altUnitId: conv.altUnitId,
     factor: conv.factor,
+    parentUnitId: conv.parentUnitId ?? null,
+    parentFactor: conv.parentFactor ?? null,
+    purchaseRate: conv.purchaseRate ?? null,
+    salesRate: conv.salesRate ?? null,
     role: conv.role ?? "both",
     sortOrder: conv.sortOrder ?? idx,
   }));
@@ -643,12 +652,9 @@ export function mapStockItemRecordToFormData(
     mrp: item.mrp || null,
     taxInclusive: Boolean(item.taxInclusive),
 
-    openingQuantity:
-      summary?.totalQuantity ?? item.openingQuantity ?? "0",
-    openingRate:
-      summary?.weightedAverageRate ?? item.openingRate ?? "0.00",
-    openingValue:
-      summary?.totalValue ?? item.openingValue ?? "0.00",
+    openingQuantity: summary?.totalQuantity ?? item.openingQuantity ?? "0",
+    openingRate: summary?.weightedAverageRate ?? item.openingRate ?? "0.00",
+    openingValue: summary?.totalValue ?? item.openingValue ?? "0.00",
     openingDate: defaultDate,
     godownId: firstGodownId,
     openingBalances: hydratedOpeningRows,
@@ -660,8 +666,7 @@ export function mapStockItemRecordToFormData(
     taxCalculationType: item.taxCalculationType ?? "on_value",
     taxability: item.taxability || "taxable",
     gstRate: item.gstRate || null,
-    gstSupplyType:
-      item.gstSupplyType === "services" ? "services" : "goods",
+    gstSupplyType: item.gstSupplyType === "services" ? "services" : "goods",
     isTaxInclusivePurchase: Boolean(item.isTaxInclusivePurchase),
     cessRate: item.cessRate || "0.00",
     cessPerUnitPaise: Number(item.cessPerUnitPaise ?? 0),
@@ -728,7 +733,8 @@ export function mapStockItemRecordToFormData(
 
     variants: item.variants || [],
     isBomActive:
-      item.isBomActive ?? Boolean(item.bomComponents && item.bomComponents.length > 0),
+      item.isBomActive ??
+      Boolean(item.bomComponents && item.bomComponents.length > 0),
     productionUnit: item.productionUnit || "1 Unit",
     byProducts: item.byProducts || null,
     bomComponents: item.bomComponents || [],
@@ -763,8 +769,8 @@ export function mapFormDataToItemSavePayload(
 ): CanonicalItemSavePayload {
   const hasPackedDimensions = Boolean(
     validData.packedDimensions.length ||
-      validData.packedDimensions.width ||
-      validData.packedDimensions.height,
+    validData.packedDimensions.width ||
+    validData.packedDimensions.height,
   );
   const persistedCustomFields = [
     ...validData.customFields.filter(
@@ -791,7 +797,9 @@ export function mapFormDataToItemSavePayload(
   const trackExpiry = isService ? false : Boolean(validData.trackExpiry);
   const isBatchWise = isService
     ? false
-    : Boolean(validData.isBatchWise || validData.hasBatchTracking || trackExpiry);
+    : Boolean(
+        validData.isBatchWise || validData.hasBatchTracking || trackExpiry,
+      );
   const isSerialWise = isService
     ? false
     : Boolean(validData.isSerialWise || validData.hasSerialTracking);
@@ -834,7 +842,10 @@ export function mapFormDataToItemSavePayload(
     ? "0.00"
     : openingSummary
       ? openingSummary.weightedAverageRate
-      : safeDecimal(validData.openingRate || validData.buyingPrice, "0").toFixed(2);
+      : safeDecimal(
+          validData.openingRate || validData.buyingPrice,
+          "0",
+        ).toFixed(2);
 
   const primaryOpeningGodownId =
     positiveOpeningRows.find((r) => Boolean(r.godownId))?.godownId ??
@@ -845,7 +856,9 @@ export function mapFormDataToItemSavePayload(
       ? undefined
       : positiveOpeningRows.length > 0
         ? positiveOpeningRows.map((r) => {
-            const rawFactor = r.unitId ? unitFactorsByUnitId.get(r.unitId) : undefined;
+            const rawFactor = r.unitId
+              ? unitFactorsByUnitId.get(r.unitId)
+              : undefined;
             const conv = convertOpeningRowToBase({
               quantity: r.quantity || "0",
               rate:
@@ -858,7 +871,8 @@ export function mapFormDataToItemSavePayload(
             return {
               branchGstinId: trimOrNull(r.branchGstinId),
               branchLabel: trimOrNull(r.branchLabel),
-              godownId: trimOrNull(r.godownId) ?? trimOrNull(validData.godownId),
+              godownId:
+                trimOrNull(r.godownId) ?? trimOrNull(validData.godownId),
               batchName: trimOrNull(r.batchName),
               manufacturingDate: trimOrNull(r.manufacturingDate),
               expiryDate: trimOrNull(r.expiryDate),
@@ -887,18 +901,23 @@ export function mapFormDataToItemSavePayload(
       trimOrNull(validData.defaultGodownId) ?? primaryOpeningGodownId,
     unitId: trimOrNull(validData.unitId),
     altUnit:
-      trimOrNull(validData.altUnit) ??
-      firstConvUnit?.symbol ??
-      firstConvUnit?.name ??
-      null,
+      validData.unitConversions.length > 0
+        ? (firstConvUnit?.symbol ?? firstConvUnit?.name ?? null)
+        : null,
     alternateUnitId:
-      trimOrNull(validData.altUnitId) ?? firstConv?.altUnitId ?? null,
+      validData.unitConversions.length > 0
+        ? (firstConv?.altUnitId ?? null)
+        : null,
     altConversion:
-      trimOrNull(validData.altConversion) ?? firstConv?.factor ?? null,
+      validData.unitConversions.length > 0 ? (firstConv?.factor ?? null) : null,
     altRatioNumerator: validData.altRatioNumerator ?? null,
     altRatioDenominator: validData.altRatioDenominator ?? null,
     unitConversions: validData.unitConversions.map((c, idx) => ({
       altUnitId: c.altUnitId,
+      parentUnitId: trimOrNull(c.parentUnitId),
+      parentFactor: trimOrNull(c.parentFactor),
+      purchaseRate: trimOrNull(c.purchaseRate),
+      salesRate: trimOrNull(c.salesRate),
       factor: c.factor,
       role: c.role ?? "both",
       sortOrder: idx,
@@ -987,23 +1006,27 @@ export function mapFormDataToItemSavePayload(
     purchaseDescription: trimOrNull(validData.purchaseDescription),
     leadTimeDays: validData.leadTimeDays ?? null,
     defaultSalesUnit:
-      (trimOrNull(validData.defaultSalesUnitId) && options?.units
+      trimOrNull(validData.defaultSalesUnitId) && options?.units
         ? (() => {
             const u = options.units.find(
               (x) => x.id === trimOrNull(validData.defaultSalesUnitId),
             );
-            return u ? u.symbol || u.name : trimOrNull(validData.defaultSalesUnit);
+            return u
+              ? u.symbol || u.name
+              : trimOrNull(validData.defaultSalesUnit);
           })()
-        : trimOrNull(validData.defaultSalesUnit)),
+        : trimOrNull(validData.defaultSalesUnit),
     defaultPurchaseUnit:
-      (trimOrNull(validData.defaultPurchaseUnitId) && options?.units
+      trimOrNull(validData.defaultPurchaseUnitId) && options?.units
         ? (() => {
             const u = options.units.find(
               (x) => x.id === trimOrNull(validData.defaultPurchaseUnitId),
             );
-            return u ? u.symbol || u.name : trimOrNull(validData.defaultPurchaseUnit);
+            return u
+              ? u.symbol || u.name
+              : trimOrNull(validData.defaultPurchaseUnit);
           })()
-        : trimOrNull(validData.defaultPurchaseUnit)),
+        : trimOrNull(validData.defaultPurchaseUnit),
     defaultSalesUnitId: trimOrNull(validData.defaultSalesUnitId),
     defaultPurchaseUnitId: trimOrNull(validData.defaultPurchaseUnitId),
     customFields:

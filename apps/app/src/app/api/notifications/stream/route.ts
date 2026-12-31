@@ -14,7 +14,7 @@ function currentDayPeriod(): Period {
 }
 
 /**
- * Emits a W3C SSE notifications snapshot frame with a 4s reconnect directive
+ * Emits a W3C SSE notifications snapshot frame with a 30s reconnect directive
  * and closes immediately so HTTP/1.1 connection pools are never exhausted.
  */
 export async function GET(request: NextRequest) {
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     return new Response(null, { status: 499 });
   }
 
-  const frame = `retry: 4000\nevent: notifications\ndata: ${JSON.stringify({ counts, items })}\n\n`;
+  const frame = `retry: 30000\nevent: notifications\ndata: ${JSON.stringify({ counts, items })}\n\n`;
   return new Response(frame, {
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",

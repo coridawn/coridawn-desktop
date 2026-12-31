@@ -193,12 +193,16 @@ export async function saveItemAction(
   itemId?: string,
 ): Promise<GateResult<StockItemRow>> {
   const gate = await writeGate();
-  const withAck: ItemInput = { ...input, enforceSoftAck: true };
-  const res = await attempt(gate, "save that item", (scope) =>
-    itemId
+  const res = await attempt(gate, "save that item", (scope, tenant) => {
+    const withAck: ItemInput = {
+      ...input,
+      enforceSoftAck: true,
+      userRole: tenant.role,
+    };
+    return itemId
       ? masters.updateItem(scope, itemId, withAck)
-      : masters.createItem(scope, withAck),
-  );
+      : masters.createItem(scope, withAck);
+  });
   if (res.ok && gate.ok) {
     revalidateInventoryPaths();
     const token = extractPrimaryItemToken(res.data.name);
@@ -741,12 +745,14 @@ export async function getPartyDefaultOptionsAction(): Promise<
 > {
   const gate = await readGate();
   return attempt(gate, "load party default options", async (scope) => {
-    const [godowns, branches, expenseLedgers, salespersons] = await Promise.all([
-      masters.listGodowns(scope),
-      masters.listBranches(scope),
-      masters.listAccountsByNature(scope, "expense"),
-      masters.listSalespersons(scope),
-    ]);
+    const [godowns, branches, expenseLedgers, salespersons] = await Promise.all(
+      [
+        masters.listGodowns(scope),
+        masters.listBranches(scope),
+        masters.listAccountsByNature(scope, "expense"),
+        masters.listSalespersons(scope),
+      ],
+    );
     return {
       godowns: godowns
         .filter((g) => g.isActive && g.allowDirectStock)
@@ -769,18 +775,22 @@ export async function patchQuickItemControllingAction(
   },
 ): Promise<GateResult<StockItemRow>> {
   const gate = await writeGate();
-  const res = await attempt(gate, "update item controlling defaults", async (scope) => {
-    const existing = await masters.getItem(scope, itemId);
-    if (!existing) throw new Error("Item not found.");
-    return masters.updateItem(scope, itemId, {
-      name: existing.name,
-      defaultCostCentreId: input.defaultCostCentreId,
-      defaultProfitCentreId: input.defaultProfitCentreId,
-      cogsAccountId: input.cogsAccountId,
-      defaultTdsSection: input.defaultTdsSection,
-      itcEligibility: input.itcEligibility ?? undefined,
-    });
-  });
+  const res = await attempt(
+    gate,
+    "update item controlling defaults",
+    async (scope) => {
+      const existing = await masters.getItem(scope, itemId);
+      if (!existing) throw new Error("Item not found.");
+      return masters.updateItem(scope, itemId, {
+        name: existing.name,
+        defaultCostCentreId: input.defaultCostCentreId,
+        defaultProfitCentreId: input.defaultProfitCentreId,
+        cogsAccountId: input.cogsAccountId,
+        defaultTdsSection: input.defaultTdsSection,
+        itcEligibility: input.itcEligibility ?? undefined,
+      });
+    },
+  );
   if (res.ok) revalidateInventoryPaths();
   return res;
 }

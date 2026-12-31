@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCompanyHref } from "@/lib/company-urls";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@coridawn/contracts";
 import type {
@@ -47,6 +48,10 @@ import {
   buildGrnLinesFromPo,
   buildGrnLinesFromSources,
 } from "@/lib/procurement/autofill";
+import {
+  ItemUnitSelect,
+  LineMultiUnitHint,
+} from "@/components/stock/item-unit-select";
 import {
   suggestCpcForContext,
   suggestGodownForContext,
@@ -100,6 +105,8 @@ type GrnLineState = {
   stockItemId: string;
   itemName: string;
   unitSymbol: string;
+  enteredUnitId: string | null;
+  conversionFactor: string;
   orderedQty: string;
   pendingQty: string;
   receivedQty: string;
@@ -157,6 +164,8 @@ function emptyGrnLine(
     stockItemId: "",
     itemName: "",
     unitSymbol: "Nos",
+    enteredUnitId: null,
+    conversionFactor: "1.000000",
     orderedQty: "",
     pendingQty: "",
     receivedQty: "1",
@@ -196,6 +205,7 @@ export function GrnEditor({
   initialGrn?: GrnDetail | null;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [isPending, startTransition] = useTransition();
   const submittingRef = useRef(false);
 
@@ -304,14 +314,16 @@ export function GrnEditor({
           purchaseOrderLineId: l.purchaseOrderLineId ?? "",
           stockItemId: l.stockItemId ?? "",
           itemName: l.itemName,
-          unitSymbol: l.unitSymbol ?? "Nos",
+          unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol ?? "Nos",
+          enteredUnitId: l.enteredUnitId ?? null,
+          conversionFactor: l.conversionFactor ?? "1.000000",
           orderedQty: "",
           pendingQty: "",
           receivedQty: l.receivedQty,
           acceptedQty: l.acceptedQty,
           rejectedQty: l.rejectedQty,
           rejectionReason: l.rejectionReason ?? "",
-          rate: l.rate,
+          rate: l.ratePerEnteredUnit ?? l.rate,
           batchName: l.batchName ?? "",
           serialNumber: l.serialNumber ?? "",
           manufacturingDate: l.manufacturingDate ?? "",
@@ -441,8 +453,8 @@ export function GrnEditor({
     }
   }, [isReadOnly, grnGodownSuggestion, godownId, aiGodownFilled]);
 
-    // Keep document header Default CC/PC unselected until user sets them explicitly
-    // so item/stock-group controlling masters are never overridden by stale defaults.
+  // Keep document header Default CC/PC unselected until user sets them explicitly
+  // so item/stock-group controlling masters are never overridden by stale defaults.
 
   // Restore draft for new standalone GRN
   useEffect(() => {
@@ -621,6 +633,69 @@ export function GrnEditor({
         );
       }
     }
+    if (!cpcContext?.enabled || !nextId) return;
+    const fullSupplier = masters.suppliers.find((s) => s.id === nextId) ?? null;
+    if (!fullSupplier) return;
+    const supplierPcDefault =
+      fullSupplier.defaultProfitCentreId ??
+      fullSupplier.groupDefaultProfitCentreId ??
+      null;
+    const supplierCcDefault =
+      fullSupplier.defaultCostCentreId ??
+      fullSupplier.groupDefaultCostCentreId ??
+      null;
+    if (supplierPcDefault && !userTouchedPcRef.current) {
+      setProfitCentreId(supplierPcDefault);
+      setAiPcFilled(false);
+    }
+    if (supplierCcDefault && !userTouchedCcRef.current) {
+      setCostCentreId(supplierCcDefault);
+      setAiCcFilled(false);
+    }
+    setLines((prev) =>
+      prev.map((l) => {
+        const fullItem = l.stockItemId
+          ? (masters.stockItems.find((x) => x.id === l.stockItemId) ?? null)
+          : null;
+        const isStock =
+          !fullItem || !fullItem.itemType || fullItem.itemType === "stock";
+        const lineGodown =
+          masters.godowns.find((g) => g.id === (l.godownId || godownId)) ??
+          null;
+        const sug = suggestCpcForContext({
+          flowType: "grn",
+          postingDate: grnDate,
+          costCentres: cpcContext.costCentres,
+          profitCentres: cpcContext.profitCentres,
+          party: fullSupplier,
+          godown: lineGodown,
+          stockItem: fullItem,
+          lineDescription: l.itemName,
+          documentDefaultProfitCentreId:
+            supplierPcDefault ?? profitCentreId ?? null,
+          documentDefaultCostCentreId:
+            supplierCcDefault ?? costCentreId ?? null,
+          companyDefaultProfitCentreId:
+            cpcContext.settings?.defaultProfitCentreId ?? null,
+        });
+        return {
+          ...l,
+          ...(!l.profitCentreManual && sug.profitCentre?.id
+            ? {
+                profitCentreId: sug.profitCentre.id,
+                profitCentreAiFilled:
+                  sug.profitCentre.confidenceLabel !== "Rule",
+              }
+            : {}),
+          ...(!isStock && !l.costCentreManual && sug.costCentre?.id
+            ? {
+                costCentreId: sug.costCentre.id,
+                costCentreAiFilled: sug.costCentre.confidenceLabel !== "Rule",
+              }
+            : {}),
+        };
+      }),
+    );
   };
 
   const handleApplyPoSources = (chosenSources: BillableProcurementSource[]) => {
@@ -734,16 +809,12 @@ export function GrnEditor({
     if (!item) return;
     setIsDirty(true);
     const currentLine = lines[idx];
-    const filled = autofillItemLine(
-      item,
-      "grn",
-      currentLine?.rate ?? "0.00",
-    );
-    const fullItem =
-      masters.stockItems.find((i) => i.id === item.id) ?? item;
+    const filled = autofillItemLine(item, "grn", currentLine?.rate ?? "0.00");
+    const fullItem = masters.stockItems.find((i) => i.id === item.id) ?? item;
     const lineGodown =
-      masters.godowns.find((g) => g.id === (currentLine?.godownId || godownId)) ??
-      selectedGodownObj;
+      masters.godowns.find(
+        (g) => g.id === (currentLine?.godownId || godownId),
+      ) ?? selectedGodownObj;
     const explicitHeaderCcId = userTouchedCcRef.current ? costCentreId : null;
     const explicitHeaderPcId = userTouchedPcRef.current ? profitCentreId : null;
     const lineSug = cpcContext?.enabled
@@ -819,6 +890,8 @@ export function GrnEditor({
           stockItemId: filled.stockItemId,
           itemName: filled.itemName,
           unitSymbol: filled.unitSymbol,
+          enteredUnitId: filled.unitId,
+          conversionFactor: filled.conversionFactor,
           rate: filled.rate,
           isBatchWise: filled.isBatchWise,
           isSerialWise: filled.isSerialWise,
@@ -988,6 +1061,11 @@ export function GrnEditor({
             stockItemId: l.stockItemId || null,
             itemName: l.itemName,
             unitSymbol: l.unitSymbol || null,
+            enteredQty: l.acceptedQty,
+            enteredUnitId: l.enteredUnitId,
+            enteredUnitSymbol: l.unitSymbol || null,
+            conversionFactor: l.conversionFactor,
+            ratePerEnteredUnit: l.rate,
             godownId: l.godownId || (!isMultiGodown ? godownId || null : null),
             receivedQty: l.receivedQty,
             acceptedQty: l.acceptedQty,
@@ -1013,7 +1091,7 @@ export function GrnEditor({
         if (typeof window !== "undefined") {
           window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
         }
-        router.push(`/purchases/grn/${res.data.id}`);
+        router.push(hrefFor(`/purchases/grn/${res.data.id}`));
         router.refresh();
       } finally {
         submittingRef.current = false;
@@ -1054,7 +1132,7 @@ export function GrnEditor({
           <Button
             size="sm"
             variant="tertiary"
-            render={<Link href="/purchases/grn" />}
+            render={<Link href={hrefFor("/purchases/grn")} />}
           >
             <ArrowLeftIcon aria-hidden="true" />
             All GRNs
@@ -1098,7 +1176,9 @@ export function GrnEditor({
                 data-primary-cta=""
                 render={
                   <Link
-                    href={`/vouchers/new?flow=purchase&grnId=${initialGrn.id}`}
+                    href={hrefFor(
+                      `/purchases/bills/new?grnId=${initialGrn.id}`,
+                    )}
                   />
                 }
               >
@@ -1570,6 +1650,7 @@ export function GrnEditor({
           <div data-grn-line-list="" className="flex flex-col">
             <div className="hidden items-center gap-3 border-b border-border pb-2 text-xs font-medium text-muted-foreground md:flex">
               <div className="min-w-0 flex-1">Item</div>
+              <div className="w-24 shrink-0">Unit</div>
               <div className="w-20 shrink-0 text-right">Received</div>
               <div className="w-20 shrink-0 text-right">Accepted</div>
               <div className="w-20 shrink-0 text-right">Rejected</div>
@@ -1743,6 +1824,33 @@ export function GrnEditor({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap md:shrink-0 md:gap-3">
+                        <div className="w-24 shrink-0">
+                          <ItemUnitSelect
+                            item={lineStockItem}
+                            transactionKind="purchase"
+                            valueUnitId={line.enteredUnitId}
+                            valueUnitSymbol={line.unitSymbol}
+                            ariaLabel={`Row ${idx + 1} unit`}
+                            disabled={isReadOnly}
+                            onUnitChange={(sel) => {
+                              setIsDirty(true);
+                              setLines((p) =>
+                                p.map((x, i) =>
+                                  i === idx
+                                    ? {
+                                        ...x,
+                                        enteredUnitId: sel.unitId,
+                                        unitSymbol: sel.unitSymbol,
+                                        conversionFactor:
+                                          sel.conversionFactorToBase,
+                                        rate: sel.resolvedRate || x.rate,
+                                      }
+                                    : x,
+                                ),
+                              );
+                            }}
+                          />
+                        </div>
                         <div className="w-20 shrink-0">
                           <Input
                             aria-label={`Row ${idx + 1} received quantity`}
@@ -1750,7 +1858,9 @@ export function GrnEditor({
                             inputMode="decimal"
                             className="text-right tabular-nums"
                             value={line.receivedQty}
-                            onChange={(e) => updateReceived(idx, e.target.value)}
+                            onChange={(e) =>
+                              updateReceived(idx, e.target.value)
+                            }
                             disabled={isReadOnly}
                           />
                         </div>
@@ -1763,7 +1873,9 @@ export function GrnEditor({
                             aria-invalid={diag.sumMismatch || undefined}
                             className="text-right tabular-nums"
                             value={line.acceptedQty}
-                            onChange={(e) => updateAccepted(idx, e.target.value)}
+                            onChange={(e) =>
+                              updateAccepted(idx, e.target.value)
+                            }
                             disabled={isReadOnly}
                           />
                         </div>
@@ -1776,7 +1888,9 @@ export function GrnEditor({
                             aria-invalid={diag.sumMismatch || undefined}
                             className="text-right tabular-nums"
                             value={line.rejectedQty}
-                            onChange={(e) => updateRejected(idx, e.target.value)}
+                            onChange={(e) =>
+                              updateRejected(idx, e.target.value)
+                            }
                             disabled={isReadOnly}
                           />
                         </div>
@@ -1792,7 +1906,9 @@ export function GrnEditor({
                               setIsDirty(true);
                               setLines((p) =>
                                 p.map((x, i) =>
-                                  i === idx ? { ...x, rate: e.target.value } : x,
+                                  i === idx
+                                    ? { ...x, rate: e.target.value }
+                                    : x,
                                 ),
                               );
                             }}
@@ -1804,7 +1920,10 @@ export function GrnEditor({
                           data-grn-line-total=""
                           className="w-28 shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground"
                         >
-                          <Money value={diag.acceptedValue.toFixed(2)} tabular />
+                          <Money
+                            value={diag.acceptedValue.toFixed(2)}
+                            tabular
+                          />
                         </div>
 
                         {!isReadOnly && (
@@ -1869,7 +1988,10 @@ export function GrnEditor({
                                 setLines((p) =>
                                   p.map((x, i) =>
                                     i === idx
-                                      ? { ...x, rejectionReason: e.target.value }
+                                      ? {
+                                          ...x,
+                                          rejectionReason: e.target.value,
+                                        }
                                       : x,
                                   ),
                                 );
@@ -2062,36 +2184,37 @@ export function GrnEditor({
                                   {line.profitCentreSourceLabel}
                                 </span>
                               )}
-                            {line.pendingItemProfitCentreId && pendingPcName && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="tertiary"
-                                className="h-auto shrink-0 px-1.5 py-0.5 text-2xs text-ai"
-                                onClick={() => {
-                                  setIsDirty(true);
-                                  setLines((p) =>
-                                    p.map((x, i) =>
-                                      i === idx
-                                        ? {
-                                            ...x,
-                                            profitCentreId:
-                                              x.pendingItemProfitCentreId ??
-                                              null,
-                                            profitCentreAiFilled: false,
-                                            profitCentreManual: false,
-                                            profitCentreSourceLabel:
-                                              "From item master",
-                                            pendingItemProfitCentreId: null,
-                                          }
-                                        : x,
-                                    ),
-                                  );
-                                }}
-                              >
-                                Update to {pendingPcName}
-                              </Button>
-                            )}
+                            {line.pendingItemProfitCentreId &&
+                              pendingPcName && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="tertiary"
+                                  className="h-auto shrink-0 px-1.5 py-0.5 text-2xs text-ai"
+                                  onClick={() => {
+                                    setIsDirty(true);
+                                    setLines((p) =>
+                                      p.map((x, i) =>
+                                        i === idx
+                                          ? {
+                                              ...x,
+                                              profitCentreId:
+                                                x.pendingItemProfitCentreId ??
+                                                null,
+                                              profitCentreAiFilled: false,
+                                              profitCentreManual: false,
+                                              profitCentreSourceLabel:
+                                                "From item master",
+                                              pendingItemProfitCentreId: null,
+                                            }
+                                          : x,
+                                      ),
+                                    );
+                                  }}
+                                >
+                                  Update to {pendingPcName}
+                                </Button>
+                              )}
                           </div>
                         )}
 
@@ -2170,6 +2293,16 @@ export function GrnEditor({
                         )}
                       </div>
 
+                      {lineStockItem && (
+                        <LineMultiUnitHint
+                          item={lineStockItem}
+                          enteredQty={line.acceptedQty}
+                          enteredUnitId={line.enteredUnitId}
+                          enteredUnitSymbol={line.unitSymbol}
+                          conversionFactor={line.conversionFactor}
+                        />
+                      )}
+
                       {hasMetaBadges && (
                         <div className="ms-auto flex shrink-0 flex-wrap items-center gap-1.5 text-muted-foreground">
                           {line.poNumber && (
@@ -2177,7 +2310,9 @@ export function GrnEditor({
                               {line.poNumber}
                             </Badge>
                           )}
-                          {line.unitSymbol && <span>Unit: {line.unitSymbol}</span>}
+                          {line.unitSymbol && (
+                            <span>Unit: {line.unitSymbol}</span>
+                          )}
                           {line.pendingQty && (
                             <Badge
                               variant={
@@ -2247,7 +2382,7 @@ export function GrnEditor({
               >
                 <div className="flex items-center gap-2">
                   <Link
-                    href={`/vouchers/${b.voucherId}`}
+                    href={hrefFor(`/vouchers/${b.voucherId}`)}
                     className="font-medium text-primary hover:underline"
                   >
                     {b.voucherNumber}
@@ -2367,6 +2502,11 @@ export function GrnEditor({
             key: l.key,
             itemName: l.itemName,
             unitSymbol: l.unitSymbol || null,
+            conversionFactor: l.conversionFactor,
+            baseUnit:
+              (l.stockItemId
+                ? itemsList.find((i) => i.id === l.stockItemId)?.unitSymbol
+                : null) ?? null,
             receivedQty: l.receivedQty,
             acceptedQty: l.acceptedQty,
             rejectedQty: l.rejectedQty,

@@ -59,7 +59,8 @@ export function resolvePostgresSslOption(
       : undefined;
   }
   const host = parsed.hostname.toLowerCase();
-  const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const isLoopback =
+    host === "localhost" || host === "127.0.0.1" || host === "::1";
   if (isLoopback) return false;
   const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase();
   const pgSslMode = env.PGSSLMODE?.toLowerCase();
@@ -84,7 +85,8 @@ export function resolveMigrationDatabaseUrl(
     DEFAULT_DATABASE_URL;
   const parsed = new URL(candidate);
   const host = parsed.hostname.toLowerCase();
-  const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const isLoopback =
+    host === "localhost" || host === "127.0.0.1" || host === "::1";
   const isTxPooler =
     parsed.port === "6543" ||
     parsed.searchParams.get("pgbouncer") === "true" ||
@@ -113,9 +115,13 @@ function getOrCreateSql(explicitUrl?: string): Sql {
   let client = clientMap.get(url);
   if (!client) {
     const ssl = resolvePostgresSslOption(url, process.env);
+    const isVercel = process.env.VERCEL === "1";
     client = postgres(url, {
-      max: process.env.VERCEL === "1" ? 5 : 10,
-      idle_timeout: 20,
+      // Vercel Fluid Compute handles concurrent requests & Promise.all in one isolate;
+      // max: 5 avoids single-socket starvation/deadlock while idle_timeout/max_lifetime drain fast on Supavisor :6543.
+      max: isVercel ? 5 : 10,
+      idle_timeout: isVercel ? 5 : 20,
+      ...(isVercel ? { max_lifetime: 60 } : {}),
       prepare: false,
       ...(ssl !== undefined ? { ssl } : {}),
       types: {

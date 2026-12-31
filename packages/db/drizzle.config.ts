@@ -31,7 +31,8 @@ function databaseUrl(): string {
       parsed.hostname === "::1";
     if (
       !isLoopback &&
-      (parsed.port === "6543" || parsed.searchParams.get("pgbouncer") === "true")
+      (parsed.port === "6543" ||
+        parsed.searchParams.get("pgbouncer") === "true")
     ) {
       throw new Error(
         "drizzle-kit migrations require DATABASE_URL_DIRECT (session/direct Postgres on port 5432), not transaction pooler port 6543.",

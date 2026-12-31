@@ -12,6 +12,7 @@ import {
   LockIcon,
   UserIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { getClientAccountsUrl } from "@coridawn/config/urls";
 import type { TenantBlock } from "@/lib/tenant-context";
 
@@ -20,6 +21,7 @@ const accountsUrl = getClientAccountsUrl();
 const STATES = {
   "signed-out": {
     icon: LockIcon,
+    illustration: "system-forbidden" as const,
     title: "Sign in to open your books",
     description:
       "Vouchers, reports and balances are visible only to members of the company.",
@@ -28,6 +30,7 @@ const STATES = {
   },
   "no-company": {
     icon: BuildingIcon,
+    illustration: "onboarding-setup" as const,
     title: "No active company",
     description:
       "Create a company and finish onboarding, then switch to it from the account menu.",
@@ -36,6 +39,7 @@ const STATES = {
   },
   "not-a-member": {
     icon: UserIcon,
+    illustration: "system-forbidden" as const,
     title: "You cannot open this company",
     description:
       "Your membership is not active. Ask the company owner to restore access, then pick another company from the account menu.",
@@ -51,9 +55,15 @@ export function TenantBlocked({ block }: { block: TenantBlock }) {
   return (
     <Empty className="rounded-lg border border-solid bg-card">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Icon aria-hidden="true" />
-        </EmptyMedia>
+        <Illustration
+          name={state.illustration}
+          size="md"
+          fallback={
+            <EmptyMedia variant="icon">
+              <Icon aria-hidden="true" />
+            </EmptyMedia>
+          }
+        />
         <EmptyTitle>{state.title}</EmptyTitle>
         <EmptyDescription>{state.description}</EmptyDescription>
       </EmptyHeader>

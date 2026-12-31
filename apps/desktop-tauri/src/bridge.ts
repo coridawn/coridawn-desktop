@@ -37,8 +37,9 @@ interface TauriInternals {
 
 function getTauriInternals(): TauriInternals | null {
   if (typeof window === "undefined") return null;
-  const candidate = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals })
-    .__TAURI_INTERNALS__;
+  const candidate = (
+    window as unknown as { __TAURI_INTERNALS__?: TauriInternals }
+  ).__TAURI_INTERNALS__;
   return candidate && typeof candidate.invoke === "function" ? candidate : null;
 }
 

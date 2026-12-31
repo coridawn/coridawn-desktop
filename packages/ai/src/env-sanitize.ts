@@ -148,7 +148,9 @@ export function assertValidAiEnvKeys(
     }
   }
   if (warnings.length > 0) {
-    throw new Error(`Invalid AI environment configuration: ${warnings.join(" ")}`);
+    throw new Error(
+      `Invalid AI environment configuration: ${warnings.join(" ")}`,
+    );
   }
 }
 
@@ -220,7 +222,12 @@ export interface CategorizedAiError {
 }
 
 function parseNumericStatus(val: unknown): number | null {
-  if (typeof val === "number" && Number.isFinite(val) && val >= 100 && val <= 599) {
+  if (
+    typeof val === "number" &&
+    Number.isFinite(val) &&
+    val >= 100 &&
+    val <= 599
+  ) {
     return Math.trunc(val);
   }
   if (typeof val === "string") {
@@ -254,7 +261,11 @@ export function extractHttpStatusFromError(
     const s = String(err ?? "");
     const m = /\b(400|401|402|403|404|410|429|500|502|503|504)\b/.exec(s);
     if (m) return Number(m[1]);
-    if (/RESOURCE_EXHAUSTED|resource\s+exhausted|too\s+many\s+requests|rate\s*limit/i.test(s)) {
+    if (
+      /RESOURCE_EXHAUSTED|resource\s+exhausted|too\s+many\s+requests|rate\s*limit/i.test(
+        s,
+      )
+    ) {
       return 429;
     }
     if (/UNAVAILABLE|service\s+unavailable|temporarily\s+overloaded/i.test(s)) {
@@ -306,10 +317,16 @@ export function extractHttpStatusFromError(
     ) {
       return 429;
     }
-    if (/UNAVAILABLE|service\s+unavailable|temporarily\s+overloaded/i.test(e.message)) {
+    if (
+      /UNAVAILABLE|service\s+unavailable|temporarily\s+overloaded/i.test(
+        e.message,
+      )
+    ) {
       return 503;
     }
-    if (/NOT_FOUND|model.*not\s+found|is\s+not\s+found\s+for/i.test(e.message)) {
+    if (
+      /NOT_FOUND|model.*not\s+found|is\s+not\s+found\s+for/i.test(e.message)
+    ) {
       return 404;
     }
     if (/\bGone\b/i.test(e.message)) return 410;
@@ -404,7 +421,11 @@ export function categorizeAiError(
     };
   }
 
-  if (/monthly AI usage budget|budget_exceeded|monthly (?:indi|scout) ai token budget/i.test(safe)) {
+  if (
+    /monthly AI usage budget|budget_exceeded|monthly (?:indi|scout) ai token budget/i.test(
+      safe,
+    )
+  ) {
     return {
       category: "budget_exceeded",
       message: "This workspace has reached its monthly AI usage budget.",
@@ -420,7 +441,8 @@ export function categorizeAiError(
   ) {
     return {
       category: "rate_limited",
-      message: "Scout is handling high demand right now. Try again in a few seconds.",
+      message:
+        "Scout is handling high demand right now. Try again in a few seconds.",
       requestId,
     };
   }
@@ -431,12 +453,17 @@ export function categorizeAiError(
   ) {
     return {
       category: "transient_overload",
-      message: "Scout is experiencing temporary peak load. Please try again in a few seconds.",
+      message:
+        "Scout is experiencing temporary peak load. Please try again in a few seconds.",
       requestId,
     };
   }
 
-  if (/contains invalid non-ASCII character|unexpected control characters|Invalid AI environment configuration/i.test(safe)) {
+  if (
+    /contains invalid non-ASCII character|unexpected control characters|Invalid AI environment configuration/i.test(
+      safe,
+    )
+  ) {
     return {
       category: "not_configured",
       message: options?.isAdmin
@@ -446,7 +473,11 @@ export function categorizeAiError(
     };
   }
 
-  if (/not configured|No AI provider is configured|not enabled for this workspace/i.test(safe)) {
+  if (
+    /not configured|No AI provider is configured|not enabled for this workspace/i.test(
+      safe,
+    )
+  ) {
     return {
       category: "not_configured",
       message: options?.isAdmin
@@ -481,7 +512,9 @@ export function formatUserFacingAiError(
   options?: { isAdmin?: boolean; requestId?: string },
 ): string {
   const cat = categorizeAiError(err, options);
-  return options?.requestId ? `${cat.message} [ref: ${options.requestId}]` : cat.message;
+  return options?.requestId
+    ? `${cat.message} [ref: ${options.requestId}]`
+    : cat.message;
 }
 
 export type UserFacingAiErrorCode =
@@ -564,34 +597,140 @@ export function parseUserFacingAiError(
     : wireText.trim();
   const safe = cleaned.toLowerCase();
 
-  if (/not configured|not enabled|no ai provider|missing (api|provider)|api key|provider key/i.test(cleaned)) {
-    return { code: "not_configured", title: "Coridawn Scout isn’t set up yet", message: "AI hasn’t been enabled for this workspace yet. Ask your workspace admin to turn on Scout in Settings to start chatting.", requestId, retryable: false, action: { label: "Open AI settings", kind: "settings" } };
+  if (
+    /not configured|not enabled|no ai provider|missing (api|provider)|api key|provider key/i.test(
+      cleaned,
+    )
+  ) {
+    return {
+      code: "not_configured",
+      title: "Coridawn Scout isn’t set up yet",
+      message:
+        "AI hasn’t been enabled for this workspace yet. Ask your workspace admin to turn on Scout in Settings to start chatting.",
+      requestId,
+      retryable: false,
+      action: { label: "Open AI settings", kind: "settings" },
+    };
   }
-  if (/402|billing|free trial|quota exceeded|insufficient_quota|payment required|welcome credit/i.test(cleaned)) {
-    return { code: "quota_exceeded", title: "Scout is taking a quick breather", message: "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  if (
+    /402|billing|free trial|quota exceeded|insufficient_quota|payment required|welcome credit/i.test(
+      cleaned,
+    )
+  ) {
+    return {
+      code: "quota_exceeded",
+      title: "Scout is taking a quick breather",
+      message:
+        "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.",
+      requestId,
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
+    };
   }
-  if (/429|rate limit|too many requests|rpm_exceeded|resource exhausted/i.test(cleaned)) {
-    return { code: "rate_limited", title: "Scout is taking a quick breather", message: "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  if (
+    /429|rate limit|too many requests|rpm_exceeded|resource exhausted/i.test(
+      cleaned,
+    )
+  ) {
+    return {
+      code: "rate_limited",
+      title: "Scout is taking a quick breather",
+      message:
+        "Too many requests came in at once. Wait a few seconds and try again—your books weren’t changed.",
+      requestId,
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
+    };
   }
   if (/timeout|timed out|deadline exceeded|aborted/i.test(cleaned)) {
-    return { code: "timeout", title: "Connection interrupted", message: "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+    return {
+      code: "timeout",
+      title: "Connection interrupted",
+      message:
+        "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.",
+      requestId,
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
+    };
   }
-  if (/network|fetch failed|failed to fetch|connection|offline/i.test(cleaned)) {
-    return { code: "network", title: "Connection interrupted", message: "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  if (
+    /network|fetch failed|failed to fetch|connection|offline/i.test(cleaned)
+  ) {
+    return {
+      code: "network",
+      title: "Connection interrupted",
+      message:
+        "We couldn’t reach Scout right now. Check your connection and try again—nothing was lost.",
+      requestId,
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
+    };
   }
-  if (/401|403|unauthorized|unauthenticated|session expired|sign in|invalid api key|permission denied/i.test(cleaned)) {
-    return { code: "unauthorized", title: "Your session expired", message: "Refresh the page or sign in again to continue your conversation with Scout.", requestId, retryable: false, action: { label: "Refresh page", kind: "refresh" } };
+  if (
+    /401|403|unauthorized|unauthenticated|session expired|sign in|invalid api key|permission denied/i.test(
+      cleaned,
+    )
+  ) {
+    return {
+      code: "unauthorized",
+      title: "Your session expired",
+      message:
+        "Refresh the page or sign in again to continue your conversation with Scout.",
+      requestId,
+      retryable: false,
+      action: { label: "Refresh page", kind: "refresh" },
+    };
   }
-  if (/context length|context window|too many tokens|token limit|maximum context/i.test(cleaned)) {
-    return { code: "context_too_large", title: "This conversation got too long", message: "Start a fresh chat so Scout can respond clearly without hitting context limits.", requestId, retryable: false, action: { label: "Start new chat", kind: "new_chat" } };
+  if (
+    /context length|context window|too many tokens|token limit|maximum context/i.test(
+      cleaned,
+    )
+  ) {
+    return {
+      code: "context_too_large",
+      title: "This conversation got too long",
+      message:
+        "Start a fresh chat so Scout can respond clearly without hitting context limits.",
+      requestId,
+      retryable: false,
+      action: { label: "Start new chat", kind: "new_chat" },
+    };
   }
-  if (/503|service unavailable|temporarily overloaded|temporarily unavailable/i.test(cleaned)) {
-    return { code: "service_unavailable", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  if (
+    /503|service unavailable|temporarily overloaded|temporarily unavailable/i.test(
+      cleaned,
+    )
+  ) {
+    return {
+      code: "service_unavailable",
+      title: "Scout ran into a snag",
+      message:
+        "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.",
+      requestId,
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
+    };
   }
   if (!cleaned || /^an error occurred\.?$/.test(safe)) {
-    return { code: "unknown", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+    return {
+      code: "unknown",
+      title: "Scout ran into a snag",
+      message:
+        "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.",
+      requestId,
+      retryable: true,
+      action: { label: "Try again", kind: "retry" },
+    };
   }
-  return { code: "unknown", title: "Scout ran into a snag", message: "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.", requestId, retryable: true, action: { label: "Try again", kind: "retry" } };
+  return {
+    code: "unknown",
+    title: "Scout ran into a snag",
+    message:
+      "Something went wrong while preparing your reply. Nothing in your books was changed—please try again.",
+    requestId,
+    retryable: true,
+    action: { label: "Try again", kind: "retry" },
+  };
 }
 
 /**
@@ -602,7 +741,11 @@ export function classifyAiProviderError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
   const safe = redactSensitiveForLogs(raw);
 
-  if (/ByteString|non-ASCII|invalid character.*header|unexpected control characters|Invalid AI environment configuration/i.test(safe)) {
+  if (
+    /ByteString|non-ASCII|invalid character.*header|unexpected control characters|Invalid AI environment configuration/i.test(
+      safe,
+    )
+  ) {
     return "An AI provider API key contains invalid/non-ASCII characters (for example a copied '…'). Re-paste the full key in Vercel Environment Variables.";
   }
   if (
@@ -612,10 +755,16 @@ export function classifyAiProviderError(err: unknown): string {
   ) {
     return "Google Cloud Gemini Platform / AI provider requires an active paid billing account (free trial credits no longer apply) or sufficient credits. Verify billing or rely on the NVIDIA NIM fallback.";
   }
-  if (/401|unauthorized|invalid api key|PERMISSION_DENIED|UNAUTHENTICATED|invalid_grant/i.test(safe)) {
+  if (
+    /401|unauthorized|invalid api key|PERMISSION_DENIED|UNAUTHENTICATED|invalid_grant/i.test(
+      safe,
+    )
+  ) {
     return "AI provider authentication failed. Check the configured API key or Google service account credentials in Settings → AI & Integrations.";
   }
-  if (/404|model.*not found|not found for api version|unknown model/i.test(safe)) {
+  if (
+    /404|model.*not found|not found for api version|unknown model/i.test(safe)
+  ) {
     return "The configured AI model ID was not found (404). Update the model override or remove invalid model suffixes in Vercel Environment Variables.";
   }
   if (/429|rate\s*limit|resource_exhausted|quota/i.test(safe)) {
@@ -640,13 +789,23 @@ export function getAiProviderDiagnostics(
     env.GOOGLE_VERTEX_PROJECT ?? env.GOOGLE_CLOUD_PROJECT,
     vertexProjectName,
   );
-  const clientEmail = sanitizeApiKey(env.GOOGLE_CLIENT_EMAIL, "GOOGLE_CLIENT_EMAIL");
-  const privateKey = sanitizeApiKey(env.GOOGLE_PRIVATE_KEY, "GOOGLE_PRIVATE_KEY", {
-    allowNewlines: true,
-  });
+  const clientEmail = sanitizeApiKey(
+    env.GOOGLE_CLIENT_EMAIL,
+    "GOOGLE_CLIENT_EMAIL",
+  );
+  const privateKey = sanitizeApiKey(
+    env.GOOGLE_PRIVATE_KEY,
+    "GOOGLE_PRIVATE_KEY",
+    {
+      allowNewlines: true,
+    },
+  );
   const gemini = sanitizeApiKey(env.GEMINI_API_KEY, "GEMINI_API_KEY");
   const nvidia = sanitizeApiKey(env.NVIDIA_API_KEY, "NVIDIA_API_KEY");
-  const openrouter = sanitizeApiKey(env.OPENROUTER_API_KEY, "OPENROUTER_API_KEY");
+  const openrouter = sanitizeApiKey(
+    env.OPENROUTER_API_KEY,
+    "OPENROUTER_API_KEY",
+  );
   const docAiProc = sanitizeApiKey(
     env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID,
     "GOOGLE_DOCUMENT_AI_PROCESSOR_ID",
@@ -813,11 +972,12 @@ export function getAiProviderDiagnostics(
     {
       id: "documentAi",
       label: "Google Cloud Document AI",
-      status: docAiProc.warning || vertexWarning
-        ? "invalid"
-        : docAiProc.value && vertexActive
-          ? "active"
-          : "unconfigured",
+      status:
+        docAiProc.warning || vertexWarning
+          ? "invalid"
+          : docAiProc.value && vertexActive
+            ? "active"
+            : "unconfigured",
       detail:
         docAiProc.warning ??
         (docAiProc.value && vertexActive

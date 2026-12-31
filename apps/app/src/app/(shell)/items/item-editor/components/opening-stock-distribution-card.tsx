@@ -11,6 +11,8 @@ import {
   summarizeOpeningStockRows,
   type OpeningBalanceFormRow,
 } from "@coridawn/contracts";
+import { resolveChainedFactorsToBase } from "@coridawn/services/inventory/unit-conversion";
+import { formatUnitLabel } from "@coridawn/services/inventory/unit-ladder";
 import { getMessages, isLocale } from "@coridawn/i18n";
 import {
   Alert,
@@ -19,11 +21,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  FormCard,
-  FormCardBody,
-  FormCardHeader,
-} from "@coridawn/ui/components/ui/form-card";
+import { FormWell } from "@coridawn/ui/components/ui/progressive-well";
 import {
   InlineTable,
   type InlineTableColumn,
@@ -61,7 +59,20 @@ function addDaysIso(isoDate: string, days: number): string | null {
   return `${y}-${m}-${d}`;
 }
 
-export function OpeningStockDistributionCard() {
+function isPositiveDecimal(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    return new Decimal(value).gt(0);
+  } catch {
+    return false;
+  }
+}
+
+export function OpeningStockDistributionCard({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const locale =
     typeof document !== "undefined" && isLocale(document.documentElement.lang)
       ? document.documentElement.lang
@@ -76,7 +87,7 @@ export function OpeningStockDistributionCard() {
     () => bundle.units.find((u) => u.id === data.unitId),
     [bundle.units, data.unitId],
   );
-  const unitSuffix = baseUnit?.symbol || baseUnit?.name || "";
+  const unitSuffix = baseUnit?.symbol?.trim() || baseUnit?.name?.trim() || "";
 
   const directGodowns = React.useMemo(
     () =>
@@ -101,7 +112,7 @@ export function OpeningStockDistributionCard() {
     if (data.openingBalances && data.openingBalances.length > 0) {
       return data.openingBalances;
     }
-    if (data.godownId || Number(data.openingQuantity || "0") > 0) {
+    if (data.godownId || isPositiveDecimal(data.openingQuantity)) {
       return [
         {
           key: "opening-row-0",
@@ -128,33 +139,48 @@ export function OpeningStockDistributionCard() {
 
   const unitFactorsByUnitId = React.useMemo(() => {
     const map = new Map<string, string>();
-    for (const c of data.unitConversions ?? []) {
-      if (c.altUnitId && c.factor) {
-        map.set(c.altUnitId, c.factor);
+    const resolved = resolveChainedFactorsToBase(
+      data.unitId,
+      data.unitConversions ?? [],
+    );
+    for (const c of resolved) {
+      if (c.altUnitId && c.resolvedFactorToBase) {
+        map.set(c.altUnitId, c.resolvedFactorToBase);
       }
     }
     return map;
-  }, [data.unitConversions]);
+  }, [data.unitId, data.unitConversions]);
 
   const openingUnitOptions = React.useMemo(() => {
     const opts: Array<{ value: string; label: string }> = [];
     if (baseUnit) {
       opts.push({
         value: baseUnit.id,
-        label: `${baseUnit.symbol || baseUnit.name} (Base)`,
+        label: `${unitSuffix || formatUnitLabel(baseUnit.name, baseUnit.symbol)} (Base)`,
       });
     }
     for (const c of data.unitConversions ?? []) {
       const u = bundle.units.find((x) => x.id === c.altUnitId);
       if (u) {
+        const effFactor = unitFactorsByUnitId.get(u.id) ?? c.factor;
+        const cleanFactor = new Decimal(effFactor || "1")
+          .toDecimalPlaces(4)
+          .toString();
+        const uSym = u.symbol?.trim() || u.name.trim();
         opts.push({
           value: u.id,
-          label: `${u.symbol || u.name} (×${c.factor})`,
+          label: `${uSym} (×${cleanFactor} ${unitSuffix || "Base"})`,
         });
       }
     }
     return opts;
-  }, [baseUnit, data.unitConversions, bundle.units]);
+  }, [
+    baseUnit,
+    data.unitConversions,
+    bundle.units,
+    unitFactorsByUnitId,
+    unitSuffix,
+  ]);
 
   const summary = React.useMemo(
     () =>
@@ -184,7 +210,14 @@ export function OpeningStockDistributionCard() {
   const distinctGodownCount = React.useMemo(() => {
     const ids = new Set(
       rows
-        .filter((r) => Number(r.quantity || "0") > 0)
+        .filter((r) => {
+          if (r.godownId) return true;
+          try {
+            return new Decimal(r.quantity || "0").gt(0);
+          } catch {
+            return false;
+          }
+        })
         .map((r) => r.godownId ?? "__primary__"),
     );
     return ids.size;
@@ -274,7 +307,8 @@ export function OpeningStockDistributionCard() {
       {
         key: "godown",
         header: m.godownLabel,
-        className: "min-w-44",
+        size: 176,
+        minSize: 150,
         renderCell: (row, idx) => {
           const godownItems = directGodowns.map((g) => ({
             value: g.id,
@@ -319,7 +353,11 @@ export function OpeningStockDistributionCard() {
                   });
                 }}
               >
-                <SelectTrigger size="sm" aria-label={m.godownLabel}>
+                <SelectTrigger
+                  size="sm"
+                  variant="inline"
+                  aria-label={m.godownLabel}
+                >
                   <SelectValue placeholder="Select godown..." />
                 </SelectTrigger>
                 <SelectPopup>
@@ -345,10 +383,12 @@ export function OpeningStockDistributionCard() {
             {
               key: "batchName",
               header: m.batchNoLabel,
-              className: "min-w-28",
+              size: 140,
+              minSize: 120,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => (
                 <Input
                   size="sm"
+                  variant="inline"
                   value={row.batchName ?? ""}
                   disabled={openingLocked}
                   placeholder="e.g. B-2401"
@@ -368,10 +408,12 @@ export function OpeningStockDistributionCard() {
             {
               key: "manufacturingDate",
               header: m.mfgDateLabel,
-              className: "min-w-44",
+              size: 164,
+              minSize: 144,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => (
                 <DateField
                   size="sm"
+                  variant="inline"
                   value={row.manufacturingDate ?? ""}
                   disabled={openingLocked}
                   ariaLabel={m.mfgDateLabel}
@@ -392,7 +434,8 @@ export function OpeningStockDistributionCard() {
             {
               key: "expiryDate",
               header: m.expiryDateLabel,
-              className: "min-w-44",
+              size: 164,
+              minSize: 144,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => {
                 const invalidRange = Boolean(
                   row.manufacturingDate &&
@@ -408,6 +451,7 @@ export function OpeningStockDistributionCard() {
                   <div className="flex flex-col gap-1">
                     <DateField
                       size="sm"
+                      variant="inline"
                       value={row.expiryDate ?? ""}
                       disabled={openingLocked}
                       invalid={invalidRange}
@@ -440,7 +484,8 @@ export function OpeningStockDistributionCard() {
             {
               key: "unitId",
               header: "Unit",
-              className: "min-w-28",
+              size: 144,
+              minSize: 120,
               renderCell: (row: OpeningBalanceFormRow, idx: number) => (
                 <Select
                   items={openingUnitOptions}
@@ -452,7 +497,12 @@ export function OpeningStockDistributionCard() {
                     })
                   }
                 >
-                  <SelectTrigger size="sm" aria-label="Allocation unit">
+                  <SelectTrigger
+                    size="sm"
+                    variant="inline"
+                    className="w-full min-w-0"
+                    aria-label="Allocation unit"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectPopup>
@@ -469,9 +519,10 @@ export function OpeningStockDistributionCard() {
         : []),
       {
         key: "quantity",
-        header: unitSuffix ? `Qty` : "Qty",
+        header: "Qty",
         align: "right",
-        className: "min-w-28",
+        size: 112,
+        minSize: 96,
         renderCell: (row, idx) => {
           const altFactor =
             row.unitId && unitFactorsByUnitId.get(row.unitId)
@@ -488,6 +539,7 @@ export function OpeningStockDistributionCard() {
             <div className="flex flex-col items-end gap-0.5">
               <NumericInput
                 size="sm"
+                variant="inline"
                 value={row.quantity}
                 disabled={openingLocked}
                 placeholder="0.0000"
@@ -498,7 +550,7 @@ export function OpeningStockDistributionCard() {
                   })
                 }
               />
-              {conv && Number(row.quantity || "0") > 0 && (
+              {conv && isPositiveDecimal(row.quantity) && (
                 <span className="text-xs tabular-nums text-muted-foreground">
                   = {conv.baseQuantity} {unitSuffix}
                 </span>
@@ -511,10 +563,13 @@ export function OpeningStockDistributionCard() {
         key: "rate",
         header: "Rate (₹)",
         align: "right",
-        className: "min-w-28",
+        size: 116,
+        minSize: 100,
         renderCell: (row, idx) => (
           <CurrencyInput
             size="sm"
+            variant="inline"
+            className="w-full"
             value={row.rate}
             disabled={openingLocked}
             placeholder={data.buyingPrice || "0.00"}
@@ -531,7 +586,8 @@ export function OpeningStockDistributionCard() {
         key: "lineValue",
         header: "Value (₹)",
         align: "right",
-        className: "min-w-24",
+        size: 96,
+        minSize: 84,
         renderCell: (_row, idx) => (
           <span className="text-sm font-medium tabular-nums text-foreground">
             ₹{summary.rowValues[idx] ?? "0.00"}
@@ -562,199 +618,224 @@ export function OpeningStockDistributionCard() {
 
   if (isService) return null;
 
-  return (
-    <FormCard id="card-opening-stock">
-      <FormCardHeader
-        title={m.openingDistributionTitle}
-        description={m.openingDistributionDesc}
-        badge={
-          openingLocked ? (
-            <Badge variant="warning-light">
-              <LockIcon className="size-3" />
-              <span>Locked</span>
-            </Badge>
-          ) : rows.length > 0 ? (
-            <Badge variant="info-light">
-              {rows.length} {rows.length === 1 ? "batch" : "batches"} across{" "}
-              {distinctGodownCount}{" "}
-              {distinctGodownCount === 1 ? "godown" : "godowns"}
-            </Badge>
-          ) : undefined
-        }
-      />
-      <FormCardBody className="@container/card flex flex-col gap-4">
-        {openingLocked && (
-          <Alert variant="warning">
-            <AlertDescription className="text-xs">
-              {m.openingLockedNotice}
-            </AlertDescription>
-            <AlertAction>
-              <Button
-                size="sm"
-                variant="secondary"
-                render={<Link href="/stock" />}
-              >
-                {m.goToStockAdjustments}
-              </Button>
-            </AlertAction>
-          </Alert>
-        )}
+  const badge = openingLocked ? (
+    <Badge variant="warning-light">
+      <LockIcon className="size-3.5" />
+      <span>Locked</span>
+    </Badge>
+  ) : rows.length > 0 ? (
+    <Badge variant="info-light">
+      {rows.length} {rows.length === 1 ? "batch" : "batches"} across{" "}
+      {distinctGodownCount} {distinctGodownCount === 1 ? "godown" : "godowns"}
+    </Badge>
+  ) : undefined;
 
-        <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-opening-date" className="text-foreground">
-              {m.openingDateLabel}
+  const body = (
+    <div className="@container/card flex flex-col gap-4">
+      {openingLocked && (
+        <Alert variant="warning">
+          <AlertDescription className="text-xs">
+            {m.openingLockedNotice}
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              size="sm"
+              variant="secondary"
+              render={<Link href="/stock" />}
+            >
+              {m.goToStockAdjustments}
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="item-opening-date" className="text-foreground">
+            {m.openingDateLabel}
+          </Label>
+          <DateField
+            id="item-opening-date"
+            name="openingDate"
+            value={data.openingDate || bundle.booksBeginDate || ""}
+            disabled={openingLocked}
+            onChange={(val) =>
+              dispatch({
+                type: "SET_FIELD",
+                field: "openingDate",
+                value: val || null,
+              })
+            }
+          />
+        </div>
+
+        <div className="flex flex-col justify-end gap-1.5">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-surface-secondary px-3.5 py-2.5">
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">
+                {m.totalQtyLabel}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {summary.totalQuantity}
+                {unitSuffix ? ` ${unitSuffix}` : ""}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">
+                {m.weightedAvgRateLabel}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                ₹{summary.weightedAverageRate}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">
+                {m.totalValueLabel}
+              </span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                ₹{summary.totalValue}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <InlineTable<OpeningBalanceFormRow>
+        rows={rows}
+        columns={columns}
+        getRowKey={(row, idx) => row.key ?? `opening-row-${idx}`}
+        onAddRow={openingLocked ? undefined : handleAddRow}
+        addRowLabel="Add batch / godown split"
+        onRemoveRow={openingLocked ? undefined : handleRemoveRow}
+        removeRowLabel="Remove opening balance row"
+        disabled={openingLocked}
+        emptyTitle="No opening stock configured"
+        emptyDescription="Add godown-wise opening quantities, rates, and batch/expiry details when migrating books."
+        emptyActionLabel="Add batch / godown split"
+      />
+
+      {duplicateGroups.length > 0 && !openingLocked && (
+        <Alert variant="warning">
+          <AlertDescription className="text-xs">
+            Duplicate opening rows detected for the same godown and batch
+            number.
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                updateRows(
+                  mergeDuplicateOpeningRows(
+                    rows,
+                    data.openingRate || data.buyingPrice || "0.00",
+                    data.unitId ?? null,
+                    unitFactorsByUnitId,
+                  ),
+                )
+              }
+            >
+              Merge duplicate rows
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
+
+      {errors.openingBalances && (
+        <span className="text-xs font-medium text-destructive">
+          {errors.openingBalances}
+        </span>
+      )}
+      {errors.openingQuantity && (
+        <span className="text-xs font-medium text-destructive">
+          {errors.openingQuantity}
+        </span>
+      )}
+
+      {hasPositiveQty && (
+        <div className="grid grid-cols-1 gap-2.5 border-t border-border-subdued pt-3 @[20rem]/card:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <Label
+              htmlFor="item-opening-po"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Initial Purchase Order (optional)
             </Label>
-            <DateField
-              id="item-opening-date"
-              name="openingDate"
-              value={data.openingDate || bundle.booksBeginDate || ""}
-              disabled={openingLocked}
-              onChange={(val) =>
+            <MasterPickerCombobox
+              id="item-opening-po"
+              label="Purchase Order"
+              value={data.openingPoId ?? null}
+              options={bundle.purchaseOrders ?? []}
+              placeholder="Search PO..."
+              searchPlaceholder="Search PO number..."
+              onSelect={(id) =>
                 dispatch({
                   type: "SET_FIELD",
-                  field: "openingDate",
-                  value: val || null,
+                  field: "openingPoId",
+                  value: id,
                 })
               }
             />
           </div>
-
-          <div className="flex flex-col gap-1.5 justify-end">
-            <div className="grid grid-cols-3 gap-2 rounded-md border border-border/60 bg-muted/50 px-3 py-2">
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">
-                  {m.totalQtyLabel}
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  {summary.totalQuantity}
-                  {unitSuffix ? ` ${unitSuffix}` : ""}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">
-                  {m.weightedAvgRateLabel}
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  ₹{summary.weightedAverageRate}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground">
-                  {m.totalValueLabel}
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  ₹{summary.totalValue}
-                </span>
-              </div>
-            </div>
+          <div className="flex flex-col gap-1">
+            <Label
+              htmlFor="item-opening-grn"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Initial GRN reference (optional)
+            </Label>
+            <MasterPickerCombobox
+              id="item-opening-grn"
+              label="GRN"
+              value={data.openingGrnId ?? null}
+              options={bundle.grns ?? []}
+              placeholder="Search GRN..."
+              searchPlaceholder="Search GRN number..."
+              onSelect={(id) =>
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "openingGrnId",
+                  value: id,
+                })
+              }
+            />
           </div>
         </div>
+      )}
+    </div>
+  );
 
-        <InlineTable<OpeningBalanceFormRow>
-          rows={rows}
-          columns={columns}
-          getRowKey={(row, idx) => row.key ?? `opening-row-${idx}`}
-          onAddRow={openingLocked ? undefined : handleAddRow}
-          addRowLabel="Add batch / godown split"
-          onRemoveRow={openingLocked ? undefined : handleRemoveRow}
-          removeRowLabel="Remove opening balance row"
-          disabled={openingLocked}
-          emptyTitle="No opening stock configured"
-          emptyDescription="Add godown-wise opening quantities, rates, and batch/expiry details when migrating books."
-          emptyActionLabel="Add batch / godown split"
-        />
-
-        {duplicateGroups.length > 0 && !openingLocked && (
-          <Alert variant="warning">
-            <AlertDescription className="text-xs">
-              Duplicate opening rows detected for the same godown and batch
-              number.
-            </AlertDescription>
-            <AlertAction>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  updateRows(
-                    mergeDuplicateOpeningRows(
-                      rows,
-                      data.openingRate || data.buyingPrice || "0.00",
-                      data.unitId ?? null,
-                      unitFactorsByUnitId,
-                    ),
-                  )
-                }
-              >
-                Merge duplicate rows
-              </Button>
-            </AlertAction>
-          </Alert>
-        )}
-
-        {errors.openingBalances && (
-          <span className="text-xs font-medium text-destructive">
-            {errors.openingBalances}
-          </span>
-        )}
-        {errors.openingQuantity && (
-          <span className="text-xs font-medium text-destructive">
-            {errors.openingQuantity}
-          </span>
-        )}
-
-        {hasPositiveQty && (
-          <div className="grid grid-cols-1 gap-2.5 pt-2 border-t border-border/50 @[20rem]/card:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-opening-po"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Initial Purchase Order (optional)
-              </Label>
-              <MasterPickerCombobox
-                id="item-opening-po"
-                label="Purchase Order"
-                value={data.openingPoId ?? null}
-                options={bundle.purchaseOrders ?? []}
-                placeholder="Search PO..."
-                searchPlaceholder="Search PO number..."
-                onSelect={(id) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "openingPoId",
-                    value: id,
-                  })
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-opening-grn"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Initial GRN reference (optional)
-              </Label>
-              <MasterPickerCombobox
-                id="item-opening-grn"
-                label="GRN"
-                value={data.openingGrnId ?? null}
-                options={bundle.grns ?? []}
-                placeholder="Search GRN..."
-                searchPlaceholder="Search GRN number..."
-                onSelect={(id) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "openingGrnId",
-                    value: id,
-                  })
-                }
-              />
-            </div>
+  if (embedded) {
+    return (
+      <div
+        id="card-opening-stock"
+        className="flex flex-col gap-3 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-label font-medium text-foreground">
+              {m.openingDistributionTitle}
+            </span>
+            <span className="text-caption text-muted-foreground">
+              {m.openingDistributionDesc}
+            </span>
           </div>
-        )}
-      </FormCardBody>
-    </FormCard>
+          {badge}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <FormWell
+      id="card-opening-stock"
+      title={m.openingDistributionTitle}
+      description={m.openingDistributionDesc}
+      action={badge}
+    >
+      {body}
+    </FormWell>
   );
 }

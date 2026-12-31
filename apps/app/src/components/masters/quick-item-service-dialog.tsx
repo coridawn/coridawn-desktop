@@ -25,6 +25,10 @@ import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { UnifiedCombobox } from "@coridawn/ui/components/ui/combobox";
 import { Divider } from "@coridawn/ui/components/ui/divider";
+import {
+  ChoiceCard,
+  ChoiceCardGroup,
+} from "@coridawn/ui/components/ui/progressive-well";
 import { FormField } from "@coridawn/ui/components/ui/field";
 import {
   FormCard,
@@ -42,6 +46,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -62,7 +67,6 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
-import { cn } from "@coridawn/ui/lib/utils";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useDuplicateCheck } from "@/components/duplicates/use-duplicate-check";
 import {
@@ -109,7 +113,7 @@ export interface QuickItemServiceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialName?: string;
-  defaultItemType?: "stock" | "service";
+  defaultItemType?: "stock" | "service" | "non-stock";
   godowns?: ReadonlyArray<QuickGodownOption>;
   units?: ReadonlyArray<UnitOption>;
   groups?: ReadonlyArray<QuickStockGroupOption>;
@@ -294,9 +298,9 @@ export function QuickItemServiceDialog({
     directGodowns.length > 1;
 
   // Core item state
-  const [itemType, setItemType] = React.useState<"stock" | "service">(
-    defaultItemType,
-  );
+  const [itemType, setItemType] = React.useState<
+    "stock" | "service" | "non-stock"
+  >(defaultItemType);
   const [name, setName] = React.useState(initialName);
   const [sku, setSku] = React.useState("");
   const [alias, setAlias] = React.useState("");
@@ -347,9 +351,9 @@ export function QuickItemServiceDialog({
     string | null
   >(null);
   const [cogsAccountId, setCogsAccountId] = React.useState<string>(NONE_VALUE);
-  const [defaultTdsSection, setDefaultTdsSection] = React.useState<string | null>(
-    null,
-  );
+  const [defaultTdsSection, setDefaultTdsSection] = React.useState<
+    string | null
+  >(null);
   const [smartDefaultsSuggestion, setSmartDefaultsSuggestion] =
     React.useState<StockItemDefaultsSuggestion | null>(null);
   const [taxEffectiveFrom, setTaxEffectiveFrom] = React.useState("");
@@ -471,7 +475,7 @@ export function QuickItemServiceDialog({
     const timer = setTimeout(() => {
       void suggestStockItemDefaultsAction({
         itemName: title,
-        itemType,
+        itemType: itemType === "service" ? "service" : "stock",
       })
         .then((res) => {
           if (active && res.ok) setSmartDefaultsSuggestion(res.data);
@@ -515,7 +519,7 @@ export function QuickItemServiceDialog({
       : null;
 
   const resetForm = React.useCallback(
-    (keepType: "stock" | "service", nextInitialName = "") => {
+    (keepType: "stock" | "service" | "non-stock", nextInitialName = "") => {
       setItemType(keepType);
       setName(nextInitialName);
       setSku("");
@@ -653,9 +657,10 @@ export function QuickItemServiceDialog({
     }
   };
 
-  const handleTypeChange = (type: "stock" | "service") => {
+  const handleTypeChange = (type: "stock" | "service" | "non-stock") => {
     setItemType(type);
-    const preferred = type === "service" ? "Hrs" : "Nos";
+    const preferred =
+      type === "service" ? "Hrs" : type === "non-stock" ? "Nos" : "Nos";
     const matched =
       availableUnits.find(
         (u) => u.symbol.toLowerCase() === preferred.toLowerCase(),
@@ -1033,45 +1038,48 @@ export function QuickItemServiceDialog({
               </Alert>
             )}
 
-            {/* 1. Goods vs Service switcher */}
-            <div
-              className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1"
-              role="group"
-              aria-label="Supply classification"
-            >
-              <Button
-                type="button"
-                size="sm"
-                variant={itemType === "stock" ? "secondary" : "tertiary"}
-                onClick={() => handleTypeChange("stock")}
-                className={cn(
-                  "justify-center gap-1.5",
-                  itemType === "stock" && "bg-background font-semibold",
-                )}
-              >
-                <PackageIcon
-                  aria-hidden="true"
-                  className="size-3.5 text-success-foreground"
-                />
-                <span>Goods (Physical stock)</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={itemType === "service" ? "secondary" : "tertiary"}
-                onClick={() => handleTypeChange("service")}
-                className={cn(
-                  "justify-center gap-1.5",
-                  itemType === "service" && "bg-background font-semibold",
-                )}
-              >
-                <FileTextIcon
-                  aria-hidden="true"
-                  className="size-3.5 text-info-foreground"
-                />
-                <span>Service (SAC / No stock)</span>
-              </Button>
-            </div>
+            {/* 1. Stock vs Service vs Non-stock choice cards */}
+            <ChoiceCardGroup columns={3} aria-label="Supply classification">
+              <ChoiceCard
+                selected={itemType === "stock"}
+                onSelect={() => handleTypeChange("stock")}
+                media={
+                  <Illustration
+                    name="item-type-stock"
+                    size="xs"
+                    className="h-11 w-14"
+                  />
+                }
+                title="Stock"
+                description="Tracked inventory & HSN"
+              />
+              <ChoiceCard
+                selected={itemType === "service"}
+                onSelect={() => handleTypeChange("service")}
+                media={
+                  <Illustration
+                    name="item-type-service"
+                    size="xs"
+                    className="h-11 w-14"
+                  />
+                }
+                title="Service"
+                description="SAC / no stock"
+              />
+              <ChoiceCard
+                selected={itemType === "non-stock"}
+                onSelect={() => handleTypeChange("non-stock")}
+                media={
+                  <Illustration
+                    name="item-type-non-stock"
+                    size="xs"
+                    className="h-11 w-14"
+                  />
+                }
+                title="Non-stock"
+                description="Consumables / no stock"
+              />
+            </ChoiceCardGroup>
 
             {/* 2. Essentials */}
             <div className="grid gap-3 sm:grid-cols-12">
@@ -1168,7 +1176,7 @@ export function QuickItemServiceDialog({
                   Stock quantities and opening balances are stored in this unit.
                 </p>
                 {quickUnitOpen && (
-                  <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                  <div className="flex flex-col gap-1.5 rounded-xl bg-surface-secondary p-2.5">
                     <Input
                       aria-label="New unit name"
                       size="sm"
@@ -1234,7 +1242,7 @@ export function QuickItemServiceDialog({
                   </SelectPopup>
                 </Select>
                 {quickGroupOpen && (
-                  <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-surface-secondary p-2.5">
                     <Input
                       aria-label="New stock group name"
                       size="sm"
@@ -1321,7 +1329,11 @@ export function QuickItemServiceDialog({
                       Indian GST &amp; tax details
                     </span>
                     <Badge variant="outline">
-                      {itemType === "stock" ? "HSN (Goods)" : "SAC (99xxxx)"}
+                      {itemType === "service"
+                        ? "SAC (99xxxx)"
+                        : itemType === "non-stock"
+                          ? "HSN / SAC"
+                          : "HSN (Goods)"}
                     </Badge>
                     {inheritedGroupTax?.sourceGroupName &&
                       (inheritedGroupTax.gstRate ||
@@ -1361,7 +1373,11 @@ export function QuickItemServiceDialog({
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="quick-item-hsn">
-                        {itemType === "stock" ? "HSN Code" : "SAC Code"}
+                        {itemType === "service"
+                          ? "SAC Code"
+                          : itemType === "non-stock"
+                            ? "HSN / SAC Code"
+                            : "HSN Code"}
                       </Label>
                       {name.trim() && (
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -1752,7 +1768,7 @@ export function QuickItemServiceDialog({
                 info="Set default cost/profit centres, warehouse, nominal ledgers, and GST/TDS defaults for this item."
               />
               <FormCardBody className="gap-4">
-                <QueryContainer>
+                <QueryContainer className="flex flex-col gap-5">
                   <Grid
                     gridTemplateColumns="@container (inline-size > 520px) 1fr 1fr, 1fr"
                     gap="base"
@@ -1839,7 +1855,11 @@ export function QuickItemServiceDialog({
                   <Divider />
 
                   <Grid
-                    gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+                    gridTemplateColumns={
+                      itemType === "stock"
+                        ? "@container (inline-size > 400px) 1fr 1fr, @container (inline-size > 640px) repeat(3, minmax(0, 1fr)), 1fr"
+                        : "@container (inline-size > 400px) 1fr 1fr, 1fr"
+                    }
                     gap="base"
                   >
                     {itemType === "stock" && (
@@ -1918,7 +1938,7 @@ export function QuickItemServiceDialog({
                   <Divider />
 
                   <Grid
-                    gridTemplateColumns="@container (inline-size > 640px) repeat(3, minmax(0, 1fr)), @container (inline-size > 400px) 1fr 1fr, 1fr"
+                    gridTemplateColumns="@container (inline-size > 400px) 1fr 1fr, @container (inline-size > 640px) repeat(3, minmax(0, 1fr)), 1fr"
                     gap="base"
                   >
                     <FormField

@@ -70,7 +70,8 @@ export function FixedAssetsClient() {
             Asset Depreciation Preview
           </CardTitle>
           <CardDescription className="text-xs">
-            Enter acquisition cost, salvage value, useful life, and IT block rate
+            Enter acquisition cost, salvage value, useful life, and IT block
+            rate
           </CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

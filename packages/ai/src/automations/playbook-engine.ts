@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { formatMoney, MoneyDecimal, toDecimal, tryParseDecimal } from "../decimal-money";
+import {
+  formatMoney,
+  MoneyDecimal,
+  toDecimal,
+  tryParseDecimal,
+} from "../decimal-money";
 
 /**
  * P7-04 — No-Code ERP Playbook Engine
@@ -36,13 +41,15 @@ export type PlaybookConditionOp = z.infer<typeof playbookConditionOpSchema>;
 export const playbookConditionSchema = z.object({
   field: z.string().min(1),
   op: playbookConditionOpSchema,
-  value: z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.array(z.union([z.string(), z.number()])),
-    z.null(),
-  ]).optional(),
+  value: z
+    .union([
+      z.string(),
+      z.number(),
+      z.boolean(),
+      z.array(z.union([z.string(), z.number()])),
+      z.null(),
+    ])
+    .optional(),
 });
 
 export type PlaybookCondition = z.infer<typeof playbookConditionSchema>;
@@ -55,7 +62,9 @@ export const playbookDraftActionKindSchema = z.enum([
   "journal_review_draft",
 ]);
 
-export type PlaybookDraftActionKind = z.infer<typeof playbookDraftActionKindSchema>;
+export type PlaybookDraftActionKind = z.infer<
+  typeof playbookDraftActionKindSchema
+>;
 
 export const playbookRuleSchema = z.object({
   id: z.string().min(1),
@@ -170,18 +179,25 @@ export function evaluateCondition(
         return cmp !== null ? cmp === 0 : actual === candidate;
       });
     case "contains":
-      if (typeof actual !== "string" || typeof expected !== "string") return false;
+      if (typeof actual !== "string" || typeof expected !== "string")
+        return false;
       return actual.toLowerCase().includes(expected.toLowerCase());
     default:
       return false;
   }
 }
 
-function interpolateTemplate(template: string, data: Record<string, unknown>): string {
-  return template.replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_, key: string) => {
-    const val = getNestedField(data, key);
-    return val == null ? "" : String(val);
-  });
+function interpolateTemplate(
+  template: string,
+  data: Record<string, unknown>,
+): string {
+  return template.replace(
+    /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g,
+    (_, key: string) => {
+      const val = getNestedField(data, key);
+      return val == null ? "" : String(val);
+    },
+  );
 }
 
 function buildActionPayloadAndNotes(
@@ -193,10 +209,18 @@ function buildActionPayloadAndNotes(
   statutoryNotes: string[];
 } {
   if (rule.action.kind === "purchase_order_draft") {
-    const available = tryParseDecimal(String(data.availableQty ?? "0")) ?? new MoneyDecimal("0");
-    const reorderPoint = tryParseDecimal(String(data.reorderPoint ?? "0")) ?? new MoneyDecimal("0");
-    const targetStock = tryParseDecimal(String(data.targetStockQty ?? reorderPoint.times("2").toString())) ?? reorderPoint;
-    const minOrderQty = tryParseDecimal(String(data.minOrderQty ?? "1")) ?? new MoneyDecimal("1");
+    const available =
+      tryParseDecimal(String(data.availableQty ?? "0")) ??
+      new MoneyDecimal("0");
+    const reorderPoint =
+      tryParseDecimal(String(data.reorderPoint ?? "0")) ??
+      new MoneyDecimal("0");
+    const targetStock =
+      tryParseDecimal(
+        String(data.targetStockQty ?? reorderPoint.times("2").toString()),
+      ) ?? reorderPoint;
+    const minOrderQty =
+      tryParseDecimal(String(data.minOrderQty ?? "1")) ?? new MoneyDecimal("1");
     const deficit = targetStock.minus(available);
     const suggestedQty = deficit.gt(minOrderQty) ? deficit : minOrderQty;
 
@@ -221,8 +245,12 @@ function buildActionPayloadAndNotes(
     const daysOutstanding = toDecimal(String(data.daysOutstanding ?? "0"));
     const hasWrittenAgreement = Boolean(data.hasWrittenAgreement);
     const statutoryLimitDays = hasWrittenAgreement ? 45 : 15;
-    const daysRemaining = new MoneyDecimal(statutoryLimitDays).minus(daysOutstanding);
-    const invoiceAmount = tryParseDecimal(String(data.invoiceAmount ?? "0")) ?? new MoneyDecimal("0");
+    const daysRemaining = new MoneyDecimal(statutoryLimitDays).minus(
+      daysOutstanding,
+    );
+    const invoiceAmount =
+      tryParseDecimal(String(data.invoiceAmount ?? "0")) ??
+      new MoneyDecimal("0");
 
     return {
       payload: {
@@ -249,19 +277,38 @@ function buildActionPayloadAndNotes(
   }
 
   if (rule.action.kind === "receipt_voucher_draft") {
-    const gross = tryParseDecimal(String(data.grossAmount ?? "0")) ?? new MoneyDecimal("0");
-    const fee = tryParseDecimal(String(data.gatewayFee ?? "0")) ?? new MoneyDecimal("0");
-    const gstOnFee = tryParseDecimal(String(data.gstOnFee ?? "0")) ?? new MoneyDecimal("0");
+    const gross =
+      tryParseDecimal(String(data.grossAmount ?? "0")) ?? new MoneyDecimal("0");
+    const fee =
+      tryParseDecimal(String(data.gatewayFee ?? "0")) ?? new MoneyDecimal("0");
+    const gstOnFee =
+      tryParseDecimal(String(data.gstOnFee ?? "0")) ?? new MoneyDecimal("0");
     const netSettlement = gross.minus(fee).minus(gstOnFee);
 
-    const lines: Array<{ side: "Dr" | "Cr"; accountLabel: string; amount: string }> = [
-      { side: "Dr", accountLabel: "Bank Account (Settlement)", amount: formatMoney(netSettlement, 2) },
+    const lines: Array<{
+      side: "Dr" | "Cr";
+      accountLabel: string;
+      amount: string;
+    }> = [
+      {
+        side: "Dr",
+        accountLabel: "Bank Account (Settlement)",
+        amount: formatMoney(netSettlement, 2),
+      },
     ];
     if (fee.gt("0")) {
-      lines.push({ side: "Dr", accountLabel: "Payment Gateway Charges", amount: formatMoney(fee, 2) });
+      lines.push({
+        side: "Dr",
+        accountLabel: "Payment Gateway Charges",
+        amount: formatMoney(fee, 2),
+      });
     }
     if (gstOnFee.gt("0")) {
-      lines.push({ side: "Dr", accountLabel: "Input GST on Gateway Fee (Review ITC)", amount: formatMoney(gstOnFee, 2) });
+      lines.push({
+        side: "Dr",
+        accountLabel: "Input GST on Gateway Fee (Review ITC)",
+        amount: formatMoney(gstOnFee, 2),
+      });
     }
     lines.push({
       side: "Cr",
@@ -271,10 +318,16 @@ function buildActionPayloadAndNotes(
 
     const totalDr = lines
       .filter((l) => l.side === "Dr")
-      .reduce((acc, l) => acc.plus(new MoneyDecimal(l.amount)), new MoneyDecimal("0"));
+      .reduce(
+        (acc, l) => acc.plus(new MoneyDecimal(l.amount)),
+        new MoneyDecimal("0"),
+      );
     const totalCr = lines
       .filter((l) => l.side === "Cr")
-      .reduce((acc, l) => acc.plus(new MoneyDecimal(l.amount)), new MoneyDecimal("0"));
+      .reduce(
+        (acc, l) => acc.plus(new MoneyDecimal(l.amount)),
+        new MoneyDecimal("0"),
+      );
 
     return {
       payload: {
@@ -371,7 +424,8 @@ export const STARTER_ERP_PLAYBOOKS: PlaybookRule[] = [
   {
     id: "pb-reorder-po-draft",
     name: "Reorder-Point Purchase Order Draft",
-    description: "Drafts a PO whenever available stock drops to or below its configured reorder point.",
+    description:
+      "Drafts a PO whenever available stock drops to or below its configured reorder point.",
     enabled: true,
     trigger: "inventory.low_stock",
     conditions: [
@@ -387,7 +441,8 @@ export const STARTER_ERP_PLAYBOOKS: PlaybookRule[] = [
   {
     id: "pb-msme-43bh-warning",
     name: "MSME Section 43B(h) 45-Day Watch",
-    description: "Stages a payment priority warning when a Micro/Small supplier payable approaches or crosses the 45-day cap.",
+    description:
+      "Stages a payment priority warning when a Micro/Small supplier payable approaches or crosses the 45-day cap.",
     enabled: true,
     trigger: "payable.msme_aging",
     conditions: [
@@ -396,7 +451,8 @@ export const STARTER_ERP_PLAYBOOKS: PlaybookRule[] = [
     ],
     action: {
       kind: "msme_43bh_warning_draft",
-      titleTemplate: "MSME 43B(h) Review: {{supplierName}} ({{daysOutstanding}}d)",
+      titleTemplate:
+        "MSME 43B(h) Review: {{supplierName}} ({{daysOutstanding}}d)",
       targetRoute: "/payables?filter=msme",
       severity: "critical",
     },
@@ -404,12 +460,11 @@ export const STARTER_ERP_PLAYBOOKS: PlaybookRule[] = [
   {
     id: "pb-cashfree-settlement-receipt",
     name: "Cashfree Settlement Receipt Draft",
-    description: "Stages a balanced receipt voucher draft when a Cashfree settlement payout arrives.",
+    description:
+      "Stages a balanced receipt voucher draft when a Cashfree settlement payout arrives.",
     enabled: true,
     trigger: "settlement.cashfree_received",
-    conditions: [
-      { field: "grossAmount", op: "gt", value: "0" },
-    ],
+    conditions: [{ field: "grossAmount", op: "gt", value: "0" }],
     action: {
       kind: "receipt_voucher_draft",
       titleTemplate: "Draft Receipt: Cashfree {{settlementId}}",
@@ -430,9 +485,7 @@ export function createReorderPointPlaybook(
     description: `Drafts a PO whenever available stock is at or below ${reorderPoint}.`,
     enabled: overrides?.enabled ?? true,
     trigger: "inventory.low_stock",
-    conditions: [
-      { field: "availableQty", op: "lte", value: reorderPoint },
-    ],
+    conditions: [{ field: "availableQty", op: "lte", value: reorderPoint }],
     action: {
       kind: "purchase_order_draft",
       titleTemplate: "Draft PO: {{itemName}}",

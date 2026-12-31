@@ -83,7 +83,7 @@ export function DraftConfirmationCard({
 
   if (status === "discarded") {
     return (
-      <div className="rounded-card border border-border bg-surface-secondary p-card-pad-sm text-caption flex items-center justify-between">
+      <div className="rounded-xl bg-surface-secondary p-3 text-caption text-muted-foreground flex items-center justify-between">
         <span>Draft {entity} was discarded.</span>
       </div>
     );
@@ -91,14 +91,15 @@ export function DraftConfirmationCard({
 
   if (status === "approved") {
     return (
-      <div className="rounded-card border border-badge-success-border bg-badge-success/40 p-card-pad-sm text-label text-badge-success-foreground flex items-center justify-between">
+      <div className="rounded-xl bg-badge-success/40 p-3 text-label text-badge-success-foreground flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-medium">
-          <CheckIcon className="size-4 text-badge-success-foreground" />
+          <CheckIcon className="size-4 shrink-0 text-badge-success-foreground" />
           Draft confirmed and queued for posting.
         </span>
         <Button
           size="sm"
           variant="secondary"
+          className="rounded-full"
           render={<Link href={reviewUrl} />}
         >
           View Record
@@ -110,12 +111,12 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`flex flex-col gap-3 rounded-card bg-card p-card-pad-sm shadow-container ${className}`}
+      className={`flex flex-col overflow-hidden rounded-xl border border-border bg-card ${className}`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-border-subdued bg-surface-subdued/60 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <Badge variant="warning-light" className="font-semibold">
-            DRAFT (NOT POSTED)
+            DRAFT
           </Badge>
           <span className="text-xs font-semibold text-foreground capitalize">
             {entity === "voucher"
@@ -130,143 +131,145 @@ export function DraftConfirmationCard({
         )}
       </div>
 
-      {entity === "voucher" && (
-        <div className="space-y-2 text-xs">
-          <div className="grid grid-cols-2 gap-2 text-muted-foreground">
-            <div>
-              <span className="text-xs block">Customer / Party</span>
-              <span className="font-medium text-foreground">
-                {data.party || "Direct Counter"}
-              </span>
-            </div>
-            {(data.voucherNumber || data.voucherId) && (
+      <div className="flex flex-col gap-3 px-3.5 py-3">
+        {entity === "voucher" && (
+          <div className="space-y-2 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-muted-foreground">
               <div>
-                <span className="text-xs block">Voucher Reference</span>
-                <span className="tabular-nums text-foreground">
-                  {sanitizeEntityDisplayLabel(
-                    typeof data.voucherNumber === "string"
-                      ? data.voucherNumber
-                      : typeof data.voucherId === "string"
-                        ? data.voucherId
-                        : undefined,
-                    "Draft Voucher",
-                  )}
+                <span className="text-xs block">Customer / Party</span>
+                <span className="font-medium text-foreground">
+                  {data.party || "Direct Counter"}
                 </span>
+              </div>
+              {(data.voucherNumber || data.voucherId) && (
+                <div>
+                  <span className="text-xs block">Voucher Reference</span>
+                  <span className="tabular-nums text-foreground">
+                    {sanitizeEntityDisplayLabel(
+                      typeof data.voucherNumber === "string"
+                        ? data.voucherNumber
+                        : typeof data.voucherId === "string"
+                          ? data.voucherId
+                          : undefined,
+                      "Draft Voucher",
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {Array.isArray(data.items) && data.items.length > 0 && (
+              <div className="mt-2">
+                <Table borderless className="text-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Description</TableHead>
+                      <TableHead className="text-right">Qty</TableHead>
+                      <TableHead className="text-right">Rate</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.items.map(
+                      (it: DraftConfirmationLineItem, idx: number) => (
+                        <TableRow key={idx}>
+                          <TableCell className="px-2.5 py-1.5 text-foreground">
+                            {it.description}
+                          </TableCell>
+                          <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
+                            {it.quantity}
+                          </TableCell>
+                          <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
+                            <Money value={String(it.rate ?? "0")} tabular />
+                          </TableCell>
+                        </TableRow>
+                      ),
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             )}
           </div>
+        )}
 
-          {Array.isArray(data.items) && data.items.length > 0 && (
-            <div className="mt-2">
-              <Table className="text-table">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Qty</TableHead>
-                    <TableHead className="text-right">Rate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.items.map(
-                    (it: DraftConfirmationLineItem, idx: number) => (
-                      <TableRow key={idx}>
-                        <TableCell className="px-2.5 py-1.5 text-foreground">
-                          {it.description}
-                        </TableCell>
-                        <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
-                          {it.quantity}
-                        </TableCell>
-                        <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
-                          <Money value={String(it.rate ?? "0")} tabular />
-                        </TableCell>
-                      </TableRow>
-                    ),
-                  )}
-                </TableBody>
-              </Table>
+        {entity === "item" && (
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                Item Name
+              </span>
+              <span className="font-medium text-foreground">{data.name}</span>
             </div>
-          )}
-        </div>
-      )}
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                HSN / SAC
+              </span>
+              <span className="tabular-nums text-foreground">
+                {data.hsnSac || "—"}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                GST Rate
+              </span>
+              <span className="font-medium text-foreground">
+                {data.igstRate || 18}%
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                Selling Price
+              </span>
+              <span className="font-medium text-foreground">
+                <Money
+                  value={String(data.standardSellingPrice || "0.00")}
+                  tabular
+                />
+              </span>
+            </div>
+          </div>
+        )}
 
-      {entity === "item" && (
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Item Name
-            </span>
-            <span className="font-medium text-foreground">{data.name}</span>
+        {entity === "party" && (
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                Party Name
+              </span>
+              <span className="font-medium text-foreground">{data.name}</span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">Side</span>
+              <span className="font-medium text-foreground capitalize">
+                {data.side === "debtor" ? "Customer" : "Supplier"}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">GSTIN</span>
+              <span className="tabular-nums text-foreground">
+                {data.gstin || "Unregistered"}
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-muted-foreground block">
+                State Code
+              </span>
+              <span className="tabular-nums text-foreground">
+                {data.stateCode || "27"}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              HSN / SAC
-            </span>
-            <span className="tabular-nums text-foreground">
-              {data.hsnSac || "—"}
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              GST Rate
-            </span>
-            <span className="font-medium text-foreground">
-              {data.igstRate || 18}%
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Selling Price
-            </span>
-            <span className="font-medium text-foreground">
-              <Money
-                value={String(data.standardSellingPrice || "0.00")}
-                tabular
-              />
-            </span>
-          </div>
-        </div>
-      )}
-
-      {entity === "party" && (
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              Party Name
-            </span>
-            <span className="font-medium text-foreground">{data.name}</span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">Side</span>
-            <span className="font-medium text-foreground capitalize">
-              {data.side === "debtor" ? "Customer" : "Supplier"}
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">GSTIN</span>
-            <span className="tabular-nums text-foreground">
-              {data.gstin || "Unregistered"}
-            </span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">
-              State Code
-            </span>
-            <span className="tabular-nums text-foreground">
-              {data.stateCode || "27"}
-            </span>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Action Buttons */}
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subdued px-3.5 py-2.5">
         {actions.includes("discard") && (
           <Button
             type="button"
             size="sm"
             variant="tertiary"
             onClick={handleDiscard}
-            className="text-muted-foreground hover:text-destructive"
+            className="rounded-full text-muted-foreground hover:text-destructive"
           >
             <XIcon className="size-3.5 mr-1" />
             Discard
@@ -276,6 +279,7 @@ export function DraftConfirmationCard({
           <Button
             size="sm"
             variant="secondary"
+            className="rounded-full"
             render={<Link href={reviewUrl} />}
           >
             <ExternalLinkIcon className="size-3.5 mr-1" />
@@ -283,7 +287,13 @@ export function DraftConfirmationCard({
           </Button>
         )}
         {actions.includes("approve") && (
-          <Button type="button" size="sm" primaryCta onClick={handleApprove}>
+          <Button
+            type="button"
+            size="sm"
+            primaryCta
+            className="rounded-full"
+            onClick={handleApprove}
+          >
             <CheckIcon className="size-3.5 mr-1" />
             Approve and Post
           </Button>

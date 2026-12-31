@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { formatINR } from "@coridawn/i18n";
 import {
   Table,
@@ -25,6 +26,9 @@ export interface PurchaseOrderPrintProps {
     hsnSac?: string | null;
     orderedQty: string;
     unitSymbol?: string | null;
+    conversionFactor?: string | null;
+    baseQty?: string | null;
+    baseUnit?: string | null;
     rate: string;
     gstRate: string;
     amount: string;
@@ -109,31 +113,75 @@ export function PurchaseOrderPrint({
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-stone-200">
-            {lines.map((line, idx) => (
-              <TableRow key={line.key}>
-                <TableCell className="py-2 pr-2 tabular-nums">
-                  {idx + 1}
-                </TableCell>
-                <TableCell className="py-2 pr-4 font-medium">
-                  {line.itemName}
-                </TableCell>
-                <TableCell className="py-2 pr-4 tabular-nums">
-                  {line.hsnSac || "—"}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right tabular-nums">
-                  {line.orderedQty} {line.unitSymbol || ""}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right tabular-nums">
-                  {formatINR(line.rate)}
-                </TableCell>
-                <TableCell className="py-2 pr-4 text-right tabular-nums">
-                  {line.gstRate}%
-                </TableCell>
-                <TableCell className="py-2 text-right font-semibold tabular-nums">
-                  {formatINR(line.amount)}
+            {lines.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="py-4 text-center text-muted-foreground"
+                >
+                  No line items
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              lines.map((line, idx) => {
+                let factorDec: Decimal;
+                try {
+                  factorDec = new Decimal(line.conversionFactor || "1");
+                } catch {
+                  factorDec = new Decimal(1);
+                }
+                const sym = line.unitSymbol?.trim() || "";
+                const baseSym = line.baseUnit?.trim() || "Nos";
+                const showBase =
+                  factorDec.gt(1) &&
+                  Boolean(sym) &&
+                  sym.toLowerCase() !== baseSym.toLowerCase();
+                const baseTotal = line.baseQty
+                  ? new Decimal(line.baseQty).toDecimalPlaces(4).toString()
+                  : new Decimal(line.orderedQty || "0")
+                      .times(factorDec)
+                      .toDecimalPlaces(4)
+                      .toString();
+                return (
+                  <TableRow key={line.key}>
+                    <TableCell className="py-2 pr-2 tabular-nums">
+                      {idx + 1}
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 font-medium">
+                      {line.itemName}
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 tabular-nums">
+                      {line.hsnSac || "—"}
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 text-right tabular-nums">
+                      <div>
+                        {line.orderedQty} {line.unitSymbol || ""}
+                      </div>
+                      {showBase && (
+                        <div className="text-[11px] text-stone-500">
+                          (= {baseTotal} {baseSym})
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 text-right tabular-nums">
+                      {formatINR(line.rate)}
+                      {sym ? (
+                        <span className="text-[11px] text-stone-500">
+                          {" "}
+                          / {sym}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 text-right tabular-nums">
+                      {line.gstRate}%
+                    </TableCell>
+                    <TableCell className="py-2 text-right font-semibold tabular-nums">
+                      {formatINR(line.amount)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
           </TableBody>
         </Table>
       </div>

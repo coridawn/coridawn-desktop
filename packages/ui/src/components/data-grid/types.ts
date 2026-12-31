@@ -38,6 +38,10 @@ export interface ColumnReferenceConfig<TData> {
   onPeek?: (row: TData, id: string) => void;
   /** Show arrow subtly at all times instead of hover-reveal (default: false on desktop) */
   alwaysShowArrow?: boolean;
+  /** Render style for the linked record reference (default: "chip" for FK columns) */
+  variant?: "chip" | "inline";
+  /** Enable click-through navigation to the referenced record (default: true when href resolves) */
+  redirectEnabled?: boolean;
 }
 
 export interface EntityRouteResolver {
@@ -115,20 +119,36 @@ export interface DataGridCacheConfig<TData> {
  */
 export type ColumnDataType =
   | "text"
+  | "title"
+  | "longText"
+  | "note"
   | "number"
+  | "qty"
   | "date"
+  | "datetime"
   | "currency"
+  | "money"
   | "status"
   | "enum"
+  | "select"
   | "boolean"
   | "documentNumber"
   | "party"
+  | "person"
   | "percent"
+  | "tax"
   | "quantity"
   | "dateTime"
   | "reference"
+  | "relation"
+  | "stock"
+  | "inventory"
   | "avatar"
   | "attachment"
+  | "media"
+  | "formula"
+  | "computed"
+  | "ai"
   | "progress"
   | "sparkline"
   | "rating"
@@ -221,7 +241,16 @@ export type AggregateFunction =
   | "min"
   | "max"
   | "distinct"
+  | "unique"
+  | "empty"
+  | "filled"
   | "none";
+
+export interface SelectOptionItem {
+  value: string;
+  label: string;
+  variant?: BadgeStatusVariant;
+}
 
 /**
  * Group configuration.
@@ -248,12 +277,7 @@ export interface FilterClause {
  * Date range preset for quick date filtering.
  */
 export type DatePreset =
-  | "today"
-  | "thisWeek"
-  | "thisMonth"
-  | "thisFinancialYear"
-  | "custom"
-  | null;
+  "today" | "thisWeek" | "thisMonth" | "thisFinancialYear" | "custom" | null;
 
 /**
  * Table density presets.
@@ -272,7 +296,9 @@ export type BadgeStatusVariant =
   | "info-light"
   | "outline";
 
-export interface UnifiedColumnMeta<TData extends RowData = Record<string, unknown>> {
+export interface UnifiedColumnMeta<
+  TData extends RowData = Record<string, unknown>,
+> {
   label?: string;
   headerTitle?: string;
   headerClassName?: string;
@@ -307,6 +333,12 @@ export interface UnifiedColumnMeta<TData extends RowData = Record<string, unknow
   validateEdit?: (value: unknown, row: TData) => string | null;
   /** Aggregate function for footer */
   aggregate?: AggregateFunction;
+  /** Optional custom formatter for footer summary cells (e.g. "0 Pcs") */
+  formatSummary?: (
+    value: unknown,
+    fn: AggregateFunction,
+    rows: TData[],
+  ) => string;
   /** Optional raw numeric extractor for footer aggregates on custom-rendered columns */
   aggregateValue?: (row: TData) => number | string | null | undefined;
   /** Grouping configuration */
@@ -317,6 +349,14 @@ export interface UnifiedColumnMeta<TData extends RowData = Record<string, unknow
   filterOperators?: FilterOperator[];
   /** Enum options for filtering / editing */
   enumValues?: Array<{ value: string; label: string }>;
+  /** Options for searchable inline Combobox editor */
+  selectOptions?: SelectOptionItem[];
+  /** Plain-English helper tooltip shown beside column header */
+  helperText?: string;
+  /** Formats raw DB values (e.g. "72000.000000") into clean edit input text ("72000") */
+  formatEditValue?: (value: unknown, row: TData) => string;
+  /** Parses user input back before commit */
+  parseEditValue?: (input: string, row: TData) => unknown;
   /** Skeleton placeholder for loading rows */
   skeleton?: React.ReactNode;
   /** Allow absorbing extra horizontal container space */
@@ -336,38 +376,47 @@ export type DataGridColumnDef<TData extends RowData = Record<string, unknown>> =
     accessorKey?: string;
     accessorFn?: (originalRow: TData, index: number) => unknown;
     dataType?: ColumnDataType;
-  rightAlign?: boolean;
-  tabularNums?: boolean;
-  hiddenByDefault?: boolean;
-  filterable?: boolean;
-  sortable?: boolean;
-  pinnable?: boolean;
-  resizable?: boolean;
-  reorderable?: boolean;
-  groupable?: boolean;
-  minSize?: number;
-  maxSize?: number;
-  defaultSize?: number;
-  pin?: "left" | "right" | false;
-  filterOperators?: FilterOperator[];
-  reference?: ColumnReferenceConfig<TData>;
-  enumValues?: Array<{ value: string; label: string }>;
-  statusVariants?: Record<string, BadgeStatusVariant>;
-  currencySymbol?: string;
-  stickyOnMobile?: boolean;
-  isRowNumber?: boolean;
-  isExpand?: boolean;
-  cellType?: CellType;
-  cellTypeConfig?: CellTypeConfig;
-  cellRenderer?: (props: CellRendererProps<TData>) => React.ReactNode;
-  cellEditor?: (props: CellEditorProps<TData>) => React.ReactNode;
-  editable?: boolean | ((row: TData) => boolean);
-  validateEdit?: (value: unknown, row: TData) => string | null;
-  aggregate?: AggregateFunction;
-  aggregateValue?: (row: TData) => number | string | null | undefined;
-  group?: GroupConfig;
-  meta?: UnifiedColumnMeta<TData>;
-};
+    rightAlign?: boolean;
+    tabularNums?: boolean;
+    hiddenByDefault?: boolean;
+    filterable?: boolean;
+    sortable?: boolean;
+    pinnable?: boolean;
+    resizable?: boolean;
+    reorderable?: boolean;
+    groupable?: boolean;
+    minSize?: number;
+    maxSize?: number;
+    defaultSize?: number;
+    pin?: "left" | "right" | false;
+    filterOperators?: FilterOperator[];
+    reference?: ColumnReferenceConfig<TData>;
+    enumValues?: Array<{ value: string; label: string }>;
+    selectOptions?: SelectOptionItem[];
+    helperText?: string;
+    formatEditValue?: (value: unknown, row: TData) => string;
+    parseEditValue?: (input: string, row: TData) => unknown;
+    statusVariants?: Record<string, BadgeStatusVariant>;
+    currencySymbol?: string;
+    stickyOnMobile?: boolean;
+    isRowNumber?: boolean;
+    isExpand?: boolean;
+    cellType?: CellType;
+    cellTypeConfig?: CellTypeConfig;
+    cellRenderer?: (props: CellRendererProps<TData>) => React.ReactNode;
+    cellEditor?: (props: CellEditorProps<TData>) => React.ReactNode;
+    editable?: boolean | ((row: TData) => boolean);
+    validateEdit?: (value: unknown, row: TData) => string | null;
+    aggregate?: AggregateFunction;
+    formatSummary?: (
+      value: unknown,
+      fn: AggregateFunction,
+      rows: TData[],
+    ) => string;
+    aggregateValue?: (row: TData) => number | string | null | undefined;
+    group?: GroupConfig;
+    meta?: UnifiedColumnMeta<TData>;
+  };
 
 /**
  * Props passed to cell renderer.
@@ -552,7 +601,9 @@ export interface DataGridRef<TData = Record<string, unknown>> {
 /**
  * Props for the unified DataGrid component.
  */
-export interface DataGridProps<TData extends RowData = Record<string, unknown>> {
+export interface DataGridProps<
+  TData extends RowData = Record<string, unknown>,
+> {
   data?: TData[];
   columns: DataGridColumnDef<TData>[];
   /** Unified declarative feature switches */
@@ -567,8 +618,26 @@ export interface DataGridProps<TData extends RowData = Record<string, unknown>> 
   getRowId?: (row: TData, index: number) => string;
   /** Row click handler */
   onRowClick?: (row: TData) => void;
+  /** Opens a non-destructive Side-Peek inspector drawer for a row */
+  onOpenPeek?: (row: TData) => void;
+  /** Returns canonical detail URL for a row (supports Ctrl/Cmd+Click in new tab) */
+  getRowHref?: (row: TData) => string | undefined;
+  /** Duplicate row handler for context menu */
+  onDuplicateRow?: (row: TData) => void | Promise<void>;
+  /** Archive/deactivate row handler for context menu */
+  onArchiveRow?: (row: TData) => void | Promise<void>;
+  /** Delete row handler for context menu */
+  onDeleteRow?: (row: TData) => void | Promise<void>;
+  /** Singular human-readable entity label (e.g. "item") */
+  entityLabel?: string;
+  /** Plural human-readable entity label (e.g. "items") */
+  entityPluralLabel?: string;
+  /** Optional count badge shown beside the sub-row expansion toggle */
+  getSubRowCount?: (row: TData) => number;
   /** Saved views strip configuration */
   savedViews?: SavedGridView[];
+  /** Optional ReactNode rendered as a unified view-tab header strip inside `.cd-grid-shell` above the toolbar */
+  headerTabs?: React.ReactNode;
   activeViewId?: string;
   onActiveViewChange?: (viewId: string) => void;
   onSaveView?: (view: SavedGridView) => void;
@@ -875,6 +944,72 @@ export const FILTER_OPERATORS_BY_TYPE: Record<
     "isNotEmpty",
   ],
   gstRate: ["equals", "notEquals"],
+  title: [
+    "contains",
+    "notContains",
+    "equals",
+    "notEquals",
+    "startsWith",
+    "endsWith",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  longText: ["contains", "notContains", "isEmpty", "isNotEmpty"],
+  note: ["contains", "notContains", "isEmpty", "isNotEmpty"],
+  qty: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  money: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  tax: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+  datetime: [
+    "isOn",
+    "isBefore",
+    "isAfter",
+    "isBetween",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  select: ["equals", "notEquals"],
+  relation: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
+  stock: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+  inventory: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+  person: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
+  media: ["isEmpty", "isNotEmpty"],
+  formula: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  computed: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  ai: ["contains", "equals", "isEmpty", "isNotEmpty"],
 };
 
 /**

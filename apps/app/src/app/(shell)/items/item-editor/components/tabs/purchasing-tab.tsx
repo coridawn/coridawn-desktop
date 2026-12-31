@@ -1,16 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import { CurrencyInput } from "@coridawn/ui/components/patterns/currency-input";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@coridawn/ui/components/patterns";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
+import { FormField } from "@coridawn/ui/components/ui/field";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@coridawn/ui/components/ui/form-card";
+import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
@@ -27,7 +29,6 @@ import {
   TableRow,
 } from "@coridawn/ui/components/ui/table";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
-import { PlusIcon, TrashIcon } from "@coridawn/ui/components/ui/icons";
 import { validateDefaultTransactionUnits } from "@coridawn/contracts";
 import { useItemEditor } from "../../context/item-context";
 
@@ -93,23 +94,15 @@ export function PurchasingTab() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-        {/* Preferred Supplier & Lead Time */}
-        <Card className="shadow-100">
-          <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Default Vendor Settings
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-preferred-supplier"
-                className="text-xs font-medium"
-              >
-                Preferred supplier
-              </Label>
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-2">
+        <FormCard id="card-default-vendor">
+          <FormCardHeader
+            title="Default Vendor Settings"
+            description="Choose your primary supplier, SKU, and lead time."
+          />
+          <FormCardBody className="@container/card flex flex-col gap-4">
+            <FormField id="item-preferred-supplier" label="Preferred supplier">
               <Select
                 value={data.preferredSupplierId || "__none__"}
                 items={[
@@ -127,7 +120,7 @@ export function PurchasingTab() {
                   })
                 }
               >
-                <SelectTrigger id="item-preferred-supplier" size="sm">
+                <SelectTrigger id="item-preferred-supplier">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -139,13 +132,10 @@ export function PurchasingTab() {
                   ))}
                 </SelectPopup>
               </Select>
-            </div>
+            </FormField>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="item-sup-part" className="text-xs font-medium">
-                  Supplier part #
-                </Label>
+            <div className="grid grid-cols-1 gap-3.5 @[20rem]/card:grid-cols-2">
+              <FormField id="item-sup-part" label="Supplier part #">
                 <Input
                   id="item-sup-part"
                   placeholder="e.g. VEND-SKU-99"
@@ -157,39 +147,39 @@ export function PurchasingTab() {
                       value: e.target.value || null,
                     })
                   }
-                  className="h-8 text-xs"
                 />
-              </div>
+              </FormField>
 
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="item-lead-time" className="text-xs font-medium">
-                  Lead time (Days)
-                </Label>
-                <Input
+              <FormField id="item-lead-time" label="Lead time (Days)">
+                <NumericInput
                   id="item-lead-time"
-                  type="number"
-                  min={0}
                   placeholder="e.g. 7"
-                  value={data.leadTimeDays ?? ""}
-                  onChange={(e) =>
+                  maxDecimals={0}
+                  value={
+                    data.leadTimeDays !== null &&
+                    data.leadTimeDays !== undefined
+                      ? String(data.leadTimeDays)
+                      : ""
+                  }
+                  onChange={(val) => {
+                    const trimmed = (val ?? "").trim();
+                    const parsed = trimmed ? Number.parseInt(trimmed, 10) : NaN;
                     dispatch({
                       type: "SET_FIELD",
                       field: "leadTimeDays",
-                      value: e.target.value ? Number(e.target.value) : null,
-                    })
-                  }
-                  className="h-8 text-xs"
+                      value:
+                        Number.isFinite(parsed) && parsed >= 0 ? parsed : null,
+                    });
+                  }}
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-default-purchase-unit"
-                className="text-xs font-medium"
-              >
-                Default purchase unit
-              </Label>
+            <FormField
+              id="item-default-purchase-unit"
+              label="Default purchase unit"
+              error={purchaseUnitCheck.errors.defaultPurchaseUnitId}
+            >
               <Select
                 value={data.defaultPurchaseUnitId ?? data.unitId ?? "__base__"}
                 onValueChange={(v) => {
@@ -219,7 +209,7 @@ export function PurchasingTab() {
                   });
                 }}
               >
-                <SelectTrigger id="item-default-purchase-unit" size="sm">
+                <SelectTrigger id="item-default-purchase-unit">
                   <SelectValue>
                     {purchaseUnitOptions.find(
                       (o) =>
@@ -239,33 +229,20 @@ export function PurchasingTab() {
                   )}
                 </SelectPopup>
               </Select>
-              {purchaseUnitCheck.errors.defaultPurchaseUnitId && (
-                <p className="text-xs text-destructive">
-                  {purchaseUnitCheck.errors.defaultPurchaseUnitId}
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+            </FormField>
+          </FormCardBody>
+        </FormCard>
 
-        {/* Purchase Description */}
-        <Card className="shadow-100">
-          <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Purchase Orders
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-purchase-desc"
-                className="text-xs font-medium"
-              >
-                Purchase description
-              </Label>
+        <FormCard id="card-purchase-orders">
+          <FormCardHeader
+            title="Purchase Orders"
+            description="Text printed on purchase orders sent to suppliers."
+          />
+          <FormCardBody className="flex flex-col gap-4">
+            <FormField id="item-purchase-desc" label="Purchase description">
               <Textarea
                 id="item-purchase-desc"
-                placeholder="Description to appear on purchase orders sent to vendors..."
+                placeholder="Specifications, grade, or packaging notes for vendors..."
                 value={data.purchaseDescription || ""}
                 onChange={(e) =>
                   dispatch({
@@ -274,32 +251,30 @@ export function PurchasingTab() {
                     value: e.target.value || null,
                   })
                 }
-                rows={4}
-                className="resize-none text-xs"
+                rows={5}
+                className="resize-none"
               />
-            </div>
-          </CardContent>
-        </Card>
+            </FormField>
+          </FormCardBody>
+        </FormCard>
       </div>
 
-      {/* Multi-Supplier Sourcing Table */}
-      <Card className="shadow-100">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Multi-Supplier Sourcing & Lead Times
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          <div className="overflow-x-auto rounded-md border border-border">
-            <Table>
+      <FormCard id="card-multi-supplier">
+        <FormCardHeader
+          title="Multi-Supplier Sourcing"
+          description="Compare alternate vendors, lead times, and agreed purchase rates."
+        />
+        <FormCardBody className="flex flex-col gap-4 p-0">
+          <div className="overflow-x-auto">
+            <Table borderless>
               <TableHeader>
-                <TableRow className="h-8 text-xs">
-                  <TableHead className="w-50">Supplier</TableHead>
+                <TableRow>
+                  <TableHead>Supplier</TableHead>
                   <TableHead>Part #</TableHead>
-                  <TableHead>Lead Time (Days)</TableHead>
+                  <TableHead>Lead time</TableHead>
                   <TableHead>Cost (₹)</TableHead>
-                  <TableHead className="w-22.5">Preferred</TableHead>
-                  <TableHead className="w-12.5"></TableHead>
+                  <TableHead>Preferred</TableHead>
+                  <TableHead className="w-12" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -307,14 +282,14 @@ export function PurchasingTab() {
                   <TableRow>
                     <TableCell
                       colSpan={6}
-                      className="h-16 text-center text-xs text-muted-foreground"
+                      className="py-8 text-center text-sm text-muted-foreground"
                     >
-                      No secondary suppliers recorded. Add suppliers below.
+                      No alternate suppliers added yet.
                     </TableCell>
                   </TableRow>
                 ) : (
                   data.suppliers.map((s, idx) => (
-                    <TableRow key={idx} className="h-9 text-xs">
+                    <TableRow key={idx}>
                       <TableCell className="font-medium">
                         {s.supplierName ||
                           bundle.suppliers.find(
@@ -322,14 +297,14 @@ export function PurchasingTab() {
                           )?.name ||
                           "Vendor"}
                       </TableCell>
-                      <TableCell className="text-xs">
-                        {s.supplierPartNumber || "—"}
-                      </TableCell>
-                      <TableCell>
-                        {s.leadTimeDays ? `${s.leadTimeDays}d` : "—"}
+                      <TableCell className="text-muted-foreground">
+                        {s.supplierPartNumber || "-"}
                       </TableCell>
                       <TableCell className="tabular-nums">
-                        {s.purchaseCost ? `₹${s.purchaseCost}` : "—"}
+                        {s.leadTimeDays ? `${s.leadTimeDays}d` : "-"}
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        {s.purchaseCost ? `₹${s.purchaseCost}` : "-"}
                       </TableCell>
                       <TableCell>
                         <Checkbox
@@ -341,20 +316,21 @@ export function PurchasingTab() {
                               supplier: { isPreferred: checked === true },
                             })
                           }
-                          aria-label="Preferred supplier"
+                          aria-label={`Set ${s.supplierName || "vendor"} as preferred`}
                         />
                       </TableCell>
                       <TableCell>
                         <Button
                           type="button"
                           variant="tertiary"
-                          size="sm"
+                          size="icon-sm"
+                          aria-label={`Remove ${s.supplierName || "vendor"}`}
                           onClick={() =>
                             dispatch({ type: "REMOVE_SUPPLIER", index: idx })
                           }
-                          className="size-7 p-0 text-muted-foreground hover:text-destructive"
+                          className="text-muted-foreground hover:text-destructive"
                         >
-                          <TrashIcon className="size-3.5" />
+                          <TrashIcon className="size-4" aria-hidden="true" />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -364,83 +340,90 @@ export function PurchasingTab() {
             </Table>
           </div>
 
-          {/* Quick-add row */}
-          <div className="grid grid-cols-1 items-end gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-5">
-            <div className="flex flex-col gap-1 sm:col-span-2">
-              <Label className="text-xs">Select vendor</Label>
-              <Select
-                value={newSupplierPartyId || "__none__"}
-                items={[
-                  { value: "__none__", label: "Select vendor..." },
-                  ...bundle.suppliers.map((s) => ({
-                    value: s.id,
-                    label: s.name,
-                  })),
-                ]}
-                onValueChange={(next) =>
-                  setNewSupplierPartyId(
-                    !next || next === "__none__" ? "" : String(next),
-                  )
-                }
-              >
-                <SelectTrigger size="xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="__none__">Select vendor...</SelectItem>
-                  {bundle.suppliers.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">Vendor Part #</Label>
-              <Input
-                placeholder="SKU"
-                value={newPartNumber}
-                onChange={(e) => setNewPartNumber(e.target.value)}
-                className="h-7 text-xs"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">Lead Days / Cost</Label>
-              <div className="flex gap-1">
-                <Input
-                  type="number"
-                  placeholder="Days"
-                  value={newLeadTime}
-                  onChange={(e) => setNewLeadTime(e.target.value)}
-                  className="h-7 w-16 text-xs"
-                />
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="₹ Cost"
-                  value={newCost}
-                  onChange={(e) => setNewCost(e.target.value)}
-                  className="h-7 text-xs"
-                />
+          <div className="border-t border-border-subdued bg-surface-secondary/50 p-card-pad">
+            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-4">
+                <FormField id="add-supplier-vendor" label="Vendor">
+                  <Select
+                    value={newSupplierPartyId || "__none__"}
+                    items={[
+                      { value: "__none__", label: "Select vendor..." },
+                      ...bundle.suppliers.map((s) => ({
+                        value: s.id,
+                        label: s.name,
+                      })),
+                    ]}
+                    onValueChange={(next) =>
+                      setNewSupplierPartyId(
+                        !next || next === "__none__" ? "" : String(next),
+                      )
+                    }
+                  >
+                    <SelectTrigger id="add-supplier-vendor" size="sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="__none__">Select vendor...</SelectItem>
+                      {bundle.suppliers.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </FormField>
+              </div>
+              <div className="sm:col-span-2">
+                <FormField id="add-supplier-part" label="Vendor part #">
+                  <Input
+                    id="add-supplier-part"
+                    size="sm"
+                    placeholder="SKU"
+                    value={newPartNumber}
+                    onChange={(e) => setNewPartNumber(e.target.value)}
+                  />
+                </FormField>
+              </div>
+              <div className="sm:col-span-2">
+                <FormField id="add-supplier-lead" label="Lead days">
+                  <NumericInput
+                    id="add-supplier-lead"
+                    size="sm"
+                    maxDecimals={0}
+                    placeholder="Days"
+                    value={newLeadTime}
+                    onChange={(val) => setNewLeadTime(val ?? "")}
+                  />
+                </FormField>
+              </div>
+              <div className="sm:col-span-2">
+                <FormField id="add-supplier-cost" label="Rate (₹)">
+                  <CurrencyInput
+                    id="add-supplier-cost"
+                    size="sm"
+                    placeholder="0.00"
+                    value={newCost}
+                    onChange={(val) => setNewCost(val ?? "")}
+                  />
+                </FormField>
+              </div>
+              <div className="sm:col-span-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleAddSupplier}
+                  disabled={!newSupplierPartyId}
+                  className="w-full"
+                >
+                  <PlusIcon className="size-3.5" aria-hidden="true" />
+                  <span>Add vendor</span>
+                </Button>
               </div>
             </div>
-            <div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={handleAddSupplier}
-                disabled={!newSupplierPartyId}
-                className="h-7 w-full gap-1 text-xs"
-              >
-                <PlusIcon className="size-3" />
-                <span>Add vendor</span>
-              </Button>
-            </div>
           </div>
-        </CardContent>
-      </Card>
+        </FormCardBody>
+      </FormCard>
     </div>
   );
 }

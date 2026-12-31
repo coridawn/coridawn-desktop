@@ -1,12 +1,12 @@
 "use client";
 
 import React from "react";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@coridawn/ui/components/patterns";
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@coridawn/ui/components/ui/form-card";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
@@ -45,12 +45,12 @@ const TEMPLATE_OPTIONS: MultiSelectOption[] = [
   {
     value: "export",
     label: "Export Invoice / LUT",
-    meta: "Includes Foreign Currency, Port, Shipping Bill, LUT Ref",
+    meta: "Includes foreign currency, port, shipping bill, and LUT ref",
   },
   {
     value: "delivery_challan",
     label: "Delivery Challan",
-    meta: "Movement without tax liability, job work or sample",
+    meta: "Movement without tax liability, job work, or sample",
   },
   {
     value: "bill_of_supply",
@@ -95,7 +95,6 @@ export function SalesTab() {
     defaultSalesUnitId: data.defaultSalesUnitId ?? null,
   });
 
-  // Multi-template parsing from comma-separated string
   const selectedTemplates = React.useMemo(() => {
     if (!data.invoiceTemplate) return ["standard"];
     return data.invoiceTemplate
@@ -117,25 +116,15 @@ export function SalesTab() {
   const isChallanActive = selectedTemplates.includes("delivery_challan");
 
   return (
-    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-      {/* ------------------------------------------------------------------ */}
-      {/* Sales & Order Limits                                               */}
-      {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100)">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Sales & Order Limits
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-min-sales-qty"
-                className="text-xs font-medium text-foreground"
-              >
-                Min sales quantity
-              </Label>
+    <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-2">
+      <FormCard id="card-sales-limits">
+        <FormCardHeader
+          title="Sales & Order Limits"
+          description="Set default billing quantities, unit, and salesperson."
+        />
+        <FormCardBody className="@container/card flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-3.5 @[20rem]/card:grid-cols-2">
+            <FormField id="item-min-sales-qty" label="Min sales quantity">
               <NumericInput
                 id="item-min-sales-qty"
                 placeholder="1.0000"
@@ -147,17 +136,10 @@ export function SalesTab() {
                     value: val,
                   })
                 }
-                className="h-8 text-xs"
               />
-            </div>
+            </FormField>
 
-            <div className="flex flex-col gap-1">
-              <Label
-                htmlFor="item-max-sales-qty"
-                className="text-xs font-medium text-foreground"
-              >
-                Max sales quantity
-              </Label>
+            <FormField id="item-max-sales-qty" label="Max sales quantity">
               <NumericInput
                 id="item-max-sales-qty"
                 placeholder="Unlimited"
@@ -169,18 +151,15 @@ export function SalesTab() {
                     value: val,
                   })
                 }
-                className="h-8 text-xs"
               />
-            </div>
+            </FormField>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <Label
-              htmlFor="item-default-sales-unit"
-              className="text-xs font-medium text-foreground"
-            >
-              Default sales unit
-            </Label>
+          <FormField
+            id="item-default-sales-unit"
+            label="Default sales unit"
+            error={salesUnitCheck.errors.defaultSalesUnitId}
+          >
             <Select
               value={data.defaultSalesUnitId ?? data.unitId ?? "__base__"}
               onValueChange={(v) => {
@@ -210,7 +189,7 @@ export function SalesTab() {
                 });
               }}
             >
-              <SelectTrigger id="item-default-sales-unit" size="sm">
+              <SelectTrigger id="item-default-sales-unit">
                 <SelectValue>
                   {salesUnitOptions.find(
                     (o) => o.id === (data.defaultSalesUnitId ?? data.unitId),
@@ -229,20 +208,9 @@ export function SalesTab() {
                 )}
               </SelectPopup>
             </Select>
-            {salesUnitCheck.errors.defaultSalesUnitId && (
-              <p className="text-xs text-destructive">
-                {salesUnitCheck.errors.defaultSalesUnitId}
-              </p>
-            )}
-          </div>
+          </FormField>
 
-          <div className="flex flex-col gap-1">
-            <Label
-              htmlFor="item-salesperson"
-              className="text-xs font-medium text-foreground"
-            >
-              Assigned salesperson
-            </Label>
+          <FormField id="item-salesperson" label="Assigned salesperson">
             <Select
               value={data.salespersonId || "__none__"}
               items={[
@@ -260,7 +228,7 @@ export function SalesTab() {
                 })
               }
             >
-              <SelectTrigger id="item-salesperson" size="sm">
+              <SelectTrigger id="item-salesperson">
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -272,30 +240,21 @@ export function SalesTab() {
                 ))}
               </SelectPopup>
             </Select>
-          </div>
-        </CardContent>
-      </Card>
+          </FormField>
+        </FormCardBody>
+      </FormCard>
 
-      {/* ------------------------------------------------------------------ */}
-      {/* Invoice Presentation & Template Layouts                            */}
-      {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-100">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Invoice Presentation & Template Layouts
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          {/* Multi-Select Invoice Template Layout */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium text-foreground">
-                Invoice template layout(s)
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Multi-select enabled
-              </span>
-            </div>
+      <FormCard id="card-sales-templates">
+        <FormCardHeader
+          title="Invoice Presentation"
+          description="Choose supported invoice templates and customer description."
+        />
+        <FormCardBody className="@container/card flex flex-col gap-4">
+          <FormField
+            id="item-invoice-templates"
+            label="Invoice template layouts"
+            hint="Select one or more print formats"
+          >
             <MultiSelect
               options={TEMPLATE_OPTIONS}
               value={selectedTemplates}
@@ -304,24 +263,18 @@ export function SalesTab() {
               searchable={false}
               className="w-full"
             />
-          </div>
+          </FormField>
 
-          {/* Conditional layout fields: POS Thermal Receipt */}
           {isPosActive && (
-            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-2">
-              <span className="text-xs font-semibold text-foreground">
+            <div className="flex flex-col gap-3 rounded-xl bg-surface-secondary/70 p-3.5">
+              <span className="text-label font-semibold text-foreground">
                 POS Thermal Settings
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="flex flex-col gap-1">
-                  <Label
-                    htmlFor="pos-header"
-                    className="text-xs text-muted-foreground"
-                  >
-                    Receipt short name
-                  </Label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField id="pos-header" label="Receipt short name">
                   <Input
                     id="pos-header"
+                    size="sm"
                     placeholder="e.g. BRG-6204"
                     value={data.alias || ""}
                     onChange={(e) =>
@@ -331,13 +284,12 @@ export function SalesTab() {
                         value: e.target.value || null,
                       })
                     }
-                    className="h-7 text-xs"
                   />
-                </div>
-                <div className="flex items-center justify-between pt-3">
+                </FormField>
+                <div className="flex items-center justify-between gap-2 pt-4">
                   <Label
                     htmlFor="pos-barcode"
-                    className="text-xs text-foreground"
+                    className="text-label text-foreground"
                   >
                     Print barcode on roll
                   </Label>
@@ -359,22 +311,16 @@ export function SalesTab() {
             </div>
           )}
 
-          {/* Conditional layout fields: Export Invoice / LUT */}
           {isExportActive && (
-            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-2">
-              <span className="text-xs font-semibold text-foreground">
-                Export / LUT Details
+            <div className="flex flex-col gap-3 rounded-xl bg-surface-secondary/70 p-3.5">
+              <span className="text-label font-semibold text-foreground">
+                Export &amp; LUT Details
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="flex flex-col gap-1">
-                  <Label
-                    htmlFor="export-country"
-                    className="text-xs text-muted-foreground"
-                  >
-                    Country of origin
-                  </Label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField id="export-country" label="Country of origin">
                   <Input
                     id="export-country"
+                    size="sm"
                     placeholder="IN (India)"
                     value={data.countryOfOrigin || "IN"}
                     onChange={(e) =>
@@ -384,18 +330,12 @@ export function SalesTab() {
                         value: e.target.value || "IN",
                       })
                     }
-                    className="h-7 text-xs"
                   />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label
-                    htmlFor="export-duty"
-                    className="text-xs text-muted-foreground"
-                  >
-                    Customs tariff duty (%)
-                  </Label>
+                </FormField>
+                <FormField id="export-duty" label="Customs tariff duty (%)">
                   <NumericInput
                     id="export-duty"
+                    size="sm"
                     placeholder="0.00"
                     value={data.customsTariffDuty}
                     onChange={(val) =>
@@ -405,37 +345,28 @@ export function SalesTab() {
                         value: val,
                       })
                     }
-                    className="h-7 text-xs"
                   />
-                </div>
+                </FormField>
               </div>
             </div>
           )}
 
-          {/* Conditional layout fields: Delivery Challan */}
           {isChallanActive && (
-            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-foreground">
+            <div className="flex flex-col gap-1 rounded-xl bg-surface-secondary/70 p-3.5">
+              <span className="text-label font-semibold text-foreground">
                 Delivery Challan Notes
               </span>
               <p className="text-xs text-muted-foreground">
-                Item will be available for Goods Movement under Rule 55 of CGST
-                Rules (Job work, Supply on Approval, Exhibition).
+                Item can be dispatched under Rule 55 of CGST Rules for job work,
+                supply on approval, or exhibitions.
               </p>
             </div>
           )}
 
-          {/* Sales Description */}
-          <div className="flex flex-col gap-1">
-            <Label
-              htmlFor="item-sales-desc"
-              className="text-xs font-medium text-foreground"
-            >
-              Sales description
-            </Label>
+          <FormField id="item-sales-desc" label="Sales description">
             <Textarea
               id="item-sales-desc"
-              placeholder="Description to appear on customer invoices and delivery challans..."
+              placeholder="Text shown on customer invoices and delivery challans..."
               value={data.salesDescription || ""}
               onChange={(e) =>
                 dispatch({
@@ -445,11 +376,11 @@ export function SalesTab() {
                 })
               }
               rows={3}
-              className="resize-none text-xs"
+              className="resize-none"
             />
-          </div>
-        </CardContent>
-      </Card>
+          </FormField>
+        </FormCardBody>
+      </FormCard>
     </div>
   );
 }

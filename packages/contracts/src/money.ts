@@ -156,10 +156,9 @@ export function largestRemainderAllocate(
   const sign = targetUnits.isNegative() ? -1 : 1;
   const absUnits = targetUnits.abs();
 
-  const exactShares =
-    totalWeight.gt(0)
-      ? wDecs.map((w) => absUnits.times(w).dividedBy(totalWeight))
-      : wDecs.map(() => absUnits.dividedBy(n));
+  const exactShares = totalWeight.gt(0)
+    ? wDecs.map((w) => absUnits.times(w).dividedBy(totalWeight))
+    : wDecs.map(() => absUnits.dividedBy(n));
 
   const floors = exactShares.map((s) => s.floor());
   const floorSum = floors.reduce((acc, f) => acc.plus(f), new Decimal(0));
@@ -208,9 +207,7 @@ export function allocateExactToTarget(
     targetTotal !== undefined ? roundTo(targetTotal, dp) : roundTo(rawSum, dp);
   const scale = new Decimal(10).pow(dp);
   const scaled = exacts.map((v) => v.times(scale));
-  const baseInts = scaled.map((v) =>
-    v.isNegative() ? v.ceil() : v.floor(),
-  );
+  const baseInts = scaled.map((v) => (v.isNegative() ? v.ceil() : v.floor()));
   const baseSum = baseInts.reduce((acc, v) => acc.plus(v), new Decimal(0));
   const targetUnits = target.times(scale);
   let delta = targetUnits.minus(baseSum);
@@ -278,10 +275,16 @@ export function reduceUnitRatio(
   const numDec = D(numStr);
   const denDec = D(denStr);
   if (numDec.lte(0) || denDec.lte(0)) {
-    throw new Error("Unit conversion ratio numerator and denominator must be > 0");
+    throw new Error(
+      "Unit conversion ratio numerator and denominator must be > 0",
+    );
   }
-  const numFrac = numStr.includes(".") ? numStr.length - numStr.indexOf(".") - 1 : 0;
-  const denFrac = denStr.includes(".") ? denStr.length - denStr.indexOf(".") - 1 : 0;
+  const numFrac = numStr.includes(".")
+    ? numStr.length - numStr.indexOf(".") - 1
+    : 0;
+  const denFrac = denStr.includes(".")
+    ? denStr.length - denStr.indexOf(".") - 1
+    : 0;
   const pow = Math.max(numFrac, denFrac);
   const scale = new Decimal(10).pow(pow);
   const nInt = BigInt(
@@ -314,10 +317,16 @@ export function convertUnitRatio(
 } {
   ensureMoneyDecimalConfig();
   const q = D(qty);
-  const n = typeof numerator === "bigint" ? D(numerator.toString()) : D(numerator);
-  const d = typeof denominator === "bigint" ? D(denominator.toString()) : D(denominator);
+  const n =
+    typeof numerator === "bigint" ? D(numerator.toString()) : D(numerator);
+  const d =
+    typeof denominator === "bigint"
+      ? D(denominator.toString())
+      : D(denominator);
   if (n.lte(0) || d.lte(0)) {
-    throw new Error("Unit conversion ratio numerator and denominator must be > 0");
+    throw new Error(
+      "Unit conversion ratio numerator and denominator must be > 0",
+    );
   }
   const snapNearExact = (val: Decimal): Decimal => {
     const rounded12 = val.toDecimalPlaces(12, Decimal.ROUND_HALF_UP);

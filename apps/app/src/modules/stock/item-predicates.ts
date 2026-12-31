@@ -1,4 +1,10 @@
-import { isLowStockStatus, isOutOfStockStatus } from "@coridawn/contracts";
+import {
+  isLowStockStatus,
+  isNonStockItemType,
+  isOutOfStockStatus,
+  isServiceItemType,
+  isStockTrackedItem,
+} from "@coridawn/contracts";
 import type { StockItemRow } from "@coridawn/services/stock";
 
 export type StockItemLike = Pick<
@@ -9,28 +15,49 @@ export type StockItemLike = Pick<
 
 /**
  * Checks whether an item is categorized as a Service.
- * Services are explicitly marked `itemType === 'service'`, carry an SAC
- * starting with "99", or lack any unit / baseUnit / opening stock footprint.
+ * Explicit `itemType === "service"` ALWAYS takes precedence even when a service
+ * carries a billing unit (e.g. Hrs, Nos, Visits).
  */
 export function isServiceItem(
-  item: Pick<StockItemRow, "hsnSac" | "unitId"> &
-    Partial<Pick<StockItemRow, "itemType" | "baseUnit" | "openingQuantity">>,
+  item: Partial<
+    Pick<
+      StockItemRow,
+      "hsnSac" | "unitId" | "itemType" | "baseUnit" | "openingQuantity"
+    >
+  >,
 ): boolean {
+  if (item.itemType != null && item.itemType.trim() !== "") {
+    return isServiceItemType(item.itemType);
+  }
   const hasAnyUnit = Boolean(
     item.unitId ||
     (item.baseUnit?.trim() &&
       item.baseUnit.trim().toLowerCase() !== "not applicable"),
   );
   const hasOpeningQty = Number(item.openingQuantity ?? 0) !== 0;
-  // Rule A: Any physical unit or non-zero stock footprint is ALWAYS Goods.
   if (hasAnyUnit || hasOpeningQty) return false;
-  // Rule B: Explicit Service classification without stock footprint.
-  if (item.itemType === "service") return true;
-  if (item.itemType === "stock") return false;
-  // Rule C: SAC 99xxxx prefix when no explicit Goods footprint exists.
   if (item.hsnSac?.trim().startsWith("99")) return true;
-  // Rule D: Default inventory item classification to Goods.
   return false;
+}
+
+/** Checks whether an item is categorized as Non-stock (consumables / charges without inventory tracking). */
+export function isNonStockItem(
+  item: Partial<Pick<StockItemRow, "itemType">>,
+): boolean {
+  return isNonStockItemType(item.itemType);
+}
+
+/** True ONLY for physical inventory-tracked stock items. */
+export function tracksInventory(
+  item: Partial<
+    Pick<
+      StockItemRow,
+      "hsnSac" | "unitId" | "itemType" | "baseUnit" | "openingQuantity"
+    >
+  >,
+): boolean {
+  if (isServiceItem(item) || isNonStockItem(item)) return false;
+  return isStockTrackedItem(item.itemType);
 }
 
 /** Checks live stock level (low = 0 < quantity <= reorderLevel via shared @coridawn/contracts classifier). */
@@ -43,22 +70,23 @@ export function isLowStock(
       >
     >,
 ): boolean {
+  if (!tracksInventory(item)) return false;
   return isLowStockStatus({
     quantity: item.currentStock ?? item.openingQuantity ?? "0",
     reorderLevel: item.reorderLevel,
-    isService: item.itemType === "service",
+    isService: false,
   });
 }
 
 /**
  * Checks whether an item is out of stock (quantity <= 0) using live ledger balance.
- * Services are never marked out of stock.
+ * Services and non-stock items are never marked out of stock.
  */
 export function isOutOfStock(
   item: Pick<StockItemRow, "openingQuantity" | "hsnSac" | "unitId"> &
     Partial<Pick<StockItemRow, "currentStock" | "itemType" | "baseUnit">>,
 ): boolean {
-  if (isServiceItem(item)) return false;
+  if (!tracksInventory(item)) return false;
   return isOutOfStockStatus({
     quantity: item.currentStock ?? item.openingQuantity ?? "0",
     reorderLevel: null,

@@ -10,10 +10,12 @@ import {
   round2,
   roundTo,
 } from "@coridawn/contracts/money";
-import type {
-  GstRegistrationType,
-  GstSupplyType,
-  ItemTaxSlabInput,
+import {
+  computeLineDiscount,
+  type DiscountType,
+  type GstRegistrationType,
+  type GstSupplyType,
+  type ItemTaxSlabInput,
 } from "@coridawn/contracts";
 import { resolveRateSlabForUnitPrice } from "../stock/hierarchy";
 
@@ -29,6 +31,9 @@ export interface DocumentComputeLineInput {
   rate: string | number;
   discountPct?: string | number;
   discountAmt?: string | number;
+  discountType?: DiscountType | null;
+  discountValue?: string | number | null;
+  freeQty?: string | number | null;
   taxRateId?: string | null;
   taxRatePct?: string | number;
   cessRatePct?: string | number;
@@ -331,7 +336,22 @@ export function computeDocument(
     const gross = qty.times(rate);
 
     let lineDiscount = new Decimal(0);
-    if (line.discountAmt !== undefined && line.discountAmt !== "") {
+    if (line.discountType) {
+      const computedDisc = computeLineDiscount({
+        qty: qty.toString(),
+        rate: rate.toString(),
+        discountType: line.discountType,
+        discountValue:
+          line.discountValue !== undefined && line.discountValue !== null
+            ? String(line.discountValue)
+            : null,
+        freeQty:
+          line.freeQty !== undefined && line.freeQty !== null
+            ? String(line.freeQty)
+            : null,
+      });
+      lineDiscount = toD(computedDisc.discountAmount);
+    } else if (line.discountAmt !== undefined && line.discountAmt !== "") {
       lineDiscount = toD(line.discountAmt);
     } else if (line.discountPct !== undefined && line.discountPct !== "") {
       lineDiscount = gross.times(toD(line.discountPct)).dividedBy(100);

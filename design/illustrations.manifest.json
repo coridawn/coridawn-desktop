@@ -1,0 +1,803 @@
+[
+  {
+    "id": "purchases-orders-empty",
+    "module": "purchases",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "vertical-pad",
+    "seed": true,
+    "context": "Empty state on /purchases/orders ('No purchase orders yet')",
+    "metaphor": "A slightly tilted matte cool-steel clipboard holding a crisp white purchase order sheet with minimal pale-slate table rows, overlapped at the bottom-right corner by one chunky matte Cobalt-blue (#2D9DDB) rubber approval stamp with rich dry-brush chalk shading",
+    "avoid": "no binder clip, no thin wire loops, no dashed outline, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/procurement/purchase-orders-grid.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "purchases-grn-empty",
+    "module": "purchases",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "sealed-box",
+    "context": "Empty state on /purchases/grn ('No goods receipt notes yet')",
+    "metaphor": "A compact matte cool-steel receiving hand-truck pallet dolly carrying a matte cool-steel carton accented with a bright Golden Yellow (#F5D065 / #ECBA18) receiving tag and subtle dry-brush chalk shading along the shaded edge",
+    "avoid": "no background paper sheet, no all-yellow box, no dark muddy brown",
+    "usedIn": [
+      "apps/app/src/modules/procurement/grns-grid.tsx",
+      "apps/app/src/modules/procurement/purchase-order-editor.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "purchases-bills-empty",
+    "module": "purchases",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for linked supplier bills and procurement source pickers",
+    "metaphor": "A neat overlapping pair of flat rigid matte white-and-steel supplier bill slips with minimal pale-slate lines, the back slip crisp white with a whisper-light steel-50 tint and the front slip accented with a chunky Cobalt-blue (#2D9DDB) folded corner tab",
+    "avoid": "no binder clip, no thin wire loops",
+    "usedIn": [
+      "apps/app/src/modules/procurement/purchase-order-editor.tsx",
+      "apps/app/src/modules/procurement/procurement-source-picker-dialog.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "sales-invoices-empty",
+    "module": "sales",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "vertical-pad",
+    "context": "Empty state on sales invoices and entries ('Nothing recorded yet' / 'No invoices yet')",
+    "metaphor": "A crisp tilted matte white-and-steel invoice pad with minimal pale-slate rows, overlapped along the lower-right edge by a chunky matte Cobalt-blue (#2D9DDB) fountain pen with soft dry-brush shading",
+    "avoid": "no paid ribbon, no binder clip",
+    "usedIn": [
+      "apps/app/src/modules/transactions/entries-grid.tsx",
+      "apps/app/src/components/home-canvas/home-hero-sections.tsx",
+      "apps/app/src/modules/gst/invoice-queue.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "sales-orders-empty",
+    "module": "sales",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state on sales orders and invoice source matching",
+    "metaphor": "A calm slightly tilted matte cool-steel order tray holding a crisp white packing ticket overlapped closely on the front by a matte Sky-blue (#2CA8CB) sales order slip with dry-brush chalk shading along its lower edge",
+    "avoid": "no floating arrows, no background clipboard",
+    "usedIn": [
+      "apps/app/src/components/sales-order/sales-orders-view.tsx",
+      "apps/app/src/modules/sales/sales-invoice-match-panel.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "sales-deliveries-empty",
+    "module": "sales",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "sealed-box",
+    "context": "Empty state on /sales/deliveries ('No delivery notes posted yet')",
+    "metaphor": "A compact angled matte cool-steel (#E1EAF5 / #C9D9EC) sealed dispatch parcel with a bold matte Sky-blue (#2CA8CB) continuous center packing tape strip folding down the front face, overlapped closely in front-left by a crisp white-and-steel delivery slip",
+    "avoid": "no knotted ribbon, no all-blue box, no detached gap",
+    "usedIn": [
+      "apps/app/src/app/(shell)/sales/deliveries/page.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "sales-bills-settled",
+    "module": "sales",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "single-object",
+    "context": "Clear positive state for settled bills and nothing overdue",
+    "metaphor": "A chunky matte cool-steel wallet with a crisp white settled receipt peeking out the top and a clean matte Lime-green (#5AB247) checkmark tag tucked tightly into the front pocket",
+    "avoid": "no glossy leather sheen, no background clipboard",
+    "usedIn": [
+      "apps/app/src/components/billwise/bill-breakup-grid.tsx",
+      "apps/app/src/components/billwise/settlement-workspace.tsx",
+      "apps/app/src/app/(shell)/dashboard/dashboard-view.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "custom-docs-empty",
+    "module": "sales",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "vertical-pad",
+    "context": "Empty state for custom document types list",
+    "metaphor": "A slightly tilted matte cool-steel drafting board holding a crisp flat white blank template card accented with a matte Sky-blue (#2CA8CB) header block",
+    "avoid": "no glassmorphism, no traffic-light dots",
+    "usedIn": [
+      "apps/app/src/modules/custom-docs/custom-docs-list.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "banking-reconciliation-empty",
+    "module": "banking",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "seed": true,
+    "context": "Empty state on /banking ('No statement lines') and cash movement widgets",
+    "metaphor": "A crisp, completely flat and rigid slightly tilted white-and-steel bank statement card (no folds or creases) with three clean pale-slate ledger rows, overlapped closely on the lower-left by a sleek matte Sky-blue (#2CA8CB) debit card showing only a crisp warm-gold EMV chip and two clean pale-sky card bars, with rich dry-brush chalk texture along its shaded edge",
+    "avoid": "no folded or bent paper, no dashed rectangle, no magnetic stripe on front of card, no stray extra icons on card, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/bank/bank-screen.tsx",
+      "apps/app/src/app/(shell)/home-view.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "inventory-items-empty",
+    "module": "inventory",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "sealed-box",
+    "seed": true,
+    "context": "Empty state on /items ('No items found') and item movement tabs",
+    "metaphor": "A charming, slightly angled matte cool-steel (#E1EAF5 / #C9D9EC) sealed shipping box in front-3/4 view with a bold bright Golden Yellow (#F5D065 / #ECBA18) continuous packing tape strip running cleanly along the top center seam and folding neatly down the front face, paired closely at its front-left corner with a crisp matte Golden Yellow hang-tag with rich dry-brush chalk shading",
+    "avoid": "no dashed wireframe box, no all-yellow box, no glitched side sticker, no perpendicular tape, no background paper sheet, no flat card or slab behind box, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/stock/items-screen.tsx",
+      "apps/app/src/app/(shell)/items/item-detail-grids.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "inventory-stock-adequate",
+    "module": "inventory",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "sealed-box",
+    "context": "Positive empty state on /stock ('No items below reorder level')",
+    "metaphor": "A tidy stacked pair of calm matte cool-steel sealed storage crates, the top crate accented with a bold matte Lime-green (#5AB247) continuous center tape strip and a small subtle Lime check badge",
+    "avoid": "no all-green box, no background paper sheet, no broken tape",
+    "usedIn": [
+      "apps/app/src/modules/stock/stock-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "inventory-warehouses-empty",
+    "module": "inventory",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for godowns, stock groups, categories, units, and batches",
+    "metaphor": "A compact matte cool-steel warehouse shelf rack holding a crisp pale cool-steel bin on one side and a matte Sky-blue (#2CA8CB) storage bin with soft dry-brush shading beside it",
+    "avoid": "no background paper sheet, no distorted perspective",
+    "usedIn": [
+      "apps/app/src/modules/stock/masters-workspace.tsx",
+      "apps/app/src/components/masters/hierarchy-tree-view.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "parties-empty",
+    "module": "parties",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state on customers and suppliers list and party ledger profile",
+    "metaphor": "A compact matte cool-steel rolodex card tray holding a crisp white contact card with a matte Lime-green (#5AB247) index tab and simple geometric user mark",
+    "avoid": "no background clipboard, no portrait paper stack",
+    "usedIn": [
+      "apps/app/src/modules/parties/parties-screen.tsx",
+      "apps/app/src/modules/parties/party-profile.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "accounting-ledgers-empty",
+    "module": "accounting",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "single-object",
+    "context": "Empty state on /accounts chart of accounts and ledger voucher drawer",
+    "metaphor": "A slightly angled open matte cool-steel hardcover ledger book framed with a crisp Cobalt-blue (#2D9DDB) spine and bookmark band, revealing clean flat white pages with minimal pale-slate rows",
+    "avoid": "no ribbon clutter, no all-blue cover, no background clipboard",
+    "usedIn": [
+      "apps/app/src/modules/accounts/flat-ledger-grid.tsx",
+      "apps/app/src/modules/accounts/ledger-vouchers-sheet.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "accounting-cost-centres-empty",
+    "module": "accounting",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "horizontal-pill",
+    "context": "Empty state and setup intro for cost and profit centres",
+    "metaphor": "A compact overlapping cluster of matte rounded department blocks linked by clean pale-steel branches: a bright Golden Yellow (#F5D065 / #ECBA18) parent block above two calm cool-steel child blocks",
+    "avoid": "no background paper sheet, no dark muddy brown",
+    "usedIn": [
+      "apps/app/src/modules/cpc/cpc-wizard.tsx",
+      "apps/app/src/modules/cpc/centres-workspace.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "accounting-budgets-empty",
+    "module": "accounting",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "horizontal-pill",
+    "context": "Empty state for budgets workspace and variance tables",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white budget planning sheet with neat pale-slate rows, overlapped closely at the lower-right corner by a chunky matte bright Golden Yellow (#F5D065 / #ECBA18) minimalist pocket calculator (clean flat button grid and pale display bar, zero numbers), enriched with dry-brush chalk shading and a natural perspective-matched cast shadow.",
+    "avoid": "no floating pill sliders, no detached lozenges, no dark muddy brown, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/cpc/budgets-workspace.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "accounting-allocations-empty",
+    "module": "accounting",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "single-object",
+    "context": "Empty state for overhead allocations and all-entries-allocated view",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white cost allocation card displaying a bold matte Lime-green (#5AB247) divided donut chart with one neatly separated slice above two minimal pale-slate share rows, enriched with subtle dry-brush chalk shading and a natural perspective-matched cast shadow.",
+    "avoid": "no seesaw, no balance beam, no pyramid, no concrete blocks, no extra backing card",
+    "usedIn": [
+      "apps/app/src/modules/cpc/allocations-workspace.tsx",
+      "apps/app/src/modules/cpc/needs-allocation-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "compliance-gst-empty",
+    "module": "compliance",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "vertical-pad",
+    "context": "Empty state on /gst workspace tabs and /gst/rates",
+    "metaphor": "A slightly angled matte cool-steel tabbed tax filing folder holding a crisp flat white return sheet with minimal pale-slate rows, accented boldly by a bright Golden Yellow (#F5D065 / #ECBA18) folder tab and subtle dry-brush shading",
+    "avoid": "no all-yellow folder, no glossy foil seal, no dark muddy brown",
+    "usedIn": [
+      "apps/app/src/modules/gst/gst-workspace.tsx",
+      "apps/app/src/modules/gst/rates-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "compliance-tds-empty",
+    "module": "compliance",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "single-object",
+    "context": "Empty state on /gst/tds-tcs ('No TDS or TCS entries yet')",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white tax withholding certificate sheet with clean pale-slate table rows, overlapped closely at the lower-right corner by a neat stack of three chunky matte bright Golden Yellow (#F5D065 / #ECBA18) flat coins resting beside a small tucked cool-steel deduction slip, enriched with dry-brush chalk shading and a natural perspective-matched cast shadow.",
+    "avoid": "no scissors, no coupon, no movie ticket, no dashed tear line, no percent symbol, no dark muddy brown, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/gst/tds-tcs-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "compliance-msme-clear",
+    "module": "compliance",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "single-object",
+    "context": "Positive empty state on compliance screen ('No overdue or unpaid MSME vendor bills')",
+    "metaphor": "A sturdy matte cool-steel desk calendar stand with a crisp white date page marked by a clean matte Lime-green (#5AB247) checkmark stroke and simple steel binding tabs",
+    "avoid": "no thin wire spiral loops, no background clipboard",
+    "usedIn": [
+      "apps/app/src/modules/gst/compliance-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "automations-caught-up",
+    "module": "automations",
+    "accentRamp": "iris",
+    "tier": "spot",
+    "heroColor": "orchid",
+    "layoutArchetype": "horizontal-pill",
+    "seed": true,
+    "context": "Empty state on /automation ('All caught up' / 'No runs yet')",
+    "metaphor": "One clean matte white-and-steel workflow rule card showing simple pale-slate trigger-and-action rows, anchored closely at the bottom-right corner by a chunky matte Orchid (#D582DB) circular gear-and-lightning medallion with rich dry-brush chalk shading",
+    "avoid": "no dashed square frame, no social-post avatar circle, no wall light switch, no duplicate second card, no offset drop-card shadow, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/automation/automation-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "work-tasks-empty",
+    "module": "automations",
+    "accentRamp": "iris",
+    "tier": "spot",
+    "heroColor": "orchid",
+    "layoutArchetype": "horizontal-pill",
+    "context": "Empty state on Work Hub and My Day task queue",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white daily task checklist card showing three tidy rows strictly contained inside the card margins (small pale-slate checkbox square beside a neat horizontal bar), overlapped closely at the lower-right corner by a chunky matte Orchid (#D582DB) minimalist analog desk clock dial (clean circular face with two crisp pale hands, zero numbers), enriched with dry-brush chalk shading and a natural perspective-matched cast shadow.",
+    "avoid": "no protruding or overflowing bar outside card edges, no file folder tab, no pale washed-out pink, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/work/work-hub-workspace.tsx",
+      "apps/app/src/modules/work/home-my-day-card.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "capture-inbox-empty",
+    "module": "automations",
+    "accentRamp": "iris",
+    "tier": "spot",
+    "heroColor": "iris",
+    "layoutArchetype": "single-object",
+    "context": "Empty state on /capture ('No captured documents yet')",
+    "metaphor": "A sturdy matte cool-steel document inbox tray with a chunky matte Iris (#AE8AF6) front lip and dry-brush chalk grain, holding a crisp blank white-and-steel sheet tucked neatly inside",
+    "avoid": "no viewfinder clutter, no background clipboard",
+    "usedIn": [
+      "apps/app/src/modules/capture/capture-inbox-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "import-bridge-empty",
+    "module": "automations",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state on /import hub and Tally Desktop Bridge pairing",
+    "metaphor": "A slightly angled matte cool-steel desktop workstation monitor displaying a tidy white ledger grid on its screen, positioned closely beside a slightly higher crisp white-and-steel cloud workspace card, bridged directly across their overlapping center by a chunky matte Sky-blue (#2CA8CB) circular bidirectional sync medallion containing two bold curved white opposing arrows in a clean cycle, enriched with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no mystery cube, no blank empty screen, no tangled wires or cables, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/import/import-hub-screen.tsx",
+      "apps/app/src/modules/bridge/bridge-settings-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "ai-scout-welcome",
+    "module": "ai",
+    "accentRamp": "iris",
+    "tier": "spot",
+    "heroColor": "iris",
+    "layoutArchetype": "horizontal-pill",
+    "context": "Welcome hero and empty state for Scout AI assistant and conversation history",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white assistant chat card with three tidy pale-slate message bars, anchored closely at the bottom-right corner by a chunky matte Electric Iris (#AE8AF6) circular AI medallion holding one crisp white geometric four-point spark emblem in its center, enriched with rich dry-brush chalk shading along its curved rim and a natural perspective-matched cast shadow.",
+    "avoid": "no giant comic speech balloons, no messy crayon lines, no floating margin sparkles, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/components/assistant/indi-workspace.tsx",
+      "apps/app/src/components/assistant/scout-history-sidebar.tsx",
+      "packages/ui/src/components/ai-elements/conversation.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "ai-memory-empty",
+    "module": "ai",
+    "accentRamp": "iris",
+    "tier": "spot",
+    "heroColor": "orchid",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for AI memory preferences, learned habits, and business notes",
+    "metaphor": "A compact matte cool-steel index card box holding a crisp matte Orchid (#D582DB) tabbed note card",
+    "avoid": "no pale washed-out pink, no background clipboard",
+    "usedIn": [
+      "apps/app/src/components/assistant/ai-memory-dialog.tsx",
+      "apps/app/src/modules/settings/ai-settings.tsx",
+      "apps/app/src/modules/settings/assistant-notes-settings.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state on /reports index, financial reports, ledger reports, and analytics cohorts",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white executive financial report sheet featuring a clean header bar, two tidy pale-slate KPI summary tiles at the top, and structured horizontal ledger rows below, overlapped closely at the lower-right corner by a chunky matte Cobalt-blue (#2D9DDB) analytics chart tile displaying three crisp white stepped ascending bars and a sleek white upward trend line, enriched with rich dry-brush chalk shading along the Cobalt edges and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no giant featureless square with touching bars, no bland empty grid, no browser traffic-light dots, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/reports/reports-index.tsx",
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/modules/reports/ledger-report-view.tsx",
+      "apps/app/src/app/(shell)/analytics/analytics-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-studio-empty",
+    "module": "reports",
+    "accentRamp": "iris",
+    "tier": "spot",
+    "heroColor": "orchid",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state on Report Studio saved reports and SQL query results",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white custom SQL query studio card divided cleanly into an upper query-editor pane (showing staggered, indented horizontal code-syntax bars in cool slate and pale steel) and a lower structured result-table grid, anchored closely at the bottom-right corner by a chunky matte Orchid (#D582DB) stacked three-tier cylindrical database icon with crisp horizontal tier grooves, rich dry-brush chalk shading along its curved flank, and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no plain spreadsheet with one highlighted column, no letters or text, no browser traffic-light dots, no pale washed-out pink, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/reports/studio/report-studio-workspace.tsx",
+      "apps/app/src/components/report-studio/sql-results-panel.tsx",
+      "apps/app/src/modules/ai/report-list.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "settings-team-empty",
+    "module": "settings",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for team members, fiscal years, and billing invoices in settings",
+    "metaphor": "A crisp matte white-and-steel member badge card with a bright Golden Yellow (#F5D065 / #ECBA18) geometric user bust and minimal pale-slate detail rows",
+    "avoid": "no dark muddy brown, no background clipboard",
+    "usedIn": [
+      "apps/app/src/modules/settings/company-settings-panels.tsx",
+      "apps/app/src/modules/settings/fiscal-year-settings.tsx",
+      "apps/app/src/app/(shell)/billing/billing-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "settings-duplicates-clear",
+    "module": "settings",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "landscape-pair",
+    "context": "Positive empty state on duplicate resolver ('No duplicates found')",
+    "metaphor": "Two clean matte white-and-steel record cards resting closely beside each other with a narrow clear gap, unified by a crisp matte Lime-green (#5AB247) checkmark pill nestled above the gap",
+    "avoid": "no browser header bar, no background clipboard",
+    "usedIn": [
+      "apps/app/src/app/(shell)/settings/duplicates/resolve-duplicates-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "onboarding-setup",
+    "module": "settings",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Onboarding wizard hero, dashboard setup checklist, and empty company portfolio",
+    "metaphor": "A sleek, slightly angled matte cool-steel open laptop displaying a clean white workspace dashboard grid on its screen, paired closely at the front-right with a chunky matte Cobalt-blue (#2D9DDB) upright hardcover business ledger and a compact cool-steel desk mug, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no people, no storefront building, no Meta shopfront, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/components/onboarding/dual-path-onboarding-wizard.tsx",
+      "apps/app/src/app/(shell)/dashboard/setup-checklist-card.tsx",
+      "apps/app/src/app/(shell)/portfolio/page.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "system-error",
+    "module": "system",
+    "accentRamp": "red",
+    "tier": "spot",
+    "heroColor": "red",
+    "layoutArchetype": "horizontal-pill",
+    "context": "Root and segment error boundaries and ErrorState pattern",
+    "metaphor": "A chunky matte Coral-Red (#E23C3C) power plug resting neatly across a short gap from a calm matte cool-steel wall socket block with subtle dry-brush chalk shading",
+    "avoid": "no lightning bolts, no background paper sheet",
+    "usedIn": [
+      "apps/app/src/app/error.tsx",
+      "apps/app/src/components/patterns/route-segment-states.tsx",
+      "packages/ui/src/components/patterns/states.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "system-forbidden",
+    "module": "system",
+    "accentRamp": "red",
+    "tier": "spot",
+    "heroColor": "red",
+    "layoutArchetype": "single-object",
+    "context": "Permission-restricted, signed-out, and tenant-blocked states",
+    "metaphor": "A sturdy chunky matte cool-steel padlock with a clean arched shackle and a bold matte Coral-Red (#E23C3C) center lock plate enriched with subtle dry-brush chalk texture",
+    "avoid": "no chrome bevel, no background paper sheet",
+    "usedIn": [
+      "apps/app/src/components/patterns/tenant-blocked.tsx",
+      "packages/ui/src/components/patterns/states.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "system-search-empty",
+    "module": "system",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "single-object",
+    "context": "Filtered zero-match search state shared across tables and report index",
+    "metaphor": "A chunky matte Sky-blue (#2CA8CB) magnifying glass closely overlapping a calm white-and-steel result card showing minimal pale-slate rows",
+    "avoid": "no glossy lens streak, no background clipboard",
+    "usedIn": [
+      "apps/app/src/modules/transactions/entries-grid.tsx",
+      "apps/app/src/modules/stock/items-screen.tsx",
+      "apps/app/src/app/(shell)/reports/reports-index.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "billing-cashfree-shield",
+    "module": "billing",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Secured by Cashfree Payments",
+    "metaphor": "A horizontal matte Cobalt-blue (#2D9DDB) payment bank card (tilted slightly, displaying a crisp warm Golden Yellow rounded EMV chip and two clean pale-sky card bars) overlapped tightly behind its upper-right shoulder by a sturdy chunky matte white-and-cool-steel (#E1EAF5 / #C9D9EC) rounded security shield carrying one compact matte Cobalt-blue closed padlock centered on the shield face, balanced inside a compact 4:3 horizontal composition so both the card and shield read unmistakably at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no bare shield without a payment card, no plain keyhole circle without a padlock body, no tall narrow portrait silhouette, no text, no letters, no numerals, no rupee sign, no extra backing card, no magnetic stripe on front of card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "billing-gst-invoice-itc",
+    "module": "billing",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Instant 18% GST tax invoice (full ITC)",
+    "metaphor": "A crisp, slightly tilted matte cool-steel-and-white printed tax invoice receipt with an unmistakable zig-zag serrated bottom tear edge, a solid pale-steel header band, three neat two-column item-and-amount rows, and one bold dark-slate bottom total bar, paired closely at the lower-right corner with a chunky flat solid matte Lime-green (#5AB247) circular verification seal holding one bold high-contrast crisp white checkmark inside (NO hanging ribbon tails), balanced to fill a compact 4:3 silhouette readable at 96x72px, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no award rosette, no scalloped ribbon badge, no hanging ribbon tails, no diploma or certificate look, no blank empty paper, no mint tick on blue background, no text, no letters, no numbers, no extra backing card",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "billing-flexible-plan",
+    "module": "billing",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Upgrade or cancel renewal anytime",
+    "metaphor": "Two clearly different-height matte cool-steel-and-white modular subscription tier cards placed side by side: a noticeably shorter compact left starter card (about 55% height, subtle pale-slate rows) stepping clearly up to a noticeably taller right upgraded card (full height, crowned by a bright matte Golden Yellow #F5D065 / #ECBA18 header band and tidy pale-slate rows), linked smoothly across their gap by one bold chunky matte Golden Yellow (#ECBA18) sweeping curved upward arrow ending in a sharp unmistakable triangular arrowhead pointing up-right onto the taller card, balanced in a crisp 4:3 footprint readable at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no identical equal-height cards, no arch bridge without a clear triangular arrowhead, no slider track, no floating dial knob or bead, no tangled loops, no text, no letters, no numbers, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "billing-tally-migration",
+    "module": "billing",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Billing plans trust strip: Free TallyPrime & Excel migration",
+    "metaphor": "Preserve the graceful S-curve motion of a flying sheet entering an angled matte cool-steel (#E1EAF5 / #C9D9EC) open workspace folder, refined into a crystal-clear spreadsheet migration scene: on the left sits a small neat slightly tilted matte cool-steel legacy ledger card stack, and from it one bold curving spreadsheet sheet showing unmistakable structured row-and-column table cells with a crisp matte Sky-blue (#2CA8CB) top header row sweeps gracefully right and directly down into the open pocket of the sturdy cool-steel folder on the right, guided cleanly above the entry point by a minimal chunky matte Sky-blue (#2CA8CB) downward-right import arrow (no briefcase handle clasp on the front flap), balanced in a crisp 4:3 silhouette readable at 96x72px, with rich dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no briefcase handle or front arch clasp, no blank lined memo paper with zero columns, no sheet appearing out of thin air without a left source stack, no tangled wires or cables, no text, no letters, no numbers, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/billing/plans/plans-client.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "cpc-disabled",
+    "module": "accounting",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Feature-disabled state when Cost & Profit Centres, Allocations, or Budgets are turned off",
+    "metaphor": "A chunky matte cool-steel horizontal pill toggle switch cleanly resting in the off position (round knob parked calmly on the left side) paired closely beside a slightly tilted matte cool-steel-and-white modular organization chart card showing one matte Cobalt-blue (#2D9DDB) top parent node connected by clean pale-slate branches to two calm cool-steel child nodes, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no dashed boxes or dashed outlines, no all-blue card, no glowing neon switch, no checkmark, no text, no letters, no numbers, no people, no extra backing card",
+    "usedIn": [
+      "apps/app/src/modules/cpc/cpc-reports-suite.tsx",
+      "apps/app/src/modules/cpc/needs-allocation-screen.tsx",
+      "apps/app/src/modules/cpc/allocations-workspace.tsx",
+      "apps/app/src/modules/cpc/budgets-workspace.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "audit-trail-empty",
+    "module": "settings",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "single-object",
+    "context": "Empty state for /activity audit log and CPC timeline feed",
+    "metaphor": "A calm slightly tilted matte cool-steel-and-white vertical timeline card displaying three clean pale-slate horizontal dot-and-bar log rows strictly contained inside the card margins, overlapped closely at the lower-right corner by a chunky matte Cobalt-blue (#2D9DDB) minimalist analog clock dial with two crisp pale-white hands, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no dashed outlines, no numbers on clock face, no protruding bars, no text, no letters, no people, no checkmark",
+    "usedIn": [
+      "apps/app/src/app/(shell)/activity/activity-grid.tsx",
+      "apps/app/src/modules/cpc/cpc-timeline-feed.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "notifications-clear",
+    "module": "automations",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "lime",
+    "layoutArchetype": "single-object",
+    "context": "Positive empty state for /notifications inbox when all notices are cleared",
+    "metaphor": "A friendly chunky matte cool-steel desk bell with a soft rounded dome and sturdy flat base, overlapped closely at the lower-right by a crisp solid matte Lime-green (#5AB247) circular verification badge holding one bold white checkmark, with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no red dot badge, no ringing shockwave lines, no text, no letters, no numbers",
+    "usedIn": [
+      "apps/app/src/modules/automation/notifications-screen.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-balance-sheet-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Balance Sheet and Trial Balance reports",
+    "metaphor": "A sleek minimalist two-pan geometric balance scale with a calm matte cool-steel pillar, sturdy base block, and balanced pans crowned by a bold matte Cobalt-blue (#2D9DDB) level horizontal balance beam, holding one clean white rounded ledger card with minimal pale-slate bar lines on each pan, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no all-blue scale, no courtroom gavel, no tilted unbalanced scale, no text, no letters, no numbers, no currency symbols, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/modules/reports/tally-report-views.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-pnl-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Trading & P&L and CPC P&L reports",
+    "metaphor": "A crisp slightly tilted matte cool-steel-and-white analytical report sheet with a clean pale-slate header bar and two side-by-side rounded vertical comparison bars rising from a calm pale-slate baseline (a shorter calm cool-steel bar beside a taller matte Sky-blue #2CA8CB hero bar), enriched with dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no dashed outlines, no extra accent colors, no arrow explosions, no text, no letters, no numbers, no currency signs, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/modules/cpc/cpc-reports-suite.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-daybook-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "single-object",
+    "context": "Empty state for Day Book and Cash / Bank Book reports",
+    "metaphor": "A slightly angled open matte cool-steel hardcover daily journal book revealing two clean flat white pages with minimal pale-slate ruled rows, framed with a bright matte Golden Yellow (#F5D065 / #ECBA18) spine and slender bookmark ribbon peeking gently at the bottom edge, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no all-yellow cover, no extra accent colors, no pen or quill, no handwriting, no text, no letters, no numbers, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-registers-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Sales, Purchase, Journal, and Stock Movement registers",
+    "metaphor": "A neat stack of three crisp matte cool-steel-and-white tabular register ledger sheets fanned slightly forward with a bold matte Cobalt-blue (#2D9DDB) top tab divider and clean pale-slate row-and-column bar grids, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no bulky filing cabinet, no text, no letters, no numbers, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/modules/reports/tally-report-views.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "reports-outstandings-empty",
+    "module": "reports",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Bills Receivable, Bills Payable, and Bill-wise ageing reports",
+    "metaphor": "A crisp, high-contrast 100% flat 2D Meta-editorial illustration matching meta-1.png and meta-3.png (zero 3D extrusion or plastic thickness): a paper-flat matte cool-steel (#C9D9EC) tabbed bill sleeve enriched with richer slate-blue (#698EB0) dry-brush chalk shading along the pocket fold and a vivid Golden-Tangerine (#ECBA18 / #F5D065) folder tab holding two slightly staggered snow-white (#FFFFFF) itemized bill slips peeking cleanly above—the front slip displaying a bold Chalkhill Cobalt header pill, crisp slate-blue (#698EB0) two-column table lines, and a punchy deep-slate summary bar—overlapped closely at lower-right by a 100% flat matte Golden-Amber (#F5D065 / #ECBA18) gouache stopwatch badge with dry-brush chalk edge breakup (zero 3D disc walls), bold deep charcoal-slate top crown silhouette, snow-white inner dial, sharp amber ageing wedge, and crisp dark slate hands, grounded by a soft chalk-grain cool-steel shadow.",
+    "avoid": "no thick 3D extrusion, no deep 3D perspective pocket, no heavy 3D cylinder sidewalls or beveled rims, no glossy 3D shading, no plain card with 3 bare sticks, no 3D hourglass, no flying coins, no dollar signs, no text, no letters, no numbers, no extra backing card, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/reports/report-view.tsx",
+      "apps/app/src/app/(shell)/home-view.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "debit-credit-notes-empty",
+    "module": "sales",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "landscape-pair",
+    "context": "Empty state for Sales Credit Notes and Purchase Debit Notes registers and lists",
+    "metaphor": "A crisp matte cool-steel-and-white adjustment voucher slip resting neatly beside a slightly offset matte cool-steel-and-white return slip accented with a slim pale-slate header bar, linked closely across their top edge by one chunky matte Sky-blue (#2CA8CB) curved return arrow pointing left, enriched with subtle dry-brush chalk shading and a natural perspective-matched cool-steel cast shadow.",
+    "avoid": "no all-blue card, no extra accent colors, no red warning X, no text, no letters, no numbers, no currency signs, no checkmark",
+    "usedIn": [
+      "apps/app/src/modules/transactions/entries-grid.tsx",
+      "apps/app/src/modules/gst/gst-workspace.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "item-type-stock",
+    "module": "inventory",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "cobalt",
+    "layoutArchetype": "sealed-box",
+    "context": "Item type selector card for Goods / Stock (Tracked inventory)",
+    "metaphor": "A compact angled matte cool-steel (#E1EAF5 / #C9D9EC) sealed warehouse carton with a bold matte Cobalt-blue (#2D9DDB) top packing tape strip folding cleanly over the front edge and a small crisp snow-white SKU tag tucked at the lower-left corner, enriched with subtle dry-brush chalk shading and a soft perspective-matched cool-steel ground shadow.",
+    "avoid": "no text, no letters, no numbers, no all-blue box, no floating fragments, no glossy 3D plastic",
+    "usedIn": [
+      "apps/app/src/app/(shell)/items/item-editor/item-editor-main.tsx",
+      "apps/app/src/components/masters/quick-item-service-dialog.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "item-type-service",
+    "module": "inventory",
+    "accentRamp": "jade",
+    "tier": "spot",
+    "heroColor": "sky",
+    "layoutArchetype": "single-object",
+    "context": "Item type selector card for Service (SAC & non-physical)",
+    "metaphor": "A crisp tilted matte cool-steel-and-white service agreement folio with two clean pale-slate lines overlapped closely at the lower-right by one chunky matte Sky-blue (#2CA8CB) circular service badge with a clean geometric four-point dawn star cutout, enriched with subtle dry-brush chalk shading and a soft cool-steel ground shadow.",
+    "avoid": "no text, no letters, no numbers, no human faces, no glossy 3D plastic, no floating fragments",
+    "usedIn": [
+      "apps/app/src/app/(shell)/items/item-editor/item-editor-main.tsx",
+      "apps/app/src/components/masters/quick-item-service-dialog.tsx"
+    ],
+    "status": "generated"
+  },
+  {
+    "id": "item-type-non-stock",
+    "module": "inventory",
+    "accentRamp": "gold",
+    "tier": "spot",
+    "heroColor": "gold",
+    "layoutArchetype": "single-object",
+    "context": "Item type selector card for Non-stock (Consumable / charge)",
+    "metaphor": "A clean angled matte cool-steel (#E1EAF5 / #C9D9EC) flat utility charge tag with a bold matte Golden-Yellow (#F5D065 / #ECBA18) top header tab and crisp circular punch hole, overlapped closely on the lower-right by a compact matte white-and-steel expense stub, enriched with subtle dry-brush chalk shading and a soft cool-steel ground shadow.",
+    "avoid": "no text, no letters, no numbers, no currency symbols, no glossy 3D plastic, no floating fragments",
+    "usedIn": [
+      "apps/app/src/app/(shell)/items/item-editor/item-editor-main.tsx",
+      "apps/app/src/components/masters/quick-item-service-dialog.tsx"
+    ],
+    "status": "generated"
+  }
+]

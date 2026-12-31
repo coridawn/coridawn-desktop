@@ -55,7 +55,10 @@ describe("Phase 1.1 — 10,000-run Property Tests (I1, I2, I6, I13)", () => {
             targetBucketTax,
             2,
           );
-          const lineTaxSum = allocatedLineTaxes.reduce((s, x) => s.plus(x), D(0));
+          const lineTaxSum = allocatedLineTaxes.reduce(
+            (s, x) => s.plus(x),
+            D(0),
+          );
           expect(lineTaxSum.equals(targetBucketTax)).toBe(true);
 
           const bundle = new FixturesBuilder()

@@ -1,6 +1,19 @@
 "use client";
 
+import Decimal from "decimal.js";
 import type { ColumnDataType, FilterClause, FilterOperator } from "./types";
+
+function parseFilterDecimal(raw: unknown): Decimal | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const cleaned = String(raw).replace(/[₹,\s]/g, "");
+  if (!cleaned) return null;
+  try {
+    const d = new Decimal(cleaned);
+    return d.isFinite() ? d : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Get the column data type from a column definition key.
@@ -229,6 +242,72 @@ export function getFilterOperators(dataType: ColumnDataType): FilterOperator[] {
       "isNotEmpty",
     ],
     gstRate: ["equals", "notEquals"],
+    title: [
+      "contains",
+      "notContains",
+      "equals",
+      "notEquals",
+      "startsWith",
+      "endsWith",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    longText: ["contains", "notContains", "isEmpty", "isNotEmpty"],
+    note: ["contains", "notContains", "isEmpty", "isNotEmpty"],
+    qty: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    money: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    tax: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+    datetime: [
+      "isOn",
+      "isBefore",
+      "isAfter",
+      "isBetween",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    select: ["equals", "notEquals"],
+    relation: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
+    stock: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+    inventory: ["equals", "notEquals", "greaterThan", "lessThan", "between"],
+    person: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
+    media: ["isEmpty", "isNotEmpty"],
+    formula: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    computed: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    ai: ["contains", "equals", "isEmpty", "isNotEmpty"],
   };
   return operators[dataType];
 }
@@ -288,26 +367,32 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
   if (operator === "startsWith") return stringValue.startsWith(searchValue);
   if (operator === "endsWith") return stringValue.endsWith(searchValue);
 
-  // Numeric operations
-  const numValue =
-    typeof rowValue === "number" ? rowValue : parseFloat(String(rowValue));
-  if (!isNaN(numValue) && typeof value === "number") {
-    if (operator === "greaterThan") return numValue > value;
-    if (operator === "lessThan") return numValue < value;
-    if (operator === "greaterThanOrEqual") return numValue >= value;
-    if (operator === "lessThanOrEqual") return numValue <= value;
+  // Numeric operations (Decimal.js — zero float drift)
+  const decRow = parseFilterDecimal(rowValue);
+  if (
+    operator === "greaterThan" ||
+    operator === "lessThan" ||
+    operator === "greaterThanOrEqual" ||
+    operator === "lessThanOrEqual"
+  ) {
+    const decTarget = parseFilterDecimal(value);
+    if (decRow && decTarget) {
+      if (operator === "greaterThan") return decRow.gt(decTarget);
+      if (operator === "lessThan") return decRow.lt(decTarget);
+      if (operator === "greaterThanOrEqual") return decRow.gte(decTarget);
+      if (operator === "lessThanOrEqual") return decRow.lte(decTarget);
+    }
+    return false;
   }
 
-  // Between operations (value is [min, max] array)
+  // Between operations (value is [min, max] array, Decimal.js)
   if (operator === "between" && Array.isArray(value) && value.length === 2) {
-    const min =
-      typeof value[0] === "number" ? value[0] : parseFloat(String(value[0]));
-    const max =
-      typeof value[1] === "number" ? value[1] : parseFloat(String(value[1]));
-    const n = isNaN(numValue) ? parseFloat(String(value)) : numValue;
-    if (!isNaN(n) && !isNaN(min) && !isNaN(max)) {
-      return n >= min && n <= max;
+    const min = parseFilterDecimal(value[0]);
+    const max = parseFilterDecimal(value[1]);
+    if (decRow && min && max) {
+      return decRow.gte(min) && decRow.lte(max);
     }
+    return false;
   }
 
   // Date operations (value is ISO string or [start, end] array)

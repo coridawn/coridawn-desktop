@@ -1,9 +1,6 @@
 {
   "generatedAt": "2026-12-04T11:43:34.184Z",
-  "scannedRoots": [
-    "apps/app/src",
-    "apps/accounts/src"
-  ],
+  "scannedRoots": ["apps/app/src", "apps/accounts/src"],
   "scannedFilesCount": 735,
   "totalFields": 1503,
   "entityCounts": {

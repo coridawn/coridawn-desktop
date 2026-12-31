@@ -99,7 +99,7 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
         <div className="flex flex-col gap-5 p-4 max-h-[65vh] overflow-y-auto">
           {SHORTCUT_GROUPS.map((group) => (
             <div key={group.title} className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {group.title}
               </span>
               <div className="divide-y divide-border/50 rounded-lg border border-border/70 bg-card">

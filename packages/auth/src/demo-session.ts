@@ -20,6 +20,88 @@ export function isDemoPersonaSwitcherEnabled(): boolean {
   );
 }
 
+/**
+ * Checks whether the zero-signup Live Demo Sandbox (`app.coridawn.com/demo`)
+ * is enabled. Explicitly gated by `ENABLE_LIVE_DEMO=true` in production.
+ */
+export function isLiveDemoSandboxEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const raw = (env.ENABLE_LIVE_DEMO ?? "").trim().toLowerCase();
+  if (raw === "false" || raw === "0") return false;
+  if (raw === "true" || raw === "1") return true;
+  return (env.NODE_ENV ?? "").trim().toLowerCase() !== "production";
+}
+
+/**
+ * Creates a real Better Auth session scoped strictly to a seeded `is_demo = true`
+ * sandbox company so `proxy.ts` and `resolveTenant()` load `/c/{handle}/dashboard`
+ * instead of redirecting visitors to sign-in or `/choose`.
+ */
+export async function enterLiveDemoSandboxSession(
+  companySlug: string,
+  legalName?: string,
+): Promise<{
+  companyId: string;
+  companyHandle: string;
+  companyName: string;
+  setCookie: string;
+}> {
+  if (!isLiveDemoSandboxEnabled()) {
+    throw new Error("Live demo sandbox is disabled.");
+  }
+
+  const targetLegalName = legalName?.trim() || companySlug;
+  const rows = await sql<
+    {
+      company_id: string;
+      handle: string;
+      company_name: string;
+      user_id: string;
+    }[]
+  >`
+    SELECT c.id::text AS company_id, c.handle, c.legal_name AS company_name, m.user_id
+    FROM company c
+    JOIN membership m ON m.company_id = c.id AND m.is_active = true AND m.role = 'owner'
+    WHERE c.is_demo = true
+      AND (c.handle = ${companySlug} OR c.legal_name = ${targetLegalName})
+    LIMIT 1
+  `;
+
+  const row = rows[0];
+  if (!row) {
+    const err = new Error(
+      `Demo workspace "${targetLegalName}" is not seeded in this database yet. Run the demo seed script first.`,
+    );
+    (err as Error & { code?: string }).code = "DEMO_NOT_SEEDED";
+    throw err;
+  }
+
+  const context = await auth.$context;
+  const session = await context.internalAdapter.createSession(
+    row.user_id,
+    false,
+    { activeCompanyId: row.company_id },
+  );
+  if (!session) {
+    throw new Error("Failed to create live demo session.");
+  }
+
+  const setCookie = await serializeSignedCookie(
+    context.authCookies.sessionToken.name,
+    session.token,
+    context.secret,
+    context.authCookies.sessionToken.attributes,
+  );
+
+  return {
+    companyId: row.company_id,
+    companyHandle: row.handle,
+    companyName: row.company_name,
+    setCookie,
+  };
+}
+
 export async function listDemoCompanyPersonas(
   companyId: string,
 ): Promise<DemoPersonaRow[]> {

@@ -2,8 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { ModuleBadgeIcon, type ModuleBadgeId } from "@coridawn/ui";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import {
   PageTopBarLeft,
   PageTopBarRight,
@@ -12,13 +18,36 @@ import {
   type TopBarPrevNextStepperProps,
 } from "@coridawn/ui/components/ui/page-top-bar";
 import { cn } from "@coridawn/ui/lib/utils";
+import { APP_MODULE_BY_ID, resolveActiveAppModule } from "@/config/app-modules";
+import { useCompanyPathname } from "@/lib/company-urls";
 import { StarToggle, type StarToggleProps } from "./star-toggle";
+
+const MODULE_HUB_ROUTES = new Set([
+  "/vouchers",
+  "/sales",
+  "/sales/invoices",
+  "/purchases",
+  "/purchases/bills",
+  "/parties",
+  "/items",
+  "/banking",
+  "/gst",
+  "/reports",
+  "/analytics",
+  "/accounting/cost-centres",
+  "/automation",
+  "/accounting/fixed-assets",
+  "/manufacturing",
+  "/capture/inbox",
+  "/import",
+]);
 
 export type SceneHeaderVariant = "index" | "analytics" | "form" | "detail";
 
 export interface SceneHeaderProps {
   /** Header layout archetype (defaults to "index") */
   variant?: SceneHeaderVariant;
+  module?: ModuleBadgeId;
   icon?: React.ReactNode;
   title: string;
   description?: React.ReactNode;
@@ -39,6 +68,7 @@ export interface SceneHeaderProps {
 
 export function SceneHeader({
   variant = "index",
+  module,
   icon,
   title,
   description,
@@ -55,9 +85,30 @@ export function SceneHeader({
   className,
 }: SceneHeaderProps) {
   const topBar = useOptionalPageTopBar();
+  const rawPathname = useCompanyPathname();
+  const cleanPathname =
+    (rawPathname.split(/[?#]/)[0] || "/").replace(/\/+$/, "") || "/";
+  const resolvedModule = module ?? resolveActiveAppModule(cleanPathname);
+  const useModuleBadge =
+    module !== undefined ||
+    (resolvedModule !== null &&
+      (variant === "index" || variant === "analytics") &&
+      (MODULE_HUB_ROUTES.has(cleanPathname) ||
+        APP_MODULE_BY_ID.get(resolvedModule)?.overviewHref === cleanPathname));
+  const resolvedIcon =
+    useModuleBadge && resolvedModule ? (
+      <ModuleBadgeIcon
+        module={resolvedModule}
+        variant="medallion"
+        surface="none"
+        size={variant === "analytics" ? "xs" : "sm"}
+      />
+    ) : (
+      icon
+    );
   const useTopBarActions =
     projectActionsToTopBar ??
-    (variant === "analytics" || variant === "form" || variant === "detail");
+    (variant === "analytics" || variant === "form");
 
   const star = hideStarToggle ? null : <StarToggle {...starProps} />;
   const visibleChips = chips ? chips.slice(0, 3) : null;
@@ -72,7 +123,7 @@ export function SceneHeader({
   if (variant === "analytics") {
     const analyticsTopLeft = (
       <div className="hidden min-w-0 items-center gap-2 sm:flex">
-        {icon ? <span className="shrink-0">{icon}</span> : null}
+        {resolvedIcon ? <span className="shrink-0">{resolvedIcon}</span> : null}
         <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
           {title}
         </h1>
@@ -102,7 +153,9 @@ export function SceneHeader({
         ) : null}
         <div className="flex flex-col gap-0.5 sm:hidden">
           <div className="flex flex-wrap items-center gap-2">
-            {icon ? <span className="shrink-0">{icon}</span> : null}
+            {resolvedIcon ? (
+              <span className="shrink-0">{resolvedIcon}</span>
+            ) : null}
             <h1 className="text-title font-semibold tracking-tight text-foreground">
               {title}
             </h1>
@@ -121,20 +174,31 @@ export function SceneHeader({
   const backTopLeft =
     (variant === "form" || variant === "detail") && parentHref ? (
       <div className="flex min-w-0 items-center gap-1.5">
-        <Button
-          size="icon"
-          variant="tertiary"
-          render={
-            <Link
-              href={parentHref}
-              aria-label={parentLabel ? `Back to ${parentLabel}` : "Go back"}
-            />
-          }
-          className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
-        >
-          <ChevronLeftIcon aria-hidden="true" />
-        </Button>
-        {icon ? <span className="shrink-0">{icon}</span> : null}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="icon"
+                variant="tertiary"
+                render={
+                  <Link
+                    href={parentHref}
+                    aria-label={
+                      parentLabel ? `Back to ${parentLabel}` : "Go back"
+                    }
+                  />
+                }
+                className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
+              >
+                <ChevronLeftIcon aria-hidden="true" />
+              </Button>
+            }
+          />
+          <TooltipPopup side="bottom">
+            {parentLabel ? `Back to ${parentLabel}` : "Go back"}
+          </TooltipPopup>
+        </Tooltip>
+        {resolvedIcon ? <span className="shrink-0">{resolvedIcon}</span> : null}
         {parentLabel ? (
           <Link
             href={parentHref}
@@ -157,11 +221,11 @@ export function SceneHeader({
         <PageTopBarRight renderFallback>{rightCluster}</PageTopBarRight>
       ) : null}
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-60 flex-1 flex-col gap-0.5 sm:min-w-72">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            {variant === "index" && icon ? (
-              <span className="shrink-0">{icon}</span>
+            {variant === "index" && resolvedIcon ? (
+              <span className="shrink-0">{resolvedIcon}</span>
             ) : null}
             <h1 className="truncate text-title font-semibold tracking-tight text-foreground">
               {title}

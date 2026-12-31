@@ -1418,15 +1418,32 @@ export async function getBudgetVsActualReport(
     );
     const fyStartMonth = parseInt(win.startDate.slice(5, 7), 10);
 
-    const agRows = await tx.execute<{
-      id: string;
-      parent_id: string | null;
-    }>(sql`
-      SELECT id::text, parent_id::text
-      FROM account_group
-      WHERE company_id = ${scope.companyId}::uuid
-    `);
+    const [agRows, centreRows] = await Promise.all([
+      tx.execute<{
+        id: string;
+        parent_id: string | null;
+      }>(sql`
+        SELECT id::text, parent_id::text
+        FROM account_group
+        WHERE company_id = ${scope.companyId}::uuid
+      `),
+      actualDim === "cost_centre"
+        ? tx.execute<{ id: string; parent_id: string | null }>(sql`
+            SELECT id::text, parent_id::text
+            FROM cost_centre
+            WHERE company_id = ${scope.companyId}::uuid
+          `)
+        : tx.execute<{ id: string; parent_id: string | null }>(sql`
+            SELECT id::text, parent_id::text
+            FROM profit_centre
+            WHERE company_id = ${scope.companyId}::uuid
+          `),
+    ]);
     const groupTree = agRows.map((r) => ({ id: r.id, parentId: r.parent_id }));
+    const centreTree = centreRows.map((r) => ({
+      id: r.id,
+      parentId: r.parent_id,
+    }));
 
     const postingRows =
       actualDim === "cost_centre"
@@ -1506,10 +1523,14 @@ export async function getBudgetVsActualReport(
       const allowedGroupSet = line.accountGroupId
         ? getDescendantGroupIds(line.accountGroupId, groupTree)
         : null;
+      const allowedCentreSet = getDescendantGroupIds(
+        line.dimensionId,
+        centreTree,
+      );
 
       const monthlyActuals = Array<number>(12).fill(0);
       for (const pr of postingRows) {
-        if (pr.centre_id !== line.dimensionId) continue;
+        if (!allowedCentreSet.has(pr.centre_id)) continue;
         if (line.accountId && pr.account_id !== line.accountId) continue;
         if (allowedGroupSet && !allowedGroupSet.has(pr.group_id)) continue;
         const mIdx = (toInt(pr.month_num) - fyStartMonth + 12) % 12;
@@ -1522,11 +1543,14 @@ export async function getBudgetVsActualReport(
         for (const po of openPos) {
           if (actualDim === "cost_centre") {
             for (const sh of po.ccShares) {
-              if (sh.costCentreId === line.dimensionId) {
+              if (allowedCentreSet.has(sh.costCentreId)) {
                 committedPaise += sh.amountPaise;
               }
             }
-          } else if (po.profitCentreId === line.dimensionId) {
+          } else if (
+            po.profitCentreId &&
+            allowedCentreSet.has(po.profitCentreId)
+          ) {
             committedPaise += po.taxableRemainingPaise;
           }
         }

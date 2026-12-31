@@ -52,9 +52,8 @@ export interface PlanCatalogEntry {
   badge?: string;
   description: string;
   tierLabel: string;
-  monthlyPrice: number; // INR excl. 18% GST
-  yearlyPrice: number; // Annual total = 10x monthly (2 months free), excl. 18% GST
-  promoPriceInclGst: number; // First 14-day promo price incl. 18% GST
+  monthlyPrice: number; // Displayed effective monthly rate (INR excl. 18% GST)
+  yearlyPrice: number; // Annual billing total = 12x monthlyPrice (excl. 18% GST)
   highlighted?: boolean;
   ctaText: string;
   limits: {
@@ -77,10 +76,9 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
     description:
       "Solo proprietors & micro-traders keeping full GST books with zero voucher limits.",
     tierLabel: "Starter",
-    monthlyPrice: 299,
-    yearlyPrice: 2990,
-    promoPriceInclGst: 20,
-    ctaText: "Start Starter (₹20 promo)",
+    monthlyPrice: 99,
+    yearlyPrice: 1188,
+    ctaText: "Choose Starter",
     limits: {
       maxCompanies: 1,
       maxUsers: 2,
@@ -155,13 +153,14 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
     id: "growth",
     name: "Growth",
     displayName: "Growth",
+    badge: "Most popular",
     description:
       "Growing retail & wholesale businesses adding e-Invoicing, banking reconciliation & AI.",
     tierLabel: "Growth",
-    monthlyPrice: 799,
-    yearlyPrice: 7990,
-    promoPriceInclGst: 99,
-    ctaText: "Start Growth (₹99 promo)",
+    monthlyPrice: 249,
+    yearlyPrice: 2988,
+    highlighted: true,
+    ctaText: "Choose Growth",
     limits: {
       maxCompanies: 2,
       maxUsers: 5,
@@ -232,15 +231,12 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
     id: "pro",
     name: "Pro",
     displayName: "Pro",
-    badge: "Most popular",
     description:
       "Multi-branch SMEs needing Cost & Profit Centres, Budgets, PO Approvals & Visual Reports.",
     tierLabel: "Pro",
-    monthlyPrice: 1799,
-    yearlyPrice: 17990,
-    promoPriceInclGst: 199,
-    highlighted: true,
-    ctaText: "Start Pro (₹199 promo)",
+    monthlyPrice: 499,
+    yearlyPrice: 5988,
+    ctaText: "Choose Pro",
     limits: {
       maxCompanies: 5,
       maxUsers: 15,
@@ -320,10 +316,9 @@ export const PLAN_CATALOG: PlanCatalogEntry[] = [
     description:
       "Multi-entity groups & finance controllers requiring Guarded SQL Studio & consolidated MIS.",
     tierLabel: "Scale",
-    monthlyPrice: 3999,
-    yearlyPrice: 39990,
-    promoPriceInclGst: 399,
-    ctaText: "Start Scale (₹399 promo)",
+    monthlyPrice: 999,
+    yearlyPrice: 11988,
+    ctaText: "Choose Scale",
     limits: {
       maxCompanies: 15,
       maxUsers: 50,

@@ -34,6 +34,8 @@ describe("Production pooler and SSL safety", () => {
         DATABASE_URL_DIRECT:
           "postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require",
       }),
-    ).toBe("postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require");
+    ).toBe(
+      "postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require",
+    );
   });
 });

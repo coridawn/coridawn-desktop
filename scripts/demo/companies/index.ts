@@ -81,7 +81,9 @@ export function verifyThreeCompanyDataset(
         (v) => v.stockLines?.some((s) => s.direction === "transfer") ?? false,
       );
       const hasBatchExpiry = company.vouchers.some(
-        (v) => v.stockLines?.some((s) => Boolean(s.batchNo && s.expiryDate)) ?? false,
+        (v) =>
+          v.stockLines?.some((s) => Boolean(s.batchNo && s.expiryDate)) ??
+          false,
       );
       checks.push({
         name: "FMCG multi-godown, batch/expiry & 3 GSTR-2B mismatches",
@@ -114,7 +116,9 @@ export function verifyThreeCompanyDataset(
       const has194J = company.vouchers.some((v) => v.tds?.section === "194J");
       const has194C = company.vouchers.some((v) => v.tds?.section === "194C");
       const hasRcm = company.vouchers.some((v) => v.gst?.supplyType === "rcm");
-      const hasDrafts = company.vouchers.some((v) => Boolean(v.isDraft && v.aiSuggested));
+      const hasDrafts = company.vouchers.some((v) =>
+        Boolean(v.isDraft && v.aiSuggested),
+      );
       checks.push({
         name: "Services TDS 194J/194C, RCM, CPC budgets & AI drafts",
         companyKey: company.key,

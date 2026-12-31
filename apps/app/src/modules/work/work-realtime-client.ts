@@ -14,9 +14,18 @@ type Listener = (msg: WorkStreamMessage) => void;
 const listeners = new Set<Listener>();
 let sharedSource: EventSource | null = null;
 let lastSeq = 0;
+let visibilityBound = false;
+
+function closeEventSource() {
+  if (sharedSource) {
+    sharedSource.close();
+    sharedSource = null;
+  }
+}
 
 function attachEventSource() {
   if (typeof window === "undefined") return;
+  if (typeof document !== "undefined" && document.hidden) return;
   if (sharedSource) return;
 
   const url =
@@ -46,14 +55,35 @@ function attachEventSource() {
   };
 }
 
+function handleVisibilityChange() {
+  if (typeof document === "undefined") return;
+  if (document.hidden) {
+    closeEventSource();
+    return;
+  }
+  if (listeners.size > 0) {
+    attachEventSource();
+  }
+}
+
 export function subscribeWorkRealtime(listener: Listener): () => void {
   listeners.add(listener);
+  if (typeof document !== "undefined" && !visibilityBound) {
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    visibilityBound = true;
+  }
   attachEventSource();
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0 && sharedSource) {
-      sharedSource.close();
-      sharedSource = null;
+    if (listeners.size === 0) {
+      closeEventSource();
+      if (typeof document !== "undefined" && visibilityBound) {
+        document.removeEventListener(
+          "visibilitychange",
+          handleVisibilityChange,
+        );
+        visibilityBound = false;
+      }
     }
   };
 }

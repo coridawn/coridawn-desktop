@@ -11,16 +11,16 @@ import {
 } from "@coridawn/ui/components/ui/empty";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
+  ArrowRightIcon,
   BarChart3Icon,
   SearchIcon,
   StarIcon,
   TableIcon,
   TrendingUpIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
-import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 import { useCompanyHref } from "@/lib/company-urls";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
@@ -94,6 +94,7 @@ function ReportTable({
   query,
   favourites,
   recent,
+  isCaPro,
   onToggleFavourite,
   onOpen,
   emptyLabel,
@@ -102,87 +103,86 @@ function ReportTable({
   query: string;
   favourites: string[];
   recent: string[];
+  isCaPro: boolean;
   onToggleFavourite: (id: string) => void;
   onOpen: (id: string) => void;
   emptyLabel?: string;
 }) {
   const hrefFor = useCompanyHref();
-  const columns = useMemo<DataGridColumnDef<ReportDefinition>[]>(
-    () => [
-      {
-        id: "favourite",
-        header: () => <span className="sr-only">Favourite</span>,
-        label: "Favourite",
-        enableSorting: false,
-        size: 48,
-        cell: ({ row }) => {
-          const r = row.original;
-          const isFavourite = favourites.includes(r.id);
-          return (
+
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-2xl bg-card px-5 py-6 text-sm text-muted-foreground shadow-container">
+        {emptyLabel ?? `No report matches “${query}”.`}
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-2xl bg-card shadow-container divide-y divide-border-subdued">
+      {rows.map((r) => {
+        const Icon = kindIcon[r.kind];
+        const isFavourite = favourites.includes(r.id);
+        const label = isCaPro ? (r.caProName ?? r.name) : r.name;
+        const desc = isCaPro
+          ? (r.caProDescription ?? r.description)
+          : r.description;
+        return (
+          <div
+            key={r.id}
+            className="group flex items-center gap-3 px-4 py-3 transition-colors duration-fast hover:bg-surface-hover"
+          >
             <Button
               aria-label={
                 isFavourite
-                  ? `Remove ${r.name} from favourites`
-                  : `Add ${r.name} to favourites`
+                  ? `Remove ${label} from favourites`
+                  : `Add ${label} to favourites`
               }
               aria-pressed={isFavourite}
-              className={isFavourite ? "text-warning" : "text-muted-foreground"}
+              className={
+                isFavourite
+                  ? "shrink-0 text-warning"
+                  : "shrink-0 text-muted-foreground"
+              }
               onClick={() => onToggleFavourite(r.id)}
               size="icon"
               variant="tertiary"
             >
-              <StarIcon aria-hidden="true" />
+              <StarIcon className="size-4" aria-hidden="true" />
             </Button>
-          );
-        },
-      },
-      {
-        id: "name",
-        accessorFn: (r) => r.name,
-        header: "Report",
-        meta: { cellClassName: "whitespace-normal" },
-        cell: ({ row }) => {
-          const r = row.original;
-          const Icon = kindIcon[r.kind];
-          return (
-            <div className="flex items-start gap-3">
-              <Icon
-                aria-hidden="true"
-                className="size-5 shrink-0 text-chart-1"
-              />
-              <div>
-                <Link
-                  className="font-semibold hover:underline"
-                  href={hrefFor(r.href ?? `/reports/${r.id}`)}
-                  onClick={() => onOpen(r.id)}
-                >
-                  {r.name}
-                </Link>
-                <p className="text-muted-foreground text-xs">
-                  {r.description}
-                  {recent.includes(r.id) && (
-                    <span className="text-muted-foreground/70">
-                      {" "}
-                      · recently viewed
-                    </span>
-                  )}
-                </p>
+            <Link
+              className="flex min-w-0 flex-1 items-center justify-between gap-4"
+              href={hrefFor(r.href ?? `/reports/${r.id}`)}
+              onClick={() => onOpen(r.id)}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-muted-foreground transition-colors group-hover:text-foreground">
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    {label}
+                  </span>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {desc}
+                    {recent.includes(r.id) && (
+                      <span className="text-muted-foreground/75">
+                        {" "}
+                        · Recently viewed
+                      </span>
+                    )}
+                  </p>
+                </div>
               </div>
-            </div>
-          );
-        },
-      },
-    ],
-    [favourites, recent, onToggleFavourite, onOpen, hrefFor],
-  );
-
-  return (
-    <RecordDataGrid
-      data={rows}
-      columns={columns}
-      getRowId={(r) => r.id}
-      emptyMessage={emptyLabel ?? `No report matches “${query}”.`}
-    />
+              <ArrowRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 -translate-x-0.5 text-muted-foreground opacity-0 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
+              />
+            </Link>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -190,6 +190,7 @@ export function ReportsIndex() {
   const hrefFor = useCompanyHref();
   const shell = useOptionalShell();
   const cpcEnabled = shell?.cpcEnabled ?? false;
+  const isCaPro = shell?.isCaPro ?? false;
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const favourites = useStoredIds(FAVOURITES);
@@ -207,7 +208,9 @@ export function ReportsIndex() {
       if (!needle) return true;
       return (
         r.name.toLowerCase().includes(needle) ||
-        r.description.toLowerCase().includes(needle)
+        (r.caProName?.toLowerCase().includes(needle) ?? false) ||
+        r.description.toLowerCase().includes(needle) ||
+        (r.caProDescription?.toLowerCase().includes(needle) ?? false)
       );
     });
   }, [activeCategory, query, visibleCatalogue]);
@@ -257,12 +260,13 @@ export function ReportsIndex() {
     query,
     favourites,
     recent,
+    isCaPro,
     onToggleFavourite: toggleFavourite,
     onOpen: openReport,
   };
 
   return (
-    <main className="flex flex-col gap-4 px-5 py-4">
+    <main className="flex flex-col gap-6 px-5 py-4">
       <SceneHeader
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -299,7 +303,7 @@ export function ReportsIndex() {
         }
         description="Statements, registers and books computed from your posted entries."
         icon={
-          <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+          <BarChart3Icon aria-hidden="true" className="size-4.5 text-chart-1" />
         }
         title="Reports"
       />
@@ -318,7 +322,7 @@ export function ReportsIndex() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1 rounded-full bg-surface-secondary p-1">
           {[
             "All",
             ...reportGroups.filter(
@@ -329,7 +333,12 @@ export function ReportsIndex() {
               key={cat}
               type="button"
               size="sm"
-              variant={activeCategory === cat ? "primary" : "secondary"}
+              variant={activeCategory === cat ? "secondary" : "tertiary"}
+              className={
+                activeCategory === cat
+                  ? "rounded-full bg-card shadow-100"
+                  : "rounded-full text-muted-foreground hover:text-foreground"
+              }
               onClick={() => setActiveCategory(cat)}
             >
               {cat}
@@ -360,11 +369,17 @@ export function ReportsIndex() {
       )}
 
       {matches.length === 0 ? (
-        <Empty className="rounded-xl border border-border bg-card py-12">
+        <Empty className="rounded-2xl bg-card shadow-container py-12">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <SearchIcon />
-            </EmptyMedia>
+            <Illustration
+              name={query.trim() ? "system-search-empty" : "reports-empty"}
+              size={query.trim() ? "sm" : "md"}
+              fallback={
+                <EmptyMedia variant="icon">
+                  <SearchIcon />
+                </EmptyMedia>
+              }
+            />
             <EmptyTitle>No report matches &ldquo;{query}&rdquo;</EmptyTitle>
             <EmptyDescription>
               Try a broader term like Profit, GST, Receivables, or Trial

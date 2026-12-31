@@ -477,11 +477,19 @@ describe("Forensic Accounting Audit — Services, GST, Stock, Reports & Security
     );
 
     // Expected: a subsequent migration re-revokes UPDATE/DELETE on audit_log from PUBLIC and app roles
-    expect(laterSql).toContain('REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM PUBLIC;');
-    expect(laterSql).toContain('REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM "app";');
-    expect(laterSql).toContain('REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM report_reader;');
+    expect(laterSql).toContain(
+      'REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM PUBLIC;',
+    );
+    expect(laterSql).toContain(
+      'REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM "app";',
+    );
+    expect(laterSql).toContain(
+      'REVOKE UPDATE, DELETE ON TABLE "audit_log" FROM report_reader;',
+    );
     // Expected: a subsequent migration guards posted voucher status transitions with NEW.status IS DISTINCT FROM OLD.status
-    expect(laterSql).toContain("IF NEW.status IS DISTINCT FROM OLD.status THEN");
+    expect(laterSql).toContain(
+      "IF NEW.status IS DISTINCT FROM OLD.status THEN",
+    );
     expect(voucherTrg).toContain("fn_protect_posted_voucher");
   });
 

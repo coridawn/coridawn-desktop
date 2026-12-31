@@ -435,9 +435,7 @@ export const gstDocument = pgTable(
       .default("0.00"),
     gstTreatment: text("gst_treatment").notNull().default("gst_adjusted"),
     noteReasonCode: text("note_reason_code"),
-    originalInvoiceLinks: jsonb("original_invoice_links")
-      .notNull()
-      .default([]),
+    originalInvoiceLinks: jsonb("original_invoice_links").notNull().default([]),
     recipientMustReverseItc: boolean("recipient_must_reverse_itc")
       .notNull()
       .default(false),

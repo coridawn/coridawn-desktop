@@ -7,6 +7,7 @@ import {
   DataGrid,
   type DataGridColumnDef,
 } from "@coridawn/ui/components/data-grid";
+import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
 import type {
   ImportReviewBucket,
   ImportReviewRowItem,
@@ -27,7 +28,19 @@ import {
   AlertTitle,
 } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Input } from "@coridawn/ui/components/ui/input";
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+} from "@coridawn/ui/components/ui/dialog";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -36,13 +49,16 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
-import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
   DownloadIcon,
   ExternalLinkIcon,
+  EyeIcon,
+  LockIcon,
   RefreshCwIcon,
-  SearchIcon,
 } from "@coridawn/ui/components/ui/icons";
+
+export type ReviewTierFilter =
+  "all" | "ready" | "likely_duplicates" | "warnings" | "blocked";
 
 export type ReviewBucketFilter = "all" | ImportReviewBucket;
 
@@ -61,6 +77,7 @@ export interface ImportReviewGridProps {
   targetFields: TargetFieldDefinition[];
   columnMap: Record<string, number>;
   resolutions: Record<number, ImportRowResolutionChoice>;
+  canOverrideDuplicates?: boolean;
   loading?: boolean;
   error?: string | null;
   downloadingIssues?: boolean;
@@ -87,90 +104,180 @@ export interface ImportReviewGridProps {
   onDownloadIssues: () => void;
 }
 
-const BUCKET_META: Record<
-  ImportReviewBucket,
-  {
-    label: string;
-    variant:
-      | "success-light"
-      | "destructive-light"
-      | "warning-light"
-      | "secondary"
-      | "outline";
-  }
-> = {
-  ready: { label: "Ready", variant: "success-light" },
-  exact_duplicate_existing: {
-    label: "Exact duplicate",
-    variant: "destructive-light",
-  },
-  duplicate_in_file: {
-    label: "Duplicate in file",
-    variant: "destructive-light",
-  },
-  similar_existing: { label: "Similar", variant: "warning-light" },
-  invalid: { label: "Needs fix", variant: "destructive-light" },
-};
-
 const RESOLUTION_LABELS: Record<ImportRowResolutionAction, string> = {
   create: "Create",
   skip: "Skip",
   update_existing: "Update existing",
-  create_anyway: "Create anyway",
+  create_anyway: "Create anyway (Override)",
 };
 
-interface EditableReviewCellProps {
-  rowNumber: number;
-  rowIndex: number;
-  colIndex: number;
-  fieldLabel: string;
-  initialValue: string;
-  onCommit: (rowIndex: number, colIndex: number, value: string) => void;
-  onFocusNextCell: (rowNumber: number, colIndex: number) => void;
+function rowBadgeMeta(item: ImportReviewRowItem): {
+  label: string;
+  variant:
+    | "success-light"
+    | "destructive-light"
+    | "warning-light"
+    | "info-light"
+    | "secondary";
+} {
+  if (item.tier === "HARD_BLOCK") {
+    return {
+      label:
+        item.bucket === "invalid"
+          ? "Blocked · Fix needed"
+          : item.bucket === "duplicate_in_file"
+            ? "Blocked · In file"
+            : "Blocked · System key",
+      variant: "destructive-light",
+    };
+  }
+  if (item.tier === "LIKELY_DUPLICATE") {
+    return {
+      label:
+        item.bucket === "duplicate_in_file"
+          ? "Duplicate in file"
+          : "Likely duplicate",
+      variant: "warning-light",
+    };
+  }
+  if (item.tier === "ADVISORY_WARNING") {
+    if (item.matches[0]?.isMultiBranch) {
+      return { label: "Multi-branch GST", variant: "info-light" };
+    }
+    return { label: "Warning / anomaly", variant: "warning-light" };
+  }
+  return { label: "Ready", variant: "success-light" };
 }
 
-function EditableReviewCell({
-  rowNumber,
-  rowIndex,
-  colIndex,
-  fieldLabel,
-  initialValue,
-  onCommit,
-  onFocusNextCell,
-}: EditableReviewCellProps) {
-  const [draft, setDraft] = React.useState(initialValue);
+function escapeCsvCell(val: string): string {
+  if (/[",\n\r]/.test(val)) {
+    return `"${val.replace(/"/g, '""')}"`;
+  }
+  return val;
+}
 
-  React.useEffect(() => {
-    setDraft(initialValue);
-  }, [initialValue]);
+function CompareSideBySidePopover({
+  item,
+  mappedFields,
+}: {
+  item: ImportReviewRowItem;
+  mappedFields: TargetFieldDefinition[];
+}) {
+  const topMatch = item.matches[0];
+  const hasContent =
+    Boolean(topMatch) ||
+    item.anomalies.length > 0 ||
+    (item.matchedFields?.length ?? 0) > 0 ||
+    (item.differingFields?.length ?? 0) > 0;
 
-  const commitIfChanged = () => {
-    if (draft !== initialValue) {
-      onCommit(rowIndex, colIndex, draft);
-    }
-  };
+  if (!hasContent) return null;
 
   return (
-    <Input
-      size="sm"
-      data-review-cell={`${rowNumber}:${colIndex}`}
-      aria-label={`${fieldLabel} row ${rowNumber}`}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commitIfChanged}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          commitIfChanged();
-        } else if (e.key === "Escape") {
-          setDraft(initialValue);
-          (e.currentTarget as HTMLInputElement).blur();
-        } else if (e.key === "Tab" && !e.shiftKey) {
-          commitIfChanged();
-          onFocusNextCell(rowNumber, colIndex);
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button type="button" size="sm" variant="tertiary" className="gap-1">
+            <EyeIcon aria-hidden="true" className="size-3" />
+            <span>Compare</span>
+          </Button>
         }
-      }}
-    />
+      />
+      <PopoverPopup className="w-96 p-3" align="start">
+        <div className="flex flex-col gap-3">
+          {topMatch && (
+            <div className="flex items-start justify-between gap-2 border-b border-border pb-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-foreground">
+                  Matches: {topMatch.label}
+                </p>
+                {topMatch.secondaryLabel && (
+                  <p className="text-xs text-muted-foreground">
+                    {topMatch.secondaryLabel}
+                  </p>
+                )}
+              </div>
+              <Link
+                href={topMatch.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                <span>Open</span>
+                <ExternalLinkIcon aria-hidden="true" className="size-3" />
+              </Link>
+            </div>
+          )}
+
+          {((item.matchedFields && item.matchedFields.length > 0) ||
+            (item.differingFields && item.differingFields.length > 0)) && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-xs font-medium text-muted-foreground">
+                Field comparison
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {item.matchedFields?.map((f) => (
+                  <Badge key={`mf:${f}`} variant="success-light" size="sm">
+                    Same · {f}
+                  </Badge>
+                ))}
+                {item.differingFields?.map((f) => (
+                  <Badge key={`df:${f}`} variant="warning-light" size="sm">
+                    Differs · {f}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium text-muted-foreground">
+              Incoming row #{item.rowNumber} values
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md bg-surface-secondary p-2 text-xs">
+              {mappedFields.slice(0, 6).map((f) => (
+                <React.Fragment key={f.key}>
+                  <span className="truncate text-muted-foreground">
+                    {f.label}
+                  </span>
+                  <span className="truncate font-medium text-foreground">
+                    {item.values[f.key] || "—"}
+                  </span>
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          {item.anomalies.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium text-muted-foreground">
+                Detected anomalies
+              </p>
+              <ul className="flex flex-col gap-1">
+                {item.anomalies.map((anom) => (
+                  <li
+                    key={anom.code}
+                    className="flex items-start gap-1.5 text-xs text-foreground"
+                  >
+                    <Badge
+                      variant={
+                        anom.tier === "HARD_BLOCK"
+                          ? "destructive-light"
+                          : "warning-light"
+                      }
+                      size="sm"
+                      className="shrink-0"
+                    >
+                      {anom.tier === "HARD_BLOCK" ? "Block" : "Warn"}
+                    </Badge>
+                    <span>{anom.message}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </PopoverPopup>
+    </Popover>
   );
 }
 
@@ -180,6 +287,7 @@ export function ImportReviewGrid({
   targetFields,
   columnMap,
   resolutions,
+  canOverrideDuplicates = true,
   loading = false,
   error = null,
   downloadingIssues = false,
@@ -199,14 +307,11 @@ export function ImportReviewGrid({
   onBulkAcceptSimilar,
   onDownloadIssues,
 }: ImportReviewGridProps) {
-  const [filterBucket, setFilterBucket] =
-    React.useState<ReviewBucketFilter>("all");
-  const [attentionOnly, setAttentionOnly] = React.useState(false);
+  const [tierFilter, setTierFilter] = React.useState<ReviewTierFilter>("all");
   const [showOptionalColumns, setShowOptionalColumns] = React.useState(false);
   const [bulkProfitCentre, setBulkProfitCentre] =
     React.useState<string>(UNASSIGNED_PC_VALUE);
-  const [search, setSearch] = React.useState("");
-  const scrollParentRef = React.useRef<HTMLDivElement>(null);
+  const [overrideConfirmOpen, setOverrideConfirmOpen] = React.useState(false);
 
   const mappedFields = React.useMemo(
     () =>
@@ -220,7 +325,6 @@ export function ImportReviewGrid({
   );
 
   const hiddenOptionalCount = Math.max(0, mappedFields.length - 6);
-
   const visibleFields = React.useMemo(
     () => (showOptionalColumns ? mappedFields : mappedFields.slice(0, 6)),
     [mappedFields, showOptionalColumns],
@@ -265,100 +369,161 @@ export function ImportReviewGrid({
     }).length;
   }, [isCostCentreEntity, rows, columnMap]);
 
-  const filteredRows = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (attentionOnly && r.bucket === "ready") return false;
-      if (filterBucket !== "all" && r.bucket !== filterBucket) return false;
-      if (q) {
-        const hay = [
-          String(r.rowNumber),
-          ...Object.values(r.values),
-          ...r.reasons,
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [rows, attentionOnly, filterBucket, search]);
+  // Deterministic dry-run counts & tier bucket counts
+  const tierStats = React.useMemo(() => {
+    let ready = 0;
+    let likelyDuplicates = 0;
+    let warnings = 0;
+    let blocked = 0;
+    let willCreateNew = 0;
+    let willUpdate = 0;
+    let willSkip = 0;
+    let willOverride = 0;
 
-  const handleFocusNextCell = React.useCallback(
-    (rowNumber: number, currentColIdx: number) => {
-      const colIds = visibleFields
-        .map((f) => columnMap[f.key])
-        .filter((c): c is number => c !== undefined && c >= 0);
-      const pos = colIds.indexOf(currentColIdx);
-      if (pos >= 0 && pos + 1 < colIds.length) {
-        const nextEl = scrollParentRef.current?.querySelector(
-          `[data-review-cell="${rowNumber}:${colIds[pos + 1]}"]`,
-        ) as HTMLInputElement | null;
-        if (nextEl) {
-          requestAnimationFrame(() => nextEl.focus());
-        }
-      }
+    for (const r of rows) {
+      if (r.tier === "READY") ready += 1;
+      else if (r.tier === "LIKELY_DUPLICATE") likelyDuplicates += 1;
+      else if (r.tier === "ADVISORY_WARNING") warnings += 1;
+      else if (r.tier === "HARD_BLOCK") blocked += 1;
+
+      const action = resolutions[r.rowNumber]?.action ?? r.defaultResolution;
+      if (action === "create") willCreateNew += 1;
+      else if (action === "update_existing") willUpdate += 1;
+      else if (action === "create_anyway") willOverride += 1;
+      else willSkip += 1;
+    }
+
+    return {
+      total: rows.length,
+      ready,
+      likelyDuplicates,
+      warnings,
+      blocked,
+      overridableAlerts: likelyDuplicates + warnings,
+      willCreateNew,
+      willUpdate,
+      willSkip,
+      willOverride,
+    };
+  }, [rows, resolutions]);
+
+  const filteredRows = React.useMemo(() => {
+    if (tierFilter === "all") return rows;
+    if (tierFilter === "ready") return rows.filter((r) => r.tier === "READY");
+    if (tierFilter === "likely_duplicates")
+      return rows.filter((r) => r.tier === "LIKELY_DUPLICATE");
+    if (tierFilter === "warnings")
+      return rows.filter((r) => r.tier === "ADVISORY_WARNING");
+    return rows.filter((r) => r.tier === "HARD_BLOCK");
+  }, [rows, tierFilter]);
+
+  const viewTabs = React.useMemo(
+    () => [
+      { id: "all", label: "All", count: tierStats.total },
+      { id: "ready", label: "Ready", count: tierStats.ready },
+      {
+        id: "likely_duplicates",
+        label: "Likely duplicates",
+        count: tierStats.likelyDuplicates,
+      },
+      {
+        id: "warnings",
+        label: "Warnings & anomalies",
+        count: tierStats.warnings,
+      },
+      { id: "blocked", label: "Blocked", count: tierStats.blocked },
+    ],
+    [tierStats],
+  );
+
+  const handleDownloadSkippedCsv = React.useCallback(() => {
+    const flagged = rows.filter((r) => {
+      const action = resolutions[r.rowNumber]?.action ?? r.defaultResolution;
+      return action === "skip" || r.tier !== "READY";
+    });
+    if (flagged.length === 0) return;
+
+    const headers = [
+      "Row #",
+      "Status",
+      "Resolution",
+      "Reasons",
+      ...mappedFields.map((f) => f.label),
+    ];
+    const csvLines = [headers.map(escapeCsvCell).join(",")];
+    for (const r of flagged) {
+      const action = resolutions[r.rowNumber]?.action ?? r.defaultResolution;
+      const line = [
+        String(r.rowNumber),
+        rowBadgeMeta(r).label,
+        RESOLUTION_LABELS[action],
+        r.reasons.join(" | "),
+        ...mappedFields.map((f) => r.values[f.key] ?? ""),
+      ];
+      csvLines.push(line.map(escapeCsvCell).join(","));
+    }
+
+    const blob = new Blob([csvLines.join("\r\n")], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "import-skipped-and-blocked.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [rows, resolutions, mappedFields]);
+
+  const handleInlineCellEdit = React.useCallback(
+    async (
+      rowId: string,
+      columnId: string,
+      value: unknown,
+    ): Promise<{ success: boolean; error?: string }> => {
+      if (!columnId.startsWith("field:")) return { success: true };
+      const fieldKey = columnId.slice("field:".length);
+      const colIdx = columnMap[fieldKey];
+      if (colIdx === undefined || colIdx < 0) return { success: true };
+      const rowNum = Number(rowId);
+      const targetRow = rows.find((r) => r.rowNumber === rowNum);
+      if (!targetRow) return { success: false, error: "Row not found." };
+      onCellCommit(targetRow.rowIndex, colIdx, String(value ?? ""));
+      return { success: true };
     },
-    [visibleFields, columnMap],
+    [columnMap, rows, onCellCommit],
   );
 
   const columns = React.useMemo<DataGridColumnDef<ImportReviewRowItem>[]>(
     () => [
       {
-        id: "rowNumber",
-        label: "Row",
-        header: "Row",
-        size: 64,
-        pin: "left",
-        cell: ({ row }) => (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {row.original.rowNumber}
-          </span>
-        ),
-        meta: { headerTitle: "Row", dataType: "number", tabularNums: true },
-      },
-      {
         id: "status",
         label: "Status & notes",
         header: "Status & notes",
-        size: 260,
+        size: 280,
         pin: "left",
+        accessorFn: (r) => r.reasons.join(" ") || rowBadgeMeta(r).label,
         cell: ({ row }) => {
           const item = row.original;
-          const meta = BUCKET_META[item.bucket];
-          const topMatch = item.matches[0];
+          const meta = rowBadgeMeta(item);
+          const summaryText =
+            item.reasons[0] ?? item.warnings[0] ?? "Ready for import";
           return (
-            <div className="flex flex-col gap-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-col gap-1 min-w-0 py-0.5">
+              <div className="flex items-center justify-between gap-1.5">
                 <Badge variant={meta.variant}>{meta.label}</Badge>
-                {topMatch?.href && (
-                  <Link
-                    href={topMatch.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 text-xs font-medium text-primary underline-offset-2 hover:underline"
-                  >
-                    <span>Existing</span>
-                    <ExternalLinkIcon aria-hidden="true" className="size-3" />
-                  </Link>
-                )}
+                <CompareSideBySidePopover
+                  item={item}
+                  mappedFields={mappedFields}
+                />
               </div>
-              {item.reasons[0] && (
-                <p
-                  title={item.reasons.join("; ")}
-                  className="truncate text-xs text-muted-foreground"
-                >
-                  {item.reasons[0]}
-                </p>
-              )}
-              {!item.reasons[0] && item.warnings[0] && (
-                <p
-                  title={item.warnings.join("; ")}
-                  className="truncate text-xs text-warning-foreground"
-                >
-                  {item.warnings[0]}
-                </p>
-              )}
+              <p
+                title={item.reasons.join("; ") || item.warnings.join("; ")}
+                className="truncate text-xs text-muted-foreground"
+              >
+                {summaryText}
+              </p>
             </div>
           );
         },
@@ -368,7 +533,7 @@ export function ImportReviewGrid({
             {
               id: "openingReconciliation",
               header: "Opening",
-              size: 210,
+              size: 190,
               cell: ({ row }: { row: { original: ImportReviewRowItem } }) => {
                 const item = row.original;
                 const rec = reconciliationsByRow?.[item.rowNumber];
@@ -420,16 +585,25 @@ export function ImportReviewGrid({
         : []),
       {
         id: "action",
-        header: "Action",
-        size: 168,
+        header: "Resolution",
+        size: 195,
         cell: ({ row }) => {
           const item = row.original;
           const chosen =
             resolutions[item.rowNumber]?.action ?? item.defaultResolution;
-          const selectItems = item.allowedResolutions.map((act) => ({
-            value: act,
-            label: RESOLUTION_LABELS[act],
-          }));
+          const selectItems = item.allowedResolutions.map((act) => {
+            const locked =
+              act === "create_anyway" &&
+              !canOverrideDuplicates &&
+              item.tier === "LIKELY_DUPLICATE";
+            return {
+              value: act,
+              label: locked
+                ? "Create anyway (Admin only)"
+                : RESOLUTION_LABELS[act],
+              disabled: locked,
+            };
+          });
           return (
             <Select
               value={chosen}
@@ -437,6 +611,13 @@ export function ImportReviewGrid({
               disabled={item.allowedResolutions.length <= 1}
               onValueChange={(nextVal) => {
                 const act = nextVal as ImportRowResolutionAction;
+                if (
+                  act === "create_anyway" &&
+                  !canOverrideDuplicates &&
+                  item.tier === "LIKELY_DUPLICATE"
+                ) {
+                  return;
+                }
                 onResolutionChange(item.rowNumber, {
                   action: act,
                   matchedId: item.matches[0]?.id ?? null,
@@ -455,7 +636,11 @@ export function ImportReviewGrid({
               </SelectTrigger>
               <SelectContent>
                 {selectItems.map((it) => (
-                  <SelectItem key={it.value} value={it.value}>
+                  <SelectItem
+                    key={it.value}
+                    value={it.value}
+                    disabled={it.disabled}
+                  >
                     {it.label}
                   </SelectItem>
                 ))}
@@ -473,21 +658,14 @@ export function ImportReviewGrid({
               label: field.label,
               header: field.label,
               size: 185,
-              cell: ({ row }) => {
-                const item = row.original;
-                const currentVal =
-                  item.rawCells[colIdx] ?? item.values[field.key] ?? "";
-                return (
-                  <EditableReviewCell
-                    rowNumber={item.rowNumber}
-                    rowIndex={item.rowIndex}
-                    colIndex={colIdx}
-                    fieldLabel={field.label}
-                    initialValue={currentVal}
-                    onCommit={onCellCommit}
-                    onFocusNextCell={handleFocusNextCell}
-                  />
-                );
+              accessorFn: (r) =>
+                r.rawCells[colIdx] ?? r.values[field.key] ?? "",
+              editable: true,
+              meta: {
+                headerTitle: field.label,
+                editable: true,
+                dataType: "text",
+                helperText: "Double-click or press Enter to edit cell inline",
               },
             };
           });
@@ -565,12 +743,12 @@ export function ImportReviewGrid({
       })(),
     ],
     [
+      mappedFields,
       visibleFields,
       columnMap,
       resolutions,
+      canOverrideDuplicates,
       onResolutionChange,
-      onCellCommit,
-      handleFocusNextCell,
       isItemEntity,
       isCostCentreEntity,
       pcSelectItems,
@@ -581,33 +759,8 @@ export function ImportReviewGrid({
     ],
   );
 
-  const filterChips: Array<{
-    key: ReviewBucketFilter;
-    label: string;
-    count: number;
-  }> = [
-    { key: "all", label: "All", count: counts.total },
-    { key: "ready", label: "Ready", count: counts.ready },
-    {
-      key: "exact_duplicate_existing",
-      label: "Exact duplicate",
-      count: counts.exact_duplicate_existing,
-    },
-    {
-      key: "duplicate_in_file",
-      label: "Duplicate in file",
-      count: counts.duplicate_in_file,
-    },
-    {
-      key: "similar_existing",
-      label: "Similar",
-      count: counts.similar_existing,
-    },
-    { key: "invalid", label: "Needs fix", count: counts.invalid },
-  ];
-
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {error && (
         <Alert variant="error" role="alert">
           <AlertTitle>Review check encountered an error</AlertTitle>
@@ -645,65 +798,28 @@ export function ImportReviewGrid({
         </Alert>
       )}
 
-      {/* Summary & Bucket Filter Chips */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+      {/* Deterministic Dry-Run Summary Strip + Bulk Resolution Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2">
         <div
-          role="group"
-          aria-label="Filter import rows by review bucket"
-          className="flex flex-wrap items-center gap-1.5"
+          aria-live="polite"
+          className="flex flex-wrap items-center gap-2 text-xs font-medium text-foreground tabular-nums"
         >
-          {filterChips.map((chip) => {
-            const active = filterBucket === chip.key;
-            return (
-              <Button
-                key={chip.key}
-                type="button"
-                size="sm"
-                variant={active ? "primary" : "secondary"}
-                onClick={() => setFilterBucket(chip.key)}
-                className="gap-1.5"
-              >
-                <span>{chip.label}</span>
-                <Badge
-                  variant={active ? "neutral" : "outline"}
-                  className="tabular-nums"
-                >
-                  {chip.count}
-                </Badge>
-              </Button>
-            );
-          })}
-        </div>
-
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground select-none">
-          <Switch
-            checked={attentionOnly}
-            onCheckedChange={(checked) => setAttentionOnly(Boolean(checked))}
-          />
-          <span>
-            Show only rows needing attention ({counts.needingAttention})
+          <span>{tierStats.willCreateNew} new</span>
+          <span className="text-muted-foreground">·</span>
+          <span>{tierStats.willUpdate} updated</span>
+          <span className="text-muted-foreground">·</span>
+          <span>{tierStats.willSkip} skipped</span>
+          <span className="text-muted-foreground">·</span>
+          <span>{tierStats.willOverride} overridden</span>
+          <span className="text-muted-foreground">·</span>
+          <span
+            className={tierStats.blocked > 0 ? "text-destructive" : undefined}
+          >
+            {tierStats.blocked} blocked
           </span>
-        </label>
-      </div>
-
-      {/* Bulk Actions + Search + Issue Report Export */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative flex-1 min-w-48 max-w-xs">
-          <SearchIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            size="sm"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter rows by name, SKU, error…"
-            className="pl-8"
-            aria-label="Search review rows"
-          />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {counts.exact_duplicate_existing > 0 && (
             <>
               <Button
@@ -712,7 +828,7 @@ export function ImportReviewGrid({
                 variant="secondary"
                 onClick={onBulkSkipExact}
               >
-                Skip all exact duplicates
+                Skip all duplicates
               </Button>
               <Button
                 type="button"
@@ -720,49 +836,71 @@ export function ImportReviewGrid({
                 variant="secondary"
                 onClick={onBulkUpdateExact}
               >
-                Update all exact duplicates
+                Update existing exact matches
               </Button>
             </>
           )}
-          {counts.similar_existing > 0 && (
+          {tierStats.overridableAlerts > 0 && (
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              onClick={onBulkAcceptSimilar}
+              disabled={!canOverrideDuplicates}
+              title={
+                canOverrideDuplicates
+                  ? `Override all ${tierStats.overridableAlerts} overridable duplicate & warning alerts`
+                  : "Requires Duplicate Override permission"
+              }
+              onClick={() => setOverrideConfirmOpen(true)}
             >
-              Accept all similar
+              {!canOverrideDuplicates && (
+                <LockIcon aria-hidden="true" className="size-3.5" />
+              )}
+              <span>
+                Override all overridable alerts ({tierStats.overridableAlerts})
+              </span>
             </Button>
           )}
           {hiddenOptionalCount > 0 && (
             <Button
               type="button"
               size="sm"
-              variant="secondary"
+              variant="tertiary"
               onClick={() => setShowOptionalColumns((prev) => !prev)}
             >
               {showOptionalColumns
                 ? "Show fewer columns"
-                : `Show ${hiddenOptionalCount} optional columns`}
+                : `+${hiddenOptionalCount} columns`}
             </Button>
           )}
           {counts.needingAttention > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              loading={downloadingIssues}
-              onClick={onDownloadIssues}
-            >
-              <DownloadIcon aria-hidden="true" className="size-3.5" />
-              <span>Download issues as .xlsx</span>
-            </Button>
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="tertiary"
+                onClick={handleDownloadSkippedCsv}
+              >
+                <DownloadIcon aria-hidden="true" className="size-3.5" />
+                <span>Download skipped/blocked (.csv)</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="tertiary"
+                loading={downloadingIssues}
+                onClick={onDownloadIssues}
+              >
+                <DownloadIcon aria-hidden="true" className="size-3.5" />
+                <span>Issues (.xlsx)</span>
+              </Button>
+            </>
           )}
         </div>
       </div>
 
       {isCostCentreEntity && onBulkAssignProfitCentre && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">
               Bulk assign Profit Centre
@@ -826,69 +964,89 @@ export function ImportReviewGrid({
         </div>
       )}
 
-      {/* Virtualized Review DataGrid */}
+      {/* Virtualized Flush Edge-to-Edge Inline-Editable DataGrid */}
       {loading ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+        <div className="flex flex-col gap-2 rounded-lg bg-card p-4 shadow-container">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
-        </div>
-      ) : filteredRows.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-surface p-6">
-          <p className="text-sm font-medium text-foreground">
-            No matching rows
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Adjust your filter chips or search query to inspect other rows.
-          </p>
-          {(filterBucket !== "all" || attentionOnly || search.trim()) && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setFilterBucket("all");
-                setAttentionOnly(false);
-                setSearch("");
-              }}
-            >
-              Reset filters
-            </Button>
-          )}
         </div>
       ) : (
-        <div
-          ref={scrollParentRef}
-          className="rounded-lg border border-border bg-card overflow-hidden"
-        >
-          <DataGrid
-            data={filteredRows}
-            columns={columns}
-            getRowId={(r) => String(r.rowNumber)}
-            embedded
-            density="comfortable"
-            showToolbar={false}
-            showPagination={false}
-            virtualized
-            rowHeight={62}
-            features={{
-              sorting: false,
-              columnResizing: true,
-              columnPinning: true,
-              inlineEdit: true,
-              spreadsheetNav: true,
-              virtualize: true,
-              pagination: false,
-              globalSearch: false,
-              columnFilters: false,
-              densityControl: false,
-              contextMenu: true,
-              mobileCardView: false,
-            }}
-          />
-        </div>
+        <DataGrid
+          data={filteredRows}
+          columns={columns}
+          getRowId={(r) => String(r.rowNumber)}
+          density="comfortable"
+          headerTabs={
+            <SavedViewTabs
+              tabs={viewTabs}
+              value={tierFilter}
+              onValueChange={(next) => setTierFilter(next as ReviewTierFilter)}
+            />
+          }
+          editable
+          onCellEdit={handleInlineCellEdit}
+          showToolbar
+          showPagination={false}
+          virtualized
+          rowHeight={60}
+          emptyTitle="No rows in this filter"
+          emptyDescription="Switch tabs or clear your search query to inspect other imported rows."
+          emptyActionLabel="Show all rows"
+          onEmptyAction={() => setTierFilter("all")}
+          features={{
+            sorting: false,
+            columnResizing: true,
+            columnPinning: true,
+            inlineEdit: true,
+            spreadsheetNav: true,
+            virtualize: true,
+            pagination: false,
+            globalSearch: true,
+            columnFilters: false,
+            densityControl: false,
+            contextMenu: true,
+            mobileCardView: false,
+          }}
+        />
       )}
+
+      <Dialog open={overrideConfirmOpen} onOpenChange={setOverrideConfirmOpen}>
+        <DialogPopup>
+          <DialogHeader>
+            <DialogTitle>Override all overridable alerts?</DialogTitle>
+            <DialogDescription>
+              Create {tierStats.likelyDuplicates} likely duplicate
+              {tierStats.likelyDuplicates === 1 ? "" : "s"} and{" "}
+              {tierStats.warnings} flagged warning row
+              {tierStats.warnings === 1 ? "" : "s"} anyway.
+              {tierStats.blocked > 0
+                ? ` ${tierStats.blocked} hard-blocked row${tierStats.blocked === 1 ? "" : "s"} still require fixes or skipping.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setOverrideConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => {
+                onBulkAcceptSimilar();
+                setOverrideConfirmOpen(false);
+              }}
+            >
+              Confirm override ({tierStats.overridableAlerts})
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
     </div>
   );
 }

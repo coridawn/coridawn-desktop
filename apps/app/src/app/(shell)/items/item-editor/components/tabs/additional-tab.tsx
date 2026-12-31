@@ -1,22 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@coridawn/ui/components/patterns";
-import { Input } from "@coridawn/ui/components/ui/input";
-import { Label } from "@coridawn/ui/components/ui/label";
-import { Textarea } from "@coridawn/ui/components/ui/textarea";
-import {
-  FileTextIcon,
-  TrashIcon,
-  ImageAdd02Icon,
-} from "@coridawn/ui/components/ui/icons";
 import { FileDrop } from "@coridawn/ui/components/patterns/file-drop";
+import { Badge } from "@coridawn/ui/components/reui/badge";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { FormField } from "@coridawn/ui/components/ui/field";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@coridawn/ui/components/ui/form-card";
+import { TrashIcon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { Input } from "@coridawn/ui/components/ui/input";
+import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import { useItemEditor } from "../../context/item-context";
 
 const ACCEPTED_IMAGE_TYPES =
@@ -34,7 +30,6 @@ export function AdditionalTab() {
   const [cfKey, setCfKey] = useState("");
   const [cfVal, setCfVal] = useState("");
 
-  // Media files handling (drag & drop)
   const handleImagesSelected = (files: File[]) => {
     files.forEach((file) => {
       if (file.type.startsWith("image/")) {
@@ -133,24 +128,13 @@ export function AdditionalTab() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-      {/* ------------------------------------------------------------------ */}
-      {/* Product Images & Media (Drag & Drop)                               */}
-      {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-100 @3xl/main:col-span-2">
-        <CardHeader className="p-3.5 pb-1!">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <ImageAdd02Icon className="size-3.5 text-foreground" />
-            <span>Product Images & Media Gallery</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          <p className="text-xs text-muted-foreground">
-            Drag and drop item photos for catalog, sales orders, and
-            customer-facing catalogs. Supports PNG, JPG, WebP, GIF, SVG, and
-            AVIF.
-          </p>
-
+    <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-2">
+      <FormCard id="card-media-gallery" className="@3xl/main:col-span-2">
+        <FormCardHeader
+          title="Product Images & Media"
+          description="Upload product photos or paste an image URL. Supports PNG, JPG, WebP, GIF, SVG, and AVIF."
+        />
+        <FormCardBody className="flex flex-col gap-4">
           <FileDrop
             accept={ACCEPTED_IMAGE_TYPES}
             maxFiles={10}
@@ -158,204 +142,213 @@ export function AdditionalTab() {
             className="w-full"
           />
 
-          {/* Quick URL entry for remote images */}
-          <div className="flex gap-2 pt-1">
-            <Input
-              size="sm"
-              placeholder="Or paste remote image URL (e.g. https://cdn.example.com/item.webp)..."
-              value={newMediaUrl}
-              onChange={(e) => setNewMediaUrl(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddMediaUrl();
-                }
-              }}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleAddMediaUrl}
-              disabled={!newMediaUrl.trim()}
-              className="shrink-0"
-            >
-              Add URL
-            </Button>
-          </div>
-
-          {/* Media previews grid */}
-          {data.media && data.media.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 pt-2 border-t border-border/40">
-              {data.media.map((imgUrl, idx) => (
-                <div
-                  key={idx}
-                  className="group relative flex flex-col items-center justify-center rounded-xl border border-border/80 bg-muted/30 p-1.5 aspect-square overflow-hidden"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={imgUrl}
-                    alt={`Product item ${idx + 1}`}
-                    className="h-full w-full object-contain rounded-lg"
-                  />
-                  {idx === 0 && (
-                    <span className="absolute left-2 top-2 rounded bg-foreground/80 px-1.5 py-0.5 text-xs font-semibold text-background">
-                      Cover
-                    </span>
-                  )}
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="icon"
-                    onClick={() => handleRemoveMedia(idx)}
-                    title="Remove image"
-                    className="absolute right-2 top-2 rounded-full bg-background/90 text-destructive shadow-100 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground"
-                  >
-                    <TrashIcon className="size-3.5" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ------------------------------------------------------------------ */}
-      {/* Attachments & Files                                                */}
-      {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100)">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <FileTextIcon className="size-3.5 text-foreground" />
-            <span>Attachments & Document Links</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          <div className="flex gap-2">
-            <Input
-              placeholder="Paste document / specification PDF URL..."
-              value={newAttachment}
-              onChange={(e) => setNewAttachment(e.target.value)}
-              className="h-8 text-xs"
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleAddAttachment}
-              disabled={!newAttachment.trim()}
-              className="h-8 shrink-0 text-xs"
-            >
-              Add file
-            </Button>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            {!data.attachments || data.attachments.length === 0 ? (
-              <span className="text-xs text-muted-foreground">
-                No documents attached.
-              </span>
-            ) : (
-              data.attachments.map((att, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs"
-                >
-                  <span className="truncate">{att}</span>
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="sm"
-                    onClick={() => handleRemoveAttachment(idx)}
-                    className="size-6 p-0 text-muted-foreground hover:text-destructive"
-                  >
-                    <TrashIcon className="size-3.5" />
-                  </Button>
-                </div>
-              ))
-            )}
-          </div>
-
-          {/* Tags */}
-          <div className="flex flex-col gap-1.5 pt-2 border-t border-border/40">
-            <Label className="text-xs font-medium text-foreground">
-              Categorization tags
-            </Label>
+          <FormField id="item-media-url" label="Image URL">
             <div className="flex gap-2">
               <Input
-                placeholder="e.g. Fast-moving, Fragile, Import..."
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
+                id="item-media-url"
+                size="sm"
+                placeholder="https://cdn.example.com/item.webp"
+                value={newMediaUrl}
+                onChange={(e) => setNewMediaUrl(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    handleAddTag();
+                    handleAddMediaUrl();
                   }
                 }}
-                className="h-7 text-xs"
               />
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={handleAddTag}
-                disabled={!newTag.trim()}
-                className="h-7 shrink-0 text-xs"
+                onClick={handleAddMediaUrl}
+                disabled={!newMediaUrl.trim()}
+                className="shrink-0"
               >
-                Add
+                Add URL
               </Button>
             </div>
-            <div className="flex flex-wrap gap-1 pt-1">
-              {data.tags?.map((t) => (
-                <span
-                  key={t}
-                  className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-foreground"
+          </FormField>
+
+          {data.media && data.media.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 border-t border-border-subdued pt-4 sm:grid-cols-4 md:grid-cols-6">
+              {data.media.map((imgUrl, idx) => (
+                <div
+                  key={idx}
+                  className="group relative flex aspect-square flex-col items-center justify-center overflow-hidden rounded-xl bg-surface-secondary/70 p-2"
                 >
-                  <span>{t}</span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imgUrl}
+                    alt={`Product item ${idx + 1}`}
+                    className="h-full w-full rounded-lg object-contain"
+                  />
+                  {idx === 0 && (
+                    <Badge
+                      variant="secondary"
+                      size="xs"
+                      className="absolute top-2 left-2"
+                    >
+                      Cover
+                    </Badge>
+                  )}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon-sm"
+                    onClick={() => handleRemoveMedia(idx)}
+                    aria-label={`Remove image ${idx + 1}`}
+                    className="absolute top-2 right-2 rounded-full opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 text-destructive hover:text-destructive"
+                  >
+                    <TrashIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </FormCardBody>
+      </FormCard>
+
+      <FormCard id="card-attachments-tags">
+        <FormCardHeader
+          title="Documents & Tags"
+          description="Attach specification links and tags for quick filtering."
+        />
+        <FormCardBody className="flex flex-col gap-4">
+          <FormField id="item-attachment-url" label="Document link">
+            <div className="flex gap-2">
+              <Input
+                id="item-attachment-url"
+                size="sm"
+                placeholder="Paste specification or PDF URL..."
+                value={newAttachment}
+                onChange={(e) => setNewAttachment(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddAttachment();
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleAddAttachment}
+                disabled={!newAttachment.trim()}
+                className="shrink-0"
+              >
+                Add file
+              </Button>
+            </div>
+          </FormField>
+
+          {data.attachments && data.attachments.length > 0 ? (
+            <div className="flex flex-col divide-y divide-border-subdued rounded-xl bg-surface-secondary/50 px-3">
+              {data.attachments.map((att, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between gap-2 py-2 text-xs"
+                >
+                  <span className="truncate text-foreground">{att}</span>
                   <Button
                     type="button"
                     variant="tertiary"
-                    size="icon"
-                    onClick={() => handleRemoveTag(t)}
-                    aria-label={`Remove tag ${t}`}
-                    className="size-4 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive"
+                    size="icon-sm"
+                    aria-label={`Remove attachment ${idx + 1}`}
+                    onClick={() => handleRemoveAttachment(idx)}
+                    className="text-muted-foreground hover:text-destructive"
                   >
-                    ×
+                    <TrashIcon className="size-3.5" aria-hidden="true" />
                   </Button>
-                </span>
+                </div>
               ))}
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              No documents attached yet.
+            </span>
+          )}
 
-      {/* ------------------------------------------------------------------ */}
-      {/* Custom Specification Attributes & Notes                            */}
-      {/* ------------------------------------------------------------------ */}
-      <Card className="shadow-(--p-shadow-100)">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Custom Attributes & Internal Notes
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          {/* Custom Fields Table */}
-          <div className="flex flex-col gap-2">
-            <Label className="text-xs font-medium text-foreground">
-              Custom attributes
-            </Label>
+          <div className="border-t border-border-subdued pt-4">
+            <FormField id="item-new-tag" label="Categorization tags">
+              <div className="flex gap-2">
+                <Input
+                  id="item-new-tag"
+                  size="sm"
+                  placeholder="e.g. Fast-moving, Fragile, Import..."
+                  value={newTag}
+                  onChange={(e) => setNewTag(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddTag();
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleAddTag}
+                  disabled={!newTag.trim()}
+                  className="shrink-0"
+                >
+                  Add
+                </Button>
+              </div>
+            </FormField>
+            {data.tags && data.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-2.5">
+                {data.tags.map((t) => (
+                  <Badge key={t} variant="secondary" className="gap-1 pr-1">
+                    <span>{t}</span>
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="icon-sm"
+                      onClick={() => handleRemoveTag(t)}
+                      aria-label={`Remove tag ${t}`}
+                      className="size-4 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive"
+                    >
+                      <XIcon className="size-3" aria-hidden="true" />
+                    </Button>
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+        </FormCardBody>
+      </FormCard>
+
+      <FormCard id="card-custom-attributes">
+        <FormCardHeader
+          title="Custom Attributes & Notes"
+          description="Add custom item specs and private accounting notes."
+        />
+        <FormCardBody className="flex flex-col gap-4">
+          <FormField id="item-cf-key" label="Custom attributes">
             <div className="flex gap-2">
               <Input
+                id="item-cf-key"
+                size="sm"
                 placeholder="Attribute (e.g. Voltage)"
                 value={cfKey}
                 onChange={(e) => setCfKey(e.target.value)}
-                className="h-7 text-xs"
               />
               <Input
+                id="item-cf-val"
+                aria-label="Attribute value"
+                size="sm"
                 placeholder="Value (e.g. 230V AC)"
                 value={cfVal}
                 onChange={(e) => setCfVal(e.target.value)}
-                className="h-7 text-xs"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddCustomField();
+                  }
+                }}
               />
               <Button
                 type="button"
@@ -363,19 +356,21 @@ export function AdditionalTab() {
                 size="sm"
                 onClick={handleAddCustomField}
                 disabled={!cfKey.trim()}
-                className="h-7 shrink-0 text-xs"
+                className="shrink-0"
               >
                 Add
               </Button>
             </div>
+          </FormField>
 
-            <div className="flex flex-col gap-1 pt-1">
+          {customFields.length > 0 && (
+            <div className="flex flex-col divide-y divide-border-subdued rounded-xl bg-surface-secondary/50 px-3">
               {customFields.map((cf, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between rounded-md bg-muted/40 px-2 py-1 text-xs"
+                  className="flex items-center justify-between gap-2 py-2 text-xs"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-semibold text-foreground">
                       {cf.key}:
                     </span>{" "}
@@ -384,42 +379,42 @@ export function AdditionalTab() {
                   <Button
                     type="button"
                     variant="tertiary"
-                    size="sm"
+                    size="icon-sm"
+                    aria-label={`Remove attribute ${cf.key}`}
                     onClick={() => handleRemoveCustomField(idx)}
-                    className="size-6 p-0 text-muted-foreground hover:text-destructive"
+                    className="text-muted-foreground hover:text-destructive"
                   >
-                    <TrashIcon className="size-3" />
+                    <TrashIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                 </div>
               ))}
             </div>
-          </div>
+          )}
 
-          {/* Internal Accounting Notes */}
-          <div className="flex flex-col gap-1 pt-2 border-t border-border/40">
-            <Label
-              htmlFor="item-internal-notes"
-              className="text-xs font-medium text-foreground"
-            >
-              Internal accounting notes
-            </Label>
-            <Textarea
+          <div className="border-t border-border-subdued pt-4">
+            <FormField
               id="item-internal-notes"
-              placeholder="Private notes visible only to accounting staff..."
-              value={data.notes || ""}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "notes",
-                  value: e.target.value || null,
-                })
-              }
-              rows={3}
-              className="resize-none text-xs"
-            />
+              label="Internal accounting notes"
+              hint="Private notes visible only to your internal accounting team."
+            >
+              <Textarea
+                id="item-internal-notes"
+                placeholder="Notes for internal review..."
+                value={data.notes || ""}
+                onChange={(e) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "notes",
+                    value: e.target.value || null,
+                  })
+                }
+                rows={3}
+                className="resize-none"
+              />
+            </FormField>
           </div>
-        </CardContent>
-      </Card>
+        </FormCardBody>
+      </FormCard>
     </div>
   );
 }

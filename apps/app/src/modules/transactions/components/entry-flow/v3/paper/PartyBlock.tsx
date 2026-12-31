@@ -5,10 +5,17 @@ import type { FlowAccount } from "@coridawn/services/transactions";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import {
+  HelpCircleIcon,
   RefreshCwIcon,
   TruckIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { cn } from "@coridawn/ui/lib/utils";
 import {
   InlineCombobox,
@@ -74,6 +81,8 @@ export function PartyBlock({
   className,
 }: PartyBlockProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
+  const shell = useOptionalShell();
+  const isFounderSimple = shell ? shell.isFounderSimple : true;
 
   const entities: EntityOption[] = React.useMemo(
     () =>
@@ -175,9 +184,9 @@ export function PartyBlock({
       data-testid="paper-party-block"
       data-template-party={canonicalTemplate}
       className={cn(
-        "flex flex-col gap-2.5",
+        "flex flex-col gap-2.5 print:gap-1",
         canonicalTemplate === "classic-tally-gst" &&
-          "border border-paper-foreground p-3",
+          "border border-paper-foreground p-3 print:p-2",
         className,
       )}
     >
@@ -203,7 +212,11 @@ export function PartyBlock({
         <InlineEntityCombobox
           id="party-picker-button"
           label={blockTitle}
-          placeholder="Select a Client or Enter GSTIN"
+          placeholder={
+            blueprint.partyRole === "supplier"
+              ? "Select a Supplier or Enter GSTIN"
+              : "Select a Client or Enter GSTIN"
+          }
           entities={entities}
           selectedId={selectedPartyId}
           onSelect={onSelectPartyId}
@@ -235,7 +248,31 @@ export function PartyBlock({
 
       {/* Place of Supply & Dynamic Supply Type Badge */}
       <div className="flex flex-wrap items-center gap-1">
-        <span className="text-caption text-paper-muted">Place of Supply:</span>
+        <span className="inline-flex items-center gap-1 text-caption text-paper-muted">
+          <span>Place of Supply:</span>
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="icon"
+                  aria-label="What is Place of Supply?"
+                  className="size-4 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground voucher-no-print"
+                >
+                  <HelpCircleIcon className="size-3" aria-hidden="true" />
+                </Button>
+              }
+            />
+            <PopoverPopup
+              align="start"
+              className="w-64 p-2.5 text-xs leading-relaxed text-foreground"
+            >
+              The buyer&apos;s state determines GST type: same state splits into
+              CGST + SGST; a different state uses IGST.
+            </PopoverPopup>
+          </Popover>
+        </span>
         <InlineCombobox
           id="place-of-supply-select"
           ariaLabel="Place of supply"
@@ -248,10 +285,19 @@ export function PartyBlock({
         />
         <Badge
           variant={isInterState ? "info-light" : "success-light"}
-          className="text-badge"
+          className="text-badge print:hidden"
         >
-          {isInterState ? "Inter-State · IGST" : "Intra-State · CGST + SGST"}
+          {isFounderSimple
+            ? isInterState
+              ? "Different state → IGST"
+              : "Same state → CGST + SGST"
+            : isInterState
+              ? "Inter-State · IGST"
+              : "Intra-State · CGST + SGST"}
         </Badge>
+        <span className="hidden print:inline text-caption text-paper-muted">
+          · {isInterState ? "Inter-state (IGST)" : "Intra-state (CGST + SGST)"}
+        </span>
       </div>
 
       {/* Ship To / Consignee Address (Optional Chip + Inline Editor) */}

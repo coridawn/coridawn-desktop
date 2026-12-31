@@ -19,10 +19,11 @@ import {
 } from "@/hooks/use-gstin-autofill";
 import { usePincodeAutofill } from "@/hooks/use-pincode-autofill";
 import { IndianAddressAutocomplete } from "@/components/integrations/indian-address-autocomplete";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { ContextualSaveBar } from "@coridawn/ui/components/ui/contextual-save-bar";
+import { FormWell } from "@coridawn/ui/components/ui/progressive-well";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
@@ -34,15 +35,9 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import {
   CopyIcon,
@@ -76,7 +71,6 @@ import { setNegativeStockAction } from "@/app/(shell)/stock/actions";
 import type { BooksHealthReport } from "@coridawn/kernel";
 import { ROLE_MATRIX } from "@coridawn/services/security";
 import type { NegativeStockPolicy } from "@coridawn/services/stock";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 
 function CopyReadonlyField({
   label,
@@ -325,32 +319,104 @@ export function ProfileSettingsPanel({
     });
   };
 
+  const profileFormRef = React.useRef<HTMLFormElement | null>(null);
+
+  const isDirty = React.useMemo(() => {
+    const initial = bundle.company;
+    return (
+      legalName !== initial.legalName ||
+      tradeName !== (initial.tradeName ?? "") ||
+      gstin !== (initial.gstin ?? "") ||
+      gstRegistrationType !== (initial.gstRegistrationType ?? "regular") ||
+      businessType !== (initial.businessType ?? "proprietorship") ||
+      constitutionOther !== (initial.constitutionOther ?? "") ||
+      multiGodownEnabled !== Boolean(initial.multiGodownEnabled) ||
+      numberFormat !==
+        (initial.numberFormat === "international"
+          ? "international"
+          : "indian") ||
+      phone !== (initial.phone ?? "") ||
+      email !== (initial.email ?? "") ||
+      address !== (initial.address ?? "") ||
+      city !== (initial.city ?? "") ||
+      pincode !== (initial.pincode ?? "")
+    );
+  }, [
+    bundle.company,
+    legalName,
+    tradeName,
+    gstin,
+    gstRegistrationType,
+    businessType,
+    constitutionOther,
+    multiGodownEnabled,
+    numberFormat,
+    phone,
+    email,
+    address,
+    city,
+    pincode,
+  ]);
+
+  const handleResetProfile = () => {
+    const initial = bundle.company;
+    setLegalName(initial.legalName);
+    setTradeName(initial.tradeName ?? "");
+    setGstin(initial.gstin ?? "");
+    setGstRegistrationType(initial.gstRegistrationType ?? "regular");
+    setBusinessType(initial.businessType ?? "proprietorship");
+    setConstitutionOther(initial.constitutionOther ?? "");
+    setMultiGodownEnabled(Boolean(initial.multiGodownEnabled));
+    setNumberFormat(
+      initial.numberFormat === "international" ? "international" : "indian",
+    );
+    setPhone(initial.phone ?? "");
+    setEmail(initial.email ?? "");
+    setAddress(initial.address ?? "");
+    setCity(initial.city ?? "");
+    setPincode(initial.pincode ?? "");
+    setAiFields(new Set());
+    manuallyEditedRef.current.clear();
+    setStatus(null);
+  };
+
   return (
     <div className="flex flex-col gap-6">
+      {bundle.canManage && (
+        <ContextualSaveBar
+          dirty={isDirty}
+          saving={isPending}
+          message="Unsaved settings"
+          saveLabel="Save"
+          discardLabel="Discard"
+          onSave={() => profileFormRef.current?.requestSubmit()}
+          onDiscard={handleResetProfile}
+        />
+      )}
       {checklist && (
-        <section
-          aria-label="Live setup checklist"
-          className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+        <FormWell
+          header={
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-section text-foreground">
+                Company setup checklist
+              </h2>
+              <Badge
+                variant={
+                  checklist.completedCount === checklist.totalCount
+                    ? "success-light"
+                    : "outline"
+                }
+              >
+                {checklist.completedCount} / {checklist.totalCount} complete
+              </Badge>
+            </div>
+          }
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-section text-foreground">
-              Company setup checklist
-            </h2>
-            <Badge
-              variant={
-                checklist.completedCount === checklist.totalCount
-                  ? "success-light"
-                  : "outline"
-              }
-            >
-              {checklist.completedCount} / {checklist.totalCount} complete
-            </Badge>
-          </div>
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-border-subdued">
             {checklist.steps.map((step) => (
               <li
                 key={step.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-xs"
               >
                 <div className="flex flex-col gap-0.5">
                   <span className="font-medium text-foreground">
@@ -359,7 +425,9 @@ export function ProfileSettingsPanel({
                   <span className="text-muted-foreground">{step.detail}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={step.done ? "success-light" : "warning"}>
+                  <Badge
+                    variant={step.done ? "success-light" : "warning-light"}
+                  >
                     {step.done ? "Done" : "Pending"}
                   </Badge>
                   <Button
@@ -373,389 +441,405 @@ export function ProfileSettingsPanel({
               </li>
             ))}
           </ul>
-        </section>
+        </FormWell>
       )}
       <form
+        ref={profileFormRef}
         onSubmit={handleSubmit}
-        className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+        className="flex flex-col gap-6"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-section text-foreground">Company details</h2>
-          {bundle.company.stateCode && (
-            <Badge variant="outline">
-              State Code: {bundle.company.stateCode}
-            </Badge>
-          )}
-        </div>
-
-        {status && (
-          <Alert variant={status.type === "err" ? "error" : "default"}>
-            <AlertDescription>{status.text}</AlertDescription>
-          </Alert>
-        )}
-
-        <RecommendedFieldsNudge
-          entityType="company"
-          values={{
-            legalName,
-            gstin,
-            gstRegistrationType,
-            stateCode: bundle.company.stateCode,
-            phone,
-            email,
-            address,
-            pincode,
-          }}
-          onApplyPatch={(patch) => {
-            if (typeof patch.gstin === "string") setGstin(patch.gstin);
-            if (typeof patch.phone === "string") setPhone(patch.phone);
-            if (typeof patch.email === "string") setEmail(patch.email);
-            if (typeof patch.address === "string") setAddress(patch.address);
-            if (typeof patch.pincode === "string") setPincode(patch.pincode);
-          }}
-        />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-name">Legal name</Label>
-            <Input
-              id="company-name"
-              value={legalName}
-              ai={aiFields.has("legalName")}
-              onChange={(e) => {
-                markEdited("legalName");
-                setLegalName(e.target.value);
-              }}
-              placeholder="Registered business legal name"
-              required
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-trade-name">Trade name</Label>
-            <Input
-              id="company-trade-name"
-              value={tradeName}
-              ai={aiFields.has("tradeName")}
-              onChange={(e) => {
-                markEdited("tradeName");
-                setTradeName(e.target.value);
-              }}
-              placeholder="Optional trading or brand name"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
+        <FormWell
+          header={
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="company-gstin">GSTIN</Label>
-              <div className="flex items-center gap-1.5">
-                {gstinAutofill.status === "verified" && (
-                  <Badge
-                    variant={
-                      gstinAutofill.lookupResult?.provider === "manual"
-                        ? "outline"
-                        : "success-light"
-                    }
-                    size="xs"
-                  >
-                    {gstinAutofill.lookupResult?.provider === "manual"
-                      ? "Format only"
-                      : "Verified"}
-                    {gstinAutofill.lookupResult?.stateName
-                      ? ` · ${gstinAutofill.lookupResult.stateName}`
-                      : ""}
-                  </Badge>
-                )}
-                {gstinAutofill.status === "invalid" && (
-                  <Badge variant="destructive-light" size="xs">
-                    Invalid
-                  </Badge>
-                )}
-                {gstinAutofill.clean.length === 15 &&
-                  gstinAutofill.validation?.valid && (
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="tertiary"
-                      disabled={gstinAutofill.loading}
-                      aria-label="Refresh GSTIN details"
-                      title="Refresh Live GSTIN"
-                      onClick={() => handleLookupCompanyGstin(true)}
-                    >
-                      <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-                    </Button>
-                  )}
-              </div>
-            </div>
-            <Input
-              id="company-gstin"
-              value={gstin}
-              maxLength={15}
-              loading={gstinAutofill.loading}
-              invalid={gstinAutofill.status === "invalid"}
-              onChange={(e) => setGstin(normalizeGstinInput(e.target.value))}
-              placeholder="22AAAAA0000A1Z5"
-              className="uppercase tabular-nums"
-            />
-            <span className="text-xs text-muted-foreground">
-              GSTIN lookup fills registration details; enter business phone and
-              email manually.
-            </span>
-            {gstinAutofill.error && (
-              <p className="text-xs text-destructive">{gstinAutofill.error}</p>
-            )}
-            {gstinMeta && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                <Badge
-                  variant={
-                    gstinMeta.isInactive ? "destructive-light" : "success-light"
-                  }
-                >
-                  {gstinMeta.status}
+              <h2 className="text-section text-foreground">Company details</h2>
+              {bundle.company.stateCode && (
+                <Badge variant="outline">
+                  State Code: {bundle.company.stateCode}
                 </Badge>
-                {gstinMeta.taxpayerType && (
-                  <Badge variant="outline">{gstinMeta.taxpayerType}</Badge>
-                )}
-                {gstinMeta.constitution && (
-                  <span>{gstinMeta.constitution}</span>
-                )}
-              </div>
-            )}
-            <FormIssue
-              issues={
-                validateSettingsCandidate({
-                  gstin,
-                  stateCode: bundle.company.stateCode,
-                  pinCode: pincode,
-                }).issues
-              }
-              field="gstin"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-role">Your role</Label>
-            <Input
-              id="company-role"
-              value={role}
-              readOnly
-              className="bg-muted/30 capitalize"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-phone">Phone number</Label>
-            <Input
-              id="company-phone"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98000 00000"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-email">Business email</Label>
-            <Input
-              id="company-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="accounts@yourbusiness.in"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="company-address-search">
-                Address search (optional)
-              </Label>
-              {placesFillActive && (
-                <div className="flex items-center gap-1.5">
-                  <Badge variant="success-light" size="xs">
-                    Filled from Google Maps
-                  </Badge>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    onClick={() => {
-                      setAddressSearch("");
-                      setPlacesFillActive(false);
-                    }}
-                  >
-                    Clear
-                  </Button>
-                </div>
               )}
             </div>
-            <IndianAddressAutocomplete
-              id="company-address-search"
-              value={addressSearch}
-              stateCode={bundle.company.stateCode}
-              pincode={pincode}
-              clearOnSelect
-              placeholder="Search building, street, or business on Google Maps..."
-              onChange={setAddressSearch}
-              onPlaceResolved={(place) => {
-                setAddressSearch("");
-                setPlacesFillActive(true);
-                setAddress(place.formattedAddress || place.addressLine1);
-                if (place.city) setCity(place.city);
-                if (place.pincode) setPincode(place.pincode);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="company-address">Registered address</Label>
-            <Input
-              id="company-address"
-              value={address}
-              ai={aiFields.has("address")}
-              placeholder="Building, street, industrial area"
-              onChange={(e) => {
-                markEdited("address");
-                setPlacesFillActive(false);
-                setAddress(e.target.value);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-city">City</Label>
-            <Input
-              id="company-city"
-              value={city}
-              ai={aiFields.has("city")}
-              onChange={(e) => {
-                markEdited("city");
-                setCity(e.target.value);
-              }}
-              placeholder="City"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-pincode">PIN code</Label>
-            <Input
-              id="company-pincode"
-              value={pincode}
-              maxLength={6}
-              loading={pinAutofill.loading}
-              ai={aiFields.has("pincode")}
-              onChange={(e) => {
-                markEdited("pincode");
-                setPincode(e.target.value);
-              }}
-              placeholder="400001"
-              className="tabular-nums"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-constitution">Business constitution</Label>
-            <Select
-              disabled={!bundle.canManage}
-              value={businessType}
-              onValueChange={(val) => {
-                if (val) setBusinessType(val);
-              }}
-            >
-              <SelectTrigger id="company-constitution">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {BUSINESS_CONSTITUTIONS.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>
-                    {c.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-            {businessType === "others" && (
+          }
+        >
+          {status && (
+            <Alert variant={status.type === "err" ? "error" : "default"}>
+              <AlertDescription>{status.text}</AlertDescription>
+            </Alert>
+          )}
+
+          <RecommendedFieldsNudge
+            entityType="company"
+            values={{
+              legalName,
+              gstin,
+              gstRegistrationType,
+              stateCode: bundle.company.stateCode,
+              phone,
+              email,
+              address,
+              pincode,
+            }}
+            onApplyPatch={(patch) => {
+              if (typeof patch.gstin === "string") setGstin(patch.gstin);
+              if (typeof patch.phone === "string") setPhone(patch.phone);
+              if (typeof patch.email === "string") setEmail(patch.email);
+              if (typeof patch.address === "string") setAddress(patch.address);
+              if (typeof patch.pincode === "string") setPincode(patch.pincode);
+            }}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-name">Legal name</Label>
               <Input
-                id="company-constitution-other"
-                disabled={!bundle.canManage}
-                value={constitutionOther}
-                onChange={(e) => setConstitutionOther(e.target.value)}
-                placeholder="Specify constitution (e.g. Trust, Society)"
+                id="company-name"
+                value={legalName}
+                ai={aiFields.has("legalName")}
+                onChange={(e) => {
+                  markEdited("legalName");
+                  setLegalName(e.target.value);
+                }}
+                placeholder="Registered business legal name"
+                required
               />
-            )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-gst-reg">GST registration type</Label>
-            <Select
-              disabled={!bundle.canManage}
-              value={gstRegistrationType}
-              onValueChange={(val) => {
-                if (val) setGstRegistrationType(val);
-              }}
-            >
-              <SelectTrigger id="company-gst-reg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {GST_REG_TYPES.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company-number-format">Number format</Label>
-            <Select
-              disabled={!bundle.canManage}
-              value={numberFormat}
-              onValueChange={(val) => {
-                if (val === "indian" || val === "international") {
-                  setNumberFormat(val);
-                }
-              }}
-            >
-              <SelectTrigger id="company-number-format">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                <SelectItem value="indian">
-                  Indian Lakhs / Crores (12,34,567.00)
-                </SelectItem>
-                <SelectItem value="international">
-                  International Millions (1,234,567.00)
-                </SelectItem>
-              </SelectPopup>
-            </Select>
-          </div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-            <div className="flex flex-col gap-0.5">
-              <Label htmlFor="company-multi-godown" className="cursor-pointer">
-                Multi-godown inventory tracking
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Require explicit warehouse selection across invoices and stock
-                moves.
-              </span>
             </div>
-            <Switch
-              id="company-multi-godown"
-              disabled={!bundle.canManage}
-              checked={multiGodownEnabled}
-              onCheckedChange={setMultiGodownEnabled}
-            />
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-trade-name">Trade name</Label>
+              <Input
+                id="company-trade-name"
+                value={tradeName}
+                ai={aiFields.has("tradeName")}
+                onChange={(e) => {
+                  markEdited("tradeName");
+                  setTradeName(e.target.value);
+                }}
+                placeholder="Optional trading or brand name"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="company-gstin">GSTIN</Label>
+                <div className="flex items-center gap-1.5">
+                  {gstinAutofill.status === "verified" && (
+                    <Badge
+                      variant={
+                        gstinAutofill.lookupResult?.provider === "manual"
+                          ? "outline"
+                          : "success-light"
+                      }
+                      size="xs"
+                    >
+                      {gstinAutofill.lookupResult?.provider === "manual"
+                        ? "Format only"
+                        : "Verified"}
+                      {gstinAutofill.lookupResult?.stateName
+                        ? ` · ${gstinAutofill.lookupResult.stateName}`
+                        : ""}
+                    </Badge>
+                  )}
+                  {gstinAutofill.status === "invalid" && (
+                    <Badge variant="destructive-light" size="xs">
+                      Invalid
+                    </Badge>
+                  )}
+                  {gstinAutofill.clean.length === 15 &&
+                    gstinAutofill.validation?.valid && (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="tertiary"
+                        disabled={gstinAutofill.loading}
+                        aria-label="Refresh GSTIN details"
+                        title="Refresh Live GSTIN"
+                        onClick={() => handleLookupCompanyGstin(true)}
+                      >
+                        <RefreshCwIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
+                      </Button>
+                    )}
+                </div>
+              </div>
+              <Input
+                id="company-gstin"
+                value={gstin}
+                maxLength={15}
+                loading={gstinAutofill.loading}
+                invalid={gstinAutofill.status === "invalid"}
+                onChange={(e) => setGstin(normalizeGstinInput(e.target.value))}
+                placeholder="22AAAAA0000A1Z5"
+                className="uppercase tabular-nums"
+              />
+              <span className="text-xs text-muted-foreground">
+                GSTIN lookup fills registration details; enter business phone
+                and email manually.
+              </span>
+              {gstinAutofill.error && (
+                <p className="text-xs text-destructive">
+                  {gstinAutofill.error}
+                </p>
+              )}
+              {gstinMeta && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <Badge
+                    variant={
+                      gstinMeta.isInactive
+                        ? "destructive-light"
+                        : "success-light"
+                    }
+                  >
+                    {gstinMeta.status}
+                  </Badge>
+                  {gstinMeta.taxpayerType && (
+                    <Badge variant="outline">{gstinMeta.taxpayerType}</Badge>
+                  )}
+                  {gstinMeta.constitution && (
+                    <span>{gstinMeta.constitution}</span>
+                  )}
+                </div>
+              )}
+              <FormIssue
+                issues={
+                  validateSettingsCandidate({
+                    gstin,
+                    stateCode: bundle.company.stateCode,
+                    pinCode: pincode,
+                  }).issues
+                }
+                field="gstin"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-role">Your role</Label>
+              <Input
+                id="company-role"
+                value={role}
+                readOnly
+                className="bg-muted/30 capitalize"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-phone">Phone number</Label>
+              <Input
+                id="company-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98000 00000"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-email">Business email</Label>
+              <Input
+                id="company-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="accounts@yourbusiness.in"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="company-address-search">
+                  Address search (optional)
+                </Label>
+                {placesFillActive && (
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="success-light" size="xs">
+                      Filled from Google Maps
+                    </Badge>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="tertiary"
+                      onClick={() => {
+                        setAddressSearch("");
+                        setPlacesFillActive(false);
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <IndianAddressAutocomplete
+                id="company-address-search"
+                value={addressSearch}
+                stateCode={bundle.company.stateCode}
+                pincode={pincode}
+                clearOnSelect
+                placeholder="Search building, street, or business on Google Maps..."
+                onChange={setAddressSearch}
+                onPlaceResolved={(place) => {
+                  setAddressSearch("");
+                  setPlacesFillActive(true);
+                  setAddress(place.formattedAddress || place.addressLine1);
+                  if (place.city) setCity(place.city);
+                  if (place.pincode) setPincode(place.pincode);
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="company-address">Registered address</Label>
+              <Input
+                id="company-address"
+                value={address}
+                ai={aiFields.has("address")}
+                placeholder="Building, street, industrial area"
+                onChange={(e) => {
+                  markEdited("address");
+                  setPlacesFillActive(false);
+                  setAddress(e.target.value);
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-city">City</Label>
+              <Input
+                id="company-city"
+                value={city}
+                ai={aiFields.has("city")}
+                onChange={(e) => {
+                  markEdited("city");
+                  setCity(e.target.value);
+                }}
+                placeholder="City"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-pincode">PIN code</Label>
+              <Input
+                id="company-pincode"
+                value={pincode}
+                maxLength={6}
+                loading={pinAutofill.loading}
+                ai={aiFields.has("pincode")}
+                onChange={(e) => {
+                  markEdited("pincode");
+                  setPincode(e.target.value);
+                }}
+                placeholder="400001"
+                className="tabular-nums"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-constitution">
+                Business constitution
+              </Label>
+              <Select
+                disabled={!bundle.canManage}
+                value={businessType}
+                onValueChange={(val) => {
+                  if (val) setBusinessType(val);
+                }}
+              >
+                <SelectTrigger id="company-constitution">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {BUSINESS_CONSTITUTIONS.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              {businessType === "others" && (
+                <Input
+                  id="company-constitution-other"
+                  disabled={!bundle.canManage}
+                  value={constitutionOther}
+                  onChange={(e) => setConstitutionOther(e.target.value)}
+                  placeholder="Specify constitution (e.g. Trust, Society)"
+                />
+              )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-gst-reg">GST registration type</Label>
+              <Select
+                disabled={!bundle.canManage}
+                value={gstRegistrationType}
+                onValueChange={(val) => {
+                  if (val) setGstRegistrationType(val);
+                }}
+              >
+                <SelectTrigger id="company-gst-reg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {GST_REG_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-number-format">Number format</Label>
+              <Select
+                disabled={!bundle.canManage}
+                value={numberFormat}
+                onValueChange={(val) => {
+                  if (val === "indian" || val === "international") {
+                    setNumberFormat(val);
+                  }
+                }}
+              >
+                <SelectTrigger id="company-number-format">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="indian">
+                    Indian Lakhs / Crores (12,34,567.00)
+                  </SelectItem>
+                  <SelectItem value="international">
+                    International Millions (1,234,567.00)
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-secondary p-3.5">
+              <div className="flex flex-col gap-0.5">
+                <Label
+                  htmlFor="company-multi-godown"
+                  className="cursor-pointer"
+                >
+                  Multi-godown inventory tracking
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  Require explicit warehouse selection across invoices and stock
+                  moves.
+                </span>
+              </div>
+              <Switch
+                id="company-multi-godown"
+                disabled={!bundle.canManage}
+                checked={multiGodownEnabled}
+                onCheckedChange={setMultiGodownEnabled}
+              />
+            </div>
           </div>
-        </div>
 
-        <CopyReadonlyField
-          hint="Share this ID with support when requesting help."
-          label="Company ID"
-          value={bundle.company.id}
-        />
+          <CopyReadonlyField
+            hint="Share this ID with support when requesting help."
+            label="Company ID"
+            value={bundle.company.id}
+          />
 
-        {bundle.canManage && (
-          <div className="flex justify-end pt-2">
-            <Button
-              className="h-9"
-              data-primary-cta
-              disabled={isPending}
-              size="sm"
-              type="submit"
-              loading={isPending}
-            >
-              Save business profile
-            </Button>
-          </div>
-        )}
+          {bundle.canManage && (
+            <div className="flex justify-end pt-2">
+              <Button
+                data-primary-cta
+                disabled={isPending}
+                size="md"
+                type="submit"
+                loading={isPending}
+              >
+                Save business profile
+              </Button>
+            </div>
+          )}
+        </FormWell>
       </form>
     </div>
   );
@@ -783,6 +867,21 @@ export function NumberingSettingsPanel({
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const formRef = React.useRef<HTMLFormElement | null>(null);
+
+  const isDirty =
+    salesPrefix !== bundle.numbering.salesPrefix ||
+    purchasePrefix !== bundle.numbering.purchasePrefix ||
+    paymentPrefix !== bundle.numbering.paymentPrefix ||
+    receiptPrefix !== bundle.numbering.receiptPrefix;
+
+  const handleReset = () => {
+    setSalesPrefix(bundle.numbering.salesPrefix);
+    setPurchasePrefix(bundle.numbering.purchasePrefix);
+    setPaymentPrefix(bundle.numbering.paymentPrefix);
+    setReceiptPrefix(bundle.numbering.receiptPrefix);
+    setStatus(null);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -803,68 +902,84 @@ export function NumberingSettingsPanel({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
-    >
-      <h2 className="text-section text-foreground">Invoice numbering series</h2>
-      <p className="text-xs text-muted-foreground">
-        Set prefixes and sequence formats for your sales, purchases, payments,
-        and receipts.
-      </p>
-      {status && (
-        <Alert variant={status.type === "err" ? "error" : "default"}>
-          <AlertDescription>{status.text}</AlertDescription>
-        </Alert>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sales-prefix">Sales prefix</Label>
-          <Input
-            id="sales-prefix"
-            value={salesPrefix}
-            onChange={(e) => setSalesPrefix(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="purchases-prefix">Purchase prefix</Label>
-          <Input
-            id="purchases-prefix"
-            value={purchasePrefix}
-            onChange={(e) => setPurchasePrefix(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="payments-prefix">Payment prefix</Label>
-          <Input
-            id="payments-prefix"
-            value={paymentPrefix}
-            onChange={(e) => setPaymentPrefix(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="receipts-prefix">Receipt prefix</Label>
-          <Input
-            id="receipts-prefix"
-            value={receiptPrefix}
-            onChange={(e) => setReceiptPrefix(e.target.value)}
-          />
-        </div>
-      </div>
+    <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
       {bundle.canManage && (
-        <div className="flex justify-end pt-2">
-          <Button
-            className="h-9"
-            data-primary-cta
-            disabled={isPending}
-            size="sm"
-            type="submit"
-            loading={isPending}
-          >
-            Save numbering rules
-          </Button>
-        </div>
+        <ContextualSaveBar
+          dirty={isDirty}
+          saving={isPending}
+          message="Unsaved numbering rules"
+          saveLabel="Save"
+          discardLabel="Discard"
+          onSave={() => formRef.current?.requestSubmit()}
+          onDiscard={handleReset}
+        />
       )}
+      <FormWell
+        header={
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-section text-foreground">
+              Invoice numbering series
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Set prefixes and sequence formats for your sales, purchases,
+              payments, and receipts.
+            </p>
+          </div>
+        }
+      >
+        {status && (
+          <Alert variant={status.type === "err" ? "error" : "default"}>
+            <AlertDescription>{status.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="sales-prefix">Sales prefix</Label>
+            <Input
+              id="sales-prefix"
+              value={salesPrefix}
+              onChange={(e) => setSalesPrefix(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="purchases-prefix">Purchase prefix</Label>
+            <Input
+              id="purchases-prefix"
+              value={purchasePrefix}
+              onChange={(e) => setPurchasePrefix(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="payments-prefix">Payment prefix</Label>
+            <Input
+              id="payments-prefix"
+              value={paymentPrefix}
+              onChange={(e) => setPaymentPrefix(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="receipts-prefix">Receipt prefix</Label>
+            <Input
+              id="receipts-prefix"
+              value={receiptPrefix}
+              onChange={(e) => setReceiptPrefix(e.target.value)}
+            />
+          </div>
+        </div>
+        {bundle.canManage && (
+          <div className="flex justify-end pt-2">
+            <Button
+              data-primary-cta
+              disabled={isPending}
+              size="md"
+              type="submit"
+              loading={isPending}
+            >
+              Save numbering rules
+            </Button>
+          </div>
+        )}
+      </FormWell>
     </form>
   );
 }
@@ -905,7 +1020,7 @@ export function NegativeStockSettingsPanel({
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
+    <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
       <div>
         <h2 className="text-section text-foreground">Negative stock policy</h2>
         <p className="text-xs text-muted-foreground">
@@ -1094,6 +1209,21 @@ export function TemplateSettingsPanel({
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const templateFormRef = React.useRef<HTMLFormElement | null>(null);
+
+  const isDirty =
+    documentTitle !== (style?.documentTitle || "Tax Invoice") ||
+    showBankDetails !== (style?.showBankDetails ?? true) ||
+    showPaymentQr !== (style?.showPaymentQr ?? true) ||
+    defaultTerms !== (bundle.company.defaultTerms ?? "");
+
+  const handleResetTemplate = () => {
+    setDocumentTitle(style?.documentTitle || "Tax Invoice");
+    setShowBankDetails(style?.showBankDetails ?? true);
+    setShowPaymentQr(style?.showPaymentQr ?? true);
+    setDefaultTerms(bundle.company.defaultTerms ?? "");
+    setStatus(null);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1115,70 +1245,95 @@ export function TemplateSettingsPanel({
 
   return (
     <form
+      ref={templateFormRef}
       onSubmit={handleSubmit}
-      className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+      className="flex flex-col gap-5"
     >
-      <h2 className="text-section text-foreground">Print &amp; PDF template</h2>
-      {status && (
-        <Alert variant={status.type === "err" ? "error" : "default"}>
-          <AlertDescription>{status.text}</AlertDescription>
-        </Alert>
-      )}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="doc-title">Document title</Label>
-          <Input
-            id="doc-title"
-            value={documentTitle}
-            onChange={(e) => setDocumentTitle(e.target.value)}
-          />
-        </div>
-        <div className="flex items-center justify-between rounded-md border p-3">
-          <div>
-            <div className="text-sm font-medium">Show bank details</div>
-            <div className="text-xs text-muted-foreground">
-              Print bank account number and IFSC code at the bottom of bills.
-            </div>
-          </div>
-          <Switch
-            checked={showBankDetails}
-            onCheckedChange={setShowBankDetails}
-          />
-        </div>
-        <div className="flex items-center justify-between rounded-md border p-3">
-          <div>
-            <div className="text-sm font-medium">Show payment QR code</div>
-            <div className="text-xs text-muted-foreground">
-              Display dynamic UPI QR code on printed sales bills for quick scan.
-            </div>
-          </div>
-          <Switch checked={showPaymentQr} onCheckedChange={setShowPaymentQr} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="terms-notes">Terms and conditions</Label>
-          <Textarea
-            id="terms-notes"
-            value={defaultTerms}
-            onChange={(e) => setDefaultTerms(e.target.value)}
-            rows={3}
-            placeholder="Enter standard payment terms printed on your invoices"
-          />
-        </div>
-      </div>
       {bundle.canManage && (
-        <div className="flex justify-end pt-2">
-          <Button
-            className="h-9"
-            data-primary-cta
-            disabled={isPending}
-            size="sm"
-            type="submit"
-            loading={isPending}
-          >
-            Save template settings
-          </Button>
-        </div>
+        <ContextualSaveBar
+          dirty={isDirty}
+          saving={isPending}
+          message="Unsaved template"
+          saveLabel="Save"
+          discardLabel="Discard"
+          onSave={() => templateFormRef.current?.requestSubmit()}
+          onDiscard={handleResetTemplate}
+        />
       )}
+      <FormWell
+        header={
+          <h2 className="text-section text-foreground">
+            Print &amp; PDF template
+          </h2>
+        }
+      >
+        {status && (
+          <Alert variant={status.type === "err" ? "error" : "default"}>
+            <AlertDescription>{status.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="doc-title">Document title</Label>
+            <Input
+              id="doc-title"
+              value={documentTitle}
+              onChange={(e) => setDocumentTitle(e.target.value)}
+            />
+          </div>
+          <div className="divide-y divide-border-subdued rounded-xl bg-surface-secondary px-4">
+            <div className="flex items-center justify-between gap-3 py-3.5">
+              <div>
+                <div className="text-sm font-medium">Show bank details</div>
+                <div className="text-xs text-muted-foreground">
+                  Print bank account number and IFSC code at the bottom of
+                  bills.
+                </div>
+              </div>
+              <Switch
+                checked={showBankDetails}
+                onCheckedChange={setShowBankDetails}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 py-3.5">
+              <div>
+                <div className="text-sm font-medium">Show payment QR code</div>
+                <div className="text-xs text-muted-foreground">
+                  Display dynamic UPI QR code on printed sales bills for quick
+                  scan.
+                </div>
+              </div>
+              <Switch
+                checked={showPaymentQr}
+                onCheckedChange={setShowPaymentQr}
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="terms-notes">Terms and conditions</Label>
+            <Textarea
+              id="terms-notes"
+              value={defaultTerms}
+              onChange={(e) => setDefaultTerms(e.target.value)}
+              rows={3}
+              placeholder="Enter standard payment terms printed on your invoices"
+            />
+          </div>
+        </div>
+        {bundle.canManage && (
+          <div className="flex justify-end pt-2">
+            <Button
+              data-primary-cta
+              disabled={isPending}
+              size="md"
+              type="submit"
+              loading={isPending}
+            >
+              Save template settings
+            </Button>
+          </div>
+        )}
+      </FormWell>
     </form>
   );
 }
@@ -1237,8 +1392,8 @@ export function TeamSettingsPanel({
         setCpcTrackingEnabled(
           Boolean(
             res.data.settings.effectiveEnabled ||
-              res.data.costCentres.length > 0 ||
-              res.data.profitCentres.length > 0,
+            res.data.costCentres.length > 0 ||
+            res.data.profitCentres.length > 0,
           ),
         );
         setCostCentres(res.data.costCentres);
@@ -1402,38 +1557,36 @@ export function TeamSettingsPanel({
   };
 
   const columns = useMemo<
-    ColumnDef<
-      DataGridFeatures,
-      SettingsBundleData["members"][number],
-      unknown
-    >[]
+    DataTableColumn<SettingsBundleData["members"][number]>[]
   >(
     () => [
       {
-        accessorFn: (member) => member.name || "Team Member",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Name" />
-        ),
-        cell: ({ row }) => (
-          <span className="font-medium">
-            {row.original.name || "Team Member"}
+        header: "Name",
+        dataType: "person",
+        sortable: true,
+        sortValue: (member) => member.name || "Team Member",
+        cell: (member) => (
+          <span className="font-medium text-foreground">
+            {member.name || "Team Member"}
           </span>
         ),
       },
       {
-        accessorKey: "email",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Email" />
-        ),
+        id: "email",
+        header: "Email",
+        dataType: "text",
+        sortable: true,
+        sortValue: (member) => member.email,
+        cell: (member) => <span>{member.email}</span>,
       },
       {
-        accessorKey: "role",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Role" />
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
+        id: "role",
+        header: "Role",
+        dataType: "enum",
+        sortable: true,
+        sortValue: (member) => member.role,
+        cell: (member) => {
           if (!canManageTeam || member.role === "owner") {
             return <span className="capitalize">{member.role}</span>;
           }
@@ -1475,15 +1628,10 @@ export function TeamSettingsPanel({
         },
       },
       {
-        accessorKey: "defaultCostCentreId",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Default Sales Cost Centre"
-          />
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
+        id: "defaultCostCentreId",
+        header: "Default Sales Cost Centre",
+        dataType: "reference",
+        cell: (member) => {
           const ccName =
             costCentres.find((c) => c.id === member.defaultCostCentreId)
               ?.name ?? null;
@@ -1524,15 +1672,10 @@ export function TeamSettingsPanel({
         },
       },
       {
-        accessorKey: "defaultProfitCentreId",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Default Profit Centre"
-          />
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
+        id: "defaultProfitCentreId",
+        header: "Default Profit Centre",
+        dataType: "reference",
+        cell: (member) => {
           const pcName =
             profitCentres.find((p) => p.id === member.defaultProfitCentreId)
               ?.name ?? null;
@@ -1544,11 +1687,7 @@ export function TeamSettingsPanel({
             );
           }
           if (!cpcTrackingEnabled && profitCentres.length === 0) {
-            return (
-              <span className="text-xs text-muted-foreground">
-                None
-              </span>
-            );
+            return <span className="text-xs text-muted-foreground">None</span>;
           }
           return (
             <ProfitCentrePicker
@@ -1573,25 +1712,20 @@ export function TeamSettingsPanel({
         },
       },
       {
-        accessorKey: "isActive",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Status" />
-        ),
-        cell: ({ row }) => (
-          <Badge variant={row.original.isActive ? "success-light" : "outline"}>
-            {row.original.isActive ? "Active" : "Inactive"}
+        id: "isActive",
+        header: "Status",
+        dataType: "status",
+        sortable: true,
+        sortValue: (member) => (member.isActive ? "Active" : "Inactive"),
+        cell: (member) => (
+          <Badge variant={member.isActive ? "success-light" : "outline"}>
+            {member.isActive ? "Active" : "Inactive"}
           </Badge>
         ),
       },
     ],
     [canManageTeam, costCentres, cpcTrackingEnabled, isPending, profitCentres],
   );
-  const table = useTable({
-    features: dataGridFeatures,
-    data: members,
-    columns,
-    getRowId: (member) => member.id,
-  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -1613,26 +1747,18 @@ export function TeamSettingsPanel({
             <AlertDescription>{teamStatus.text}</AlertDescription>
           </Alert>
         )}
-        <div className="overflow-hidden rounded-md border">
-          <DataGrid
-            table={table}
-            recordCount={members.length}
-            emptyMessage="No team members are configured."
-            tableLayout={{
-              ...RECORD_TABLE_LAYOUT,
-              columnsResizable: true,
-              columnsVisibility: false,
-            }}
-          >
-            <DataGridContainer>
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGridContainer>
-            <div className="border-t border-border px-3.5">
-              <DataGridPagination />
-            </div>
-          </DataGrid>
+        <div className="overflow-hidden rounded-lg border border-grid-border">
+          <DataTable
+            embedded
+            density="comfortable"
+            data={members}
+            columns={columns}
+            getRowId={(member) => member.id}
+            emptyTitle="No team members"
+            emptyDescription="No team members are configured."
+            emptyIllustration="settings-team-empty"
+            emptyIllustrationSize="sm"
+          />
         </div>
       </section>
 

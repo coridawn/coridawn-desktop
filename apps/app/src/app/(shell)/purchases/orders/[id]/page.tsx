@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import {
   getProcurementMastersAction,
@@ -22,11 +23,35 @@ export default async function PurchaseOrderDetailPage({
     getProcurementMastersAction(),
     getPurchaseOrderAction(id),
   ]);
-  if (!poRes.ok || !poRes.data || !mastersRes.ok) {
+  if (!poRes.ok || !mastersRes.ok) {
+    return (
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-5">
+        <SceneHeader
+          title="Purchase order"
+          description="View, approve, or receive against this purchase order."
+          icon={
+            <FileTextIcon aria-hidden="true" className="size-5 text-primary" />
+          }
+        />
+        <EmptyState
+          icon={FileTextIcon}
+          title="Could not load purchase order"
+          description={
+            !poRes.ok
+              ? poRes.error
+              : !mastersRes.ok
+                ? mastersRes.error
+                : "Please try again."
+          }
+        />
+      </main>
+    );
+  }
+  if (!poRes.data) {
     notFound();
   }
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-5">
       <SceneHeader
         title={`Purchase order ${poRes.data.poNumber}`}
         description={`${poRes.data.supplierName} · Ordered ${poRes.data.poDate}`}

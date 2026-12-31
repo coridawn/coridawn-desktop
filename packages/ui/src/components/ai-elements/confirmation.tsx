@@ -3,7 +3,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useContext, useMemo } from "react";
 import type { ToolUIPart } from "ai";
-import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { cn } from "@coridawn/ui/lib/utils";
 
@@ -31,7 +30,7 @@ const useConfirmation = () => {
   return ctx;
 };
 
-export type ConfirmationProps = ComponentProps<typeof Alert> & {
+export type ConfirmationProps = ComponentProps<"div"> & {
   approval?: ToolUIPartApproval;
   state: ToolUIPart["state"];
 };
@@ -50,10 +49,12 @@ export const Confirmation = ({
 
   return (
     <ConfirmationContext.Provider value={contextValue}>
-      <Alert
+      <div
+        role="region"
+        aria-label="Action confirmation"
         data-slot="ai-confirmation"
         className={cn(
-          "flex w-full flex-col gap-2.5 border border-border",
+          "flex w-full flex-col gap-2 rounded-xl bg-surface-secondary p-2.5",
           className,
         )}
         {...props}
@@ -62,14 +63,17 @@ export const Confirmation = ({
   );
 };
 
-export type ConfirmationTitleProps = ComponentProps<typeof AlertDescription>;
+export type ConfirmationTitleProps = ComponentProps<"div">;
 
 export const ConfirmationTitle = ({
   className,
   ...props
 }: ConfirmationTitleProps) => (
-  <AlertDescription
-    className={cn("text-xs text-foreground", className)}
+  <div
+    className={cn(
+      "rounded-lg bg-card p-3 text-xs leading-relaxed text-foreground shadow-100",
+      className,
+    )}
     {...props}
   />
 );

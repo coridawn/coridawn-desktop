@@ -16,7 +16,9 @@ export function signOutboundWebhook(input: {
   deliveryId: string;
   timestampEpochSeconds?: number;
 }): SignedOutboundWebhookHeaders {
-  const ts = String(input.timestampEpochSeconds ?? Math.floor(Date.now() / 1000));
+  const ts = String(
+    input.timestampEpochSeconds ?? Math.floor(Date.now() / 1000),
+  );
   const digest = createHmac("sha256", input.secret)
     .update(`${ts}.${input.rawBody}`)
     .digest("hex");
@@ -50,7 +52,9 @@ export function verifyOutboundWebhookSignature(input: {
   const maxSkew = input.maxSkewSeconds ?? 300;
   if (Math.abs(now - ts) > maxSkew) return false;
 
-  const providedHex = input.signatureHeader.slice("sha256=".length).toLowerCase();
+  const providedHex = input.signatureHeader
+    .slice("sha256=".length)
+    .toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(providedHex)) return false;
 
   const expectedHex = createHmac("sha256", input.secret)

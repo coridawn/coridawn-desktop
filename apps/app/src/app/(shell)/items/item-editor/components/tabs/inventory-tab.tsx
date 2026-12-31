@@ -277,7 +277,7 @@ export function InventoryTab() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-md border border-border/60 bg-muted/50 p-3">
+          <div className="flex flex-col gap-2 rounded-xl bg-surface-secondary/70 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-foreground">
                 {m.suggestedOrderLabel}
@@ -342,10 +342,7 @@ export function InventoryTab() {
 
       {/* Batch, Expiry & Traceability */}
       <FormCard id="card-batch-expiry">
-        <FormCardHeader
-          title={m.batchExpiryTitle}
-          info={m.batchExpiryDesc}
-        />
+        <FormCardHeader title={m.batchExpiryTitle} info={m.batchExpiryDesc} />
         <FormCardBody className="@container/card flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col">
@@ -452,7 +449,7 @@ export function InventoryTab() {
           </div>
 
           {(data.isBatchWise || data.trackExpiry) && (
-            <div className="grid grid-cols-1 gap-3 @[20rem]/card:grid-cols-2 rounded-md border border-border/60 bg-muted/40 p-3">
+            <div className="grid grid-cols-1 gap-3 @[20rem]/card:grid-cols-2 rounded-xl bg-surface-secondary/70 p-3.5">
               <div className="flex flex-col gap-1">
                 <Label
                   htmlFor="item-shelf-life"

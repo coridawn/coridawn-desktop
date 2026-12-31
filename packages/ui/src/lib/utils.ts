@@ -4,7 +4,18 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      rounded: [{ rounded: ["control", "card", "frame", "popover", "modal"] }],
+      rounded: [
+        {
+          rounded: [
+            "control",
+            "card",
+            "frame",
+            "popover",
+            "modal",
+            "rail-tile",
+          ],
+        },
+      ],
       shadow: [
         {
           shadow: [
@@ -23,6 +34,11 @@ const twMerge = extendTailwindMerge({
             "button-inset",
             "button-disabled",
             "button-primary",
+            "btn-primary-emphasis",
+            "btn-primary-emphasis-inset",
+            "btn-primary-emphasis-inset-hover",
+            "btn-primary-emphasis-inset-active",
+            "btn-ai-inset",
             "button-critical",
             "button-success",
             "input",
@@ -60,11 +76,31 @@ const twMerge = extendTailwindMerge({
           ],
         },
       ],
+      h: [
+        {
+          h: [
+            "control-micro",
+            "control-compact",
+            "control-xs",
+            "control-sm",
+            "control",
+            "control-default",
+            "control-primary",
+            "control-md",
+            "control-lg",
+            "control-xl",
+          ],
+        },
+      ],
       "font-size": [
         {
           text: [
             "3xs",
             "2xs",
+            "kbd",
+            "rail-label",
+            "home-pill",
+            "micro",
             "nav",
             "caption",
             "label",

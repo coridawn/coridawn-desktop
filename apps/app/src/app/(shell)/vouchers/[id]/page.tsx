@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import {
   getVoucherByIdAction,
   getAccountsForVoucherAction,
@@ -28,17 +30,26 @@ export const metadata: Metadata = {
 
 interface VoucherPageProps {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ mode?: string }>;
+  searchParams?: Promise<{ mode?: string; returnTo?: string }>;
+}
+
+function safeReturnTo(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return undefined;
+  return trimmed;
 }
 
 async function VoucherDetailContent({
   id,
   data,
   initialMode,
+  returnTo,
 }: {
   id: string;
   data: VoucherDetail;
   initialMode?: "amend" | "edit";
+  returnTo?: string;
 }) {
   const [
     accRes,
@@ -172,6 +183,7 @@ async function VoucherDetailContent({
       taxRates={taxRates}
       companyProfile={companyProfile}
       initialMode={initialMode}
+      returnTo={returnTo}
       timeline={timeline}
       taxDocuments={taxDocuments}
       companyName={tenantRes.ok ? tenantRes.tenant.companyName : undefined}
@@ -187,7 +199,7 @@ export default async function VoucherDetailPage({
 }: VoucherPageProps) {
   const [{ id }, query] = await Promise.all([
     params,
-    searchParams ?? Promise.resolve({} as { mode?: string }),
+    searchParams ?? Promise.resolve({} as { mode?: string; returnTo?: string }),
   ]);
   const initialMode =
     query.mode === "amend"
@@ -195,8 +207,22 @@ export default async function VoucherDetailPage({
       : query.mode === "edit"
         ? "edit"
         : undefined;
+  const returnTo = safeReturnTo(query.returnTo);
   const result = await getVoucherByIdAction(id);
-  if (!result.ok) notFound();
+  if (!result.ok) {
+    if (result.code === "NOT_FOUND") {
+      notFound();
+    }
+    return (
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
+        <EmptyState
+          icon={FileTextIcon}
+          title="Could not load voucher"
+          description={result.error}
+        />
+      </main>
+    );
+  }
 
   return (
     <Suspense fallback={<VoucherDetailLoading />}>
@@ -204,6 +230,7 @@ export default async function VoucherDetailPage({
         data={result.data}
         id={id}
         initialMode={initialMode}
+        returnTo={returnTo}
       />
     </Suspense>
   );

@@ -7,16 +7,16 @@ import { cn } from "@coridawn/ui/lib/utils";
 const badgeVariants = cva(
   [
     "relative inline-flex shrink-0 items-center justify-center w-fit rounded-full border-0 h-5 px-2 text-xs font-medium tabular-nums whitespace-nowrap outline-none transition-shadow",
-    "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+    "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-3",
   ],
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground",
-        neutral: "bg-fill-secondary text-foreground",
+        neutral: "border border-border bg-surface-secondary text-foreground",
         outline: "border border-border bg-surface text-foreground",
-        secondary: "bg-fill-secondary text-foreground",
+        secondary: "border border-border bg-surface-secondary text-foreground",
         info: "bg-badge-info text-badge-info-foreground",
         success: "bg-badge-success text-badge-success-foreground",
         warning: "bg-badge-warning text-badge-warning-foreground",

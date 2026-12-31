@@ -39,10 +39,46 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   DataGrid,
   type DataGridColumnDef,
 } from "@coridawn/ui/components/data-grid";
 import { EmptyScene } from "@/components/patterns/empty-scene";
+import type { IllustrationName } from "@coridawn/ui/components/ui/illustration";
+
+function illustrationForReport(id: string): IllustrationName {
+  if (id === "balance-sheet" || id === "trial-balance") {
+    return "reports-balance-sheet-empty";
+  }
+  if (
+    id === "profit-loss" ||
+    id === "cc-pnl" ||
+    id === "pc-pnl" ||
+    id === "pc-comparison"
+  ) {
+    return "reports-pnl-empty";
+  }
+  if (id === "day-book" || id === "cash-bank") {
+    return "reports-daybook-empty";
+  }
+  if (
+    id === "sales-register" ||
+    id === "purchase-register" ||
+    id === "journal-register" ||
+    id === "stock-movement-register" ||
+    id === "cc-voucher-register"
+  ) {
+    return "reports-registers-empty";
+  }
+  if (id === "receivables" || id === "payables") {
+    return "reports-outstandings-empty";
+  }
+  return "reports-empty";
+}
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
 import { AccountGroupCombobox } from "@/components/patterns/account-group-combobox";
@@ -301,7 +337,7 @@ function ReportDataGrid({
         cell: ({ row }) => {
           const cell = row.original.cells[colIdx];
           if (!cell) return null;
-          return (
+          const inner = (
             <span className={cellClass(grid.columns, colIdx, cell)}>
               {cell.href ? (
                 <Link
@@ -314,8 +350,28 @@ function ReportDataGrid({
               ) : (
                 cell.text
               )}
+              {cell.meta ? (
+                <span className="block text-xs font-normal text-muted-foreground tabular-nums">
+                  {cell.meta}
+                </span>
+              ) : null}
             </span>
           );
+          if (cell.tooltip) {
+            return (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span className="inline-block cursor-help underline decoration-dotted decoration-muted-foreground/60 underline-offset-4" />
+                  }
+                >
+                  {inner}
+                </TooltipTrigger>
+                <TooltipPopup>{cell.tooltip}</TooltipPopup>
+              </Tooltip>
+            );
+          }
+          return inner;
         },
         enableSorting: false,
         meta: {
@@ -353,8 +409,9 @@ function ReportDataGrid({
         fullscreen: true,
         virtualize: "auto",
         pagination: true,
-        globalSearch: false,
-        columnFilters: false,
+        globalSearch: true,
+        columnFilters: true,
+        filterBuilder: true,
       }}
     />
   );
@@ -653,6 +710,7 @@ export function ReportView({
         profitCentreId: string | null;
         costCategoryId: string | null;
         excluded: boolean;
+        unitMode: "base" | "pack";
       }
     >,
   ) => {
@@ -674,6 +732,7 @@ export function ReportView({
       profitCentreId: model.profitCentreId ?? null,
       costCategoryId: page.selectedCostCategoryId ?? null,
       excluded: Boolean(model.includeExcludedGodowns),
+      unitMode: model.stockUnitMode ?? ("base" as const),
       ...next,
     };
     const params = new URLSearchParams({
@@ -707,6 +766,9 @@ export function ReportView({
     if (model.hasGodownExclusionToggle && merged.excluded) {
       params.set("excluded", "1");
     }
+    if (model.hasStockUnitToggle && merged.unitMode === "pack") {
+      params.set("unitMode", "pack");
+    }
     router.replace(`${pathname}?${params.toString()}`);
   };
 
@@ -727,7 +789,7 @@ export function ReportView({
         actions={
           <div className="flex items-center gap-1.5 print:hidden">
             <Button
-              size="sm"
+              size="md"
               variant="secondary"
               render={
                 <Link
@@ -736,7 +798,7 @@ export function ReportView({
               }
               className="gap-1.5"
             >
-              <SparklesIcon aria-hidden="true" className="size-3.5" />
+              <SparklesIcon aria-hidden="true" className="size-4" />
               Ask Assistant
             </Button>
             <ExportMenu model={model} />
@@ -754,6 +816,36 @@ export function ReportView({
         <FilterBar
           end={
             <>
+              {model.hasStockUnitToggle && (
+                <div
+                  role="group"
+                  aria-label="Display stock in"
+                  className="inline-flex items-center gap-0.5 rounded-md bg-surface-secondary p-0.5"
+                >
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={
+                      model.stockUnitMode !== "pack" ? "secondary" : "tertiary"
+                    }
+                    aria-pressed={model.stockUnitMode !== "pack"}
+                    onClick={() => push({ unitMode: "base" })}
+                  >
+                    Base unit
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={
+                      model.stockUnitMode === "pack" ? "secondary" : "tertiary"
+                    }
+                    aria-pressed={model.stockUnitMode === "pack"}
+                    onClick={() => push({ unitMode: "pack" })}
+                  >
+                    Pack breakdown
+                  </Button>
+                </div>
+              )}
               {model.hasAccountingView && (
                 <div className="flex items-center gap-2">
                   <Switch
@@ -863,12 +955,12 @@ export function ReportView({
               )}
               {canFilterByGroup && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-56">
+                  <div className="w-44">
                     <AccountGroupCombobox
                       groups={accountGroups}
                       value={selectedGroupId ?? ""}
                       allowAllOption
-                      allOptionLabel="All account groups"
+                      allOptionLabel="All groups"
                       allowCreateGroup={false}
                       ariaLabel="Filter report by account group"
                       onValueChange={(id) => push({ groupId: id || null })}
@@ -988,6 +1080,7 @@ export function ReportView({
 
       {model.pending ? (
         <EmptyScene
+          illustration={illustrationForReport(model.id)}
           description={model.pending}
           icon={BarChart3Icon}
           title={`${model.name} is not built yet`}
@@ -1016,6 +1109,7 @@ export function ReportView({
         </div>
       ) : model.empty ? (
         <EmptyScene
+          illustration={illustrationForReport(model.id)}
           description={`Nothing was posted between ${range}. Change the period, or record an entry.`}
           icon={BarChart3Icon}
           title="No figures for this period"

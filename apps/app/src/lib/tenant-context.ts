@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import type { Period, ReportScope } from "@coridawn/contracts";
 import { extractCompanyHandleFromUrlOrReferer } from "@coridawn/config/handles";
@@ -110,15 +111,25 @@ function getSameOriginRefererHandle(headerList: Headers): string | null {
   }
 }
 
+const requestCache =
+  typeof cache === "function"
+    ? cache
+    : <T extends (...args: never[]) => unknown>(fn: T): T => fn;
+
+const getRequestActiveSession = requestCache(async () => {
+  const headerList = await headers();
+  return getActiveSessionFromHeaders(headerList);
+});
+
 /**
  * Resolves the signed-in user, their active company and that company's handle
- * in one round trip. Priority order preserves multi-tab isolation:
+ * in one round trip, memoized per server request via React cache(). Priority order preserves multi-tab isolation:
  * 1. E2E explicit override (only under E2E_TEST_MODE=1)
  * 2. URL-derived `x-isp-company-id` / `x-isp-company-handle` forwarded by proxy
  * 3. Same-origin `Referer` `/c/{handle}/...` for client `fetch("/api/...")` calls
  * 4. Session `activeCompanyId` / primary active membership fallback
  */
-export async function resolveTenant(): Promise<TenantResolution> {
+async function resolveTenantUncached(): Promise<TenantResolution> {
   const headerList = await headers();
 
   // Explicit test override ONLY when E2E_TEST_MODE=1 and header is supplied
@@ -167,7 +178,7 @@ export async function resolveTenant(): Promise<TenantResolution> {
     }
   }
 
-  const session = await getActiveSessionFromHeaders(headerList);
+  const session = await getRequestActiveSession();
   const userId = session?.userId;
   if (!userId) {
     return { ok: false, block: "signed-out" };
@@ -364,19 +375,23 @@ export async function resolveTenant(): Promise<TenantResolution> {
   return { ok: true, tenant: toTenant(userId, resolution.row) };
 }
 
+export const resolveTenant = requestCache(resolveTenantUncached);
+
 /** Identity only, for pages that greet the user without reading company data. */
-export async function resolveUser(): Promise<{
-  id: string;
-  name: string;
-} | null> {
-  const session = await getActiveSessionFromHeaders(await headers());
-  if (session?.userId)
-    return {
-      id: session.userId,
-      name: session.name ?? session.email ?? "there",
-    };
-  return null;
-}
+export const resolveUser = requestCache(
+  async (): Promise<{
+    id: string;
+    name: string;
+  } | null> => {
+    const session = await getRequestActiveSession();
+    if (session?.userId)
+      return {
+        id: session.userId,
+        name: session.name ?? session.email ?? "there",
+      };
+    return null;
+  },
+);
 
 /** Scopes a report query to the resolved tenant. RLS still enforces the boundary. */
 export function reportScope(tenant: Tenant, period: Period): ReportScope {

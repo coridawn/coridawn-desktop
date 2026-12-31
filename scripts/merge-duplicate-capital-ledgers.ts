@@ -35,13 +35,19 @@ export interface CapitalMergePlan {
   mergedClosingBalance: string;
 }
 
-function signedDecimal(amount: string | null | undefined, type: string | null | undefined): Decimal {
+function signedDecimal(
+  amount: string | null | undefined,
+  type: string | null | undefined,
+): Decimal {
   const val = new Decimal(amount ?? "0");
   const normalized = (type ?? "credit").trim().toLowerCase();
   return normalized === "debit" || normalized === "dr" ? val.neg() : val;
 }
 
-function fromSignedDecimal(signed: Decimal): { balance: string; balanceType: "debit" | "credit" } {
+function fromSignedDecimal(signed: Decimal): {
+  balance: string;
+  balanceType: "debit" | "credit";
+} {
   if (signed.lt(0)) {
     return { balance: signed.abs().toFixed(2), balanceType: "debit" };
   }

@@ -9,6 +9,7 @@ Because managed PostgreSQL providers (such as Supabase or restricted RDS migrati
 Migration `202612101000_maps_corner-geocode-budget.sql` adds `place_id`, `latitude`, `longitude`, and `geo_refreshed_at` to `account` and `godown`, plus the RLS-enforced `maps_usage_daily` table (`company_id`, `usage_date`, `operation`).
 
 **CRITICAL DEPLOY ORDER:** Always apply this migration **before** pushing/deploying `release/ui-maps` to `main`:
+
 1. Set `PROD_MIGRATE=YES` and `DATABASE_URL_DIRECT` (session pooler port `:5432`) and run:
    ```powershell
    node scripts/db-migrate-prod.mjs --confirm-host "<your-db-host>"

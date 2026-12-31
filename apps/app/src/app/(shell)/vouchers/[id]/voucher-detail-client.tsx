@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { invalidateGridResource } from "@coridawn/ui/components/data-grid";
+import { formatVoucherType } from "@coridawn/contracts";
 import { formatDate, formatINR } from "@coridawn/i18n";
 import type {
   FlowAccount,
@@ -21,6 +22,10 @@ import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Quantity } from "@coridawn/ui/components/ui/quantity";
+import {
+  InlineNoteCallout,
+  SegmentHealthBar,
+} from "@coridawn/ui/components/ui/inspector-rail";
 import { Section } from "@coridawn/ui/components/patterns/section";
 import {
   DetailPage,
@@ -30,6 +35,7 @@ import {
   Surface,
   SurfaceTable,
 } from "@coridawn/ui/components/patterns/surface";
+import { ColumnTypeIcon } from "@coridawn/ui/components/ui/column-type-icon";
 import {
   Table,
   TableBody,
@@ -108,6 +114,8 @@ interface VoucherDetailClientProps extends VoucherDetail {
   taxRates?: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
   initialMode?: "amend" | "edit";
+  /** Safe relative return URL (e.g. from TallyPrime report drill-down). */
+  returnTo?: string;
   timeline: TimelineEvent[];
   taxDocuments: TaxDocumentsInitial | null;
   companyName?: string;
@@ -177,6 +185,7 @@ export function VoucherDetailClient({
   taxRates = [],
   companyProfile,
   initialMode,
+  returnTo,
   timeline,
   taxDocuments,
   companyName,
@@ -218,7 +227,7 @@ export function VoucherDetailClient({
     Array<{ text: string; time: string }>
   >([]);
   const [tags, setTags] = useState<string[]>([
-    voucher.voucherType.replace(/_/g, " "),
+    formatVoucherType(voucher.voucherType, "founder"),
     lifecycleTagLabel(voucher.status, voucher.isCancelled),
   ]);
 
@@ -251,6 +260,19 @@ export function VoucherDetailClient({
   const exceedsEwayThreshold = new Decimal(docVm.totals.grandTotal).gt(
     "50000.00",
   );
+
+  React.useEffect(() => {
+    if (!returnTo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const tag = (e.target as HTMLElement | null)?.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      e.preventDefault();
+      router.push(returnTo);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [returnTo, router]);
 
   const handleReverse = () => {
     setErrorMsg(null);
@@ -412,8 +434,8 @@ export function VoucherDetailClient({
     >
       {lifecycleTagLabel(voucher.status, voucher.isCancelled)}
     </Badge>,
-    <Badge key="type" variant="outline" className="capitalize">
-      {voucher.voucherType.replace(/_/g, " ")}
+    <Badge key="type" variant="outline">
+      {formatVoucherType(voucher.voucherType, "founder")}
     </Badge>,
     ...(voucher.isOptional
       ? [
@@ -426,7 +448,24 @@ export function VoucherDetailClient({
 
   return (
     <main>
+      {returnTo && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-surface-secondary px-3 py-2 text-xs">
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            shape="control"
+            className="h-7 px-2"
+            render={<Link href={returnTo} />}
+          >
+            <UndoIcon className="size-3.5" aria-hidden="true" />
+            <span>Back to report</span>
+          </Button>
+          <span className="text-muted-foreground">Press Esc to return</span>
+        </div>
+      )}
       <DetailPage
+        className="max-w-6xl"
         header={
           <SceneHeader
             variant="detail"
@@ -465,34 +504,36 @@ export function VoucherDetailClient({
                       : "Convert to Sales Invoice"}
                   </Button>
                 )}
-                {voucher.voucherType === "sales" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Credit note</span>
-                  </Button>
-                )}
-                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Debit note</span>
-                  </Button>
-                )}
+                {voucher.voucherType === "sales" &&
+                  voucher.status === "posted" && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      render={
+                        <Link
+                          href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
+                        />
+                      }
+                    >
+                      <UndoIcon className="size-3.5" aria-hidden="true" />
+                      <span>Credit note</span>
+                    </Button>
+                  )}
+                {voucher.voucherType === "purchase" &&
+                  voucher.status === "posted" && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      render={
+                        <Link
+                          href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
+                        />
+                      }
+                    >
+                      <UndoIcon className="size-3.5" aria-hidden="true" />
+                      <span>Debit note</span>
+                    </Button>
+                  )}
                 {matchedFlow && (
                   <Button
                     size="sm"
@@ -532,49 +573,6 @@ export function VoucherDetailClient({
                 >
                   <PrinterIcon className="size-3.5" />
                 </Button>
-                {voucher.voucherType === "sales" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Credit note</span>
-                  </Button>
-                )}
-                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Debit note</span>
-                  </Button>
-                )}
-                {matchedFlow && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    title="Duplicate entry"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=${matchedFlow.id}&cloneFromId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <CopyIcon className="size-3.5" aria-hidden="true" />
-                    <span>Clone</span>
-                  </Button>
-                )}
                 <Button
                   type="button"
                   variant="secondary"
@@ -592,49 +590,6 @@ export function VoucherDetailClient({
                 >
                   <DownloadIcon className="size-3.5" />
                 </Button>
-                {voucher.voucherType === "sales" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=sale-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Credit note</span>
-                  </Button>
-                )}
-                {voucher.voucherType === "purchase" && voucher.status === "posted" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=purchase-return&sourceVoucherId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <UndoIcon className="size-3.5" aria-hidden="true" />
-                    <span>Debit note</span>
-                  </Button>
-                )}
-                {matchedFlow && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    title="Duplicate entry"
-                    render={
-                      <Link
-                        href={`/vouchers/new?flow=${matchedFlow.id}&cloneFromId=${voucher.id}`}
-                      />
-                    }
-                  >
-                    <CopyIcon className="size-3.5" aria-hidden="true" />
-                    <span>Clone</span>
-                  </Button>
-                )}
                 <Button
                   type="button"
                   variant="secondary"
@@ -711,11 +666,9 @@ export function VoucherDetailClient({
             )}
 
             {voucher.narration && (
-              <Section title="Entry note" surface>
-                <p className="text-sm leading-relaxed text-foreground">
-                  {voucher.narration}
-                </p>
-              </Section>
+              <InlineNoteCallout label="Entry note">
+                {voucher.narration}
+              </InlineNoteCallout>
             )}
 
             {(() => {
@@ -852,7 +805,7 @@ export function VoucherDetailClient({
             >
               <div className="flex items-center justify-between border-b border-border bg-surface-secondary/50 px-4 py-2.5 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
-                  {voucher.voucherType.replace(/_/g, " ").toUpperCase()}
+                  {formatVoucherType(voucher.voucherType, "ca_pro")}
                 </span>
                 {getVoucherSectionVisibility(voucher.voucherType).godown &&
                   (() => {
@@ -929,7 +882,8 @@ export function VoucherDetailClient({
                       s.itcEligibility ?? matchedVl?.itcEligibility,
                       true,
                     );
-                    const tdsSec = s.tdsSection ?? matchedVl?.tdsSection ?? null;
+                    const tdsSec =
+                      s.tdsSection ?? matchedVl?.tdsSection ?? null;
                     const tdsRt = s.tdsRate ?? matchedVl?.tdsRate ?? null;
                     const upstreamRefs = [
                       s.sourceOrderLineId
@@ -964,7 +918,9 @@ export function VoucherDetailClient({
                             <p className="mt-0.5 text-xs text-muted-foreground">
                               {whName ? `${whName} · ` : ""}
                               {s.unitSymbol || "Nos"}
-                              {matchedAccount ? ` · ${matchedAccount.name}` : ""}
+                              {matchedAccount
+                                ? ` · ${matchedAccount.name}`
+                                : ""}
                               {extraDates.length > 0
                                 ? ` · ${extraDates.join(" · ")}`
                                 : ""}
@@ -1031,17 +987,57 @@ export function VoucherDetailClient({
                         </div>
 
                         <div className="ms-auto flex shrink-0 items-center gap-4 tabular-nums">
-                          <span className="whitespace-nowrap text-muted-foreground">
-                            {formatINR(s.rate)} ×{" "}
-                            <span className="font-semibold text-foreground">
-                              <Quantity
-                                value={String(s.quantity)}
-                                unit={s.unitSymbol ?? undefined}
-                                showUnit={false}
-                                alignRight={false}
-                              />
-                            </span>
-                          </span>
+                          {(() => {
+                            const enteredUnitSym =
+                              s.enteredUnitSymbol ?? s.unitSymbol ?? "Nos";
+                            const matchedStock = s.stockItemId
+                              ? stockItems.find((i) => i.id === s.stockItemId)
+                              : undefined;
+                            const baseUnitSym = matchedStock?.baseUnit ?? "Nos";
+                            let factorDec: Decimal;
+                            try {
+                              factorDec = new Decimal(
+                                s.conversionFactor || "1",
+                              );
+                            } catch {
+                              factorDec = new Decimal(1);
+                            }
+                            const showBaseEq =
+                              factorDec.gt(1) &&
+                              enteredUnitSym.toLowerCase() !==
+                                baseUnitSym.toLowerCase();
+                            const dispQty = String(s.enteredQty ?? s.quantity);
+                            const dispRate = s.ratePerEnteredUnit ?? s.rate;
+                            const computedBase = s.baseQty
+                              ? new Decimal(s.baseQty)
+                                  .toDecimalPlaces(4)
+                                  .toString()
+                              : new Decimal(dispQty || "0")
+                                  .times(factorDec)
+                                  .toDecimalPlaces(4)
+                                  .toString();
+                            return (
+                              <span className="whitespace-nowrap text-muted-foreground">
+                                {formatINR(dispRate)}
+                                {enteredUnitSym
+                                  ? ` / ${enteredUnitSym}`
+                                  : ""} ×{" "}
+                                <span className="font-semibold text-foreground">
+                                  <Quantity
+                                    value={dispQty}
+                                    unit={enteredUnitSym}
+                                    showUnit
+                                    alignRight={false}
+                                  />
+                                </span>
+                                {showBaseEq ? (
+                                  <span className="ml-1.5 text-xs text-muted-foreground">
+                                    ({computedBase} {baseUnitSym})
+                                  </span>
+                                ) : null}
+                              </span>
+                            );
+                          })()}
                           <span className="w-24 whitespace-nowrap text-right font-semibold text-foreground">
                             {formatINR(s.amount)}
                           </span>
@@ -1104,13 +1100,33 @@ export function VoucherDetailClient({
               }
             >
               <SurfaceTable>
-                <Table className="text-xs">
-                  <TableHeader className="bg-surface-secondary">
+                <Table borderless borderedCells>
+                  <TableHeader>
                     <TableRow>
-                      <TableHead className="w-14">Dr / Cr</TableHead>
-                      <TableHead>Account</TableHead>
-                      <TableHead className="text-right">Debit</TableHead>
-                      <TableHead className="text-right">Credit</TableHead>
+                      <TableHead className="w-20">
+                        <span className="inline-flex items-center gap-1.5">
+                          <ColumnTypeIcon dataType="status" />
+                          Dr / Cr
+                        </span>
+                      </TableHead>
+                      <TableHead>
+                        <span className="inline-flex items-center gap-1.5">
+                          <ColumnTypeIcon dataType="reference" />
+                          Account
+                        </span>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <ColumnTypeIcon dataType="currency" />
+                          Debit
+                        </span>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <ColumnTypeIcon dataType="currency" />
+                          Credit
+                        </span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1177,7 +1193,8 @@ export function VoucherDetailClient({
                                   {lineItcLabel && (
                                     <Badge
                                       variant={
-                                        line.itcEligibility === "ineligible_17_5"
+                                        line.itcEligibility ===
+                                        "ineligible_17_5"
                                           ? "warning-light"
                                           : "outline"
                                       }
@@ -1299,7 +1316,8 @@ export function VoucherDetailClient({
                                 </div>
                               )}
                               {(lineAllocs.length > 0 ||
-                                (!cpcContext?.enabled && line.costCentreName)) && (
+                                (!cpcContext?.enabled &&
+                                  line.costCentreName)) && (
                                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                   {lineAllocs.length > 0 ? (
                                     lineAllocs.map((a) => (
@@ -1667,9 +1685,72 @@ export function VoucherDetailClient({
               );
             })()}
 
+            {(() => {
+              const isTradeDoc =
+                voucher.voucherType === "sales" ||
+                voucher.voucherType === "purchase" ||
+                voucher.voucherType === "credit_note" ||
+                voucher.voucherType === "debit_note";
+              if (!isTradeDoc) return null;
+              const todayIso = new Date().toISOString().slice(0, 10) as IsoDate;
+              const dueDates = billAllocations
+                .map((b) => b.dueDate as IsoDate | null)
+                .filter((d): d is IsoDate => Boolean(d));
+              let minDaysRemaining: number | null = null;
+              for (const d of dueDates) {
+                const days = diffDaysIso(todayIso, d);
+                if (minDaysRemaining === null || days < minDaysRemaining) {
+                  minDaysRemaining = days;
+                }
+              }
+              const paymentHealthLevel: 0 | 1 | 2 =
+                voucher.status === "reversed" || voucher.status === "cancelled"
+                  ? 0
+                  : minDaysRemaining !== null && minDaysRemaining < 0
+                    ? 2
+                    : minDaysRemaining !== null && minDaysRemaining <= 7
+                      ? 1
+                      : 0;
+              const paymentHealthText =
+                voucher.status === "reversed" || voucher.status === "cancelled"
+                  ? "Entry closed or reversed."
+                  : minDaysRemaining === null
+                    ? voucher.status === "draft"
+                      ? "Draft voucher — due terms activate on posting."
+                      : "No overdue due date recorded on this document."
+                    : minDaysRemaining < 0
+                      ? `Past due by ${Math.abs(minDaysRemaining)} ${Math.abs(minDaysRemaining) === 1 ? "day" : "days"}.`
+                      : minDaysRemaining === 0
+                        ? "Payment due today."
+                        : minDaysRemaining <= 7
+                          ? `Payment due in ${minDaysRemaining} ${minDaysRemaining === 1 ? "day" : "days"}.`
+                          : `Within terms (${minDaysRemaining} days remaining).`;
+              return (
+                <RailSection title="Payment & ageing">
+                  <p className="text-caption text-foreground">
+                    {paymentHealthText}
+                  </p>
+                  <SegmentHealthBar
+                    level={paymentHealthLevel}
+                    labels={["Within Terms", "Due Soon", "Overdue"]}
+                  />
+                </RailSection>
+              );
+            })()}
+
             <RailSection title="Compliance & Books Check">
+              <SegmentHealthBar
+                level={
+                  !isDoubleEntryBalanced || !isNumberValid
+                    ? 2
+                    : !hasPartyAssigned || exceedsEwayThreshold
+                      ? 1
+                      : 0
+                }
+                labels={["Compliant", "Review", "Action"]}
+              />
               <ul
-                className="flex flex-col gap-1.5 text-xs"
+                className="flex flex-col gap-1.5 text-caption"
                 data-testid="voucher-compliance-checks"
               >
                 <li className="flex items-center justify-between">
@@ -1739,8 +1820,9 @@ export function VoucherDetailClient({
                     className="size-3.5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <span className="capitalize">
-                    Entry type: {voucher.voucherType.replace(/_/g, " ")}
+                  <span>
+                    Entry type:{" "}
+                    {formatVoucherType(voucher.voucherType, "founder")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-foreground">
@@ -1852,7 +1934,8 @@ export function VoucherDetailClient({
                       <span className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/50" />
                       <span className="text-foreground">
                         Entry {voucher.voucherNumber} recorded in{" "}
-                        {voucher.voucherType.replace(/_/g, " ")} register.
+                        {formatVoucherType(voucher.voucherType, "ca_pro")}{" "}
+                        register.
                       </span>
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">

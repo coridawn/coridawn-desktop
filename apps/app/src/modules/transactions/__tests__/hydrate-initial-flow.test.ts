@@ -382,6 +382,12 @@ function baseVoucherDetail(
         quantity: "1.0000",
         billedQuantity: "1.0000",
         unitSymbol: "Pcs",
+        enteredQty: "1.0000",
+        enteredUnitId: null,
+        enteredUnitSymbol: "Pcs",
+        conversionFactor: "1.000000",
+        baseQty: "1.0000",
+        ratePerEnteredUnit: "49.00",
         rate: "49.00",
         amount: "49.00",
         discount: "0.00",
@@ -398,6 +404,9 @@ function baseVoucherDetail(
         tdsSection: null,
         tdsRate: null,
         discountPercent: null,
+        discountType: null,
+        discountValue: null,
+        freeQty: "0.0000",
         sourceOrderLineId: null,
         sourceGrnLineId: null,
         sourceChallanLineId: null,
@@ -850,10 +859,13 @@ describe("hydrateFlowStateFromVoucher", () => {
       discount: "125.00",
       discountPercent: "12.5",
     });
-    assert.deepEqual(computeDiscountPercentFromAmount("2", "500.00", "125.00"), {
-      discount: "125.00",
-      discountPercent: "12.5",
-    });
+    assert.deepEqual(
+      computeDiscountPercentFromAmount("2", "500.00", "125.00"),
+      {
+        discount: "125.00",
+        discountPercent: "12.5",
+      },
+    );
     assert.equal(
       isLineCostCentreNotApplicable({
         flowId: "purchase",
@@ -1116,11 +1128,9 @@ describe("hydrateFlowStateFromVoucher", () => {
     });
     assert.equal(hydrated.items.length, 2);
     const itemAlloc = hydrated.items[0]?.costCentreAllocations?.[0] as
-      | { postingType?: string; profitCentreId?: string }
-      | undefined;
+      { postingType?: string; profitCentreId?: string } | undefined;
     const freightAlloc = hydrated.items[1]?.costCentreAllocations?.[0] as
-      | { postingType?: string; profitCentreId?: string }
-      | undefined;
+      { postingType?: string; profitCentreId?: string } | undefined;
     assert.equal(itemAlloc?.postingType, "STATISTICAL");
     assert.equal(itemAlloc?.profitCentreId, pcUuid);
     assert.equal(freightAlloc?.postingType, "REAL");
@@ -1129,8 +1139,18 @@ describe("hydrateFlowStateFromVoucher", () => {
 
     const breakdown = formatAllocationBreakdownLines(
       [
-        { costCentreId: ccRealUuid, costCentreName: "Admin Team", percent: "60", amount: "3000.00" },
-        { costCentreId: ccStatUuid, costCentreName: "Procurement Desk", percent: "40", amount: "2000.00" },
+        {
+          costCentreId: ccRealUuid,
+          costCentreName: "Admin Team",
+          percent: "60",
+          amount: "3000.00",
+        },
+        {
+          costCentreId: ccStatUuid,
+          costCentreName: "Procurement Desk",
+          percent: "40",
+          amount: "2000.00",
+        },
       ],
       new Map([[ccRealUuid, { name: "Admin Team" }]]),
     );

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { APP_URL } from "@coridawn/config/urls";
 import { recordAdaptationSignalBackground } from "@coridawn/services/ai";
 import { systemClock, type ReportScope } from "@coridawn/contracts";
@@ -28,6 +29,7 @@ import {
   type EntryFlow,
   type FlowId,
 } from "@coridawn/services/transactions/flows";
+import { sanitizeActionError } from "@/lib/safe-error";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import type {
   CompanyInvoiceProfile,
@@ -60,8 +62,11 @@ export async function getFlowAccountsAction(): Promise<
   } catch (err) {
     return {
       ok: false,
-      error:
-        err instanceof Error ? err.message : "Could not load your accounts.",
+      error: sanitizeActionError(
+        err,
+        "Could not load your accounts.",
+        "flow-actions:listAccounts",
+      ),
       code: "ACCOUNTS_FAILED",
     };
   }
@@ -80,7 +85,11 @@ export async function getOpenBillsAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Could not load open bills.",
+      error: sanitizeActionError(
+        err,
+        "Could not load open bills.",
+        "flow-actions:listOpenBills",
+      ),
       code: "BILLS_FAILED",
     };
   }
@@ -92,12 +101,20 @@ export async function createPartyAction(
   const gate = await writeGate("master:write");
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
   try {
-    return { ok: true, data: await service.createParty(gate.scope, party) };
+    const created = await service.createParty(gate.scope, party);
+    revalidatePath("/", "layout");
+    revalidatePath("/parties");
+    revalidatePath("/sales/customers");
+    revalidatePath("/purchases/suppliers");
+    return { ok: true, data: created };
   } catch (err) {
     return {
       ok: false,
-      error:
-        err instanceof Error ? err.message : "Could not create that party.",
+      error: sanitizeActionError(
+        err,
+        "Could not create that party.",
+        "flow-actions:createParty",
+      ),
       code: "PARTY_FAILED",
     };
   }
@@ -247,6 +264,10 @@ export async function postFlowAction(
       });
     }
 
+    revalidatePath("/", "layout");
+    revalidatePath("/vouchers");
+    revalidatePath("/purchases/bills");
+    revalidatePath("/sales/invoices");
     return {
       ok: true,
       data: posted,
@@ -297,6 +318,10 @@ export async function amendFlowAction(
       },
     );
 
+    revalidatePath("/", "layout");
+    revalidatePath("/vouchers");
+    revalidatePath("/purchases/bills");
+    revalidatePath("/sales/invoices");
     return {
       ok: true,
       data: amended,
@@ -323,13 +348,18 @@ export async function saveFlowDraftAction(
     return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
   }
   try {
+    const saved = await service.saveFlowDraft(
+      gate.scope,
+      { ...submission, flow },
+      voucherId,
+    );
+    revalidatePath("/", "layout");
+    revalidatePath("/vouchers");
+    revalidatePath("/purchases/bills");
+    revalidatePath("/sales/invoices");
     return {
       ok: true,
-      data: await service.saveFlowDraft(
-        gate.scope,
-        { ...submission, flow },
-        voucherId,
-      ),
+      data: saved,
     };
   } catch (err) {
     return {

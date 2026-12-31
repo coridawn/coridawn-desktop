@@ -55,10 +55,13 @@ function createMockKernelTx(initialRows?: {
     select: () => ({
       from: () => ({
         where: () =>
-          Object.assign(Promise.resolve(currentVoucher ? [currentVoucher] : []), {
-            limit: async () => (currentVoucher ? [currentVoucher] : []),
-            for: async () => (currentVoucher ? [currentVoucher] : []),
-          }),
+          Object.assign(
+            Promise.resolve(currentVoucher ? [currentVoucher] : []),
+            {
+              limit: async () => (currentVoucher ? [currentVoucher] : []),
+              for: async () => (currentVoucher ? [currentVoucher] : []),
+            },
+          ),
       }),
     }),
     insert: (table: unknown) => ({
@@ -125,9 +128,7 @@ describe("Phase 1.3 Lifecycle State Machine, Draft Numbering, Audit Hash & Maste
 
     for (const [from, targets] of Object.entries(ALLOWED_VOUCHER_TRANSITIONS)) {
       for (const target of targets) {
-        expect(() =>
-          assertValidVoucherTransition(from, target),
-        ).not.toThrow();
+        expect(() => assertValidVoucherTransition(from, target)).not.toThrow();
       }
     }
 
@@ -183,9 +184,8 @@ describe("Phase 1.3 Lifecycle State Machine, Draft Numbering, Audit Hash & Maste
     expect(res.voucher.voucherNumber).toBe("DRAFT");
     expect(res.voucher.status).toBe("draft");
     expect(res.voucher.draftRef).toMatch(/^DRF-[A-F0-9]{6}$/);
-    const insertedVoucher = mock.inserts.find(
-      (i) => i.table === schema.voucher,
-    )?.values as Record<string, unknown>;
+    const insertedVoucher = mock.inserts.find((i) => i.table === schema.voucher)
+      ?.values as Record<string, unknown>;
     expect(insertedVoucher.voucherNumber).toBe("DRAFT");
     expect(insertedVoucher.customVoucherNumber).toBe(false);
   });
@@ -288,9 +288,13 @@ describe("Phase 1.3 Lifecycle State Machine, Draft Numbering, Audit Hash & Maste
     // Tamper event 2 payload without updating hash
     const tamperedPayloadChain = [
       validChain[0]!,
-      { ...validChain[1]!, afterData: { status: "posted", total_amount: "999.00" } },
+      {
+        ...validChain[1]!,
+        afterData: { status: "posted", total_amount: "999.00" },
+      },
     ];
-    const tamperedPayloadRes = verifyCanonicalAuditEventList(tamperedPayloadChain);
+    const tamperedPayloadRes =
+      verifyCanonicalAuditEventList(tamperedPayloadChain);
     expect(tamperedPayloadRes.ok).toBe(false);
     expect(tamperedPayloadRes.firstBrokenId).toBe("ev-2");
 
@@ -337,7 +341,9 @@ describe("Phase 1.3 Lifecycle State Machine, Draft Numbering, Audit Hash & Maste
 
     const root = parseXml(tallyXml);
     const extracted = extractEntity(root, "godown");
-    const rec = extracted.records.find((r) => r.sourceName === "Pune Warehouse");
+    const rec = extracted.records.find(
+      (r) => r.sourceName === "Pune Warehouse",
+    );
     expect(rec).toBeDefined();
     const godown = rec?.payload as GodownRecord;
     expect(godown.address).toBe("Plot 7, Chakan MIDC, Phase II");
@@ -414,7 +420,12 @@ describe.runIf(dbReachable)(
               narration: `Concurrent post #${i + 1}`,
               isInvoice: true,
               lines: [
-                { accountId: debtorId, debit: "100.00", credit: "0.00", isParty: true },
+                {
+                  accountId: debtorId,
+                  debit: "100.00",
+                  credit: "0.00",
+                  isParty: true,
+                },
                 { accountId: salesId, debit: "0.00", credit: "100.00" },
               ],
             }),
@@ -441,7 +452,12 @@ describe.runIf(dbReachable)(
           voucherType: "sales",
           date: "2026-05-11",
           lines: [
-            { accountId: debtorId, debit: "50.00", credit: "0.00", isParty: true },
+            {
+              accountId: debtorId,
+              debit: "50.00",
+              credit: "0.00",
+              isParty: true,
+            },
             { accountId: salesId, debit: "0.00", credit: "50.00" },
           ],
         }),
@@ -458,8 +474,11 @@ describe.runIf(dbReachable)(
       ).rejects.toThrow();
 
       const db = createDb();
-      const chainRes = await withTenantTx(client, companyId, userId, async (tx) =>
-        verifyAuditEventChain(tx, companyId),
+      const chainRes = await withTenantTx(
+        client,
+        companyId,
+        userId,
+        async (tx) => verifyAuditEventChain(tx, companyId),
       );
       expect(chainRes.ok).toBe(true);
       expect(chainRes.checkedRows).toBeGreaterThan(0);
@@ -472,17 +491,26 @@ describe.runIf(dbReachable)(
         }),
       ).rejects.toThrow();
 
-      const draftRes = await withTenantTx(client, companyId, userId, async (tx) =>
-        createDraftVoucher(tx, {
-          companyId,
-          userId,
-          voucherType: "sales",
-          date: "2026-05-12",
-          lines: [
-            { accountId: debtorId, debit: "25.00", credit: "0.00", isParty: true },
-            { accountId: salesId, debit: "0.00", credit: "25.00" },
-          ],
-        }),
+      const draftRes = await withTenantTx(
+        client,
+        companyId,
+        userId,
+        async (tx) =>
+          createDraftVoucher(tx, {
+            companyId,
+            userId,
+            voucherType: "sales",
+            date: "2026-05-12",
+            lines: [
+              {
+                accountId: debtorId,
+                debit: "25.00",
+                credit: "0.00",
+                isParty: true,
+              },
+              { accountId: salesId, debit: "0.00", credit: "25.00" },
+            ],
+          }),
       );
       expect(draftRes.voucher.voucherNumber).toBe("DRAFT");
       const post52 = await withTenantTx(client, companyId, userId, async (tx) =>

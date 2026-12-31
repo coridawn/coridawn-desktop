@@ -336,7 +336,7 @@ export function BusinessProfileDialog({
 
               {/* Section 1: Legal Identity & GST */}
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h4 className="text-xs font-semibold text-muted-foreground">
                   Company Identity & GST
                 </h4>
 
@@ -559,7 +559,7 @@ export function BusinessProfileDialog({
 
               {/* Section 2: Bank Settlement Details & UPI QR */}
               <div className="space-y-3 pt-3 border-t border-border/80">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                   <CreditCardIcon className="size-3.5" />
                   <span>Bank & Settlement Accounts</span>
                 </div>
@@ -674,7 +674,7 @@ export function BusinessProfileDialog({
               {/* Section 3: Authorised Signatory & Signature */}
               <div className="space-y-3 pt-3 border-t border-border/80">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                     <EditIcon className="size-3.5" />
                     <span>Authorised Signatory & Stamp</span>
                   </div>
@@ -749,7 +749,7 @@ export function BusinessProfileDialog({
 
               {/* Section 4: Default Terms & Notes */}
               <div className="space-y-3 pt-3 border-t border-border/80">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h4 className="text-xs font-semibold text-muted-foreground">
                   Default Terms & Notes
                 </h4>
 

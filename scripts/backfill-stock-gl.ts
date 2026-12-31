@@ -37,7 +37,12 @@ export interface BackfillTenantReport {
     adjustmentAmount: string;
     contraAccountName: string;
     diffAfter: string;
-    status: "balanced" | "planned" | "applied" | "skipped_periodic" | "blocked_locked";
+    status:
+      | "balanced"
+      | "planned"
+      | "applied"
+      | "skipped_periodic"
+      | "blocked_locked";
     reason?: string;
   }>;
 }
@@ -130,13 +135,17 @@ export async function runStockGlBackfill(
 ): Promise<BackfillSummary> {
   const userId = options.userId ?? "backfill-stock-gl";
   const companies = options.companyId
-    ? await client<{ id: string; legal_name: string; books_begin_date: string | null }[]>`
+    ? await client<
+        { id: string; legal_name: string; books_begin_date: string | null }[]
+      >`
         SELECT id::text AS id, legal_name, books_begin_date::text AS books_begin_date
         FROM company
         WHERE id = ${options.companyId}::uuid
         ORDER BY created_at ASC
       `
-    : await client<{ id: string; legal_name: string; books_begin_date: string | null }[]>`
+    : await client<
+        { id: string; legal_name: string; books_begin_date: string | null }[]
+      >`
         SELECT id::text AS id, legal_name, books_begin_date::text AS books_begin_date
         FROM company
         ORDER BY created_at ASC
@@ -260,9 +269,7 @@ export async function runStockGlBackfill(
             const valDec = new Decimal(mo.value || "0");
             const qtyDec = new Decimal(mo.qty || "0");
             const rateDec = new Decimal(mo.rate || "0");
-            const effVal = valDec.gt(0)
-              ? valDec
-              : qtyDec.times(rateDec);
+            const effVal = valDec.gt(0) ? valDec : qtyDec.times(rateDec);
             const effRate = rateDec.gt(0)
               ? rateDec
               : qtyDec.gt(0)
@@ -366,9 +373,12 @@ export async function runStockGlBackfill(
             : new Decimal(0);
           const subDec = new Decimal(r.subledger_value || "0").plus(pendingVal);
           const glDec = new Decimal(r.gl_balance || "0");
-          const diffDec = subDec.minus(glDec).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+          const diffDec = subDec
+            .minus(glDec)
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
           const obRaw = new Decimal(r.opening_balance ?? "0");
-          const obSigned = r.opening_balance_type === "Cr" ? obRaw.neg() : obRaw;
+          const obSigned =
+            r.opening_balance_type === "Cr" ? obRaw.neg() : obRaw;
           const usesRevalContra = !obSigned.isZero();
           const contraName = usesRevalContra
             ? "Opening Stock Revaluation Difference"

@@ -3,7 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { sanitizeToolSlugLeakage, type VoiceCallSummaryPayload } from "@coridawn/ai";
+import {
+  sanitizeToolSlugLeakage,
+  type VoiceCallSummaryPayload,
+} from "@coridawn/ai";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 import { StreamingMarkdown } from "./streaming-markdown";
 import {

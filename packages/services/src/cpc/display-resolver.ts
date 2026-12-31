@@ -1,3 +1,4 @@
+import { formatVoucherType } from "@coridawn/contracts";
 import { sql } from "drizzle-orm";
 import type { Tx } from "./masters";
 import { getCpcSchemaCapsInTx } from "./schema-compat";
@@ -12,7 +13,9 @@ export function isValidUuid(value: unknown): value is string {
   return typeof value === "string" && STRICT_UUID_REGEX.test(value.trim());
 }
 
-function normalizeUuidIds(ids?: readonly (string | null | undefined)[]): string[] {
+function normalizeUuidIds(
+  ids?: readonly (string | null | undefined)[],
+): string[] {
   if (!ids || ids.length === 0) return [];
   const seen = new Set<string>();
   for (const raw of ids) {
@@ -25,7 +28,9 @@ function normalizeUuidIds(ids?: readonly (string | null | undefined)[]): string[
   return Array.from(seen);
 }
 
-function normalizeTextIds(ids?: readonly (string | null | undefined)[]): string[] {
+function normalizeTextIds(
+  ids?: readonly (string | null | undefined)[],
+): string[] {
   if (!ids || ids.length === 0) return [];
   const seen = new Set<string>();
   for (const raw of ids) {
@@ -291,7 +296,8 @@ export async function resolveCpcEntityLabelsInTx(
           code: string | null;
           status: string;
           lifecycle_state: string;
-        }>(sql`
+        }>(
+          sql`
           SELECT
             id::text AS id,
             name,
@@ -300,8 +306,12 @@ export async function resolveCpcEntityLabelsInTx(
             ${caps.costCentreLifecycle ? sql`COALESCE(lifecycle_state, 'ACTIVE')` : sql`'ACTIVE'`} AS lifecycle_state
           FROM cost_centre
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(ccIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              ccIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -333,7 +343,8 @@ export async function resolveCpcEntityLabelsInTx(
           code: string | null;
           status: string;
           lifecycle_state: string;
-        }>(sql`
+        }>(
+          sql`
           SELECT
             id::text AS id,
             name,
@@ -342,8 +353,12 @@ export async function resolveCpcEntityLabelsInTx(
             ${caps.costCentreLifecycle ? sql`COALESCE(lifecycle_state, 'ACTIVE')` : sql`'ACTIVE'`} AS lifecycle_state
           FROM profit_centre
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(pcIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              pcIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -374,12 +389,17 @@ export async function resolveCpcEntityLabelsInTx(
           name: string;
           code: string | null;
           active: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, code, active
           FROM cost_category
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(catIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              catIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -413,12 +433,17 @@ export async function resolveCpcEntityLabelsInTx(
           code: string | null;
           is_archived: boolean;
           is_party: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, code, is_archived, is_party
           FROM account
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(acctUnionIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              acctUnionIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -465,12 +490,17 @@ export async function resolveCpcEntityLabelsInTx(
           name: string;
           code: string | null;
           archived_at: string | null;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, code, archived_at::text
           FROM account_group
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(agIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              agIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -503,23 +533,29 @@ export async function resolveCpcEntityLabelsInTx(
           voucher_type: string;
           status: string;
           is_cancelled: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, voucher_number, voucher_type, status, is_cancelled
           FROM voucher
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(vIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              vIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const num = r.voucher_number?.trim() || "Draft";
-            const label = formatEntityDisplayLabel(num, r.voucher_type);
+            const typeLabel = formatVoucherType(r.voucher_type, "ca_pro");
+            const label = formatEntityDisplayLabel(num, typeLabel);
             const isActive = !r.is_cancelled && r.status !== "cancelled";
             const statusLabel = isActive ? null : "Cancelled";
             registerLabel(result, result.vouchers, {
               id: r.id,
               kind: "voucher",
               name: num,
-              code: r.voucher_type,
+              code: typeLabel,
               label,
               statusLabel,
               displayLabelWithStatus: formatDisplayLabelWithStatus(
@@ -542,12 +578,17 @@ export async function resolveCpcEntityLabelsInTx(
           sku: string | null;
           is_active: boolean;
           status: string;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, sku, is_active, status
           FROM stock_item
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(siIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              siIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.sku);
@@ -578,12 +619,17 @@ export async function resolveCpcEntityLabelsInTx(
           id: string;
           name: string;
           is_active: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, is_active
           FROM stock_group
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(sgIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              sgIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = r.name.trim();
@@ -614,12 +660,17 @@ export async function resolveCpcEntityLabelsInTx(
           name: string;
           code: string | null;
           is_active: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, code, is_active
           FROM godown
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(gdIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              gdIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -649,14 +700,20 @@ export async function resolveCpcEntityLabelsInTx(
           id: string;
           name: string | null;
           email: string;
-        }>(sql`
+        }>(
+          sql`
           SELECT id, name, email
           FROM "user"
-          WHERE id IN (${sql.join(dbUserIds.map((id) => sql`${id}`), sql`, `)})
-        `)
+          WHERE id IN (${sql.join(
+            dbUserIds.map((id) => sql`${id}`),
+            sql`, `,
+          )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
-            const displayName = r.name?.trim() || r.email?.trim() || "Team member";
+            const displayName =
+              r.name?.trim() || r.email?.trim() || "Team member";
             registerLabel(result, result.users, {
               id: r.id,
               kind: "user",
@@ -680,12 +737,17 @@ export async function resolveCpcEntityLabelsInTx(
           name: string;
           code: string | null;
           active: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, code, active
           FROM reporting_segment
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(segIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              segIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -716,12 +778,17 @@ export async function resolveCpcEntityLabelsInTx(
           name: string;
           code: string | null;
           status: string;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, code, status
           FROM cpc_internal_order
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(ioIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              ioIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -758,12 +825,17 @@ export async function resolveCpcEntityLabelsInTx(
           name: string;
           code: string | null;
           is_active: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, code, is_active
           FROM cpc_activity_type
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(atIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              atIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = formatEntityDisplayLabel(r.name, r.code);
@@ -793,12 +865,17 @@ export async function resolveCpcEntityLabelsInTx(
           id: string;
           name: string;
           is_active: boolean;
-        }>(sql`
+        }>(
+          sql`
           SELECT id::text AS id, name, is_active
           FROM allocation_template
           WHERE company_id = ${companyId}::uuid
-            AND id IN (${sql.join(tplIds.map((id) => sql`${id}::uuid`), sql`, `)})
-        `)
+            AND id IN (${sql.join(
+              tplIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        `,
+        )
         .then((rows) => {
           for (const r of rows) {
             const label = r.name.trim();

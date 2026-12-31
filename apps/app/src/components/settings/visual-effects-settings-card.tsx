@@ -4,13 +4,7 @@ import * as React from "react";
 import { useOptionalShell } from "@/components/shell/shell-context";
 import type { EffectsMode } from "@/lib/shell-preferences";
 import { Badge } from "@coridawn/ui/components/reui/badge";
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@coridawn/ui/components/ui/frame";
+import { FormWell } from "@coridawn/ui/components/ui/progressive-well";
 import { Toggle } from "@coridawn/ui/components/ui/toggle";
 import { cn } from "@coridawn/ui/lib/utils";
 
@@ -48,15 +42,20 @@ export function VisualEffectsSettingsCard() {
   const current: EffectsMode = shell?.prefs?.effectsMode ?? "full";
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle>Performance &amp; visual effects</FrameTitle>
-        <FrameDescription>
-          Tune animations, chart transitions, and GPU shader effects across
-          Coridawn.
-        </FrameDescription>
-      </FrameHeader>
-      <FramePanel className="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <FormWell
+      header={
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-section text-foreground">
+            Performance &amp; visual effects
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Tune animations, chart transitions, and GPU shader effects across
+            Coridawn.
+          </p>
+        </div>
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {EFFECT_OPTIONS.map((opt) => {
           const active = current === opt.value;
           return (
@@ -66,17 +65,20 @@ export function VisualEffectsSettingsCard() {
               style={{ height: "auto" }}
               onPressedChange={() => shell?.setEffectsMode(opt.value)}
               className={cn(
-                "flex w-full flex-col items-start justify-start gap-2 whitespace-normal rounded-card border p-3.5 text-left transition-colors",
+                "flex w-full flex-col items-start justify-start gap-2 whitespace-normal rounded-xl p-3.5 text-left transition-colors",
                 active
-                  ? "border-primary bg-surface-selected ring-1 ring-primary/30"
-                  : "border-border bg-surface-subdued hover:bg-surface-hover",
+                  ? "bg-surface-selected ring-1 ring-primary"
+                  : "bg-surface-secondary hover:bg-surface-hover",
               )}
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-foreground">
                   {opt.title}
                 </span>
-                <Badge variant={active ? "info-light" : "outline"}>
+                <Badge
+                  className="shrink-0 whitespace-nowrap"
+                  variant={active ? "info-light" : "outline"}
+                >
                   {active ? "Active" : opt.badge}
                 </Badge>
               </div>
@@ -86,7 +88,7 @@ export function VisualEffectsSettingsCard() {
             </Toggle>
           );
         })}
-      </FramePanel>
-    </Frame>
+      </div>
+    </FormWell>
   );
 }

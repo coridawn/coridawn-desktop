@@ -30,6 +30,7 @@ import {
   AlertDialogTitle,
 } from "@coridawn/ui/components/ui/alert-dialog";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
@@ -339,12 +340,14 @@ export function BridgeSettingsClient({
     }
   }, []);
 
-  // Bounded 45s SSE stream with automatic reconnect + 3s poll fallback
+  // Bounded 45s SSE stream with automatic reconnect + 10s poll fallback, paused while hidden
   React.useEffect(() => {
     if (typeof EventSource === "undefined") {
       const id = setInterval(() => {
-        void fetchSnapshot();
-      }, 3000);
+        if (!document.hidden) {
+          void fetchSnapshot();
+        }
+      }, 10_000);
       return () => clearInterval(id);
     }
 
@@ -354,10 +357,12 @@ export function BridgeSettingsClient({
     let unmounted = false;
 
     const startPollingFallback = () => {
-      if (fallbackTimer) return;
+      if (fallbackTimer || document.hidden) return;
       fallbackTimer = setInterval(() => {
-        void fetchSnapshot();
-      }, 3000);
+        if (!document.hidden) {
+          void fetchSnapshot();
+        }
+      }, 10_000);
     };
 
     const stopPollingFallback = () => {
@@ -367,8 +372,18 @@ export function BridgeSettingsClient({
       }
     };
 
+    const disconnect = () => {
+      es?.close();
+      es = null;
+      stopPollingFallback();
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
+
     const connect = () => {
-      if (unmounted) return;
+      if (unmounted || document.hidden || es) return;
       es = new EventSource("/api/bridge/v2/stream");
       es.addEventListener("status", (ev) => {
         try {
@@ -390,22 +405,33 @@ export function BridgeSettingsClient({
         setStreamConnected(false);
         es?.close();
         es = null;
+        if (document.hidden) return;
         startPollingFallback();
         if (!unmounted && !reconnectTimer) {
           reconnectTimer = setTimeout(() => {
             reconnectTimer = null;
             connect();
-          }, 3000);
+          }, 10_000);
         }
       };
     };
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setStreamConnected(false);
+        disconnect();
+        return;
+      }
+      void fetchSnapshot();
+      connect();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     connect();
     return () => {
       unmounted = true;
-      es?.close();
-      stopPollingFallback();
-      if (reconnectTimer) clearTimeout(reconnectTimer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      disconnect();
     };
   }, [fetchSnapshot]);
 
@@ -1132,9 +1158,15 @@ export function BridgeSettingsClient({
               ) : snapshot.batches.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <CheckCircleIcon aria-hidden="true" />
-                    </EmptyMedia>
+                    <Illustration
+                      name="import-bridge-empty"
+                      size="md"
+                      fallback={
+                        <EmptyMedia variant="icon">
+                          <CheckCircleIcon aria-hidden="true" />
+                        </EmptyMedia>
+                      }
+                    />
                     <EmptyTitle>No staged sync batches yet</EmptyTitle>
                     <EmptyDescription>
                       Pair a desktop agent or trigger a manual sync to inspect
@@ -1262,9 +1294,15 @@ export function BridgeSettingsClient({
               {snapshot.devices.length === 0 ? (
                 <Empty>
                   <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <LinkIcon aria-hidden="true" />
-                    </EmptyMedia>
+                    <Illustration
+                      name="import-bridge-empty"
+                      size="md"
+                      fallback={
+                        <EmptyMedia variant="icon">
+                          <LinkIcon aria-hidden="true" />
+                        </EmptyMedia>
+                      }
+                    />
                     <EmptyTitle>No desktop devices paired</EmptyTitle>
                     <EmptyDescription>
                       Generate an 8-character pairing code and paste it into the

@@ -3,10 +3,7 @@
 import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
-import {
-  BuildingIcon,
-  CalculatorIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { BuildingIcon, CalculatorIcon } from "@coridawn/ui/components/ui/icons";
 import {
   Tooltip,
   TooltipPopup,
@@ -23,15 +20,16 @@ const MODE_OPTIONS: ReadonlyArray<{
 }> = [
   {
     value: "founder",
-    label: "Founder Simple",
-    shortLabel: "Founder",
-    tooltip: "Founder Simple: plain-English labels & calm spacing",
+    label: "Business",
+    shortLabel: "Business",
+    tooltip: "Business view: Plain-English billing, cashflow & guided GST",
   },
   {
     value: "ca_pro",
-    label: "CA Pro",
-    shortLabel: "CA Pro",
-    tooltip: "CA Pro: Dr/Cr terms, compact registers & F4–F9 shortcuts",
+    label: "Accountant",
+    shortLabel: "Accountant",
+    tooltip:
+      "Accountant view: Dr/Cr journals, F4 to F9 shortcuts & compact registers",
   },
 ];
 
@@ -41,11 +39,11 @@ export function WorkspaceModeSwitcher({ className }: { className?: string }) {
   return (
     <div
       role="group"
-      aria-label="Workspace mode"
+      aria-label="Workspace view"
       data-slot="workspace-mode-switcher"
       data-workspace-mode={workspaceMode}
       className={cn(
-        "flex items-center gap-0.5 rounded-full border border-border bg-surface-secondary p-0.5",
+        "flex h-8 items-center gap-0.5 rounded-full bg-shell-pill-bg p-0.5",
         className,
       )}
     >
@@ -64,9 +62,9 @@ export function WorkspaceModeSwitcher({ className }: { className?: string }) {
                   data-mode-option={option.value}
                   onClick={() => setWorkspaceMode(option.value)}
                   className={cn(
-                    "gap-1 rounded-full",
+                    "h-7 gap-1 rounded-full",
                     active
-                      ? "bg-page-bg text-foreground"
+                      ? "bg-card text-primary-subtle-foreground shadow-100"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -75,7 +73,9 @@ export function WorkspaceModeSwitcher({ className }: { className?: string }) {
                 </Button>
               }
             />
-            <TooltipPopup>{option.tooltip}</TooltipPopup>
+            <TooltipPopup side="bottom" sideOffset={6}>
+              {option.tooltip}
+            </TooltipPopup>
           </Tooltip>
         );
       })}

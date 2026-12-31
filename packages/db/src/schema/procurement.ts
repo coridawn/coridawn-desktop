@@ -14,7 +14,7 @@ import {
 import { sql } from "drizzle-orm";
 import { company } from "./company";
 import { account, voucher } from "./kernel";
-import { godown, stockItem } from "./inventory";
+import { godown, stockItem, unit } from "./inventory";
 
 export const purchaseOrder = pgTable(
   "purchase_order",
@@ -93,6 +93,19 @@ export const purchaseOrderLine = pgTable(
     itemName: text("item_name").notNull(),
     hsnSac: text("hsn_sac"),
     unitSymbol: text("unit_symbol"),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     orderedQty: numeric("ordered_qty", { precision: 18, scale: 6 }).notNull(),
     receivedQty: numeric("received_qty", { precision: 18, scale: 6 })
       .notNull()
@@ -104,6 +117,11 @@ export const purchaseOrderLine = pgTable(
     discount: numeric("discount", { precision: 18, scale: 2 })
       .notNull()
       .default("0.00"),
+    discountType: text("discount_type"),
+    discountValue: numeric("discount_value", { precision: 18, scale: 4 }),
+    freeQty: numeric("free_qty", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
     gstRate: numeric("gst_rate", { precision: 5, scale: 2 })
       .notNull()
       .default("0.00"),
@@ -204,6 +222,19 @@ export const grnLine = pgTable(
     stockItemId: uuid("stock_item_id").references(() => stockItem.id),
     itemName: text("item_name").notNull(),
     unitSymbol: text("unit_symbol"),
+    enteredQty: numeric("entered_qty", { precision: 18, scale: 6 }),
+    enteredUnitId: uuid("entered_unit_id").references(() => unit.id, {
+      onDelete: "set null",
+    }),
+    enteredUnitSymbol: text("entered_unit_symbol"),
+    conversionFactor: numeric("conversion_factor", { precision: 18, scale: 6 })
+      .notNull()
+      .default("1.000000"),
+    baseQty: numeric("base_qty", { precision: 18, scale: 6 }),
+    ratePerEnteredUnit: numeric("rate_per_entered_unit", {
+      precision: 18,
+      scale: 6,
+    }),
     godownId: uuid("godown_id").references(() => godown.id),
     costCentreId: uuid("cost_centre_id"),
     profitCentreId: uuid("profit_centre_id"),
@@ -311,9 +342,12 @@ export const purchaseBillMatch = pgTable(
     isReversed: boolean("is_reversed").notNull().default(false),
     reversedAt: timestamp("reversed_at", { withTimezone: true }),
     reversedBy: text("reversed_by"),
-    reversalVoucherId: uuid("reversal_voucher_id").references(() => voucher.id, {
-      onDelete: "set null",
-    }),
+    reversalVoucherId: uuid("reversal_voucher_id").references(
+      () => voucher.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -394,9 +428,7 @@ export const purchaseOrderRevision = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [
-    uniqueIndex("uq_po_revision_no").on(t.purchaseOrderId, t.revisionNo),
-  ],
+  (t) => [uniqueIndex("uq_po_revision_no").on(t.purchaseOrderId, t.revisionNo)],
 );
 
 export const purchaseOrderApproval = pgTable(

@@ -27,7 +27,11 @@ function sampleValueForSpec(
     if (fallbackKey === "altFactor2") return "24";
     if (fallbackKey === "altRole2") return "sales";
     if (/email/i.test(fallbackKey)) return "synth-import@example.com";
-    if (/^(is|allow|include|rollup|track|reverse|affects|taxInclusive)/i.test(fallbackKey)) {
+    if (
+      /^(is|allow|include|rollup|track|reverse|affects|taxInclusive)/i.test(
+        fallbackKey,
+      )
+    ) {
       return "Yes";
     }
     return "Synthetic Sample";
@@ -38,7 +42,8 @@ function sampleValueForSpec(
 
   if (valueType === "gstin" || k.includes("gstin")) return "27AAAAA0000A1Z2";
   if (valueType === "pan" || k === "pan") return "AAAAA0000A";
-  if (valueType === "email" || k.includes("email")) return "synth-import@example.com";
+  if (valueType === "email" || k.includes("email"))
+    return "synth-import@example.com";
   if (valueType === "phone" || k.includes("phone")) return "9800000011";
   if (valueType === "hsn" || k.includes("hsn") || k === "saccode") {
     return entityType === "services" ? "998311" : "84713010";
@@ -64,7 +69,9 @@ function sampleValueForSpec(
 
 describe("p1-4 importer template derivation & registry round-trip", () => {
   it("derives ENTITY_TARGET_FIELDS and MASTER_IMPORT_CATALOG from FIELD_REGISTRY without dropping importable fields", () => {
-    const importableSpecs = FIELD_REGISTRY.filter((s) => s.importer?.importable);
+    const importableSpecs = FIELD_REGISTRY.filter(
+      (s) => s.importer?.importable,
+    );
     expect(importableSpecs.length).toBeGreaterThan(100);
 
     for (const spec of importableSpecs) {
@@ -79,9 +86,13 @@ describe("p1-4 importer template derivation & registry round-trip", () => {
 
         const catalog = MASTER_IMPORT_CATALOG[entityType];
         expect(catalog).toBeDefined();
-        expect(catalog.advancedColumns.some((c) => c.key === targetKey)).toBe(true);
+        expect(catalog.advancedColumns.some((c) => c.key === targetKey)).toBe(
+          true,
+        );
         if (imp.depth === "basic") {
-          expect(catalog.basicColumns.some((c) => c.key === targetKey)).toBe(true);
+          expect(catalog.basicColumns.some((c) => c.key === targetKey)).toBe(
+            true,
+          );
         }
       }
     }
@@ -116,7 +127,9 @@ describe("p1-4 importer template derivation & registry round-trip", () => {
       const catalog = MASTER_IMPORT_CATALOG[entityType];
       const headers = catalog.advancedColumns.map((c) => c.header);
       const syntheticRow = catalog.advancedColumns.map((c, idx) => {
-        const matchedSpec = specByEntityAndTarget.get(`${entityType}::${c.key}`);
+        const matchedSpec = specByEntityAndTarget.get(
+          `${entityType}::${c.key}`,
+        );
         if (!matchedSpec) {
           const catalogSample = catalog.advancedSamples[0]?.[idx];
           if (catalogSample !== undefined && catalogSample !== "") {

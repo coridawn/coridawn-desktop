@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { suggestHsnMatches } from "@coridawn/contracts";
+import { formatVoucherType, suggestHsnMatches } from "@coridawn/contracts";
 import { validateGstin } from "@coridawn/tax";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import {
@@ -19,6 +19,8 @@ import {
 } from "@coridawn/ui/lib/highlight-match";
 import type { Tenant } from "@/lib/tenant-context";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { ModuleBadgeIcon, type ModuleBadgeId } from "@coridawn/ui";
+import { APP_MODULES } from "@/config/app-modules";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { Dialog, DialogPopup } from "@coridawn/ui/components/ui/dialog";
@@ -30,13 +32,19 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   BookOpenIcon,
   BuildingIcon,
   CalculatorIcon,
+  CornerDownLeftIcon,
   FileTextIcon,
+  FilterIcon,
   PackageIcon,
   SearchIcon,
-  SlidersIcon,
   SparklesIcon,
   StarFilledIcon,
   StarIcon,
@@ -87,9 +95,14 @@ interface UnifiedSearchItem {
   manifestId?: string;
   targetKey?: string;
   isStarred?: boolean;
+  moduleBadgeId?: ModuleBadgeId;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   isAiSuggested?: boolean;
 }
+
+const MODULE_OVERVIEW_BADGE_BY_HREF = new Map<string, ModuleBadgeId>(
+  APP_MODULES.map((m) => [m.overviewHref, m.id] as const),
+);
 
 interface RemoteSearchResponse {
   vouchers: Array<{
@@ -155,6 +168,13 @@ function entryToUnifiedItem(
     entry.kind === "report" && entry.id.startsWith("report.")
       ? `report:${entry.id.slice(7)}`
       : `nav:${entry.id}`;
+  const resolvedHref = resolveEntryHref(entry);
+  const cleanHref =
+    (resolvedHref.split(/[?#]/)[0] || "/").replace(/\/+$/, "") || "/";
+  const moduleBadgeId =
+    entry.kind === "page"
+      ? MODULE_OVERVIEW_BADGE_BY_HREF.get(cleanHref)
+      : undefined;
   return {
     id: `nav:${entry.id}`,
     category: manifestKindToCategory(entry.kind),
@@ -169,11 +189,12 @@ function entryToUnifiedItem(
             ? "Setting"
             : "Action",
     shortcut: entry.shortcut,
-    href: resolveEntryHref(entry),
+    href: resolvedHref,
     actionId: entry.actionId,
     manifestId: entry.id,
     targetKey,
     isStarred: options?.isStarred,
+    moduleBadgeId,
     icon: getNavIcon(entry.icon),
     isAiSuggested: options?.isAiSuggested,
   };
@@ -187,7 +208,7 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
         seg.match ? (
           <mark
             key={i}
-            className="inline bg-primary/15 font-semibold text-foreground"
+            className="inline bg-transparent font-semibold text-foreground"
           >
             {seg.text}
           </mark>
@@ -731,7 +752,7 @@ export function CommandPalette({
           id: `voucher:${v.id}`,
           category: "entries",
           title: `${v.voucherNumber}${v.partyName ? ` · ${v.partyName}` : ""}`,
-          description: `${v.voucherType.replace(/_/g, " ")} · ${v.date}${v.totalAmount ? ` · ₹${v.totalAmount}` : ""}`,
+          description: `${formatVoucherType(v.voucherType, "founder")} · ${v.date}${v.totalAmount ? ` · ₹${v.totalAmount}` : ""}`,
           kindTag: "Entry",
           href: `/vouchers/${v.id}`,
           icon: FileTextIcon,
@@ -996,22 +1017,18 @@ export function CommandPalette({
       return sections;
     }
 
-    const order: Array<Exclude<ResultCategory, "all">> = [
-      "pages",
-      "actions",
-      "reports",
-      "settings",
-      "accounts",
-      "parties",
-      "items",
-      "entries",
-    ];
-    const sections: Array<{ label: string; items: UnifiedSearchItem[] }> = [];
-    for (const cat of order) {
-      const groupItems = filteredItems.filter((i) => i.category === cat);
-      if (groupItems.length > 0) {
-        sections.push({ label: CATEGORY_LABELS[cat], items: groupItems });
+    const seen = new Map<Exclude<ResultCategory, "all">, UnifiedSearchItem[]>();
+    for (const item of filteredItems) {
+      const bucket = seen.get(item.category);
+      if (bucket) {
+        bucket.push(item);
+      } else {
+        seen.set(item.category, [item]);
       }
+    }
+    const sections: Array<{ label: string; items: UnifiedSearchItem[] }> = [];
+    for (const [cat, groupItems] of seen.entries()) {
+      sections.push({ label: CATEGORY_LABELS[cat], items: groupItems });
     }
     return sections;
   }, [query, emptyStateItems, filteredItems]);
@@ -1040,13 +1057,13 @@ export function CommandPalette({
       <DialogPopup
         showCloseButton={false}
         bottomStickOnMobile={false}
-        className="fixed top-[12vh] left-1/2 flex max-h-palette w-palette-mobile max-w-160 -translate-x-1/2 translate-y-0 flex-col overflow-hidden rounded-card bg-surface p-0 text-foreground shadow-dialog"
+        className="fixed top-[12vh] left-1/2 flex max-h-palette w-palette-mobile max-w-160 -translate-x-1/2 translate-y-0 flex-col overflow-hidden rounded-modal bg-card p-0 text-foreground shadow-dialog"
       >
         {/* Header search input */}
-        <div className="flex min-h-11 shrink-0 items-center gap-2.5 border-b border-border px-3.5 py-2">
+        <div className="flex min-h-13 shrink-0 items-center gap-2.5 border-b border-border/50 px-4 py-2.5">
           <SearchIcon
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
+            className="size-4 shrink-0 text-foreground/80"
           />
           {isRoutePrefix && (
             <Badge variant="info-light" className="shrink-0">
@@ -1068,54 +1085,57 @@ export function CommandPalette({
               activeItemId ? `cmd-opt-${activeItemId}` : undefined
             }
             aria-label="Search pages, reports, settings, accounts, parties, items"
-            placeholder="Search pages, GSTIN, HSN, entries — / routes, > actions…"
+            placeholder="Search pages, parties, items, GSTIN, or entries…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             className="flex-1 text-sm"
           />
-          {!query && (
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              aria-label="Quick-jump routes with slash"
-              onClick={() => {
-                setQuery("/");
-                inputRef.current?.focus();
-              }}
-              className="hidden h-auto px-1 py-0.5 text-muted-foreground sm:inline-flex"
-            >
-              <Kbd>/</Kbd>
-            </Button>
-          )}
           {query && (
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Clear search"
-              onClick={() => {
-                setQuery("");
-                inputRef.current?.focus();
-              }}
-            >
-              <XIcon aria-hidden="true" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="icon-sm"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setQuery("");
+                      inputRef.current?.focus();
+                    }}
+                    className="size-7 rounded-full text-muted-foreground hover:text-foreground"
+                  >
+                    <XIcon className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>Clear search</TooltipPopup>
+            </Tooltip>
           )}
           <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant={hiddenCategories.size > 0 ? "secondary" : "tertiary"}
-                  size="icon"
-                  aria-label="Filter result types"
-                />
-              }
-            >
-              <SlidersIcon aria-hidden="true" />
-            </PopoverTrigger>
+            <Tooltip>
+              <PopoverTrigger
+                render={
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant={
+                          hiddenCategories.size > 0 ? "secondary" : "tertiary"
+                        }
+                        size="icon-sm"
+                        aria-label="Filter result types"
+                        className="size-7 rounded-full text-muted-foreground hover:text-foreground"
+                      />
+                    }
+                  />
+                }
+              >
+                <FilterIcon className="size-4" aria-hidden="true" />
+              </PopoverTrigger>
+              <TooltipPopup>Filter result types</TooltipPopup>
+            </Tooltip>
             <PopoverContent
               align="end"
               sideOffset={6}
@@ -1161,11 +1181,11 @@ export function CommandPalette({
           </Popover>
         </div>
 
-        {/* Result-type chips with live counts (shown when query is non-empty) */}
+        {/* Result-type chips with live counts (Shopify soft-chip style) */}
         {query.trim().length > 0 &&
           categoryCounts.all > 0 &&
           !isActionPrefix && (
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/60 px-3.5 py-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-4 pt-2.5 pb-1">
               {(Object.keys(CATEGORY_LABELS) as ResultCategory[]).map((cat) => {
                 const count = categoryCounts[cat];
                 if (cat !== "all" && count === 0) return null;
@@ -1176,12 +1196,25 @@ export function CommandPalette({
                     type="button"
                     size="sm"
                     aria-pressed={isSelected}
-                    variant={isSelected ? "primary" : "secondary"}
+                    variant="tertiary"
                     onClick={() => setActiveCategory(cat)}
-                    className="tabular-nums"
+                    className={cn(
+                      "h-7 rounded-lg px-2.5 text-xs font-medium tabular-nums shadow-none",
+                      isSelected
+                        ? "bg-primary-subtle text-primary-subtle-foreground hover:bg-primary-subtle"
+                        : "bg-surface-secondary text-foreground hover:bg-muted",
+                    )}
                   >
-                    {CATEGORY_LABELS[cat]}{" "}
-                    <span className="opacity-75">{count}</span>
+                    <span>{CATEGORY_LABELS[cat]}</span>
+                    <span
+                      className={cn(
+                        isSelected
+                          ? "text-primary-subtle-foreground/80"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {count}
+                    </span>
                   </Button>
                 );
               })}
@@ -1192,13 +1225,15 @@ export function CommandPalette({
         <div
           id="command-search-listbox"
           role="listbox"
-          className="min-h-0 max-h-105 flex-1 overflow-y-auto px-2 py-2"
+          className="min-h-0 max-h-105 flex-1 overflow-y-auto px-2.5 py-2"
         >
           {groupedSections.map((section) => (
             <div key={section.label} className="mb-2 last:mb-0">
-              <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                {section.label}
-              </div>
+              {!query.trim() && (
+                <div className="px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                  {section.label}
+                </div>
+              )}
               <div className="flex flex-col gap-0.5">
                 {section.items.map((item) => {
                   const Icon = item.icon;
@@ -1216,8 +1251,10 @@ export function CommandPalette({
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={(e) => executeItem(item, e.ctrlKey || e.metaKey)}
                       className={cn(
-                        "h-14! justify-between rounded-control text-left [&>span]:w-full [&>span]:justify-between",
-                        isActive ? "bg-muted" : "hover:bg-muted/60",
+                        "h-auto min-h-12 justify-between rounded-xl px-3 py-2 text-left [&>span]:w-full [&>span]:justify-between",
+                        isActive
+                          ? "bg-surface-secondary"
+                          : "hover:bg-surface-secondary/70",
                       )}
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -1230,7 +1267,16 @@ export function CommandPalette({
                               : "text-foreground",
                           )}
                         >
-                          <Icon aria-hidden={true} />
+                          {item.moduleBadgeId ? (
+                            <ModuleBadgeIcon
+                              module={item.moduleBadgeId}
+                              variant="medallion"
+                              surface="none"
+                              size="xs"
+                            />
+                          ) : (
+                            <Icon aria-hidden={true} />
+                          )}
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="flex min-w-0 items-center gap-1.5">
@@ -1259,7 +1305,6 @@ export function CommandPalette({
                         {item.isAiSuggested && (
                           <Badge variant="info-light">Scout</Badge>
                         )}
-                        <Badge variant="secondary">{item.kindTag}</Badge>
                         {item.shortcut && <Kbd>{item.shortcut}</Kbd>}
                       </div>
                     </Button>
@@ -1295,64 +1340,62 @@ export function CommandPalette({
             </div>
           )}
 
-          {/* Empty / No results + prominent Ask Scout row */}
+          {/* Empty / No results + prominent Ask Scout row (Shopify Ctrl+K style) */}
           {query.trim().length > 0 &&
             filteredItems.length === 0 &&
             !remoteLoading && (
-              <div className="flex flex-col items-center gap-2 py-6 text-center">
-                <p className="text-xs text-muted-foreground">
-                  No matching pages or records for &ldquo;{query.trim()}&rdquo;.
+              <div className="cd-motion-fade-up flex flex-col gap-3 px-2 py-4">
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  No results for{" "}
+                  <span className="font-semibold text-foreground">
+                    &ldquo;{query.trim()}&rdquo;
+                  </span>
                 </p>
                 <Button
                   type="button"
-                  size="sm"
                   variant="secondary"
+                  inlineSize="fill"
                   onClick={handleAskScout}
+                  className="h-auto justify-between rounded-xl px-3.5 py-2.5 text-left"
                 >
-                  <SparklesIcon
-                    className="size-3.5 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>Ask Scout: &ldquo;{query.trim()}&rdquo;</span>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <SparklesIcon
+                      className="size-4 shrink-0 text-ai"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-sm font-medium text-foreground">
+                      Ask Scout
+                    </span>
+                  </span>
+                  <Kbd className="inline-flex items-center gap-1">
+                    <span>Ctrl</span>
+                    <CornerDownLeftIcon className="size-3" aria-hidden="true" />
+                  </Kbd>
                 </Button>
               </div>
             )}
         </div>
 
-        {/* Footer hints bar */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="tertiary"
-              size="sm"
-              onClick={handleAskScout}
-              className="h-auto gap-1.5 px-1 py-0.5 text-xs font-normal text-muted-foreground hover:text-foreground"
-            >
-              <span>Ask Scout</span>
-              <Kbd>Ctrl ↵</Kbd>
-            </Button>
-            <span className="hidden items-center gap-1 sm:inline-flex">
-              <Kbd>↑</Kbd>
-              <Kbd>↓</Kbd>
-              <span>navigate</span>
-            </span>
-            <span className="hidden items-center gap-1 sm:inline-flex">
-              <Kbd>/</Kbd>
-              <span>routes</span>
-            </span>
-            <span className="hidden items-center gap-1 sm:inline-flex">
-              <Kbd>&gt;</Kbd>
-              <span>actions</span>
-            </span>
-            <span className="hidden items-center gap-1 sm:inline-flex">
-              <Kbd>Esc</Kbd>
-              <span>Close</span>
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1">
+        {/* Minimal Shopify-style footer hints bar */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/50 bg-card px-4 py-2.5 text-xs text-muted-foreground">
+          <Button
+            type="button"
+            variant="tertiary"
+            size="sm"
+            onClick={handleAskScout}
+            className="h-auto gap-1.5 rounded-lg px-1.5 py-0.5 text-xs font-normal text-muted-foreground hover:text-foreground"
+          >
+            <span>Ask Scout</span>
+            <Kbd className="inline-flex items-center gap-1">
+              <span>Ctrl</span>
+              <CornerDownLeftIcon className="size-3" aria-hidden="true" />
+            </Kbd>
+          </Button>
+          <span className="inline-flex items-center gap-1.5">
             <span>Open</span>
-            <Kbd>↵</Kbd>
+            <Kbd className="inline-flex items-center justify-center">
+              <CornerDownLeftIcon className="size-3" aria-hidden="true" />
+            </Kbd>
           </span>
         </div>
       </DialogPopup>

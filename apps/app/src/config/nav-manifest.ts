@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isBillingFlagEnabled } from "@coridawn/config/plans";
 import { reportCatalogue } from "../lib/report-catalogue";
 
 export const NAV_ICON_NAMES = [
@@ -107,8 +106,8 @@ export const navEntrySchema = z.object({
 
 export type NavEntry = z.infer<typeof navEntrySchema>;
 
-/** Minimum declared children threshold for automatic secondary sidebar presentation. */
-export const SECONDARY_NAV_MIN_CHILDREN = 5;
+/** Minimum declared children threshold for automatic secondary sidebar presentation (> 5 sub-tabs). */
+export const SECONDARY_NAV_MIN_CHILDREN = 6;
 
 const REPORT_KEYWORDS: Record<string, string[]> = {
   "trial-balance": ["trial balance", "tb", "balances", "debit", "credit"],
@@ -679,7 +678,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "calculator",
     parentId: "accounting",
     section: "main",
-    group: "Everyday",
+    group: "Books",
     badgeKey: "draftCount",
     shortcut: "G A",
     aliases: ["day book", "vouchers", "journal", "entries", "all entries"],
@@ -702,7 +701,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "gst",
     parentId: "accounting",
     section: "main",
-    group: "Everyday",
+    group: "Tax & Audit",
     shortcut: "G T",
     aliases: ["gstr", "returns", "tax", "e-invoice", "e-way bill"],
     keywords: [
@@ -726,7 +725,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "imports",
     parentId: "accounting",
     section: "main",
-    group: "Everyday",
+    group: "Data",
     matchers: ["/imports"],
     aliases: ["upload", "excel", "tally import", "imports"],
     keywords: [
@@ -749,7 +748,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "imports",
     parentId: "accounting",
     section: "main",
-    group: "Everyday",
+    group: "Data",
     matchers: ["/capture", "/capture/inbox"],
     aliases: ["capture", "scan bill", "inbox", "ocr"],
     keywords: [
@@ -771,7 +770,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "accounts",
     parentId: "accounting",
     section: "main",
-    group: "Accountant tools",
+    group: "Books",
     advanced: true,
     matchers: ["/books/accounts", "/money/chart-of-accounts"],
     aliases: ["ledgers", "accounts", "account groups"],
@@ -793,7 +792,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "activity",
     parentId: "accounting",
     section: "main",
-    group: "Accountant tools",
+    group: "Tax & Audit",
     advanced: true,
     aliases: ["activity", "log", "history", "changes"],
     keywords: ["activity", "audit trail", "logs", "history", "mca"],
@@ -807,7 +806,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "building",
     parentId: "accounting",
     section: "main",
-    group: "Cost & profit",
+    group: "Controlling",
     advanced: true,
     cpcOnly: true,
     aliases: ["department", "project", "cost centre"],
@@ -829,7 +828,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "store",
     parentId: "accounting",
     section: "main",
-    group: "Cost & profit",
+    group: "Controlling",
     advanced: true,
     cpcOnly: true,
     aliases: ["branch", "division", "segment", "profit centre"],
@@ -851,7 +850,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "wallet",
     parentId: "accounting",
     section: "main",
-    group: "Cost & profit",
+    group: "Controlling",
     advanced: true,
     cpcOnly: true,
     aliases: ["budget", "plan vs actual"],
@@ -866,7 +865,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "arrow-left-right",
     parentId: "accounting",
     section: "main",
-    group: "Cost & profit",
+    group: "Controlling",
     advanced: true,
     cpcOnly: true,
     aliases: ["allocation", "overhead", "cycles"],
@@ -888,7 +887,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "clipboard",
     parentId: "accounting",
     section: "main",
-    group: "Cost & profit",
+    group: "Controlling",
     advanced: true,
     cpcOnly: true,
     aliases: ["unallocated", "needs allocation", "missing centre"],
@@ -910,7 +909,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "reports",
     parentId: "accounting",
     section: "main",
-    group: "Cost & profit",
+    group: "Controlling",
     advanced: true,
     cpcOnly: true,
     aliases: ["cpc reports", "profit centre p&l", "cost centre summary"],
@@ -945,7 +944,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "building",
     parentId: "accounting",
     section: "main",
-    group: "books",
+    group: "Assets & Ops",
     advanced: true,
     keywords: ["fixed assets", "depreciation", "slm", "wdv", "schedule iii"],
   },
@@ -959,7 +958,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "repeat",
     parentId: "accounting",
     section: "main",
-    group: "books",
+    group: "Assets & Ops",
     advanced: true,
     keywords: ["amortization", "prepaid", "deferred", "month-end"],
   },
@@ -967,13 +966,12 @@ const RAW_MANIFEST: NavEntry[] = [
     id: "accounting.approvals",
     kind: "page",
     title: "Approvals",
-    description:
-      "Maker-Checker approval inbox enforcing separation of duties.",
+    description: "Maker-Checker approval inbox enforcing separation of duties.",
     href: "/approvals",
     icon: "clipboard",
     parentId: "accounting",
     section: "main",
-    group: "books",
+    group: "Assets & Ops",
     keywords: ["approvals", "maker-checker", "rbac", "audit"],
   },
   {
@@ -986,20 +984,20 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "arrow-left-right",
     parentId: "accounting",
     section: "main",
-    group: "business",
+    group: "Data",
     keywords: ["integrations", "whatsapp", "meta", "slack", "tally", "webhook"],
   },
   {
     id: "accounting.manufacturing",
     kind: "page",
-    title: "Manufacturing BOM",
+    title: "BOM",
     description:
       "Bill of Materials calculator, scrap allowance, and draft stock journals.",
     href: "/manufacturing",
     icon: "boxes",
     parentId: "accounting",
     section: "main",
-    group: "business",
+    group: "Assets & Ops",
     advanced: true,
     keywords: ["manufacturing", "bom", "production", "scrap"],
   },
@@ -1027,7 +1025,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "banking",
     parentId: "accounting",
     section: "main",
-    group: "books",
+    group: "Assets & Ops",
     keywords: ["reconcile", "bank", "csv", "ofx", "account aggregator"],
   },
   {
@@ -1040,7 +1038,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "wallet",
     parentId: "accounting",
     section: "main",
-    group: "books",
+    group: "Assets & Ops",
     keywords: ["cash flow", "forecast", "runway", "msme", "43b"],
   },
   {
@@ -1107,6 +1105,189 @@ const RAW_MANIFEST: NavEntry[] = [
     aliases: ["live analytics", "live view", "real-time"],
     keywords: ["live", "today", "pulse", "cash"],
   },
+  // ── Curated TallyPrime-aligned Reports Secondary Sidebar (> 5 sub-tabs) ──
+  {
+    id: "reports.balance-sheet",
+    kind: "page",
+    title: "Balance Sheet",
+    description:
+      "Assets, liabilities, and equity with multi-level group drill-down.",
+    href: "/reports/balance-sheet",
+    icon: "reports",
+    parentId: "reports",
+    section: "main",
+    group: "Final Accounts",
+    keywords: ["balance sheet", "assets", "liabilities", "capital"],
+  },
+  {
+    id: "reports.pnl",
+    kind: "page",
+    title: "Trading & P&L",
+    description:
+      "Trading Account (Gross Profit) and Profit & Loss (Net Profit).",
+    href: "/reports/profit-loss",
+    icon: "reports",
+    parentId: "reports",
+    section: "main",
+    group: "Final Accounts",
+    keywords: [
+      "profit and loss",
+      "trading account",
+      "pnl",
+      "gross profit",
+      "net profit",
+    ],
+  },
+  {
+    id: "reports.trial-balance",
+    kind: "page",
+    title: "Trial Balance",
+    description:
+      "Group-wise and ledger-wise Opening, Period, and Closing Dr/Cr.",
+    href: "/reports/trial-balance",
+    icon: "calculator",
+    parentId: "reports",
+    section: "main",
+    group: "Final Accounts",
+    keywords: ["trial balance", "tb", "opening", "closing"],
+  },
+  {
+    id: "reports.cash-flow",
+    kind: "page",
+    title: "Cash Flow",
+    description: "Operating, investing, and financing cash flow statement.",
+    href: "/reports/cash-flow",
+    icon: "wallet",
+    parentId: "reports",
+    section: "main",
+    group: "Final Accounts",
+    keywords: ["cash flow", "inflow", "outflow", "operating"],
+  },
+  {
+    id: "reports.ratios",
+    kind: "page",
+    title: "Ratio Analysis",
+    description: "Liquidity, profitability, solvency, and turnover ratios.",
+    href: "/reports/ratio-analysis",
+    icon: "activity",
+    parentId: "reports",
+    section: "main",
+    group: "Final Accounts",
+    keywords: [
+      "ratio analysis",
+      "current ratio",
+      "quick ratio",
+      "gross margin",
+    ],
+  },
+  {
+    id: "reports.day-book",
+    kind: "page",
+    title: "Day Book",
+    description: "Chronological register of posted vouchers.",
+    href: "/reports/day-book",
+    icon: "clipboard",
+    parentId: "reports",
+    section: "main",
+    group: "Registers & Books",
+    keywords: ["day book", "daybook", "vouchers"],
+  },
+  {
+    id: "reports.ledger",
+    kind: "page",
+    title: "Ledger",
+    description: "Ledger vouchers and monthly summary with running balance.",
+    href: "/reports/ledger",
+    icon: "accounts",
+    parentId: "reports",
+    section: "main",
+    group: "Registers & Books",
+    keywords: ["ledger", "account history", "statement"],
+  },
+  {
+    id: "reports.cash-bank",
+    kind: "page",
+    title: "Cash & Bank",
+    description: "Cash and bank book summary with monthly drill-down.",
+    href: "/reports/cash-bank",
+    icon: "banking",
+    parentId: "reports",
+    section: "main",
+    group: "Registers & Books",
+    keywords: ["cash book", "bank book", "cash and bank"],
+  },
+  {
+    id: "reports.sales-reg",
+    kind: "page",
+    title: "Sales Register",
+    description: "Monthly sales summary and invoice register.",
+    href: "/reports/sales-register",
+    icon: "sales",
+    parentId: "reports",
+    section: "main",
+    group: "Registers & Books",
+    keywords: ["sales register", "monthly sales"],
+  },
+  {
+    id: "reports.purchase-reg",
+    kind: "page",
+    title: "Purchase Register",
+    description: "Monthly purchase summary and bill register.",
+    href: "/reports/purchase-register",
+    icon: "purchases",
+    parentId: "reports",
+    section: "main",
+    group: "Registers & Books",
+    keywords: ["purchase register", "monthly purchases"],
+  },
+  {
+    id: "reports.journal-reg",
+    kind: "page",
+    title: "Journal Register",
+    description: "Monthly journal voucher register.",
+    href: "/reports/journal-register",
+    icon: "calculator",
+    parentId: "reports",
+    section: "main",
+    group: "Registers & Books",
+    keywords: ["journal register", "jv"],
+  },
+  {
+    id: "reports.notes-reg",
+    kind: "page",
+    title: "Debit / Credit Notes",
+    description: "Debit note and credit note registers.",
+    href: "/reports/debit-note-register",
+    icon: "arrow-left-right",
+    parentId: "reports",
+    section: "main",
+    group: "Registers & Books",
+    keywords: ["debit note", "credit note", "returns"],
+  },
+  {
+    id: "reports.receivables",
+    kind: "page",
+    title: "Receivables",
+    description: "Bills receivable and customer ageing buckets.",
+    href: "/reports/receivables",
+    icon: "clock",
+    parentId: "reports",
+    section: "main",
+    group: "Outstandings",
+    keywords: ["receivables", "debtors", "ageing"],
+  },
+  {
+    id: "reports.payables",
+    kind: "page",
+    title: "Payables",
+    description: "Bills payable and supplier ageing buckets.",
+    href: "/reports/payables",
+    icon: "clock",
+    parentId: "reports",
+    section: "main",
+    group: "Outstandings",
+    keywords: ["payables", "creditors", "ageing"],
+  },
   {
     id: "reports.billwise",
     kind: "page",
@@ -1117,7 +1298,7 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "clock",
     parentId: "reports",
     section: "main",
-    group: "Receivables & Payables",
+    group: "Outstandings",
     aliases: [
       "billwise",
       "ageing",
@@ -1136,6 +1317,128 @@ const RAW_MANIFEST: NavEntry[] = [
       "overdue",
       "credit control",
     ],
+  },
+  {
+    id: "reports.stock-summary",
+    kind: "page",
+    title: "Stock Summary",
+    description:
+      "Group-wise Opening, Inwards, Outwards, and Closing stock valuation.",
+    href: "/reports/stock-summary",
+    icon: "boxes",
+    parentId: "reports",
+    section: "main",
+    group: "Inventory",
+    keywords: ["stock summary", "closing stock", "inventory valuation"],
+  },
+  {
+    id: "reports.godowns",
+    kind: "page",
+    title: "Godowns",
+    description: "Location and godown-wise stock summary.",
+    href: "/reports/godown-summary",
+    icon: "building",
+    parentId: "reports",
+    section: "main",
+    group: "Inventory",
+    keywords: ["godown", "warehouse", "location"],
+  },
+  {
+    id: "reports.stock-ageing",
+    kind: "page",
+    title: "Stock Ageing",
+    description: "Slow-moving and aged stock buckets.",
+    href: "/reports/stock-ageing",
+    icon: "clock",
+    parentId: "reports",
+    section: "main",
+    group: "Inventory",
+    keywords: ["stock ageing", "slow moving"],
+  },
+  {
+    id: "reports.reorder",
+    kind: "page",
+    title: "Reorder Status",
+    description: "Items below minimum reorder threshold.",
+    href: "/reports/reorder-status",
+    icon: "boxes",
+    parentId: "reports",
+    section: "main",
+    group: "Inventory",
+    keywords: ["reorder", "shortage", "low stock"],
+  },
+  {
+    id: "reports.gstr1",
+    kind: "page",
+    title: "GSTR-1",
+    description: "Outward supplies summary and filing view.",
+    href: "/gst?tab=gstr1",
+    icon: "gst",
+    parentId: "reports",
+    section: "main",
+    group: "GST & Statutory",
+    keywords: ["gstr-1", "outward", "gst"],
+  },
+  {
+    id: "reports.gstr2b",
+    kind: "page",
+    title: "GSTR-2B",
+    description: "Inward ITC reconciliation.",
+    href: "/gst?tab=gstr2b",
+    icon: "gst",
+    parentId: "reports",
+    section: "main",
+    group: "GST & Statutory",
+    keywords: ["gstr-2b", "itc", "reconciliation"],
+  },
+  {
+    id: "reports.gstr3b",
+    kind: "page",
+    title: "GSTR-3B",
+    description: "Monthly tax liability summary.",
+    href: "/gst?tab=gstr3b",
+    icon: "gst",
+    parentId: "reports",
+    section: "main",
+    group: "GST & Statutory",
+    keywords: ["gstr-3b", "summary", "gst"],
+  },
+  {
+    id: "reports.hsn",
+    kind: "page",
+    title: "HSN Summary",
+    description: "HSN / SAC-wise outward and inward tax summary.",
+    href: "/gst?tab=hsn",
+    icon: "gst",
+    parentId: "reports",
+    section: "main",
+    group: "GST & Statutory",
+    keywords: ["hsn", "sac", "gst summary"],
+  },
+  {
+    id: "reports.studio",
+    kind: "page",
+    title: "Report Studio",
+    description: "Custom report builder and saved views.",
+    href: "/reports/studio",
+    icon: "sparkles",
+    parentId: "reports",
+    section: "main",
+    group: "Custom & Audit",
+    keywords: ["report studio", "custom report"],
+  },
+  {
+    id: "reports.exceptions",
+    kind: "page",
+    title: "Exception Reports",
+    description:
+      "Negative ledgers, negative stock, and draft/optional vouchers.",
+    href: "/reports/exceptions",
+    icon: "activity",
+    parentId: "reports",
+    section: "main",
+    group: "Custom & Audit",
+    keywords: ["exceptions", "negative stock", "negative ledgers", "drafts"],
   },
 
   // 8. Automations — leaf
@@ -1396,23 +1699,16 @@ const RAW_MANIFEST: NavEntry[] = [
 
   // Group: "Your account"
   {
-    id: "settings.profile",
+    id: "settings.account",
     kind: "setting",
     title: "Profile",
-    description: "Company identity, contact info, and legal registration.",
-    href: "/settings/profile",
-    icon: "building",
+    description: "Your personal name, phone, role, default mode, and security.",
+    href: "/settings/account",
+    icon: "user",
     section: "settings",
     group: "Your account",
-    keywords: [
-      "business profile",
-      "company",
-      "gstin",
-      "pan",
-      "address",
-      "general",
-    ],
-    aliases: ["general", "profile"],
+    keywords: ["personal", "account", "user", "name", "phone", "security"],
+    aliases: ["account", "me"],
   },
   {
     id: "settings.appearance",
@@ -1424,17 +1720,53 @@ const RAW_MANIFEST: NavEntry[] = [
     icon: "sliders",
     section: "settings",
     group: "Your account",
+    keywords: ["appearance", "theme", "dark mode", "reduced motion"],
+    aliases: ["theme"],
+  },
+  {
+    id: "settings.accessibility",
+    kind: "setting",
+    title: "Accessibility",
+    description:
+      "High contrast, motion reduction, text scale, focus rings, color-vision support, and Scout voice captions.",
+    href: "/settings/accessibility",
+    icon: "sliders",
+    section: "settings",
+    group: "Your account",
     keywords: [
-      "appearance",
       "accessibility",
-      "theme",
-      "dark mode",
-      "reduced motion",
+      "a11y",
+      "wcag",
+      "contrast",
+      "font scale",
+      "text size",
+      "focus ring",
+      "captions",
+      "screen reader",
     ],
-    aliases: ["theme", "accessibility"],
+    aliases: ["a11y", "accessibility"],
   },
 
   // Group: "Business"
+  {
+    id: "settings.profile",
+    kind: "setting",
+    title: "Company profile",
+    description: "Company identity, contact info, and legal registration.",
+    href: "/settings/company",
+    icon: "building",
+    section: "settings",
+    group: "Business",
+    keywords: [
+      "business profile",
+      "company",
+      "gstin",
+      "pan",
+      "address",
+      "general",
+    ],
+    aliases: ["general", "profile", "company"],
+  },
   {
     id: "settings.books",
     kind: "setting",
@@ -2021,28 +2353,19 @@ export function getSidebarSectionEntries(
 
 /**
  * Resolves presentation style ("inline" accordion vs "secondary" sidebar) for a parent entry.
- * Stable across Beginner and Advanced modes: calculated against declared children in manifest.
+ * Modules with <= 5 visible sub-tabs stay inline in the expanded Primary Sidebar;
+ * modules with > 5 visible sub-tabs auto-collapse Primary Sidebar to an icon rail and
+ * open the dedicated grouped Secondary Sidebar.
  */
 export function resolvePresentation(
   parent: NavEntry,
   allEntries: readonly NavEntry[] = NAV_MANIFEST,
 ): "inline" | "secondary" {
-  if (process.env.NEXT_PUBLIC_SECTION_SIDEBAR === "off") return "inline";
-  const billingEnabled = isBillingFlagEnabled();
-
-  const declaredChildren = allEntries.filter((e) => {
-    if (e.parentId !== parent.id || e.sidebarHidden) return false;
-    if (e.id === "settings.billing" && !billingEnabled) return false;
-    return true;
-  });
-
-  if (declaredChildren.length >= SECONDARY_NAV_MIN_CHILDREN) {
-    return "secondary";
-  }
-  if (parent.presentation === "inline" || parent.presentation === "secondary") {
-    return parent.presentation;
-  }
-  return "inline";
+  if (parent.presentation === "secondary") return "secondary";
+  const count = allEntries.filter(
+    (e) => e.parentId === parent.id && !e.sidebarHidden,
+  ).length;
+  return count >= SECONDARY_NAV_MIN_CHILDREN ? "secondary" : "inline";
 }
 
 /**

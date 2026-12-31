@@ -9,7 +9,12 @@ import React, {
   useRef,
   useState,
 } from "react";
+import {
+  getScoutDraft,
+  subscribeScoutCommands,
+} from "@/lib/ai/scout-live-bridge";
 import { useRouter } from "next/navigation";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
   createDefaultItemFormData,
   findDuplicateOpeningAllocations,
@@ -134,6 +139,7 @@ export function ItemContextProvider({
   initialSuggestedUnit?: string;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [liveItem, setLiveItem] = useState<StockItemRow | null>(item);
   const [liveOpeningBalances, setLiveOpeningBalances] =
     useState<GodownOpeningBalanceRow[]>(openingBalances);
@@ -258,6 +264,104 @@ export function ItemContextProvider({
   const dismissBarcodeAutofillBanner = useCallback(() => {
     setBarcodeAutofillBanner((prev) => ({ ...prev, show: false }));
   }, []);
+
+  // Hydrate /items/new?scoutDraft=<id> and live-apply Scout patch_form_fields commands without reload
+  useEffect(() => {
+    const applyPatch = (patch: Record<string, unknown>) => {
+      const allowedKeys = new Set<keyof ItemFormData>([
+        "name",
+        "description",
+        "sku",
+        "barcode",
+        "hsnSac",
+        "gstRate",
+        "sellingPrice",
+        "buyingPrice",
+        "mrp",
+        "openingQuantity",
+        "openingRate",
+        "brand",
+        "alias",
+      ]);
+      for (const [rawKey, rawVal] of Object.entries(patch)) {
+        const key = (
+          rawKey === "title" ? "name" : rawKey
+        ) as keyof ItemFormData;
+        if (!allowedKeys.has(key) || rawVal === undefined || rawVal === null) {
+          continue;
+        }
+        dispatch({
+          type: "SET_FIELD",
+          field: key,
+          value: String(rawVal) as never,
+        });
+        dispatch({
+          type: "SET_PROVENANCE",
+          field: key,
+          provenance: { source: "ai_suggested", confidence: 0.9 },
+        });
+      }
+      if (typeof patch.baseUnit === "string" && patch.baseUnit.trim()) {
+        const needle = patch.baseUnit.trim().toLowerCase();
+        const foundUnit = bundle.units.find(
+          (u) =>
+            u.symbol?.toLowerCase() === needle ||
+            u.name.toLowerCase() === needle,
+        );
+        if (foundUnit) {
+          dispatch({
+            type: "SET_FIELD",
+            field: "unitId",
+            value: foundUnit.id,
+          });
+          dispatch({
+            type: "SET_PROVENANCE",
+            field: "unitId",
+            provenance: { source: "ai_suggested", confidence: 0.9 },
+          });
+        }
+      }
+      if (
+        typeof patch.stockGroupName === "string" &&
+        patch.stockGroupName.trim()
+      ) {
+        const needle = patch.stockGroupName.trim().toLowerCase();
+        const foundGrp = bundle.groups.find(
+          (g) => g.name.toLowerCase() === needle,
+        );
+        if (foundGrp) {
+          dispatch({
+            type: "SET_FIELD",
+            field: "stockGroupId",
+            value: foundGrp.id,
+          });
+          dispatch({
+            type: "SET_PROVENANCE",
+            field: "stockGroupId",
+            provenance: { source: "ai_suggested", confidence: 0.9 },
+          });
+        }
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      const draftId = new URLSearchParams(window.location.search).get(
+        "scoutDraft",
+      );
+      if (draftId) {
+        const draft = getScoutDraft(draftId);
+        if (draft && draft.entityType === "stock_item") {
+          applyPatch(draft.fields);
+        }
+      }
+    }
+
+    return subscribeScoutCommands((cmd) => {
+      if (cmd.type === "patch_form_fields" && cmd.entityType === "stock_item") {
+        applyPatch(cmd.patch);
+      }
+    });
+  }, [bundle.groups, bundle.units]);
 
   // Automatically enrich /items/new?barcode=... with product metadata, UOM & HSN
   useEffect(() => {
@@ -826,10 +930,13 @@ export function ItemContextProvider({
     [itemAi],
   );
 
-  // Filter out missing masters if the user already chose an existing unit/group or skipped them
+  // Filter out missing masters if the user already chose an existing unit/group/category or skipped them
   const activeMissingMasters = itemAi.missingMasters.filter((m) => {
     if (m.kind === "unit" && state.data.unitId) return false;
     if (m.kind === "stock_group" && state.data.stockGroupId) return false;
+    if (m.kind === "stock_category" && state.data.stockCategoryId) return false;
+    if (m.kind === "stock_group" && state.data.itemType !== "stock")
+      return false;
     return !skippedMissingKeys.has(missingMasterKey(m));
   });
 
@@ -889,8 +996,41 @@ export function ItemContextProvider({
       dispatch({ type: "SET_SAVE_ERROR", error: null });
 
       try {
-        // 1. Zod Validation
-        const result = itemFormSchema.safeParse(state.data);
+        const stockMissingMasters = isNew
+          ? activeMissingMasters.filter(
+              (
+                m,
+              ): m is Extract<
+                MissingMasterCandidate,
+                { kind: "unit" | "stock_group" | "stock_category" | "godown" }
+              > =>
+                m.kind === "unit" ||
+                m.kind === "stock_group" ||
+                m.kind === "stock_category" ||
+                m.kind === "godown",
+            )
+          : [];
+        const hasQueuedStockGroup =
+          !state.data.stockGroupId &&
+          stockMissingMasters.some((m) => m.kind === "stock_group");
+        const hasQueuedUnit =
+          !state.data.unitId &&
+          stockMissingMasters.some((m) => m.kind === "unit");
+
+        // 1. Zod Validation (satisfy stockGroupId/unitId checks when queued for atomic creation on save)
+        const validationInput: ItemFormData =
+          hasQueuedStockGroup || hasQueuedUnit
+            ? {
+                ...state.data,
+                stockGroupId: hasQueuedStockGroup
+                  ? "00000000-0000-0000-0000-000000000000"
+                  : state.data.stockGroupId,
+                unitId: hasQueuedUnit
+                  ? "00000000-0000-0000-0000-000000000000"
+                  : state.data.unitId,
+              }
+            : state.data;
+        const result = itemFormSchema.safeParse(validationInput);
         if (!result.success) {
           const formatted = formatZodItemErrors(result.error);
           dispatch({ type: "SET_ERRORS", errors: formatted.fieldErrors });
@@ -926,7 +1066,11 @@ export function ItemContextProvider({
         }
 
         // 2. Domain rules: alternate unit conversions, default unit roles, & opening allocations
-        const validData = result.data;
+        const validData: ItemFormData = {
+          ...result.data,
+          stockGroupId: hasQueuedStockGroup ? null : result.data.stockGroupId,
+          unitId: hasQueuedUnit ? null : result.data.unitId,
+        };
         const domainErrors: Record<string, string> = {};
         if (validData.unitConversions.length > 0) {
           try {
@@ -1012,21 +1156,10 @@ export function ItemContextProvider({
         });
         const payload = {
           ...basePayload,
+          overrideReason: duplicateCheck.overrideReason.trim() || null,
           itcEligibility: state.extendedControlling.itcEligibility,
           defaultTdsSection: state.extendedControlling.defaultTdsSection,
         };
-
-        const stockMissingMasters = activeMissingMasters.filter(
-          (
-            m,
-          ): m is Extract<
-            MissingMasterCandidate,
-            { kind: "unit" | "stock_group" | "godown" }
-          > =>
-            m.kind === "unit" ||
-            m.kind === "stock_group" ||
-            m.kind === "godown",
-        );
 
         let savedId: string | null = null;
         let savedRecord: StockItemRow | null = null;
@@ -1126,11 +1259,11 @@ export function ItemContextProvider({
 
         if (options?.addAnother) {
           const type = encodeURIComponent(validData.itemType);
-          router.push(`/items/new?type=${type}&fresh=${savedId}`);
+          router.push(hrefFor(`/items/new?type=${type}&fresh=${savedId}`));
         } else if (options?.stayOnPage && isNew) {
-          router.push(`/items/${savedId}?edit=true`);
+          router.push(hrefFor(`/items/${savedId}?edit=true`));
         } else if (!options?.stayOnPage) {
-          router.push(`/items/${savedId}`);
+          router.push(hrefFor(`/items/${savedId}`));
         }
         if (options?.addAnother || options?.stayOnPage || !isNew) {
           router.refresh();
@@ -1161,6 +1294,7 @@ export function ItemContextProvider({
       isNew,
       draftKey,
       router,
+      hrefFor,
       activeMissingMasters,
       duplicateCheck,
     ],

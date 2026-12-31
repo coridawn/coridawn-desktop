@@ -41,7 +41,10 @@ export function verifyCashfreeWebhookSignature(
   const timestamp = input.timestamp.trim();
   const signature = input.signature.trim();
   if (!timestamp || !signature) {
-    return { valid: false, reason: "Missing webhook signature or timestamp header." };
+    return {
+      valid: false,
+      reason: "Missing webhook signature or timestamp header.",
+    };
   }
 
   if (!/^\d+$/.test(timestamp)) {
@@ -51,10 +54,14 @@ export function verifyCashfreeWebhookSignature(
   const parsedTs = Number(timestamp);
   const tsMs = timestamp.length >= 13 ? parsedTs : parsedTs * 1000;
   const nowMs = input.nowMs ?? Date.now();
-  const maxSkewMs = (input.maxSkewSeconds ?? DEFAULT_WEBHOOK_MAX_SKEW_SECONDS) * 1000;
+  const maxSkewMs =
+    (input.maxSkewSeconds ?? DEFAULT_WEBHOOK_MAX_SKEW_SECONDS) * 1000;
 
   if (!Number.isFinite(tsMs) || Math.abs(nowMs - tsMs) > maxSkewMs) {
-    return { valid: false, reason: "Webhook timestamp is outside allowed skew window." };
+    return {
+      valid: false,
+      reason: "Webhook timestamp is outside allowed skew window.",
+    };
   }
 
   const expected = crypto
@@ -88,9 +95,7 @@ export function buildCashfreeIdempotencyKey(
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_.-]+/g, "_");
-  const normId = eventIdOrOrderId
-    .trim()
-    .replace(/[^a-zA-Z0-9_.:-]+/g, "_");
+  const normId = eventIdOrOrderId.trim().replace(/[^a-zA-Z0-9_.:-]+/g, "_");
 
   if (!normType || !normId) {
     throw new Error(
@@ -186,7 +191,11 @@ function parseCashfreeWebhookPayload(rawBody: string): ParsedCashfreeEvent {
 
   const rawPacks = tags.booster_packs;
   let boosterPacks: number | null = null;
-  if (typeof rawPacks === "number" && Number.isInteger(rawPacks) && rawPacks > 0) {
+  if (
+    typeof rawPacks === "number" &&
+    Number.isInteger(rawPacks) &&
+    rawPacks > 0
+  ) {
     boosterPacks = rawPacks;
   } else if (typeof rawPacks === "string" && /^\d+$/.test(rawPacks.trim())) {
     const parsedPacks = Number.parseInt(rawPacks.trim(), 10);
@@ -195,10 +204,21 @@ function parseCashfreeWebhookPayload(rawBody: string): ParsedCashfreeEvent {
 
   const rawAmount = payment.payment_amount ?? order.order_amount;
   let paymentAmountInr: string | null = null;
-  if (typeof rawAmount === "string" && /^\d+(?:\.\d+)?$/.test(rawAmount.trim())) {
-    paymentAmountInr = new MoneyDecimal(rawAmount.trim()).toDecimalPlaces(2).toFixed(2);
-  } else if (typeof rawAmount === "number" && Number.isFinite(rawAmount) && rawAmount >= 0) {
-    paymentAmountInr = new MoneyDecimal(String(rawAmount)).toDecimalPlaces(2).toFixed(2);
+  if (
+    typeof rawAmount === "string" &&
+    /^\d+(?:\.\d+)?$/.test(rawAmount.trim())
+  ) {
+    paymentAmountInr = new MoneyDecimal(rawAmount.trim())
+      .toDecimalPlaces(2)
+      .toFixed(2);
+  } else if (
+    typeof rawAmount === "number" &&
+    Number.isFinite(rawAmount) &&
+    rawAmount >= 0
+  ) {
+    paymentAmountInr = new MoneyDecimal(String(rawAmount))
+      .toDecimalPlaces(2)
+      .toFixed(2);
   }
 
   return {
@@ -213,11 +233,12 @@ function parseCashfreeWebhookPayload(rawBody: string): ParsedCashfreeEvent {
     tierId: normalizeTierId(tags.tier_id ?? tags.plan_name),
     boosterPacks,
     paymentAmountInr,
-    paymentStatus: pickString(
-      payment.payment_status,
-      order.order_status,
-      subscription.subscription_status,
-    )?.toUpperCase() ?? null,
+    paymentStatus:
+      pickString(
+        payment.payment_status,
+        order.order_status,
+        subscription.subscription_status,
+      )?.toUpperCase() ?? null,
   };
 }
 
@@ -385,9 +406,7 @@ export function createCashfreeWebhookHandler(
           ok: false,
           idempotencyKey,
           error:
-            err instanceof Error
-              ? err.message
-              : "Webhook persistence failed.",
+            err instanceof Error ? err.message : "Webhook persistence failed.",
         },
         { status: 500 },
       );

@@ -1,5 +1,8 @@
 import { createVerify } from "node:crypto";
-import { parseGstEinvoiceQr, type GstEinvoiceQrDecodeResult } from "./einvoice-qr";
+import {
+  parseGstEinvoiceQr,
+  type GstEinvoiceQrDecodeResult,
+} from "./einvoice-qr";
 
 /**
  * Official NIC e-Invoice documentation sample RSA-2048 Public Key from

@@ -216,6 +216,8 @@ export const csvItemSchema = z.object({
   openingQty: z.string(),
   openingRate: z.string(),
   sellingPrice: z.string(),
+  defaultCostCentre: z.string().optional(),
+  defaultProfitCentre: z.string().optional(),
 });
 
 export const csvOpeningBalanceSchema = z.object({
@@ -265,6 +267,24 @@ const HEADER_ALIASES: Record<string, string[]> = {
   openingQty: ["openingqty", "opqty", "openingquantity", "qty", "quantity"],
   openingRate: ["openingrate", "oprate", "costprice", "purchaseprice"],
   sellingPrice: ["sellingprice", "saleprice", "mrp", "salesrate", "rate"],
+  defaultCostCentre: [
+    "defaultcostcentre",
+    "costcentre",
+    "defaultcostcenter",
+    "costcenter",
+    "costcentrecode",
+    "costcentercode",
+    "department",
+  ],
+  defaultProfitCentre: [
+    "defaultprofitcentre",
+    "profitcentre",
+    "defaultprofitcenter",
+    "profitcenter",
+    "profitcentrecode",
+    "profitcentercode",
+    "branchprofitcentre",
+  ],
   openingBalance: [
     "openingbalance",
     "opbal",

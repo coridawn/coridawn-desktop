@@ -222,19 +222,34 @@ export function computeCompanySignatureHash(companyId: string): string {
     .slice(0, 16);
 }
 
-export function computeCatalogVersionHash(
-  ctx: CatalogWorkbookContext,
-): string {
+export function computeCatalogVersionHash(ctx: CatalogWorkbookContext): string {
   const payload = {
     v: CATALOG_WORKBOOK_VERSION,
     companyId: ctx.companyId,
     companyName: ctx.companyName,
     mode: ctx.mode ?? "basic",
     populated: Boolean(ctx.populated),
-    stockGroups: (ctx.stockGroups ?? []).map((g) => [g.name, g.parentName ?? "", g.fullPath ?? ""]),
-    stockCategories: (ctx.stockCategories ?? []).map((c) => [c.name, c.parentName ?? "", c.fullPath ?? ""]),
-    units: (ctx.units ?? []).map((u) => [u.name, u.symbol, u.uqc ?? "", u.decimalPlaces ?? 0]),
-    godowns: (ctx.godowns ?? []).map((g) => [g.name, g.parentName ?? "", g.godownType ?? ""]),
+    stockGroups: (ctx.stockGroups ?? []).map((g) => [
+      g.name,
+      g.parentName ?? "",
+      g.fullPath ?? "",
+    ]),
+    stockCategories: (ctx.stockCategories ?? []).map((c) => [
+      c.name,
+      c.parentName ?? "",
+      c.fullPath ?? "",
+    ]),
+    units: (ctx.units ?? []).map((u) => [
+      u.name,
+      u.symbol,
+      u.uqc ?? "",
+      u.decimalPlaces ?? 0,
+    ]),
+    godowns: (ctx.godowns ?? []).map((g) => [
+      g.name,
+      g.parentName ?? "",
+      g.godownType ?? "",
+    ]),
     costCentres: ctx.costCentres ?? [],
     profitCentres: ctx.profitCentres ?? [],
     existingItems: (ctx.existingItems ?? []).map((i) => [
@@ -270,18 +285,46 @@ export function buildCatalogReadmeLines(
 ): Array<[string, string]> {
   return [
     ["Template Version", CATALOG_WORKBOOK_VERSION],
-    ["Workbook Mode", mode === "advanced" ? "Advanced (43 item columns + Unit Conversions + Opening Stock)" : "Basic (12 essential item columns)"],
-    ["Color Legend — Dark Blue Header", "Required column marked with * (must not be blank when row is filled)."],
-    ["Color Legend — Ocean Blue / Slate", "Recommended / optional columns with built-in Excel dropdowns."],
-    ["Color Legend — Grey Italic Row / Fill", "Grey Row 2 example is skipped on import; muted existing master rows are read-only reference seeds."],
-    ["How Hierarchy Works (' > ')", "Use 'Parent > Child > Leaf' paths on Items (e.g. Electricals > Switchgear > MCB) or add new rows below existing rows on Stock Groups / Stock Categories (parents before children)."],
-    ["How Alternate Units Work", "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12). Set 'Used for' (Sales & Purchase, Purchase only, Sales only, Packaging) and Default Purchase/Sales Units accordingly."],
-    ["How Opening Stock & Branches Work", "Rule A: Leave Items Opening quantity blank/0 and split by Godown/Batch on 'Opening Stock' (auto-summed). Rule B: Single opening on Items. Rule C: Both populated must match within 0.01 Base Units. Branches are derived automatically from each Godown."],
-    ["Google Sheets Note", "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Coridawn's Import Review Grid for full duplicate checks and inline fixing."],
+    [
+      "Workbook Mode",
+      mode === "advanced"
+        ? "Advanced (43 item columns + Unit Conversions + Opening Stock)"
+        : "Basic (12 essential item columns)",
+    ],
+    [
+      "Color Legend — Dark Blue Header",
+      "Required column marked with * (must not be blank when row is filled).",
+    ],
+    [
+      "Color Legend — Ocean Blue / Slate",
+      "Recommended / optional columns with built-in Excel dropdowns.",
+    ],
+    [
+      "Color Legend — Grey Italic Row / Fill",
+      "Grey Row 2 example is skipped on import; muted existing master rows are read-only reference seeds.",
+    ],
+    [
+      "How Hierarchy Works (' > ')",
+      "Use 'Parent > Child > Leaf' paths on Items (e.g. Electricals > Switchgear > MCB) or add new rows below existing rows on Stock Groups / Stock Categories (parents before children).",
+    ],
+    [
+      "How Alternate Units Work",
+      "Explicit formula: 1 Alternate Unit = Factor × Base Unit (factor > 0, up to 6 decimals, e.g. 1 Box = 12 Nos -> enter Factor = 12). Set 'Used for' (Sales & Purchase, Purchase only, Sales only, Packaging) and Default Purchase/Sales Units accordingly.",
+    ],
+    [
+      "How Opening Stock & Branches Work",
+      "Rule A: Leave Items Opening quantity blank/0 and split by Godown/Batch on 'Opening Stock' (auto-summed). Rule B: Single opening on Items. Rule C: Both populated must match within 0.01 Base Units. Branches are derived automatically from each Godown.",
+    ],
+    [
+      "Google Sheets Note",
+      "Auto-growing dynamic Lists named ranges and Excel COUNTIF conditional formatting degrade in Google Sheets; upload via Coridawn's Import Review Grid for full duplicate checks and inline fixing.",
+    ],
   ];
 }
 
-function deduplicateUnits(units: readonly CatalogUnitSeedRow[]): CatalogUnitSeedRow[] {
+function deduplicateUnits(
+  units: readonly CatalogUnitSeedRow[],
+): CatalogUnitSeedRow[] {
   const seen = new Set<string>();
   const out: CatalogUnitSeedRow[] = [];
   for (const u of units) {
@@ -335,10 +378,34 @@ export async function generateCatalogWorkbookXlsx(
     ctx.units && ctx.units.length > 0
       ? ctx.units
       : [
-          { name: "Numbers", symbol: "NOS", uqc: "NOS", decimalPlaces: 0, isSimple: true },
-          { name: "Pieces", symbol: "PCS", uqc: "PCS", decimalPlaces: 0, isSimple: true },
-          { name: "Kilograms", symbol: "KGS", uqc: "KGS", decimalPlaces: 3, isSimple: true },
-          { name: "Box", symbol: "BOX", uqc: "BOX", decimalPlaces: 0, isSimple: true },
+          {
+            name: "Numbers",
+            symbol: "NOS",
+            uqc: "NOS",
+            decimalPlaces: 0,
+            isSimple: true,
+          },
+          {
+            name: "Pieces",
+            symbol: "PCS",
+            uqc: "PCS",
+            decimalPlaces: 0,
+            isSimple: true,
+          },
+          {
+            name: "Kilograms",
+            symbol: "KGS",
+            uqc: "KGS",
+            decimalPlaces: 3,
+            isSimple: true,
+          },
+          {
+            name: "Box",
+            symbol: "BOX",
+            uqc: "BOX",
+            decimalPlaces: 0,
+            isSimple: true,
+          },
         ],
   );
   const unitNamesList = dedupedUnits.map((u) => u.symbol || u.name);
@@ -346,23 +413,47 @@ export async function generateCatalogWorkbookXlsx(
   const groupsSeed: CatalogHierarchySeedRow[] =
     ctx.stockGroups && ctx.stockGroups.length > 0
       ? ctx.stockGroups.map((g) => ({ ...g, isExisting: true }))
-      : [{ name: "Primary", parentName: null, fullPath: "Primary", isExisting: true }];
+      : [
+          {
+            name: "Primary",
+            parentName: null,
+            fullPath: "Primary",
+            isExisting: true,
+          },
+        ];
   const groupPathsList = Array.from(
-    new Set(groupsSeed.map((g) => (g.fullPath || g.name).trim()).filter(Boolean)),
+    new Set(
+      groupsSeed.map((g) => (g.fullPath || g.name).trim()).filter(Boolean),
+    ),
   );
 
   const categoriesSeed: CatalogHierarchySeedRow[] =
     ctx.stockCategories && ctx.stockCategories.length > 0
       ? ctx.stockCategories.map((c) => ({ ...c, isExisting: true }))
-      : [{ name: "General", parentName: null, fullPath: "General", isExisting: true }];
+      : [
+          {
+            name: "General",
+            parentName: null,
+            fullPath: "General",
+            isExisting: true,
+          },
+        ];
   const categoryPathsList = Array.from(
-    new Set(categoriesSeed.map((c) => (c.fullPath || c.name).trim()).filter(Boolean)),
+    new Set(
+      categoriesSeed.map((c) => (c.fullPath || c.name).trim()).filter(Boolean),
+    ),
   );
 
   const godownsSeed: CatalogGodownSeedRow[] =
     ctx.godowns && ctx.godowns.length > 0
       ? ctx.godowns
-      : [{ name: "Main Location", godownType: "standard", allowDirectStock: true }];
+      : [
+          {
+            name: "Main Location",
+            godownType: "standard",
+            allowDirectStock: true,
+          },
+        ];
   const godownNamesList = Array.from(
     new Set(
       godownsSeed
@@ -393,14 +484,21 @@ export async function generateCatalogWorkbookXlsx(
   ]);
   rTitle.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
   rTitle.eachCell((c) => {
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
+    c.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF0F172A" },
+    };
   });
   for (const [topic, detail] of buildCatalogReadmeLines(mode)) {
     const row = readmeWs.addRow([topic, detail]);
     row.getCell(1).font = { bold: true, size: 10.5 };
     row.getCell(2).alignment = { wrapText: true };
   }
-  await readmeWs.protect("", { selectLockedCells: true, selectUnlockedCells: true });
+  await readmeWs.protect("", {
+    selectLockedCells: true,
+    selectUnlockedCells: true,
+  });
 
   // 2. Items worksheet
   const itemsWs = workbook.addWorksheet("Items", {
@@ -415,14 +513,27 @@ export async function generateCatalogWorkbookXlsx(
     cell.fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: isReq ? "FF1E3A8A" : colNum <= 12 ? "FF0369A1" : "FF334155" },
+      fgColor: {
+        argb: isReq ? "FF1E3A8A" : colNum <= 12 ? "FF0369A1" : "FF334155",
+      },
     };
     cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
     cell.protection = { locked: true };
   });
 
   const itemColWidths = [
-    30, 12, 28, 24, 14, 15, 15, 14, 11, 16, 15, 22,
+    30,
+    12,
+    28,
+    24,
+    14,
+    15,
+    15,
+    14,
+    11,
+    16,
+    15,
+    22,
     ...(mode === "advanced"
       ? [
           18, 16, 18, 18, 16, 20, 16, 20, 14, 14, 14, 14, 10, 18, 18, 20, 18,
@@ -493,7 +604,11 @@ export async function generateCatalogWorkbookXlsx(
       const c = exRow.getCell(cIdx + 1);
       c.value = sanitizeImportedCell(v);
       c.font = { italic: true, size: 9.5, color: { argb: "FF64748B" } };
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+      c.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF8FAFC" },
+      };
       c.protection = { locked: false };
     });
   } else {
@@ -609,32 +724,83 @@ export async function generateCatalogWorkbookXlsx(
           formulae: [`AND(ISNUMBER(${ref}),${ref}>0,ROUND(${ref},6)=${ref})`],
           showInputMessage: true,
           promptTitle: "Alternate Unit Factor",
-          prompt: "1 Alternate Unit = Factor × Base Unit (> 0, up to 6 decimals).",
+          prompt:
+            "1 Alternate Unit = Factor × Base Unit (> 0, up to 6 decimals).",
           errorTitle: "Invalid factor",
           error: "Factor must be > 0 with at most 6 decimal places.",
         };
       }
     }
-    rowObj.getCell(2).dataValidation = { type: "list", allowBlank: true, formulae: ["=ItemTypes"] };
-    rowObj.getCell(3).dataValidation = { type: "list", allowBlank: true, formulae: ["=GroupPaths"] };
-    rowObj.getCell(4).dataValidation = { type: "list", allowBlank: true, formulae: ["=CategoryPaths"] };
-    rowObj.getCell(5).dataValidation = { type: "list", allowBlank: false, formulae: ["=UnitNames"] };
+    rowObj.getCell(2).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["=ItemTypes"],
+    };
+    rowObj.getCell(3).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["=GroupPaths"],
+    };
+    rowObj.getCell(4).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["=CategoryPaths"],
+    };
+    rowObj.getCell(5).dataValidation = {
+      type: "list",
+      allowBlank: false,
+      formulae: ["=UnitNames"],
+    };
     rowObj.getCell(8).dataValidation = {
       type: "custom",
       allowBlank: true,
-      formulae: [`OR(LEN(TRIM(H${r}))=0,AND(ISNUMBER(VALUE(H${r})),OR(LEN(TRIM(H${r}))=4,LEN(TRIM(H${r}))=6,LEN(TRIM(H${r}))=8)))`],
+      formulae: [
+        `OR(LEN(TRIM(H${r}))=0,AND(ISNUMBER(VALUE(H${r})),OR(LEN(TRIM(H${r}))=4,LEN(TRIM(H${r}))=6,LEN(TRIM(H${r}))=8)))`,
+      ],
       errorTitle: "Invalid HSN/SAC",
       error: "HSN/SAC must be 4, 6, or 8 numeric digits.",
     };
-    rowObj.getCell(9).dataValidation = { type: "list", allowBlank: true, formulae: ["=GstRates"] };
-    rowObj.getCell(12).dataValidation = { type: "list", allowBlank: true, formulae: ["=GodownNames"] };
+    rowObj.getCell(9).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["=GstRates"],
+    };
+    rowObj.getCell(12).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: ["=GodownNames"],
+    };
     if (mode === "advanced") {
-      rowObj.getCell(17).dataValidation = { type: "list", allowBlank: true, formulae: ["=UnitNames"] };
-      rowObj.getCell(19).dataValidation = { type: "list", allowBlank: true, formulae: ["=UnitNames"] };
-      rowObj.getCell(23).dataValidation = { type: "list", allowBlank: true, formulae: ["=YesNo"] };
-      rowObj.getCell(24).dataValidation = { type: "list", allowBlank: true, formulae: ["=YesNo"] };
-      rowObj.getCell(27).dataValidation = { type: "list", allowBlank: true, formulae: ["=YesNo"] };
-      rowObj.getCell(28).dataValidation = { type: "list", allowBlank: true, formulae: ["=YesNo"] };
+      rowObj.getCell(17).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=UnitNames"],
+      };
+      rowObj.getCell(19).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=UnitNames"],
+      };
+      rowObj.getCell(23).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=YesNo"],
+      };
+      rowObj.getCell(24).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=YesNo"],
+      };
+      rowObj.getCell(27).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=YesNo"],
+      };
+      rowObj.getCell(28).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=YesNo"],
+      };
       rowObj.getCell(34).dataValidation = {
         type: "custom",
         allowBlank: true,
@@ -667,7 +833,9 @@ export async function generateCatalogWorkbookXlsx(
       rowObj.getCell(39).dataValidation = {
         type: "custom",
         allowBlank: true,
-        formulae: [`OR(LEN(TRIM(AL${r}))=0,LEN(TRIM(AM${r}))=0,AM${r}>=AL${r})`],
+        formulae: [
+          `OR(LEN(TRIM(AL${r}))=0,LEN(TRIM(AM${r}))=0,AM${r}>=AL${r})`,
+        ],
         errorTitle: "Invalid expiry date",
         error: "Expiry date cannot be earlier than Mfg date.",
       };
@@ -706,9 +874,15 @@ export async function generateCatalogWorkbookXlsx(
       {
         type: "expression",
         priority: 1,
-        formulae: [`AND(TRIM(A${itemsStartRow})<>"",COUNTIF($A$${itemsStartRow}:$A$${maxEntryRow},A${itemsStartRow})>1)`],
+        formulae: [
+          `AND(TRIM(A${itemsStartRow})<>"",COUNTIF($A$${itemsStartRow}:$A$${maxEntryRow},A${itemsStartRow})>1)`,
+        ],
         style: {
-          fill: { type: "pattern", pattern: "solid", bgColor: { argb: "FFFEE2E2" } },
+          fill: {
+            type: "pattern",
+            pattern: "solid",
+            bgColor: { argb: "FFFEE2E2" },
+          },
           font: { color: { argb: "FF991B1B" }, bold: true },
         },
       },
@@ -720,9 +894,15 @@ export async function generateCatalogWorkbookXlsx(
       {
         type: "expression",
         priority: 2,
-        formulae: [`AND(COUNTA($A${itemsStartRow}:$${colLetter(totalItemCols - 1)}${itemsStartRow})>0,OR(TRIM($A${itemsStartRow})="",TRIM($E${itemsStartRow})=""))`],
+        formulae: [
+          `AND(COUNTA($A${itemsStartRow}:$${colLetter(totalItemCols - 1)}${itemsStartRow})>0,OR(TRIM($A${itemsStartRow})="",TRIM($E${itemsStartRow})=""))`,
+        ],
         style: {
-          fill: { type: "pattern", pattern: "solid", bgColor: { argb: "FFFEF3C7" } },
+          fill: {
+            type: "pattern",
+            pattern: "solid",
+            bgColor: { argb: "FFFEF3C7" },
+          },
         },
       },
     ],
@@ -734,9 +914,15 @@ export async function generateCatalogWorkbookXlsx(
         {
           type: "expression",
           priority: 3,
-          formulae: [`AND(TRIM(M${itemsStartRow})<>"",COUNTIF($M$${itemsStartRow}:$M$${maxEntryRow},M${itemsStartRow})>1)`],
+          formulae: [
+            `AND(TRIM(M${itemsStartRow})<>"",COUNTIF($M$${itemsStartRow}:$M$${maxEntryRow},M${itemsStartRow})>1)`,
+          ],
           style: {
-            fill: { type: "pattern", pattern: "solid", bgColor: { argb: "FFFEE2E2" } },
+            fill: {
+              type: "pattern",
+              pattern: "solid",
+              bgColor: { argb: "FFFEE2E2" },
+            },
             font: { color: { argb: "FF991B1B" }, bold: true },
           },
         },
@@ -767,7 +953,11 @@ export async function generateCatalogWorkbookXlsx(
     hRow.height = 24;
     hRow.eachCell((c) => {
       c.font = { bold: true, color: { argb: "FFFFFFFF" } };
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
+      c.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF0F172A" },
+      };
       c.protection = { locked: true };
     });
     ws.getColumn(1).width = 28;
@@ -786,12 +976,22 @@ export async function generateCatalogWorkbookXlsx(
       const c4 = row.getCell(4);
       c1.value = sanitizeImportedCell(item.name);
       c2.value = sanitizeImportedCell(item.parentName ?? "");
-      c1.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
-      c2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+      c1.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF1F5F9" },
+      };
+      c2.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF1F5F9" },
+      };
       c1.protection = { locked: true };
       c2.protection = { locked: true };
 
-      const computedFull = item.fullPath || (item.parentName ? `${item.parentName} > ${item.name}` : item.name);
+      const computedFull =
+        item.fullPath ||
+        (item.parentName ? `${item.parentName} > ${item.name}` : item.name);
       const computedLevel = computedFull.split(" > ").length;
       c3.value = {
         formula: `IF(TRIM(A${rIdx})="","",LEN(D${rIdx})-LEN(SUBSTITUTE(D${rIdx}," > ",""))+1)`,
@@ -843,10 +1043,20 @@ export async function generateCatalogWorkbookXlsx(
   const unitsWs = workbook.addWorksheet("Units", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
-  const uHdr = unitsWs.addRow(["Name *", "Symbol *", "GST UQC", "Decimals", "Unit type"]);
+  const uHdr = unitsWs.addRow([
+    "Name *",
+    "Symbol *",
+    "GST UQC",
+    "Decimals",
+    "Unit type",
+  ]);
   uHdr.eachCell((c) => {
     c.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
+    c.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF0F172A" },
+    };
     c.protection = { locked: true };
   });
   unitsWs.getColumn(1).width = 24;
@@ -863,7 +1073,11 @@ export async function generateCatalogWorkbookXlsx(
       u.isSimple === false ? "compound" : "simple",
     ]);
     r.eachCell((c) => {
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+      c.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF1F5F9" },
+      };
     });
   });
 
@@ -881,7 +1095,11 @@ export async function generateCatalogWorkbookXlsx(
     ]);
     cHdr.eachCell((c) => {
       c.font = { bold: true, color: { argb: "FFFFFFFF" } };
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
+      c.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF1E3A8A" },
+      };
       c.protection = { locked: true };
     });
     convWs.getColumn(1).width = 30;
@@ -903,15 +1121,27 @@ export async function generateCatalogWorkbookXlsx(
     const convMax = Math.max(202, existingConvs.length + 50);
     for (let r = 2; r <= convMax; r += 1) {
       const row = convWs.getRow(r);
-      row.getCell(2).dataValidation = { type: "list", allowBlank: true, formulae: ["=UnitNames"] };
-      row.getCell(3).dataValidation = { type: "list", allowBlank: true, formulae: ["=UnitNames"] };
+      row.getCell(2).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=UnitNames"],
+      };
+      row.getCell(3).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=UnitNames"],
+      };
       row.getCell(4).numFmt = "0.######";
       row.getCell(4).dataValidation = {
         type: "custom",
         allowBlank: true,
         formulae: [`AND(ISNUMBER(D${r}),D${r}>0,ROUND(D${r},6)=D${r})`],
       };
-      row.getCell(5).dataValidation = { type: "list", allowBlank: true, formulae: ["=UnitRoles"] };
+      row.getCell(5).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: ["=UnitRoles"],
+      };
     }
   }
 
@@ -919,10 +1149,19 @@ export async function generateCatalogWorkbookXlsx(
   const gdWs = workbook.addWorksheet("Godowns", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
-  const gHdr = gdWs.addRow(["Name *", "Parent", "Godown type", "Allow direct stock"]);
+  const gHdr = gdWs.addRow([
+    "Name *",
+    "Parent",
+    "Godown type",
+    "Allow direct stock",
+  ]);
   gHdr.eachCell((c) => {
     c.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
+    c.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF0F172A" },
+    };
   });
   gdWs.getColumn(1).width = 28;
   gdWs.getColumn(2).width = 24;
@@ -981,7 +1220,9 @@ export async function generateCatalogWorkbookXlsx(
         unitNamesList[0] ??
         "NOS";
       const exRow = osWs.getRow(2);
-      const exVals: Array<string | number | { formula: string; result: number }> = [
+      const exVals: Array<
+        string | number | { formula: string; result: number }
+      > = [
         "Example: Brass Ball Valve 15mm",
         godownNamesList[0] ?? "Main Location",
         "BATCH-26-A",
@@ -990,13 +1231,20 @@ export async function generateCatalogWorkbookXlsx(
         2,
         altExUnit,
         2160,
-        { formula: 'IF(AND(ISNUMBER(F2),ISNUMBER(H2)),F2*H2,"")', result: 4320 },
+        {
+          formula: 'IF(AND(ISNUMBER(F2),ISNUMBER(H2)),F2*H2,"")',
+          result: 4320,
+        },
       ];
       exVals.forEach((v, idx) => {
         const cell = exRow.getCell(idx + 1);
         cell.value = typeof v === "string" ? sanitizeImportedCell(v) : v;
         cell.font = { italic: true, size: 9.5, color: { argb: "FF64748B" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFF8FAFC" },
+        };
         cell.protection = { locked: idx === 8 };
       });
     } else {
@@ -1005,7 +1253,9 @@ export async function generateCatalogWorkbookXlsx(
         const rowObj = osWs.getRow(rNum);
         const qtyNum = Number(sp.quantity || "0");
         const rateNum = Number(sp.rate || "0");
-        const rowVals: Array<string | number | { formula: string; result: number }> = [
+        const rowVals: Array<
+          string | number | { formula: string; result: number }
+        > = [
           sanitizeImportedCell(sp.itemSku || sp.itemName),
           sanitizeImportedCell(sp.godownName),
           sanitizeImportedCell(sp.batchName ?? ""),
@@ -1132,7 +1382,12 @@ export async function generateCatalogWorkbookXlsx(
   Object.defineProperty(workbook.definedNames, "model", {
     configurable: true,
     get() {
-      const base = protoDesc?.get ? (protoDesc.get.call(this) as Array<{ name: string; ranges: string[] }>) : [];
+      const base = protoDesc?.get
+        ? (protoDesc.get.call(this) as Array<{
+            name: string;
+            ranges: string[];
+          }>)
+        : [];
       return [...base, ...dynamicDefinedNames];
     },
     set(val) {
@@ -1410,11 +1665,9 @@ export async function verifyAndParseCatalogWorkbook(
       const batchName = sanitizeImportedCell(cellText(row.getCell(3))) || null;
       const manufacturingDate =
         sanitizeImportedCell(cellText(row.getCell(4))) || null;
-      const expiryDate =
-        sanitizeImportedCell(cellText(row.getCell(5))) || null;
+      const expiryDate = sanitizeImportedCell(cellText(row.getCell(5))) || null;
       const quantity = sanitizeImportedCell(cellText(row.getCell(6)));
-      const unitSymbol =
-        sanitizeImportedCell(cellText(row.getCell(7))) || null;
+      const unitSymbol = sanitizeImportedCell(cellText(row.getCell(7))) || null;
       const rate = sanitizeImportedCell(cellText(row.getCell(8)));
       if (!itemKey && !godownName && !quantity) continue;
       if (!populated && /^example:/i.test(itemKey)) continue;

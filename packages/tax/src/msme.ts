@@ -1,7 +1,8 @@
 import Decimal from "decimal.js";
 import { formatStatutoryDecimal } from "./tds-tcs";
 
-export type MsmeCategory = "micro" | "small" | "medium" | string | null | undefined;
+export type MsmeCategory =
+  "micro" | "small" | "medium" | string | null | undefined;
 
 export interface MsmeBillInput {
   voucherId: string;
@@ -39,7 +40,9 @@ export interface EvaluatedMsme43BhRow {
 const MS_PER_DAY = 86400000;
 
 export function parseUtcDayTimestamp(isoDate: string): number {
-  const [yStr = "2026", mStr = "01", dStr = "01"] = isoDate.slice(0, 10).split("-");
+  const [yStr = "2026", mStr = "01", dStr = "01"] = isoDate
+    .slice(0, 10)
+    .split("-");
   return Date.UTC(
     Number.parseInt(yStr, 10),
     Number.parseInt(mStr, 10) - 1,

@@ -82,10 +82,7 @@ function availabilityForDate(
   if (item.status === "closed") {
     return { selectable: false, reason: "Closed" };
   }
-  if (
-    item.lifecycleState &&
-    item.lifecycleState.toUpperCase() !== "ACTIVE"
-  ) {
+  if (item.lifecycleState && item.lifecycleState.toUpperCase() !== "ACTIVE") {
     return {
       selectable: false,
       reason:
@@ -430,7 +427,9 @@ function SharedCentrePicker({
         clearable={allowClear}
         disabled={disabled}
         emptyText="No matching centres found."
-        fallbackLabel={fallbackLabel ?? (value ? "Inactive / Archived centre" : null)}
+        fallbackLabel={
+          fallbackLabel ?? (value ? "Inactive / Archived centre" : null)
+        }
         footerAction={
           canCreate
             ? {

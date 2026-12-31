@@ -1,14 +1,13 @@
 "use client";
 
 import React from "react";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@coridawn/ui/components/patterns";
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@coridawn/ui/components/ui/form-card";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
   SelectItem,
@@ -33,19 +32,18 @@ export function ComplianceTab() {
   const { data } = state;
 
   return (
-    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-      {/* Product Identifiers */}
-      <Card className="shadow-(--p-shadow-100)">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Product Identifiers & Barcodes
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="item-barcode" className="text-xs font-medium">
-              Barcode / EAN-13 / UPC
-            </Label>
+    <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-2">
+      <FormCard id="card-identifiers">
+        <FormCardHeader
+          title="Product Identifiers"
+          description="Barcodes and manufacturer part numbers for scanner lookup."
+        />
+        <FormCardBody className="flex flex-col gap-4">
+          <FormField
+            id="item-barcode"
+            label="Barcode / EAN-13 / UPC"
+            hint="Supported by USB, Bluetooth, and phone camera scanners."
+          >
             <Input
               id="item-barcode"
               placeholder="e.g. 8901234567890"
@@ -57,17 +55,11 @@ export function ComplianceTab() {
                   value: e.target.value || null,
                 })
               }
-              className="h-8 text-xs tabular-nums"
+              className="tabular-nums"
             />
-            <span className="text-xs text-muted-foreground">
-              Scannable with POS optical laser and camera barcode readers
-            </span>
-          </div>
+          </FormField>
 
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="item-mpn" className="text-xs font-medium">
-              Manufacturer Part Number (MPN)
-            </Label>
+          <FormField id="item-mpn" label="Manufacturer Part Number (MPN)">
             <Input
               id="item-mpn"
               placeholder="e.g. SKF-6204-ZZ/C3"
@@ -79,24 +71,18 @@ export function ComplianceTab() {
                   value: e.target.value || null,
                 })
               }
-              className="h-8 text-xs"
             />
-          </div>
-        </CardContent>
-      </Card>
+          </FormField>
+        </FormCardBody>
+      </FormCard>
 
-      {/* Brand & Origin */}
-      <Card className="shadow-(--p-shadow-100)">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Brand & Trade Origin
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="item-brand" className="text-xs font-medium">
-              Brand / Manufacturer
-            </Label>
+      <FormCard id="card-brand-origin">
+        <FormCardHeader
+          title="Brand & Origin"
+          description="Manufacturer label and trade origin for exports."
+        />
+        <FormCardBody className="flex flex-col gap-4">
+          <FormField id="item-brand" label="Brand / Manufacturer">
             <Input
               id="item-brand"
               placeholder="e.g. Havells, Polycab, SKF"
@@ -108,17 +94,14 @@ export function ComplianceTab() {
                   value: e.target.value || null,
                 })
               }
-              className="h-8 text-xs"
             />
-          </div>
+          </FormField>
 
-          <div className="flex flex-col gap-1">
-            <Label
-              htmlFor="item-country-origin"
-              className="text-xs font-medium"
-            >
-              Country of origin (ISO 3166-1)
-            </Label>
+          <FormField
+            id="item-country-origin"
+            label="Country of origin (ISO 3166-1)"
+            hint="Required for foreign exports and customs declarations."
+          >
             <Select
               value={data.countryOfOrigin || "IN"}
               items={COUNTRY_ORIGIN_OPTIONS}
@@ -130,7 +113,7 @@ export function ComplianceTab() {
                 })
               }
             >
-              <SelectTrigger id="item-country-origin" size="sm">
+              <SelectTrigger id="item-country-origin">
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -141,12 +124,9 @@ export function ComplianceTab() {
                 ))}
               </SelectPopup>
             </Select>
-            <span className="text-xs text-muted-foreground">
-              Mandatory for e-way bill foreign exports and customs declaration
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+          </FormField>
+        </FormCardBody>
+      </FormCard>
     </div>
   );
 }

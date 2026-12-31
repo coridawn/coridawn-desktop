@@ -133,7 +133,7 @@ export function PartySection({
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {/* Col 1: Billed To / Party Combobox */}
         <div className="flex flex-col gap-1.5 min-w-0">
-          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             {flow.party === "supplier" ? "Billed From" : "Billed To"}
           </span>
 
@@ -245,7 +245,7 @@ export function PartySection({
 
         {/* Col 2: Date of Issue */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Date of Issue
           </span>
           <DateField
@@ -259,7 +259,7 @@ export function PartySection({
         {/* Col 3: Due Date + Inline Term Preset */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-caption font-semibold text-muted-foreground">
               Due Date
             </span>
 
@@ -303,7 +303,7 @@ export function PartySection({
 
         {/* Col 4: Amount Due (Large right-aligned callout) */}
         <div className="flex flex-col sm:items-end justify-start sm:text-right">
-          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Amount Due (INR)
           </span>
           <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground tabular-nums mt-0.5">

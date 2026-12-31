@@ -123,7 +123,7 @@ export class AiProviderRouter {
         clientEmail: vertexEmail.value,
         privateKey: vertexKey.value,
         defaultModel: "gemini-4-hydrogen",
-        fastModel: "gemini-4-hydrogen",
+        fastModel: "gemini-3.8-flash",
         proModel: "gemini-4-hydrogen",
         candidateModels: vertexConfig.candidates.strong,
         fetchImpl: this.fetchImpl,
@@ -137,7 +137,7 @@ export class AiProviderRouter {
         status: "healthy",
         selectedModels: {
           strong: "gemini-4-hydrogen",
-          fast: "gemini-4-hydrogen",
+          fast: "gemini-3.8-flash",
           vision: "gemini-4-hydrogen",
           embedding: "text-embedding-004",
         },

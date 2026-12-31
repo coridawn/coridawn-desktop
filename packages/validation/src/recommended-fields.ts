@@ -3,18 +3,11 @@ import { validateGstin } from "@coridawn/tax";
 import { inferStateCodeFromPin } from "./indian-formats";
 
 export type RecommendedEntityType =
-  | "party"
-  | "item"
-  | "company"
-  | "voucher"
-  | "grn";
+  "party" | "item" | "company" | "voucher" | "grn";
 
 export type RecommendedImpact = "high" | "medium" | "low";
 
-export type RecommendedSuggestionSource =
-  | "deterministic"
-  | "historical"
-  | "ai";
+export type RecommendedSuggestionSource = "deterministic" | "historical" | "ai";
 
 export interface RecommendedFieldSpec {
   entityType: RecommendedEntityType;
@@ -368,10 +361,7 @@ function buildDeterministicSuggestion(
 
   if (entityType === "item") {
     const itemName = asTrimmed(record.name);
-    if (
-      (field === "hsnSac" || field === "gstRate") &&
-      itemName.length >= 3
-    ) {
+    if ((field === "hsnSac" || field === "gstRate") && itemName.length >= 3) {
       const hits = suggestHsnMatches({
         title: itemName,
         description: asTrimmed(record.description) || undefined,
@@ -421,9 +411,7 @@ function buildDeterministicSuggestion(
   }
 
   if (entityType === "voucher" && field === "placeOfSupplyStateCode") {
-    const partyGstin = (
-      context?.partyGstin ?? asTrimmed(record.partyGstin)
-    )
+    const partyGstin = (context?.partyGstin ?? asTrimmed(record.partyGstin))
       .trim()
       .toUpperCase();
     const gstState =
@@ -431,10 +419,7 @@ function buildDeterministicSuggestion(
         ? partyGstin.slice(0, 2)
         : null;
     const candidateState =
-      gstState ||
-      context?.partyStateCode ||
-      context?.companyStateCode ||
-      null;
+      gstState || context?.partyStateCode || context?.companyStateCode || null;
     if (candidateState) {
       return {
         field,

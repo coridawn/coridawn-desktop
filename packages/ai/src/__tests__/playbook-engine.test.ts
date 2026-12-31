@@ -94,10 +94,24 @@ describe("P7-04 No-Code ERP Playbook Engine", () => {
 
   it("supports all typed condition operators", () => {
     const data = { amount: "100.50", status: "overdue", tags: "msme-vendor" };
-    expect(evaluateCondition(data, { field: "amount", op: "gt", value: "100.49" })).toBe(true);
-    expect(evaluateCondition(data, { field: "amount", op: "lte", value: "100.50" })).toBe(true);
-    expect(evaluateCondition(data, { field: "status", op: "in", value: ["overdue", "due"] })).toBe(true);
-    expect(evaluateCondition(data, { field: "tags", op: "contains", value: "MSME" })).toBe(true);
-    expect(evaluateCondition(data, { field: "missing", op: "exists" })).toBe(false);
+    expect(
+      evaluateCondition(data, { field: "amount", op: "gt", value: "100.49" }),
+    ).toBe(true);
+    expect(
+      evaluateCondition(data, { field: "amount", op: "lte", value: "100.50" }),
+    ).toBe(true);
+    expect(
+      evaluateCondition(data, {
+        field: "status",
+        op: "in",
+        value: ["overdue", "due"],
+      }),
+    ).toBe(true);
+    expect(
+      evaluateCondition(data, { field: "tags", op: "contains", value: "MSME" }),
+    ).toBe(true);
+    expect(evaluateCondition(data, { field: "missing", op: "exists" })).toBe(
+      false,
+    );
   });
 });

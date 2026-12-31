@@ -1,29 +1,16 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Decimal from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
-import { getMessages, isLocale } from "@coridawn/i18n";
 import { FormField } from "@coridawn/ui/components/ui/field";
-import {
-  FormCard,
-  FormCardBody,
-  FormCardCollapsible,
-  FormCardHeader,
-} from "@coridawn/ui/components/ui/form-card";
-import { InlineTable } from "@coridawn/ui/components/ui/inline-table";
+import { ProgressiveChip } from "@coridawn/ui/components/ui/progressive-well";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { Badge } from "@coridawn/ui/components/reui/badge";
-import {
-  ITEM_UNIT_ROLE_LABELS,
-  ITEM_UNIT_ROLES,
-  type ItemUnitRole,
-  validateDefaultTransactionUnits,
-} from "@coridawn/contracts";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { validateItemCandidate } from "@coridawn/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
-import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -33,13 +20,9 @@ import {
   type DimensionValue,
 } from "@coridawn/ui/components/ui/dimension-input";
 import {
-  HierarchicalCombobox,
-  buildHierarchicalOptions,
-} from "@coridawn/ui/components/ui/hierarchical-combobox";
-import {
-  CheckIcon,
   SparklesIcon,
   UndoIcon,
+  XIcon,
 } from "@coridawn/ui/components/ui/icons";
 import {
   Select,
@@ -50,27 +33,59 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useItemEditor, missingMasterKey } from "../context/item-context";
-import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { CurrencyInput } from "@coridawn/ui/components/patterns/currency-input";
 import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { MasterPickerCombobox } from "./master-picker-combobox";
 import { ItemControllingCard } from "./item-controlling-card";
 import { OpeningStockDistributionCard } from "./opening-stock-distribution-card";
-import {
-  saveStockGroupAction,
-  saveStockCategoryAction,
-  saveUnitAction,
-} from "../../actions";
+import { PackSizesSection } from "./pack-sizes-section";
+import { saveUnitAction } from "../../actions";
 
-const STANDARD_GST_RATES = ["0", "5", "12", "18", "28"];
+const STANDARD_GST_RATE_OPTIONS: ReadonlyArray<{
+  value: string;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "0",
+    label: "0% GST",
+    description: "Exempt or nil-rated supply",
+  },
+  {
+    value: "5",
+    label: "5% GST",
+    description: "Essential goods & household staples",
+  },
+  {
+    value: "12",
+    label: "12% GST",
+    description: "Processed food & standard apparel",
+  },
+  {
+    value: "18",
+    label: "18% GST",
+    description: "Standard rate for most goods & services",
+  },
+  {
+    value: "28",
+    label: "28% GST",
+    description: "Luxury goods, automobiles & appliances",
+  },
+];
+
+const CUSTOM_GST_RATE_VALUE = "__custom__";
+
+function isPositiveDecimal(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    return new Decimal(value).gt(0);
+  } catch {
+    return false;
+  }
+}
 
 export function OverviewTab() {
-  const locale =
-    typeof document !== "undefined" && isLocale(document.documentElement.lang)
-      ? document.documentElement.lang
-      : "en";
-  const m = getMessages(locale);
   const {
     state,
     dispatch,
@@ -79,41 +94,18 @@ export function OverviewTab() {
     skippedMissingKeys,
     toggleMissingMaster,
     duplicateCheck,
+    openingLocked,
   } = useItemEditor();
   const { data, errors, provenance } = state;
-  const [createdGroups, setCreatedGroups] = React.useState<
-    typeof bundle.groups
-  >([]);
-  const [createdCategories, setCreatedCategories] = React.useState<
-    typeof bundle.categories
-  >([]);
-  const [groupCreateError, setGroupCreateError] = React.useState<string | null>(
-    null,
+
+  const [createdUnits, setCreatedUnits] = React.useState<typeof bundle.units>(
+    [],
   );
-  const [categoryCreateError, setCategoryCreateError] = React.useState<
-    string | null
-  >(null);
-  const groups = React.useMemo(
-    () => [...bundle.groups, ...createdGroups],
-    [bundle.groups, createdGroups],
-  );
-  const categories = React.useMemo(
-    () => [...bundle.categories, ...createdCategories],
-    [bundle.categories, createdCategories],
-  );
-  const stockGroupOptions = React.useMemo(
-    () => buildHierarchicalOptions(groups),
-    [groups],
-  );
-  const stockCategoryOptions = React.useMemo(
-    () => buildHierarchicalOptions(categories),
-    [categories],
-  );
-  const altUnitChoices = React.useMemo(
-    () =>
-      bundle.units.filter((u) => u.isActive && u.id !== (data.unitId ?? "")),
-    [bundle.units, data.unitId],
-  );
+  const allUnits = React.useMemo(() => {
+    const seen = new Set(bundle.units.map((u) => u.id));
+    return [...bundle.units, ...createdUnits.filter((u) => !seen.has(u.id))];
+  }, [bundle.units, createdUnits]);
+
   const packedDimensions: DimensionValue = data.packedDimensions ?? {
     length: "",
     width: "",
@@ -122,42 +114,218 @@ export function OverviewTab() {
   };
 
   const isService = data.itemType === "service";
+  const shell = useOptionalShell();
+  const isCaPro = shell?.workspaceMode === "ca_pro";
+
+  const isPresetGstRate = STANDARD_GST_RATE_OPTIONS.some(
+    (opt) => opt.value === (data.gstRate ?? ""),
+  );
+  const [isCustomGstOpen, setIsCustomGstOpen] = React.useState(
+    () =>
+      Boolean(data.gstRate?.trim()) &&
+      !STANDARD_GST_RATE_OPTIONS.some((opt) => opt.value === data.gstRate),
+  );
+  const customGstActive =
+    isCustomGstOpen || (Boolean(data.gstRate?.trim()) && !isPresetGstRate);
+  const selectGstValue = customGstActive
+    ? CUSTOM_GST_RATE_VALUE
+    : data.gstRate || "";
+
+  // Pricing & GST progressive state
+  const [showPurchasePrice, setShowPurchasePrice] = React.useState(() =>
+    isPositiveDecimal(data.buyingPrice),
+  );
+  const [showMrp, setShowMrp] = React.useState(() =>
+    isPositiveDecimal(data.mrp),
+  );
+  const [showHsn, setShowHsn] = React.useState(
+    () =>
+      Boolean(data.hsnSac?.trim()) ||
+      Boolean(errors.hsnSac) ||
+      provenance.hsnSac?.source === "ai_suggested" ||
+      state.suggestions.length > 0,
+  );
+  const [showCessTaxability, setShowCessTaxability] = React.useState(() =>
+    Boolean(
+      isPositiveDecimal(data.cessRate) ||
+      data.reverseCharge ||
+      data.taxability !== "taxable",
+    ),
+  );
+
+  // Units & Inventory progressive state
+  const [showPackSizes, setShowPackSizes] = React.useState(
+    () => (data.unitConversions?.length ?? 0) > 0,
+  );
+  const [showSku, setShowSku] = React.useState(() => Boolean(data.sku?.trim()));
+  const [showAlias, setShowAlias] = React.useState(() =>
+    Boolean(data.alias?.trim()),
+  );
+  const [showBarcode, setShowBarcode] = React.useState(() =>
+    Boolean(data.barcode?.trim()),
+  );
+  const [showOpeningStock, setShowOpeningStock] = React.useState(
+    () =>
+      isPositiveDecimal(data.openingQuantity) ||
+      (data.openingBalances?.length ?? 0) > 0,
+  );
+  const [showReorder, setShowReorder] = React.useState(() =>
+    Boolean(
+      isPositiveDecimal(data.reorderLevel) ||
+      isPositiveDecimal(data.reorderMinOrderQty),
+    ),
+  );
+  const [showDimensions, setShowDimensions] = React.useState(() =>
+    Boolean(
+      packedDimensions.length ||
+      packedDimensions.width ||
+      packedDimensions.height,
+    ),
+  );
+  const [showBatchExpiry, setShowBatchExpiry] = React.useState(() =>
+    Boolean(data.isBatchWise || data.trackExpiry || data.shelfLifeDays),
+  );
+
+  // Accounting & Controlling progressive state
+  const [showControlling, setShowControlling] = React.useState(() =>
+    Boolean(
+      data.incomeAccountId ||
+      data.expenseAccountId ||
+      data.cogsAccountId ||
+      data.defaultProfitCentreId ||
+      data.defaultCostCentreId,
+    ),
+  );
+
+  // Auto-expand progressive fields when populated (edit load, AI/barcode autofill, or validation error)
+  React.useEffect(() => {
+    if (isPositiveDecimal(data.buyingPrice)) setShowPurchasePrice(true);
+  }, [data.buyingPrice]);
+  React.useEffect(() => {
+    if (isPositiveDecimal(data.mrp)) setShowMrp(true);
+  }, [data.mrp]);
+  React.useEffect(() => {
+    if (
+      data.hsnSac?.trim() ||
+      errors.hsnSac ||
+      provenance.hsnSac?.source === "ai_suggested" ||
+      state.suggestions.length > 0
+    ) {
+      setShowHsn(true);
+    }
+  }, [
+    data.hsnSac,
+    errors.hsnSac,
+    provenance.hsnSac?.source,
+    state.suggestions.length,
+  ]);
+  React.useEffect(() => {
+    if (
+      isPositiveDecimal(data.cessRate) ||
+      data.reverseCharge ||
+      data.taxability !== "taxable"
+    ) {
+      setShowCessTaxability(true);
+    }
+  }, [data.cessRate, data.reverseCharge, data.taxability]);
+  React.useEffect(() => {
+    if ((data.unitConversions?.length ?? 0) > 0) setShowPackSizes(true);
+  }, [data.unitConversions?.length]);
+  React.useEffect(() => {
+    if (data.sku?.trim()) setShowSku(true);
+  }, [data.sku]);
+  React.useEffect(() => {
+    if (data.alias?.trim()) setShowAlias(true);
+  }, [data.alias]);
+  React.useEffect(() => {
+    if (data.barcode?.trim()) setShowBarcode(true);
+  }, [data.barcode]);
+  React.useEffect(() => {
+    if (
+      isPositiveDecimal(data.openingQuantity) ||
+      (data.openingBalances?.length ?? 0) > 0
+    ) {
+      setShowOpeningStock(true);
+    }
+  }, [data.openingQuantity, data.openingBalances?.length]);
+  React.useEffect(() => {
+    if (
+      isPositiveDecimal(data.reorderLevel) ||
+      isPositiveDecimal(data.reorderMinOrderQty)
+    ) {
+      setShowReorder(true);
+    }
+  }, [data.reorderLevel, data.reorderMinOrderQty]);
+  React.useEffect(() => {
+    if (
+      packedDimensions.length ||
+      packedDimensions.width ||
+      packedDimensions.height
+    ) {
+      setShowDimensions(true);
+    }
+  }, [
+    packedDimensions.length,
+    packedDimensions.width,
+    packedDimensions.height,
+  ]);
+  React.useEffect(() => {
+    if (data.isBatchWise || data.trackExpiry || data.shelfLifeDays) {
+      setShowBatchExpiry(true);
+    }
+  }, [data.isBatchWise, data.trackExpiry, data.shelfLifeDays]);
+  React.useEffect(() => {
+    if (
+      data.incomeAccountId ||
+      data.expenseAccountId ||
+      data.cogsAccountId ||
+      data.defaultProfitCentreId ||
+      data.defaultCostCentreId
+    ) {
+      setShowControlling(true);
+    }
+  }, [
+    data.incomeAccountId,
+    data.expenseAccountId,
+    data.cogsAccountId,
+    data.defaultProfitCentreId,
+    data.defaultCostCentreId,
+  ]);
+
+  const purchaseVisible = isCaPro || showPurchasePrice;
+  const mrpVisible = isCaPro || showMrp;
+  const hsnVisible = isCaPro || showHsn;
+  const cessVisible = isCaPro || showCessTaxability;
+
+  const packSizesVisible = isCaPro || showPackSizes;
+  const skuVisible = isCaPro || showSku;
+  const aliasVisible = isCaPro || showAlias;
+  const barcodeVisible = isCaPro || showBarcode;
+  const openingStockVisible = !isService && (isCaPro || showOpeningStock);
+  const reorderVisible = !isService && (isCaPro || showReorder);
+  const dimensionsVisible = !isService && (isCaPro || showDimensions);
+  const batchExpiryVisible = !isService && (isCaPro || showBatchExpiry);
+
+  const controllingVisible = isCaPro || showControlling;
 
   // Check if HSN or GST was auto-filled by AI
   const isHsnAi = provenance.hsnSac?.source === "ai_suggested";
   const isGstAi = provenance.gstRate?.source === "ai_suggested";
 
+  // Queued unit auto-create (when tenant lacks matched UQC unit)
+  const queuedUnitMaster = missingMasters.find((m) => m.kind === "unit");
+  const queuedUnitKey = queuedUnitMaster
+    ? missingMasterKey(queuedUnitMaster)
+    : null;
+  const unitAutoCreateActive = Boolean(
+    !data.unitId &&
+    queuedUnitMaster &&
+    queuedUnitKey &&
+    !skippedMissingKeys.has(queuedUnitKey),
+  );
+
   // Selected base unit
-  const baseUnit = bundle.units.find((u) => u.id === data.unitId);
-
-  // Create handlers for quick-add dialogs
-  const handleCreateGroup = async (name: string) => {
-    const res = await saveStockGroupAction({ name });
-    if (res.ok && res.data) {
-      setCreatedGroups((current) => [...current, res.data]);
-      dispatch({
-        type: "SET_FIELD",
-        field: "stockGroupId",
-        value: res.data.id,
-      });
-      return res.data.id;
-    }
-    throw new Error(res.ok ? "Failed to save group" : res.error);
-  };
-
-  const handleCreateCategory = async (name: string) => {
-    const res = await saveStockCategoryAction({ name });
-    if (res.ok && res.data) {
-      setCreatedCategories((current) => [...current, res.data]);
-      dispatch({
-        type: "SET_FIELD",
-        field: "stockCategoryId",
-        value: res.data.id,
-      });
-      return res.data.id;
-    }
-    throw new Error(res.ok ? "Failed to save category" : res.error);
-  };
+  const baseUnit = allUnits.find((u) => u.id === data.unitId);
 
   const handleCreateUnit = async (
     name: string,
@@ -167,12 +335,21 @@ export function OverviewTab() {
       name,
       symbol: extra?.symbol ? String(extra.symbol) : name,
       isSimple: true,
-      decimalPlaces: extra?.decimalPlaces ? Number(extra.decimalPlaces) : 0,
+      decimalPlaces: extra?.decimalPlaces
+        ? new Decimal(extra.decimalPlaces)
+            .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+            .toNumber()
+        : 0,
     });
     if (res.ok && res.data) {
-      bundle.units.push(res.data);
-      dispatch({ type: "SET_FIELD", field: "unitId", value: res.data.id });
-      return res.data.id;
+      const createdUnit = res.data;
+      setCreatedUnits((prev) =>
+        prev.some((u) => u.id === createdUnit.id)
+          ? prev
+          : [...prev, createdUnit],
+      );
+      dispatch({ type: "SET_FIELD", field: "unitId", value: createdUnit.id });
+      return createdUnit.id;
     }
     throw new Error(
       res.ok
@@ -183,742 +360,103 @@ export function OverviewTab() {
     );
   };
 
-  const updateConversionRow = (
-    idx: number,
-    patch: Partial<(typeof data.unitConversions)[number]>,
-  ) => {
-    const next = data.unitConversions.map((row, i) =>
-      i === idx ? { ...row, ...patch } : row,
-    );
-    dispatch({
-      type: "SET_FIELD",
-      field: "unitConversions",
-      value: next,
-    });
-  };
-
-  const addConversionRow = () => {
-    const usedIds = new Set(data.unitConversions.map((c) => c.altUnitId));
-    const candidate = altUnitChoices.find((u) => !usedIds.has(u.id));
-    if (!candidate) return;
-    const next = [
-      ...data.unitConversions,
-      {
-        altUnitId: candidate.id,
-        factor: "1.000000",
-        role: "both" as ItemUnitRole,
-        sortOrder: data.unitConversions.length,
-      },
-    ];
-    dispatch({
-      type: "SET_FIELD",
-      field: "unitConversions",
-      value: next,
-    });
-  };
-
-  const removeConversionRow = (idx: number) => {
-    const removed = data.unitConversions[idx];
-    const next = data.unitConversions
-      .filter((_, i) => i !== idx)
-      .map((row, i) => ({ ...row, sortOrder: i }));
-    dispatch({
-      type: "SET_FIELD",
-      field: "unitConversions",
-      value: next,
-    });
-    if (removed && data.defaultPurchaseUnitId === removed.altUnitId) {
-      dispatch({
-        type: "SET_FIELD",
-        field: "defaultPurchaseUnitId",
-        value: data.unitId ?? null,
-      });
+  const gstBreakdownLabel = React.useMemo(() => {
+    if (!data.gstRate) return null;
+    try {
+      const rate = new Decimal(data.gstRate);
+      const half = rate.div(2).toDecimalPlaces(2).toString();
+      return `CGST ${half}% + SGST ${half}% · IGST ${rate.toString()}%`;
+    } catch {
+      return null;
     }
-    if (removed && data.defaultSalesUnitId === removed.altUnitId) {
-      dispatch({
-        type: "SET_FIELD",
-        field: "defaultSalesUnitId",
-        value: data.unitId ?? null,
-      });
-    }
-  };
-
-  const purchaseUnitOptions = React.useMemo(() => {
-    const options: Array<{ value: string; label: string }> = [];
-    if (baseUnit) {
-      options.push({
-        value: baseUnit.id,
-        label: `${baseUnit.symbol || baseUnit.name} (Base unit)`,
-      });
-    }
-    for (const c of data.unitConversions) {
-      const role = c.role ?? "both";
-      if (role !== "both" && role !== "purchase") continue;
-      const u = bundle.units.find((x) => x.id === c.altUnitId);
-      if (u) {
-        options.push({
-          value: u.id,
-          label: `${u.symbol || u.name} — ${ITEM_UNIT_ROLE_LABELS[role]}`,
-        });
-      }
-    }
-    return options;
-  }, [baseUnit, data.unitConversions, bundle.units]);
-
-  const salesUnitOptions = React.useMemo(() => {
-    const options: Array<{ value: string; label: string }> = [];
-    if (baseUnit) {
-      options.push({
-        value: baseUnit.id,
-        label: `${baseUnit.symbol || baseUnit.name} (Base unit)`,
-      });
-    }
-    for (const c of data.unitConversions) {
-      const role = c.role ?? "both";
-      if (role !== "both" && role !== "sales") continue;
-      const u = bundle.units.find((x) => x.id === c.altUnitId);
-      if (u) {
-        options.push({
-          value: u.id,
-          label: `${u.symbol || u.name} — ${ITEM_UNIT_ROLE_LABELS[role]}`,
-        });
-      }
-    }
-    return options;
-  }, [baseUnit, data.unitConversions, bundle.units]);
-
-  const defaultUnitValidation = React.useMemo(
-    () =>
-      validateDefaultTransactionUnits({
-        baseUnitId: data.unitId,
-        conversions: data.unitConversions,
-        defaultPurchaseUnitId: data.defaultPurchaseUnitId,
-        defaultSalesUnitId: data.defaultSalesUnitId,
-      }),
-    [
-      data.unitId,
-      data.unitConversions,
-      data.defaultPurchaseUnitId,
-      data.defaultSalesUnitId,
-    ],
-  );
+  }, [data.gstRate]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {/* ------------------------------------------------------------------ */}
-      {/* Card 1: Item Identity                                              */}
+      {/* 1. Calm Title + Description Card (Shopify Add product focus)       */}
       {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-identity">
-        <FormCardHeader title="Item identity & classification" />
-        <FormCardBody className="@container/card">
-          {/* Title */}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-name" className="text-foreground">
-              Item title <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="item-name"
-              name="name"
-              data-assist-field="item.name"
-              placeholder="e.g. Chrome Steel Ball Bearing 6204ZZ"
-              value={data.name}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "name",
-                  value: e.target.value,
-                })
-              }
-              aria-invalid={!!errors.name}
-              autoFocus
-            />
-            {errors.name && (
-              <span className="text-xs font-medium text-destructive">
-                {errors.name}
-              </span>
-            )}
-            <DuplicateHint state={duplicateCheck} />
-          </div>
-
-          {/* SKU, Alias and lifecycle status */}
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <Label htmlFor="item-sku" className="text-foreground">
-                  SKU / Alias
-                </Label>
-              </div>
-              <Input
-                id="item-sku"
-                name="sku"
-                placeholder="e.g. BRG-6204"
-                value={data.sku || ""}
-                onChange={(e) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "sku",
-                    value: e.target.value || null,
-                  })
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <Label htmlFor="item-alias" className="text-foreground">
-                  Short alias
-                </Label>
-              </div>
-              <Input
-                id="item-alias"
-                name="alias"
-                placeholder="e.g. 6204-2RS"
-                value={data.alias || ""}
-                onChange={(e) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "alias",
-                    value: e.target.value,
-                  })
-                }
-              />
-            </div>
-          </div>
-
-          {/* Stock Group & Stock Category Grid */}
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-2">
-            {/* Hierarchical stock group picker */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="item-group" className="text-foreground">
-                  Stock group <span className="text-destructive">*</span>
-                </Label>
-              </div>
-              <HierarchicalCombobox
-                aria-required="true"
-                id="item-group"
-                invalid={!!errors.stockGroupId}
-                ai={
-                  provenance.stockGroupId?.source === "ai_suggested" ||
-                  provenance.stockGroupId?.source === "verified_reference"
-                }
-                onCreate={(name) => {
-                  setGroupCreateError(null);
-                  void handleCreateGroup(name).catch((error: unknown) => {
-                    setGroupCreateError(
-                      error instanceof Error
-                        ? error.message
-                        : "Failed to save stock group",
-                    );
-                  });
-                }}
-                onValueChange={(id) => {
-                  setGroupCreateError(null);
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "stockGroupId",
-                    value: id,
-                  });
-                }}
-                options={stockGroupOptions}
-                placeholder="Select group..."
-                searchPlaceholder="Search groups..."
-                showPathInTrigger
-                value={data.stockGroupId}
-              />
-              {groupCreateError && (
-                <span className="text-xs font-medium text-destructive">
-                  {groupCreateError}
-                </span>
-              )}
-              {errors.stockGroupId && (
-                <span className="text-xs font-medium text-destructive">
-                  {errors.stockGroupId}
-                </span>
-              )}
-            </div>
-
-            {/* Hierarchical category picker */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="item-category" className="text-foreground">
-                  Category
-                </Label>
-              </div>
-              <HierarchicalCombobox
-                id="item-category"
-                ai={
-                  provenance.stockCategoryId?.source === "ai_suggested" ||
-                  provenance.stockCategoryId?.source === "verified_reference"
-                }
-                onCreate={(name) => {
-                  setCategoryCreateError(null);
-                  void handleCreateCategory(name).catch((error: unknown) => {
-                    setCategoryCreateError(
-                      error instanceof Error
-                        ? error.message
-                        : "Failed to save category",
-                    );
-                  });
-                }}
-                onValueChange={(id) => {
-                  setCategoryCreateError(null);
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "stockCategoryId",
-                    value: id,
-                  });
-                }}
-                options={stockCategoryOptions}
-                placeholder="(None / General)"
-                searchPlaceholder="Search categories..."
-                showPathInTrigger
-                value={data.stockCategoryId}
-              />
-              {categoryCreateError && (
-                <span className="text-xs font-medium text-destructive">
-                  {categoryCreateError}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-description" className="text-foreground">
-              Description
-            </Label>
-            <Textarea
-              id="item-description"
-              name="description"
-              placeholder="Specification, packaging notes, or invoice print description"
-              value={data.description || ""}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "description",
-                  value: e.target.value || null,
-                })
-              }
-            />
-          </div>
-
-          {missingMasters.filter(
-            (m) =>
-              (m.kind === "unit" && !data.unitId) ||
-              (m.kind === "stock_group" && !data.stockGroupId) ||
-              m.kind === "godown",
-          ).length > 0 && (
-            <Alert variant="info">
-              <AlertDescription>
-                <span className="text-xs font-medium text-foreground">
-                  Missing masters queued to create atomically on save:
-                </span>
-                <div className="flex flex-wrap gap-3">
-                  {missingMasters
-                    .filter(
-                      (m) =>
-                        (m.kind === "unit" && !data.unitId) ||
-                        (m.kind === "stock_group" && !data.stockGroupId) ||
-                        m.kind === "godown",
-                    )
-                    .map((m) => {
-                      const k = missingMasterKey(m);
-                      const checked = !skippedMissingKeys.has(k);
-                      const labelText =
-                        m.kind === "unit"
-                          ? `Unit: ${m.name} (${m.symbol})`
-                          : m.kind === "stock_group"
-                            ? `Stock group: ${m.parentName ? `${m.parentName} › ` : ""}${m.name}`
-                            : `Godown: ${m.name}`;
-                      return (
-                        <label
-                          key={k}
-                          className="flex cursor-pointer items-center gap-1.5 text-xs"
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={() => toggleMissingMaster(k)}
-                          />
-                          <span>{labelText}</span>
-                        </label>
-                      );
-                    })}
-                </div>
-              </AlertDescription>
-            </Alert>
+      <section
+        id="card-identity"
+        className="@container/card flex flex-col gap-4 rounded-2xl bg-card p-card-pad shadow-100"
+      >
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="item-name" className="text-foreground">
+            Title <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="item-name"
+            name="name"
+            size="lg"
+            data-assist-field="item.name"
+            placeholder="e.g. Macbook Pro 13'' Laptop"
+            value={data.name}
+            onChange={(e) =>
+              dispatch({
+                type: "SET_FIELD",
+                field: "name",
+                value: e.target.value,
+              })
+            }
+            aria-invalid={!!errors.name}
+            className="text-heading-sm font-medium"
+            autoFocus
+          />
+          {errors.name && (
+            <span className="text-xs font-medium text-destructive">
+              {errors.name}
+            </span>
           )}
-        </FormCardBody>
-      </FormCard>
+          <DuplicateHint state={duplicateCheck} />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="item-description" className="text-foreground">
+            Description
+          </Label>
+          <Textarea
+            id="item-description"
+            name="description"
+            placeholder="Specification, packaging notes, or invoice print description"
+            value={data.description || ""}
+            onChange={(e) =>
+              dispatch({
+                type: "SET_FIELD",
+                field: "description",
+                value: e.target.value || null,
+              })
+            }
+            className="min-h-20"
+          />
+        </div>
+      </section>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Card 2: Units of Measure & Alternate Unit Conversions              */}
+      {/* 2. Shopify-Style Unified Commerce Stack                            */}
+      {/*    (Price & GST -> Units & Inventory -> Packaging & Shipping)       */}
       {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-units">
-        <FormCardHeader
-          title="Units & alternate conversions"
-          info="Stock-keeping Base Unit, role-scoped Alternate Units, and default transaction units."
-        />
-        <FormCardBody className="@container/card">
-          {/* Base Unit with Combobox + Dialog */}
-          <FormField
-            id="item-unit"
-            label="Base unit"
-            required
-            info="All stock counts and inventory values are tracked in this unit."
-            error={errors.unitId}
-          >
-            <MasterPickerCombobox
-              id="item-unit"
-              label="Unit"
-              value={data.unitId}
-              ai={
-                provenance.unitId?.source === "ai_suggested" ||
-                provenance.unitId?.source === "verified_reference"
-              }
-              options={bundle.units.map((u) => ({
-                id: u.id,
-                name: u.name,
-                symbol: u.symbol,
-              }))}
-              placeholder="Select base unit"
-              searchPlaceholder="Search units…"
-              onSelect={(id) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "unitId",
-                  value: id,
-                })
-              }
-              createTitle="Add Custom Unit"
-              onCreate={handleCreateUnit}
-              createExtraFields={[
-                {
-                  key: "symbol",
-                  label: "Unit symbol",
-                  type: "text",
-                  placeholder: "e.g. Nos, kg, ltr",
-                },
-                {
-                  key: "decimalPlaces",
-                  label: "Decimal places",
-                  type: "number",
-                  defaultValue: 0,
-                  placeholder: "0 to 4",
-                },
-              ]}
-              required
-              error={errors.unitId}
-            />
-          </FormField>
-
-          {/* Alternate Unit Conversions InlineTable (M3 Normalized Conversions) */}
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="text-foreground">
-                Alternate units &amp; conversions
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                1 Alternate Unit = Factor × Base Unit (up to 6 decimals)
-              </span>
-            </div>
-            <InlineTable
-              rows={data.unitConversions}
-              getRowKey={(row, idx) => `${row.altUnitId || "row"}-${idx}`}
-              onAddRow={
-                altUnitChoices.length > data.unitConversions.length
-                  ? addConversionRow
-                  : undefined
-              }
-              addRowLabel={m.formSystem.addRow}
-              onRemoveRow={removeConversionRow}
-              removeRowLabel={m.formSystem.removeRow}
-              emptyTitle="No alternate units configured"
-              emptyDescription="Map secondary purchase, sales, or packaging units (e.g. 1 CTN = 100 NOS)."
-              emptyActionLabel="Add alternate unit"
-              disabled={!data.unitId || altUnitChoices.length === 0}
-              columns={[
-                {
-                  key: "altUnitId",
-                  header: "Alternate unit",
-                  renderCell: (row, idx) => {
-                    const takenByOthers = new Set(
-                      data.unitConversions
-                        .filter((_, i) => i !== idx)
-                        .map((c) => c.altUnitId),
-                    );
-                    const rowChoices = altUnitChoices.filter(
-                      (u) => u.id === row.altUnitId || !takenByOthers.has(u.id),
-                    );
-                    return (
-                      <Select
-                        items={rowChoices.map((u) => ({
-                          value: u.id,
-                          label: u.symbol ? `${u.name} (${u.symbol})` : u.name,
-                        }))}
-                        value={row.altUnitId}
-                        onValueChange={(val) => {
-                          if (val) updateConversionRow(idx, { altUnitId: val });
-                        }}
-                      >
-                        <SelectTrigger
-                          aria-label={`Alternate unit row ${idx + 1}`}
-                          size="sm"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {rowChoices.map((u) => (
-                            <SelectItem key={u.id} value={u.id}>
-                              {u.symbol ? `${u.name} (${u.symbol})` : u.name}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    );
-                  },
-                },
-                {
-                  key: "factor",
-                  header: `Factor (× ${baseUnit?.symbol || baseUnit?.name || "Base"})`,
-                  renderCell: (row, idx) => (
-                    <NumericInput
-                      aria-label={`Conversion factor row ${idx + 1}`}
-                      placeholder="e.g. 100.000000"
-                      value={row.factor}
-                      onChange={(val) =>
-                        updateConversionRow(idx, { factor: val || "" })
-                      }
-                      suffix={
-                        baseUnit ? baseUnit.symbol || baseUnit.name : undefined
-                      }
-                      className="h-8 text-xs tabular-nums"
-                    />
-                  ),
-                },
-                {
-                  key: "role",
-                  header: "Used for",
-                  renderCell: (row, idx) => {
-                    const roleVal = (row.role ?? "both") as ItemUnitRole;
-                    return (
-                      <Select
-                        items={ITEM_UNIT_ROLES.map((r) => ({
-                          value: r,
-                          label: ITEM_UNIT_ROLE_LABELS[r],
-                        }))}
-                        value={roleVal}
-                        onValueChange={(val) => {
-                          const nextRole = (val ?? "both") as ItemUnitRole;
-                          updateConversionRow(idx, { role: nextRole });
-                          if (
-                            data.defaultPurchaseUnitId === row.altUnitId &&
-                            nextRole !== "both" &&
-                            nextRole !== "purchase"
-                          ) {
-                            dispatch({
-                              type: "SET_FIELD",
-                              field: "defaultPurchaseUnitId",
-                              value: data.unitId ?? null,
-                            });
-                          }
-                          if (
-                            data.defaultSalesUnitId === row.altUnitId &&
-                            nextRole !== "both" &&
-                            nextRole !== "sales"
-                          ) {
-                            dispatch({
-                              type: "SET_FIELD",
-                              field: "defaultSalesUnitId",
-                              value: data.unitId ?? null,
-                            });
-                          }
-                        }}
-                      >
-                        <SelectTrigger
-                          aria-label={`Unit role row ${idx + 1}`}
-                          size="sm"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {ITEM_UNIT_ROLES.map((r) => (
-                            <SelectItem key={r} value={r}>
-                              {ITEM_UNIT_ROLE_LABELS[r]}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    );
-                  },
-                },
-                {
-                  key: "preview",
-                  header: "Preview",
-                  renderCell: (row) => {
-                    const alt = bundle.units.find(
-                      (u) => u.id === row.altUnitId,
-                    );
-                    return (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-                        <CheckIcon
-                          aria-hidden="true"
-                          className="size-3.5 text-success"
-                        />
-                        <span>
-                          1 {alt?.symbol || alt?.name || "Alt"} ={" "}
-                          <strong className="text-foreground">
-                            {row.factor || "—"}
-                          </strong>{" "}
-                          {baseUnit?.symbol || baseUnit?.name || "Base"}
-                        </span>
-                      </span>
-                    );
-                  },
-                },
-              ]}
-            />
-            {errors.unitConversions && (
-              <span className="text-xs font-medium text-destructive">
-                {errors.unitConversions}
-              </span>
-            )}
+      <div className="flex flex-col divide-y divide-border-subdued rounded-2xl bg-card shadow-100">
+        {/* Pane A: Price & GST */}
+        <section
+          id="card-pricing"
+          className="@container/card flex flex-col gap-4 p-card-pad"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-heading-sm font-semibold text-foreground">
+              Pricing &amp; GST
+            </h2>
+            {isHsnAi || isGstAi ? (
+              <Badge variant="ai-light">
+                <SparklesIcon className="size-3.5" aria-hidden="true" />
+                <span>AI Matched</span>
+              </Badge>
+            ) : null}
           </div>
-
-          {/* Default Purchase & Sales Units */}
-          {data.unitId && (
-            <div className="grid grid-cols-1 gap-3 border-t border-border/60 pt-3 @[20rem]/card:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="item-default-purchase-unit-id"
-                  className="text-foreground"
-                >
-                  Default purchase unit
-                </Label>
-                <Select
-                  items={purchaseUnitOptions}
-                  value={data.defaultPurchaseUnitId ?? data.unitId}
-                  onValueChange={(val) => {
-                    const nextId = val || data.unitId || null;
-                    const unitObj = bundle.units.find((u) => u.id === nextId);
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "defaultPurchaseUnitId",
-                      value: nextId,
-                    });
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "defaultPurchaseUnit",
-                      value: unitObj ? unitObj.symbol || unitObj.name : null,
-                    });
-                  }}
-                >
-                  <SelectTrigger id="item-default-purchase-unit-id" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {purchaseUnitOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-                {(errors.defaultPurchaseUnitId ||
-                  defaultUnitValidation.errors.defaultPurchaseUnitId) && (
-                  <span className="text-xs font-medium text-destructive">
-                    {errors.defaultPurchaseUnitId ||
-                      defaultUnitValidation.errors.defaultPurchaseUnitId}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="item-default-sales-unit-id"
-                  className="text-foreground"
-                >
-                  Default sales unit
-                </Label>
-                <Select
-                  items={salesUnitOptions}
-                  value={data.defaultSalesUnitId ?? data.unitId}
-                  onValueChange={(val) => {
-                    const nextId = val || data.unitId || null;
-                    const unitObj = bundle.units.find((u) => u.id === nextId);
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "defaultSalesUnitId",
-                      value: nextId,
-                    });
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "defaultSalesUnit",
-                      value: unitObj ? unitObj.symbol || unitObj.name : null,
-                    });
-                  }}
-                >
-                  <SelectTrigger id="item-default-sales-unit-id" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {salesUnitOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-                {(errors.defaultSalesUnitId ||
-                  defaultUnitValidation.errors.defaultSalesUnitId) && (
-                  <span className="text-xs font-medium text-destructive">
-                    {errors.defaultSalesUnitId ||
-                      defaultUnitValidation.errors.defaultSalesUnitId}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {!isService && (
-            <FormCardCollapsible
-              title="Packed dimensions (optional)"
-              description="Length, width, and height for shipping or storage."
-              defaultOpen={Boolean(
-                packedDimensions.length ||
-                packedDimensions.width ||
-                packedDimensions.height,
-              )}
-            >
-              <DimensionInput
-                aria-label="Packed dimensions"
-                id="packed-dimensions"
-                onValueChange={(value) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "packedDimensions",
-                    value,
-                  })
-                }
-                value={packedDimensions}
-              />
-            </FormCardCollapsible>
-          )}
-        </FormCardBody>
-      </FormCard>
-
-      {/* ------------------------------------------------------------------ */}
-      {/* Card 3: Pricing, MRP & Default Location                            */}
-      {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-pricing">
-        <FormCardHeader
-          title="Pricing, MRP & default location"
-          info="Selling price, purchase cost, MRP, and default storage location."
-        />
-        <FormCardBody className="@container/card">
-          <div className="grid grid-cols-1 gap-3 @[21rem]/card:grid-cols-3">
-            {/* Selling Price with CurrencyInput */}
+          <div className="grid grid-cols-1 gap-3 @[22rem]/card:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-selling-price" className="text-foreground">
-                Selling price (₹)
+                Selling price (₹
+                {baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
               </Label>
               <CurrencyInput
                 id="item-selling-price"
@@ -935,372 +473,401 @@ export function OverviewTab() {
               />
             </div>
 
-            {/* Buying Price with CurrencyInput */}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-buying-price" className="text-foreground">
-                Buying price (₹)
-              </Label>
-              <CurrencyInput
-                id="item-buying-price"
-                name="buyingPrice"
-                placeholder="0.00"
-                value={data.buyingPrice || ""}
-                onChange={(val) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "buyingPrice",
-                    value: val,
-                  })
-                }
-              />
-            </div>
-
-            {/* MRP */}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-mrp" className="text-foreground">
-                MRP (₹)
-              </Label>
-              <CurrencyInput
-                id="item-mrp"
-                name="mrp"
-                placeholder="0.00"
-                value={data.mrp || ""}
-                onChange={(val) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "mrp",
-                    value: val || null,
-                  })
-                }
-              />
-            </div>
-          </div>
-        </FormCardBody>
-      </FormCard>
-
-      <OpeningStockDistributionCard />
-
-      <ItemControllingCard variant="overview" />
-
-      {/* ------------------------------------------------------------------ */}
-      {/* Card 4: Indian GST Intelligence                                    */}
-      {/* ------------------------------------------------------------------ */}
-      <FormCard id="card-gst">
-        <FormCardHeader
-          title="Indian GST intelligence"
-          info="HSN/SAC classification, taxability, CGST/SGST/IGST rate, and statutory flags."
-          badge={
-            isHsnAi || isGstAi ? (
-              <Badge variant="ai-light">
-                <SparklesIcon className="size-3" />
-                <span>AI Auto-filled</span>
-              </Badge>
-            ) : undefined
-          }
-        />
-        <FormCardBody className="@container/card">
-          {/* HSN/SAC Code with AI Surface & Border State */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-              <Label
-                htmlFor="item-hsn"
-                className="text-foreground flex items-center gap-1.5"
-              >
-                <span>HSN / SAC code</span>
-                {isHsnAi && (
-                  <span className="text-xs text-ai font-semibold flex items-center gap-0.5">
-                    <SparklesIcon className="size-3" /> AI
-                  </span>
-                )}
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                6 or 8 digits standard
-              </span>
-            </div>
-            <div
-              className="relative"
-              data-assist-field="item.hsnSac"
-              data-assist-context={JSON.stringify({
-                itemName: data.name ?? "",
-              })}
-            >
-              <HsnSacCombobox
-                id="item-hsn"
-                name="hsnSac"
-                ai={
-                  isHsnAi || provenance.hsnSac?.source === "verified_reference"
-                }
-                placeholder="Search HSN / SAC (e.g. 4802, copier paper)"
-                value={data.hsnSac || ""}
-                contextHint={{
-                  title: data.name,
-                  description: data.description,
-                  unitHint: baseUnit?.symbol ?? baseUnit?.name ?? undefined,
-                  groupHint:
-                    bundle.groups.find((g) => g.id === data.stockGroupId)
-                      ?.name ?? undefined,
-                  categoryHint:
-                    bundle.categories.find((c) => c.id === data.stockCategoryId)
-                      ?.name ?? undefined,
-                  supplyTypeHint:
-                    data.itemType === "service" ||
-                    data.gstSupplyType === "services"
-                      ? "services"
-                      : "goods",
-                }}
-                onChange={(val) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "hsnSac",
-                    value: val || null,
-                  })
-                }
-                onSelectEntry={(entry) => {
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "gstSupplyType",
-                    value: entry.isService ? "services" : "goods",
-                  });
-                  if (!data.gstRate) {
+            {purchaseVisible && (
+              <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <div className="flex items-center justify-between gap-2">
+                  <Label
+                    htmlFor="item-buying-price"
+                    className="text-foreground"
+                  >
+                    Buying price (₹
+                    {baseUnit ? ` / ${baseUnit.symbol || baseUnit.name}` : ""})
+                  </Label>
+                  {!isCaPro && !isPositiveDecimal(data.buyingPrice) && (
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="icon"
+                      aria-label="Hide buying price"
+                      onClick={() => setShowPurchasePrice(false)}
+                      className="size-5 rounded-full text-muted-foreground hover:text-foreground"
+                    >
+                      <XIcon className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+                <CurrencyInput
+                  id="item-buying-price"
+                  name="buyingPrice"
+                  placeholder="0.00"
+                  value={data.buyingPrice || ""}
+                  onChange={(val) =>
                     dispatch({
                       type: "SET_FIELD",
-                      field: "gstRate",
-                      value: String(Number(entry.gstRate)),
-                    });
-                  }
-                }}
-                className={cn(
-                  "font-sans tabular-nums transition-colors",
-                  isHsnAi && [
-                    "border-ai/60 bg-ai-surface/50",
-                    "focus-visible:border-ai focus-visible:ring-ai/20",
-                  ],
-                )}
-              />
-              {isHsnAi && (
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon"
-                  onClick={() =>
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "hsnSac",
-                      value: null,
+                      field: "buyingPrice",
+                      value: val,
                     })
                   }
-                  title="Undo AI suggestion"
-                  className="absolute right-8 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  <UndoIcon className="size-3.5" />
-                </Button>
-              )}
-            </div>
-            {state.suggestions.length > 0 && (
-              <div
-                className="flex flex-wrap items-center gap-1.5"
-                aria-live="polite"
-              >
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <SparklesIcon aria-hidden="true" className="size-3 text-ai" />
-                  <span>Suggested:</span>
-                </span>
-                {state.suggestions.slice(0, 3).map((s) => {
-                  const rateStr = String(Number(s.gstRate));
-                  const isActive = data.hsnSac?.trim() === s.code;
-                  return (
+                />
+              </div>
+            )}
+
+            {mrpVisible && (
+              <div className="flex flex-col gap-1.5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="item-mrp" className="text-foreground">
+                    MRP (₹)
+                  </Label>
+                  {!isCaPro && !isPositiveDecimal(data.mrp) && (
                     <Button
-                      key={s.code}
                       type="button"
-                      size="sm"
-                      variant={isActive ? "primary" : "secondary"}
-                      onClick={() =>
-                        dispatch({
-                          type: "APPLY_SUGGESTION",
-                          suggestion: s,
-                          appliedFields: {
-                            hsnSac: s.code,
-                            gstRate: rateStr,
-                            gstSupplyType: s.isService ? "services" : "goods",
-                          },
-                        })
-                      }
-                      title={`${s.description} — ${s.reason}`}
-                      className="tabular-nums"
+                      variant="tertiary"
+                      size="icon"
+                      aria-label="Hide MRP"
+                      onClick={() => setShowMrp(false)}
+                      className="size-5 rounded-full text-muted-foreground hover:text-foreground"
                     >
-                      <span>{s.code}</span>
-                      <span className="text-muted-foreground">
-                        · {rateStr}% GST
-                      </span>
+                      <XIcon className="size-3.5" aria-hidden="true" />
                     </Button>
-                  );
-                })}
+                  )}
+                </div>
+                <CurrencyInput
+                  id="item-mrp"
+                  name="mrp"
+                  placeholder="0.00"
+                  value={data.mrp || ""}
+                  onChange={(val) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "mrp",
+                      value: val || null,
+                    })
+                  }
+                />
               </div>
             )}
           </div>
 
-          {/* Synchronized Taxability */}
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="overview-taxability" className="text-foreground">
-                Taxability
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Synced with Tax tab
-              </span>
-            </div>
-            <Select
-              value={data.taxability}
-              items={[
-                { value: "taxable", label: "Taxable (Standard GST applied)" },
-                { value: "exempt", label: "Exempt (Sec 11)" },
-                { value: "nil_rated", label: "Nil Rated (0%)" },
-                { value: "non_gst", label: "Non-GST Supply" },
-              ]}
-              onValueChange={(next) => {
-                if (next) {
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "taxability",
-                    value: next as
-                      "taxable" | "exempt" | "nil_rated" | "non_gst",
-                  });
-                }
-              }}
-            >
-              <SelectTrigger
-                id="overview-taxability"
-                dot={
-                  data.taxability === "taxable"
-                    ? "success"
-                    : data.taxability === "exempt"
-                      ? "info"
-                      : "neutral"
-                }
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label
+                htmlFor="item-gst-rate"
+                className="flex items-center gap-1.5 text-foreground"
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                <SelectItem value="taxable">
-                  Taxable (Standard GST applied)
-                </SelectItem>
-                <SelectItem value="exempt">Exempt (Sec 11)</SelectItem>
-                <SelectItem value="nil_rated">Nil Rated (0%)</SelectItem>
-                <SelectItem value="non_gst">Non-GST Supply</SelectItem>
-              </SelectPopup>
-            </Select>
-          </div>
-
-          {/* GST Rate Quick Pills with AI State */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label className="text-foreground flex items-center gap-1.5">
-                <span>GST Rate (%)</span>
+                <span>GST rate</span>
                 {isGstAi && (
                   <Badge variant="ai-light">
-                    <SparklesIcon className="size-3" />
+                    <SparklesIcon className="size-3.5" aria-hidden="true" />
                     <span>AI</span>
                   </Badge>
                 )}
               </Label>
-              {data.gstRate ? (
-                <Badge variant="info-light">
-                  {(() => {
-                    try {
-                      const rate = new Decimal(data.gstRate);
-                      const half = rate.div(2).toDecimalPlaces(2).toString();
-                      return `CGST ${half}% + SGST ${half}% (Intra) · IGST ${rate.toString()}%`;
-                    } catch {
-                      return "CGST + SGST or IGST";
-                    }
-                  })()}
-                </Badge>
+              {gstBreakdownLabel ? (
+                <Badge variant="info-light">{gstBreakdownLabel}</Badge>
               ) : (
                 <span className="text-xs text-muted-foreground">
                   CGST + SGST or IGST
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {STANDARD_GST_RATES.map((rate) => {
-                const isSelected = data.gstRate === rate;
-                return (
-                  <Button
-                    key={rate}
-                    type="button"
-                    size="sm"
-                    variant={isSelected ? "primary" : "secondary"}
-                    onClick={() =>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={selectGstValue || null}
+                items={[
+                  ...STANDARD_GST_RATE_OPTIONS.map((opt) => ({
+                    value: opt.value,
+                    label: opt.label,
+                  })),
+                  { value: CUSTOM_GST_RATE_VALUE, label: "Custom rate" },
+                ]}
+                onValueChange={(next) => {
+                  if (!next) return;
+                  if (next === CUSTOM_GST_RATE_VALUE) {
+                    setIsCustomGstOpen(true);
+                    if (isPresetGstRate) {
                       dispatch({
                         type: "SET_FIELD",
                         field: "gstRate",
-                        value: rate,
-                      })
+                        value: null,
+                      });
                     }
-                    className="tabular-nums font-medium"
+                    return;
+                  }
+                  setIsCustomGstOpen(false);
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "gstRate",
+                    value: String(next),
+                  });
+                }}
+              >
+                <SelectTrigger
+                  id="item-gst-rate"
+                  aria-label={
+                    customGstActive
+                      ? "Custom rate, GST rate"
+                      : data.gstRate
+                        ? `${data.gstRate}% GST, GST rate`
+                        : "Select GST rate"
+                  }
+                  ai={isGstAi}
+                  className={customGstActive ? "w-44" : "w-full sm:w-64"}
+                >
+                  <SelectValue placeholder="Select GST rate" />
+                </SelectTrigger>
+                <SelectPopup className="w-72">
+                  {STANDARD_GST_RATE_OPTIONS.map((opt) => (
+                    <SelectItem
+                      key={opt.value}
+                      value={opt.value}
+                      description={opt.description}
+                    >
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                  <SelectItem
+                    value={CUSTOM_GST_RATE_VALUE}
+                    description="Enter a custom % (e.g. 0.25%, 1.5%, 3%)"
                   >
-                    {rate}%
-                  </Button>
-                );
-              })}
-              <Input
-                type="text"
-                inputMode="decimal"
-                placeholder="Custom %"
-                value={
-                  STANDARD_GST_RATES.includes(data.gstRate || "")
-                    ? ""
-                    : data.gstRate || ""
-                }
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                    Custom rate
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+
+              {customGstActive && (
+                <NumericInput
+                  id="item-gst-custom"
+                  aria-label="Custom GST percentage"
+                  autoFocus
+                  suffix="%"
+                  maxDecimals={2}
+                  placeholder="e.g. 3"
+                  ai={isGstAi}
+                  value={data.gstRate ?? ""}
+                  onChange={(val) => {
                     dispatch({
                       type: "SET_FIELD",
                       field: "gstRate",
                       value: val || null,
                     });
-                  }
-                }}
-                className="w-24 font-sans tabular-nums"
-              />
+                  }}
+                  className="w-32 tabular-nums"
+                />
+              )}
             </div>
           </div>
 
-          <FormCardCollapsible
-            title="Additional GST & compliance options"
-            description="Tax-inclusive pricing, compensation cess %, reverse charge, and ITC eligibility."
-            defaultOpen={Boolean(
-              data.taxInclusive ||
-              data.reverseCharge ||
-              (data.cessRate && Number(data.cessRate) > 0) ||
-              data.itcEligibility !== "eligible",
-            )}
-          >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
-                <div className="flex flex-col gap-0.5">
-                  <Label htmlFor="overview-tax-inclusive" className="text-sm">
-                    Tax-inclusive selling price
-                  </Label>
+          {/* Clean borderless inline switch */}
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor="overview-tax-inclusive" className="text-sm">
+                Tax-inclusive selling price
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Selling price already includes GST
+              </span>
+            </div>
+            <Switch
+              id="overview-tax-inclusive"
+              checked={data.taxInclusive}
+              onCheckedChange={(checked) =>
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "taxInclusive",
+                  value: checked,
+                })
+              }
+            />
+          </div>
+
+          {hsnVisible && (
+            <div className="flex flex-col gap-1.5 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <Label
+                  htmlFor="item-hsn"
+                  className="flex items-center gap-1.5 text-foreground"
+                >
+                  <span>HSN / SAC code</span>
+                  {isHsnAi && (
+                    <span className="flex items-center gap-0.5 text-xs font-semibold text-ai">
+                      <SparklesIcon className="size-3.5" /> AI
+                    </span>
+                  )}
+                </Label>
+                <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
-                    Rate already includes GST
+                    6 or 8 digits standard
                   </span>
+                  {!isCaPro && !data.hsnSac?.trim() && (
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="icon"
+                      aria-label="Hide HSN / SAC"
+                      onClick={() => setShowHsn(false)}
+                      className="size-5 rounded-full text-muted-foreground hover:text-foreground"
+                    >
+                      <XIcon className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  )}
                 </div>
-                <Switch
-                  id="overview-tax-inclusive"
-                  checked={data.taxInclusive}
-                  onCheckedChange={(checked) =>
+              </div>
+              <div
+                className="relative"
+                data-assist-field="item.hsnSac"
+                data-assist-context={JSON.stringify({
+                  itemName: data.name ?? "",
+                })}
+              >
+                <HsnSacCombobox
+                  id="item-hsn"
+                  name="hsnSac"
+                  ai={
+                    isHsnAi ||
+                    provenance.hsnSac?.source === "verified_reference"
+                  }
+                  suggestedCodes={state.suggestions
+                    .slice(0, 3)
+                    .map((s) => s.code)}
+                  placeholder="Search HSN / SAC (e.g. 4802, copier paper)"
+                  value={data.hsnSac || ""}
+                  contextHint={{
+                    title: data.name,
+                    description: data.description,
+                    unitHint: baseUnit?.symbol ?? baseUnit?.name ?? undefined,
+                    groupHint:
+                      bundle.groups.find((g) => g.id === data.stockGroupId)
+                        ?.name ?? undefined,
+                    categoryHint:
+                      bundle.categories.find(
+                        (c) => c.id === data.stockCategoryId,
+                      )?.name ?? undefined,
+                    supplyTypeHint:
+                      data.itemType === "service" ||
+                      data.gstSupplyType === "services"
+                        ? "services"
+                        : "goods",
+                  }}
+                  onChange={(val) =>
                     dispatch({
                       type: "SET_FIELD",
-                      field: "taxInclusive",
-                      value: checked,
+                      field: "hsnSac",
+                      value: val || null,
                     })
                   }
+                  onSelectEntry={(entry) => {
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "gstSupplyType",
+                      value: entry.isService ? "services" : "goods",
+                    });
+                    if (!data.gstRate) {
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "gstRate",
+                        value: entry.gstRate,
+                      });
+                    }
+                  }}
+                  className={cn(
+                    "font-sans tabular-nums transition-colors",
+                    isHsnAi && [
+                      "border-ai/60 bg-ai-surface/50",
+                      "focus-visible:border-ai focus-visible:ring-ai/20",
+                    ],
+                  )}
+                />
+                {isHsnAi && (
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="icon"
+                    onClick={() =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "hsnSac",
+                        value: null,
+                      })
+                    }
+                    title="Undo AI suggestion"
+                    className="absolute top-1/2 right-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    <UndoIcon className="size-3.5" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {cessVisible && (
+            <div className="grid grid-cols-1 gap-4 border-t border-border-subdued pt-4 sm:grid-cols-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              <div className="flex flex-col gap-1.5">
+                <Label
+                  htmlFor="overview-taxability"
+                  className="text-foreground"
+                >
+                  Taxability
+                </Label>
+                <Select
+                  value={data.taxability}
+                  items={[
+                    { value: "taxable", label: "Taxable (Standard GST)" },
+                    { value: "exempt", label: "Exempt (Sec 11)" },
+                    { value: "nil_rated", label: "Nil Rated (0%)" },
+                    { value: "non_gst", label: "Non-GST Supply" },
+                  ]}
+                  onValueChange={(next) => {
+                    if (next) {
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "taxability",
+                        value: next as
+                          "taxable" | "exempt" | "nil_rated" | "non_gst",
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    id="overview-taxability"
+                    dot={
+                      data.taxability === "taxable"
+                        ? "success"
+                        : data.taxability === "exempt"
+                          ? "info"
+                          : "neutral"
+                    }
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="taxable">
+                      Taxable (Standard GST)
+                    </SelectItem>
+                    <SelectItem value="exempt">Exempt (Sec 11)</SelectItem>
+                    <SelectItem value="nil_rated">Nil Rated (0%)</SelectItem>
+                    <SelectItem value="non_gst">Non-GST Supply</SelectItem>
+                  </SelectPopup>
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="overview-cess-rate">GST Cess (%)</Label>
+                <NumericInput
+                  id="overview-cess-rate"
+                  placeholder="0.00"
+                  value={data.cessRate || "0.00"}
+                  onChange={(val) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "cessRate",
+                      value: val || "0.00",
+                    })
+                  }
+                  suffix="%"
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+              <div className="flex items-center justify-between gap-3 sm:col-span-2">
                 <div className="flex flex-col gap-0.5">
                   <Label htmlFor="overview-rcm" className="text-sm">
                     Reverse charge (RCM)
@@ -1321,50 +888,42 @@ export function OverviewTab() {
                   }
                 />
               </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="overview-cess-rate">GST Cess (%)</Label>
-                <NumericInput
-                  id="overview-cess-rate"
-                  placeholder="0.00"
-                  value={data.cessRate || "0.00"}
-                  onChange={(val) =>
-                    dispatch({
-                      type: "SET_FIELD",
-                      field: "cessRate",
-                      value: val || "0.00",
-                    })
-                  }
-                  suffix="%"
-                />
-              </div>
             </div>
-          </FormCardCollapsible>
+          )}
 
-          {/* AI Banner or Review Needed Banner */}
-          {isHsnAi || isGstAi ? (
-            <Alert variant="info">
-              <AlertDescription className="text-xs text-foreground">
-                <span className="font-semibold text-foreground">
-                  AI Tariff Suggestion:
-                </span>{" "}
-                HSN <strong>{data.hsnSac}</strong> and{" "}
-                <strong>{data.gstRate}% GST</strong> were automatically matched
-                from your item description. Click any rate or edit the code to
-                override.
-              </AlertDescription>
-            </Alert>
-          ) : !data.gstRate || !data.hsnSac ? (
-            <Alert variant="warning">
-              <AlertDescription className="text-foreground">
-                <div>
-                  <span className="font-semibold">Review needed:</span> GST rate
-                  or HSN code is not yet specified. Coridawn never defaults to
-                  18% automatically to ensure tax compliance.
-                </div>
-              </AlertDescription>
-            </Alert>
-          ) : null}
+          {!isCaPro &&
+            (!purchaseVisible ||
+              !mrpVisible ||
+              !hsnVisible ||
+              !cessVisible) && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {!purchaseVisible && (
+                  <ProgressiveChip
+                    label="Buying price"
+                    onClick={() => setShowPurchasePrice(true)}
+                  />
+                )}
+                {!mrpVisible && (
+                  <ProgressiveChip
+                    label="MRP"
+                    onClick={() => setShowMrp(true)}
+                  />
+                )}
+                {!hsnVisible && (
+                  <ProgressiveChip
+                    label="HSN / SAC"
+                    onClick={() => setShowHsn(true)}
+                  />
+                )}
+                {!cessVisible && (
+                  <ProgressiveChip
+                    label="Cess & taxability"
+                    onClick={() => setShowCessTaxability(true)}
+                  />
+                )}
+              </div>
+            )}
+
           <FormIssue
             issues={
               validateItemCandidate({
@@ -1396,8 +955,537 @@ export function OverviewTab() {
               }
             }}
           />
-        </FormCardBody>
-      </FormCard>
+        </section>
+
+        {/* Pane B: Units & Inventory */}
+        <section
+          id="card-units"
+          className="@container/card flex flex-col gap-4 p-card-pad"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-heading text-heading-sm font-semibold text-foreground">
+                Units &amp; Inventory
+              </h2>
+              {!isService ? (
+                <span className="text-xs text-muted-foreground">
+                  {data.itemType === "stock"
+                    ? "Track godown stock counts & valuation"
+                    : "Non-stock item (quantities not tracked)"}
+                </span>
+              ) : null}
+            </div>
+            {!isService && (
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="overview-track-inventory"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Track inventory
+                </Label>
+                <Switch
+                  id="overview-track-inventory"
+                  checked={data.itemType === "stock"}
+                  onCheckedChange={(checked) =>
+                    dispatch({
+                      type: "SET_ITEM_TYPE",
+                      itemType: checked ? "stock" : "non-stock",
+                    })
+                  }
+                />
+              </div>
+            )}
+          </div>
+
+          <FormField
+            id="item-unit"
+            label="Base unit"
+            required
+            hint={
+              openingLocked
+                ? "Base unit is locked because stock movements already exist for this item."
+                : !data.unitId && queuedUnitMaster && queuedUnitKey
+                  ? undefined
+                  : "Smallest single unit you count stock in (e.g., Pcs, Kg, Ltr)."
+            }
+            info="All stock counts, opening balances, and valuation use this unit."
+            error={unitAutoCreateActive ? undefined : errors.unitId}
+          >
+            <MasterPickerCombobox
+              id="item-unit"
+              label="Unit"
+              value={data.unitId}
+              disabled={openingLocked}
+              ai={
+                provenance.unitId?.source === "ai_suggested" ||
+                provenance.unitId?.source === "verified_reference"
+              }
+              pendingAutoCreate={
+                queuedUnitMaster && queuedUnitKey
+                  ? {
+                      name: `${queuedUnitMaster.name} (${queuedUnitMaster.symbol})`,
+                      active: unitAutoCreateActive,
+                      onDeactivate: () => toggleMissingMaster(queuedUnitKey),
+                    }
+                  : undefined
+              }
+              options={allUnits.map((u) => ({
+                id: u.id,
+                name: u.name,
+                symbol: u.symbol,
+              }))}
+              placeholder="Select base unit"
+              searchPlaceholder="Search units…"
+              onSelect={(id) =>
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "unitId",
+                  value: id,
+                })
+              }
+              createTitle="Add Custom Unit"
+              onCreate={handleCreateUnit}
+              createExtraFields={[
+                {
+                  key: "symbol",
+                  label: "Unit symbol",
+                  type: "text",
+                  placeholder: "e.g. Nos, kg, ltr",
+                },
+                {
+                  key: "decimalPlaces",
+                  label: "Decimal places",
+                  type: "number",
+                  defaultValue: 0,
+                  placeholder: "0 to 4",
+                },
+              ]}
+              required
+              error={unitAutoCreateActive ? undefined : errors.unitId}
+            />
+          </FormField>
+
+          {!data.unitId && queuedUnitMaster && queuedUnitKey && (
+            <div className="flex items-start gap-1.5 -mt-2 text-caption leading-snug text-muted-foreground">
+              {unitAutoCreateActive ? (
+                <>
+                  <SparklesIcon
+                    className="mt-0.5 size-3.5 shrink-0 text-ai"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    New unit:{" "}
+                    <strong className="font-medium text-foreground">
+                      {queuedUnitMaster.name} ({queuedUnitMaster.symbol})
+                    </strong>{" "}
+                    will be created automatically on save.{" "}
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="sm"
+                      onClick={() => toggleMissingMaster(queuedUnitKey)}
+                      className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                    >
+                      Skip
+                    </Button>
+                  </span>
+                </>
+              ) : (
+                <span>
+                  Suggested unit skipped.{" "}
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => toggleMissingMaster(queuedUnitKey)}
+                    className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                  >
+                    Use “{queuedUnitMaster.name} ({queuedUnitMaster.symbol})”
+                  </Button>
+                </span>
+              )}
+            </div>
+          )}
+
+          {packSizesVisible && (
+            <div className="border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              <PackSizesSection allUnits={allUnits} baseUnit={baseUnit} />
+            </div>
+          )}
+
+          {(skuVisible || aliasVisible || barcodeVisible) && (
+            <div className="grid grid-cols-1 gap-3 border-t border-border-subdued pt-4 @[22rem]/card:grid-cols-3 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              {skuVisible && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="item-sku" className="text-foreground">
+                      SKU
+                    </Label>
+                    {!isCaPro && !data.sku?.trim() && (
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
+                        aria-label="Hide SKU"
+                        onClick={() => setShowSku(false)}
+                        className="size-5 rounded-full text-muted-foreground hover:text-foreground"
+                      >
+                        <XIcon className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </div>
+                  <Input
+                    id="item-sku"
+                    name="sku"
+                    placeholder="e.g. BRG-6204"
+                    value={data.sku || ""}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "sku",
+                        value: e.target.value || null,
+                      })
+                    }
+                  />
+                </div>
+              )}
+
+              {aliasVisible && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="item-alias" className="text-foreground">
+                      Short alias
+                    </Label>
+                    {!isCaPro && !data.alias?.trim() && (
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
+                        aria-label="Hide short alias"
+                        onClick={() => setShowAlias(false)}
+                        className="size-5 rounded-full text-muted-foreground hover:text-foreground"
+                      >
+                        <XIcon className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </div>
+                  <Input
+                    id="item-alias"
+                    name="alias"
+                    placeholder="e.g. 6204-2RS"
+                    value={data.alias || ""}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "alias",
+                        value: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+              )}
+
+              {barcodeVisible && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="item-barcode" className="text-foreground">
+                      Barcode
+                    </Label>
+                    {!isCaPro && !data.barcode?.trim() && (
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
+                        aria-label="Hide barcode"
+                        onClick={() => setShowBarcode(false)}
+                        className="size-5 rounded-full text-muted-foreground hover:text-foreground"
+                      >
+                        <XIcon className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </div>
+                  <Input
+                    id="item-barcode"
+                    name="barcode"
+                    placeholder="e.g. 8901234567890"
+                    value={data.barcode || ""}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "barcode",
+                        value: e.target.value || null,
+                      })
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {reorderVisible && (
+            <div className="grid grid-cols-1 gap-3 border-t border-border-subdued pt-4 @[20rem]/card:grid-cols-2 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="overview-reorder-level">Reorder level</Label>
+                <NumericInput
+                  id="overview-reorder-level"
+                  placeholder="0"
+                  value={data.reorderLevel || ""}
+                  suffix={
+                    baseUnit ? baseUnit.symbol || baseUnit.name : undefined
+                  }
+                  onChange={(val) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "reorderLevel",
+                      value: val || null,
+                    })
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="overview-min-order-qty">Min order qty</Label>
+                <NumericInput
+                  id="overview-min-order-qty"
+                  placeholder="0"
+                  value={data.reorderMinOrderQty ?? data.minimumOrderQty ?? ""}
+                  suffix={
+                    baseUnit ? baseUnit.symbol || baseUnit.name : undefined
+                  }
+                  onChange={(val) => {
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "reorderMinOrderQty",
+                      value: val || null,
+                    });
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "minimumOrderQty",
+                      value: val || null,
+                    });
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {batchExpiryVisible && (
+            <div className="flex flex-col gap-3 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <Label htmlFor="overview-batch-wise" className="text-sm">
+                      Batch tracking
+                    </Label>
+                    <span className="text-xs text-muted-foreground">
+                      Track stock by batch / lot number
+                    </span>
+                  </div>
+                  <Switch
+                    id="overview-batch-wise"
+                    checked={Boolean(data.isBatchWise)}
+                    onCheckedChange={(checked) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "isBatchWise",
+                        value: checked,
+                      })
+                    }
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <Label htmlFor="overview-track-expiry" className="text-sm">
+                      Track expiry dates
+                    </Label>
+                    <span className="text-xs text-muted-foreground">
+                      Alert before batches expire
+                    </span>
+                  </div>
+                  <Switch
+                    id="overview-track-expiry"
+                    checked={Boolean(data.trackExpiry)}
+                    onCheckedChange={(checked) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "trackExpiry",
+                        value: checked,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              {data.trackExpiry && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="overview-shelf-life">
+                      Shelf life (days)
+                    </Label>
+                    <NumericInput
+                      id="overview-shelf-life"
+                      placeholder="e.g. 365"
+                      value={
+                        data.shelfLifeDays ? String(data.shelfLifeDays) : ""
+                      }
+                      onChange={(val) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "shelfLifeDays",
+                          value: val
+                            ? new Decimal(val)
+                                .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+                                .toNumber()
+                            : null,
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="overview-expiry-alert">
+                      Expiry alert lead time (days)
+                    </Label>
+                    <NumericInput
+                      id="overview-expiry-alert"
+                      placeholder="30"
+                      value={
+                        data.expiryAlertDays
+                          ? String(data.expiryAlertDays)
+                          : "30"
+                      }
+                      onChange={(val) =>
+                        dispatch({
+                          type: "SET_FIELD",
+                          field: "expiryAlertDays",
+                          value: val
+                            ? new Decimal(val)
+                                .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+                                .toNumber()
+                            : 30,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {openingStockVisible && <OpeningStockDistributionCard embedded />}
+
+          {!isCaPro &&
+            (!packSizesVisible ||
+              !skuVisible ||
+              !aliasVisible ||
+              !barcodeVisible ||
+              (!isService &&
+                (!openingStockVisible ||
+                  !reorderVisible ||
+                  !batchExpiryVisible))) && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {!packSizesVisible && (
+                  <ProgressiveChip
+                    label="Pack / alternate units"
+                    onClick={() => setShowPackSizes(true)}
+                  />
+                )}
+                {!skuVisible && (
+                  <ProgressiveChip
+                    label="SKU"
+                    onClick={() => setShowSku(true)}
+                  />
+                )}
+                {!aliasVisible && (
+                  <ProgressiveChip
+                    label="Short alias"
+                    onClick={() => setShowAlias(true)}
+                  />
+                )}
+                {!barcodeVisible && (
+                  <ProgressiveChip
+                    label="Barcode"
+                    onClick={() => setShowBarcode(true)}
+                  />
+                )}
+                {!isService && !openingStockVisible && (
+                  <ProgressiveChip
+                    label="Opening stock"
+                    onClick={() => setShowOpeningStock(true)}
+                  />
+                )}
+                {!isService && !reorderVisible && (
+                  <ProgressiveChip
+                    label="Reorder level"
+                    onClick={() => setShowReorder(true)}
+                  />
+                )}
+                {!isService && !batchExpiryVisible && (
+                  <ProgressiveChip
+                    label="Batch & expiry"
+                    onClick={() => setShowBatchExpiry(true)}
+                  />
+                )}
+              </div>
+            )}
+        </section>
+
+        {/* Pane C: Packaging & Dimensions (Shopify Shipping pane ergonomics) */}
+        {!isService && (
+          <section
+            id="card-shipping"
+            className="@container/card flex flex-col gap-3 p-card-pad"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h2 className="font-heading text-heading-sm font-semibold text-foreground">
+                  Packaging &amp; dimensions
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  Carton dimensions for e-Way bills &amp; freight
+                </span>
+              </div>
+              <Switch
+                id="overview-shipping-toggle"
+                aria-label="Enable packaging dimensions"
+                checked={dimensionsVisible}
+                onCheckedChange={(checked) => setShowDimensions(checked)}
+              />
+            </div>
+
+            {dimensionsVisible && (
+              <div className="flex flex-col gap-2 pt-1 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <Label htmlFor="packed-dimensions" className="text-foreground">
+                  Packed dimensions
+                </Label>
+                <DimensionInput
+                  aria-label="Packed dimensions"
+                  id="packed-dimensions"
+                  onValueChange={(value) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "packedDimensions",
+                      value,
+                    })
+                  }
+                  value={packedDimensions}
+                />
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* 3. Accounting & Controlling (Collapsed to 1 chip in Business View) */}
+      {/* ------------------------------------------------------------------ */}
+      {controllingVisible ? (
+        <ItemControllingCard variant="overview" />
+      ) : (
+        <div className="flex items-center">
+          <ProgressiveChip
+            label="Accounting, profit & cost centres"
+            onClick={() => setShowControlling(true)}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -17,11 +17,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type {
-  AgeingBucket,
-  CashFlowPoint,
-  OverdueInvoiceRow,
-  RecentEntryRow,
+import {
+  formatVoucherType,
+  type AgeingBucket,
+  type CashFlowPoint,
+  type OverdueInvoiceRow,
+  type RecentEntryRow,
 } from "@coridawn/contracts";
 import type { ChecklistItem } from "@coridawn/services/automation";
 import {
@@ -32,6 +33,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   type ChartConfig,
   ChartContainer,
@@ -41,9 +43,10 @@ import {
   ChartTooltipContent,
 } from "@coridawn/ui/components/ui/chart";
 import {
-  DataGrid,
-  type DataGridColumnDef,
-} from "@coridawn/ui/components/data-grid";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { ReferenceCell } from "@coridawn/ui/components/ui/reference-cell";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Empty,
@@ -63,7 +66,7 @@ import {
 import {
   ArrowRightIcon,
   CheckIcon,
-  FileTextIcon,
+  ChevronDownIcon,
   LandmarkIcon,
   PackageIcon,
   PlusIcon,
@@ -71,7 +74,6 @@ import {
   SalesIcon,
   SendIcon,
   TaxesIcon,
-  UploadIcon,
   UsersIcon,
 } from "@coridawn/ui/components/ui/icons";
 import {
@@ -87,11 +89,8 @@ import { QueryContainer } from "@coridawn/ui/components/ui/query-container";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { Stack } from "@coridawn/ui/components/ui/stack";
 import { Tabs, TabsList, TabsTrigger } from "@coridawn/ui/components/ui/tabs";
-import { toastManager } from "@coridawn/ui/components/ui/toast";
-import {
-  SetupGuide,
-  type SetupTask,
-} from "@/components/onboarding/setup-guide";
+import { type SetupTask } from "@/components/onboarding/setup-guide";
+import { cn } from "@coridawn/ui/lib/utils";
 import {
   useAiPanel,
   useAssistantPageContext,
@@ -99,19 +98,20 @@ import {
 import { useOptionalFavorites } from "@/components/shell/favorites-context";
 import { getNavIcon } from "@/components/shell/nav-icons";
 import { useOptionalShell } from "@/components/shell/shell-context";
+import { ModuleBadgeIcon } from "@coridawn/ui";
+import {
+  APP_MODULE_BY_ID,
+  HOME_PILL_ORDER_BY_MODE,
+} from "@/config/app-modules";
 import { useCompanyHref } from "@/lib/company-urls";
 import { useEffectsMode } from "@/hooks/use-effects-mode";
 import { getCpcDashboardWidgetsAction } from "@/app/(shell)/accounting/cpc-actions";
 import { HomeCanvasWorkspace } from "@/components/home-canvas/home-canvas-workspace";
 import { ScoutCommandStage } from "@/components/home-canvas/scout-command-stage";
-import {
-  HomeDeskWorkbench,
-  type WorkbenchTab,
-} from "@/components/home-canvas/home-desk-workbench";
+import { HomeDeskWorkbench } from "@/components/home-canvas/home-desk-workbench";
 import {
   LiveBusinessOverviewStrip,
   RenameCompanyTitle,
-  VisualSetupCardPreview,
 } from "@/components/home-canvas/home-hero-sections";
 import {
   buildPresetLayout,
@@ -141,29 +141,6 @@ interface HomeViewProps {
   loadError?: string | null;
   onRetry?: () => void;
 }
-
-interface SetupCardItem {
-  id: string;
-  title: string;
-  description: string;
-  href: string;
-  actionText: string;
-  done: boolean;
-  badge?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accentClass: string;
-}
-
-const VOUCHER_TYPE_LABELS: Record<string, string> = {
-  sales: "Sales Invoice",
-  purchases: "Purchase Bill",
-  receipt: "Receipt",
-  payment: "Payment",
-  journal: "Journal",
-  contra: "Contra",
-  credit_note: "Credit Note",
-  debit_note: "Debit Note",
-};
 
 const AGEING_LABELS: Array<{ key: AgeingBucket; label: string }> = [
   { key: "current", label: "Current" },
@@ -203,80 +180,45 @@ function HomeNavigationShortcuts() {
   if (!fav) return null;
 
   const starred = fav.visibleFavorites;
-  const starredKeys = new Set(starred.map((s) => s.targetKey));
-  const jumpBackIn = fav.recents
-    .filter((r) => !starredKeys.has(r.targetKey) && r.href !== "/")
-    .slice(0, 4);
-
-  if (starred.length === 0 && jumpBackIn.length === 0) return null;
+  if (starred.length === 0) return null;
 
   return (
     <div className="flex w-full flex-col gap-3">
-      {starred.length > 0 && (
-        <section
-          aria-label="Shortcuts"
-          data-home-shortcuts=""
-          className="flex flex-wrap items-center justify-between gap-2"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-caption font-semibold text-muted-foreground">
-              Shortcuts
-            </span>
-            {starred.map((item) => {
-              const Icon = getNavIcon(item.icon);
-              return (
-                <Link
-                  key={item.targetKey}
-                  href={item.href}
-                  className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-100 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Icon
-                    className="size-3.5 text-muted-foreground"
-                    aria-hidden={true}
-                  />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            onClick={() => fav.setStarredManagerOpen(true)}
-          >
-            Manage
-          </Button>
-        </section>
-      )}
-
-      {jumpBackIn.length > 0 && (
-        <section
-          aria-label="Jump back in"
-          data-home-jump-back=""
-          className="flex flex-wrap items-center gap-2"
-        >
+      <section
+        aria-label="Shortcuts"
+        data-home-shortcuts=""
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-5 py-3.5 shadow-container"
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-caption font-semibold text-muted-foreground">
-            Jump back in
+            Shortcuts
           </span>
-          {jumpBackIn.map((item) => {
+          {starred.map((item) => {
             const Icon = getNavIcon(item.icon);
             return (
               <Link
                 key={item.targetKey}
                 href={item.href}
-                className="inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-100 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/70 px-3 py-1.5 text-caption font-medium text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon
                   className="size-3.5 text-muted-foreground"
                   aria-hidden={true}
                 />
-                <span>{item.title}</span>
+                <span>{item.label}</span>
               </Link>
             );
           })}
-        </section>
-      )}
+        </div>
+        <Button
+          type="button"
+          variant="tertiary"
+          size="sm"
+          onClick={() => fav.setStarredManagerOpen(true)}
+        >
+          Manage
+        </Button>
+      </section>
     </div>
   );
 }
@@ -380,9 +322,15 @@ function CashFlowAnalyticsCard({
         {chartData.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <LandmarkIcon />
-              </EmptyMedia>
+              <Illustration
+                name="banking-reconciliation-empty"
+                size="sm"
+                fallback={
+                  <EmptyMedia variant="icon">
+                    <LandmarkIcon />
+                  </EmptyMedia>
+                }
+              />
               <EmptyTitle>No cash movement yet</EmptyTitle>
               <EmptyDescription>
                 Post receipts, payments, or opening cash balances to plot
@@ -403,19 +351,19 @@ function CashFlowAnalyticsCard({
         ) : (
           <>
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="text-xs text-muted-foreground">Total in</div>
                 <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                   <Money value={totals.inflow} alignRight={false} />
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="text-xs text-muted-foreground">Total out</div>
                 <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                   <Money value={totals.outflow} alignRight={false} />
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="text-xs text-muted-foreground">Net cash</div>
                 <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                   <Money value={totals.net} alignRight={false} negativeDanger />
@@ -529,9 +477,7 @@ function ReceivablesPayablesDonutCard({
         {pieData.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersIcon />
-              </EmptyMedia>
+              <Illustration name="reports-outstandings-empty" size="sm" />
               <EmptyTitle>No open party balances</EmptyTitle>
               <EmptyDescription>
                 Customer receivables and supplier payables appear here once
@@ -552,7 +498,7 @@ function ReceivablesPayablesDonutCard({
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs text-muted-foreground">
                     Customers owe
@@ -566,7 +512,7 @@ function ReceivablesPayablesDonutCard({
                   />
                 </div>
               </div>
-              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+              <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs text-muted-foreground">
                     Suppliers due
@@ -678,9 +624,7 @@ function GstLiabilityChartCard({
         {chartData.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <TaxesIcon />
-              </EmptyMedia>
+              <Illustration name="compliance-gst-empty" size="sm" />
               <EmptyTitle>No GST postings yet</EmptyTitle>
               <EmptyDescription>
                 Post GST-taxed sales or purchases to track monthly Output Tax,
@@ -801,7 +745,7 @@ function ProfitAndHealthCard({
       <FramePanel className="space-y-5">
         {/* Profit Flow Cascade */}
         <div className="grid grid-cols-2 gap-3 @2xl/main:grid-cols-4">
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">Income</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
               <Money
@@ -811,7 +755,7 @@ function ProfitAndHealthCard({
               />
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">Direct costs</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
               <Money
@@ -821,7 +765,7 @@ function ProfitAndHealthCard({
               />
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">Indirect exp</div>
             <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
               <Money
@@ -831,7 +775,7 @@ function ProfitAndHealthCard({
               />
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+          <div className="rounded-xl bg-surface-secondary/60 px-3.5 py-2.5">
             <div className="text-xs text-muted-foreground">
               {profitFlow.isProfit ? "Net profit" : "Net loss"}
             </div>
@@ -989,7 +933,7 @@ function VouchersCommandGrid({
       kind: "recent",
       id: item.voucherId,
       voucherNumber: item.voucherNumber,
-      subtitle: VOUCHER_TYPE_LABELS[item.voucherType] ?? item.voucherType,
+      subtitle: formatVoucherType(item.voucherType, "ca_pro"),
       partyName: item.partyName ?? "Direct ledger entry",
       date: item.date,
       amount: item.amount,
@@ -998,113 +942,91 @@ function VouchersCommandGrid({
     }));
   }, [tab, recent, overdue, hrefFor]);
 
-  const columns = React.useMemo<DataGridColumnDef<VoucherGridRow>[]>(
+  const columns = React.useMemo<DataTableColumn<VoucherGridRow>[]>(
     () => [
       {
         id: "voucherNumber",
-        accessorKey: "voucherNumber",
-        label: "Voucher #",
         header: "Voucher #",
-        minSize: 140,
-        reference: {
-          entity: "voucher",
-          getId: (row) => row.id,
-          getHref: (row) => row.href,
-          cellLabel: (row) => `Open voucher ${row.voucherNumber}`,
-          columnLabel: "Open Vouchers register",
-        },
-        cell: ({ row }) => (
+        dataType: "reference",
+        sortable: true,
+        sortValue: (row) => row.voucherNumber,
+        cell: (row) => (
           <div className="flex flex-col">
-            <Link
-              href={row.original.href}
-              className="font-medium text-foreground hover:underline tabular-nums"
+            <ReferenceCell
+              href={row.href}
+              variant="inline"
+              label={`Open voucher ${row.voucherNumber}`}
             >
-              {row.original.voucherNumber}
-            </Link>
+              <span className="tabular-nums">{row.voucherNumber}</span>
+            </ReferenceCell>
             <span className="text-xs text-muted-foreground">
-              {row.original.subtitle}
+              {row.subtitle}
             </span>
           </div>
         ),
-        meta: { headerTitle: "Voucher #" },
       },
       {
         id: "partyName",
-        accessorKey: "partyName",
-        label: "Party / Account",
         header: "Party / Account",
-        cell: ({ row }) => (
-          <span className="text-sm text-foreground">
-            {row.original.partyName}
-          </span>
+        dataType: "party",
+        sortable: true,
+        sortValue: (row) => row.partyName,
+        cell: (row) => (
+          <span className="text-sm text-foreground">{row.partyName}</span>
         ),
-        meta: { headerTitle: "Party / Account" },
       },
       {
         id: "date",
-        accessorKey: "date",
-        label: tab === "overdue" ? "Due Date" : "Date",
         header: tab === "overdue" ? "Due Date" : "Date",
-        cell: ({ row }) => <DateText value={row.original.date} />,
-        meta: { headerTitle: tab === "overdue" ? "Due Date" : "Date" },
+        dataType: "date",
+        sortable: true,
+        sortValue: (row) => row.date,
+        cell: (row) => <DateText value={row.date} />,
       },
       {
         id: "amount",
-        accessorKey: "amount",
-        label: "Amount",
-        header: () => <div className="text-right">Amount</div>,
-        cell: ({ row }) => (
-          <div className="text-right font-medium tabular-nums">
-            <Money value={row.original.amount} />
-          </div>
+        header: "Amount",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (row) => row.amount || "0",
+        cell: (row) => (
+          <span className="font-medium tabular-nums">
+            <Money value={row.amount} />
+          </span>
         ),
-        meta: {
-          headerTitle: "Amount",
-          rightAlign: true,
-          tabularNums: true,
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
       },
       {
         id: "status",
-        accessorKey: "status",
-        label: "Status",
         header: "Status",
-        cell: ({ row }) => (
-          <Badge variant={statusVariant(row.original.status)}>
-            {row.original.status === "overdue"
+        dataType: "status",
+        sortable: true,
+        sortValue: (row) => row.status,
+        cell: (row) => (
+          <Badge variant={statusVariant(row.status)}>
+            {row.status === "overdue"
               ? "Overdue"
-              : row.original.status.charAt(0).toUpperCase() +
-                row.original.status.slice(1)}
+              : row.status.charAt(0).toUpperCase() + row.status.slice(1)}
           </Badge>
         ),
-        meta: { headerTitle: "Status" },
       },
       {
         id: "actions",
-        label: "Open",
-        header: () => <span className="sr-only">Open</span>,
-        enableSorting: false,
-        size: 84,
-        minSize: 72,
-        cell: ({ row }) => (
+        header: <span className="sr-only">Open</span>,
+        align: "right",
+        width: 84,
+        cell: (row) => (
           <div className="text-right">
             <Button
               size="sm"
+              shape="control"
               variant="secondary"
-              render={<Link href={row.original.href} />}
+              render={<Link href={row.href} />}
             >
               Open
             </Button>
           </div>
         ),
-        meta: {
-          headerTitle: "Open",
-          rightAlign: true,
-          resizable: false,
-          cellClassName: "text-right",
-        },
       },
     ],
     [tab],
@@ -1147,9 +1069,14 @@ function VouchersCommandGrid({
         {rows.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FileTextIcon />
-              </EmptyMedia>
+              <Illustration
+                name={
+                  tab === "overdue"
+                    ? "sales-bills-settled"
+                    : "sales-invoices-empty"
+                }
+                size="sm"
+              />
               <EmptyTitle>
                 {tab === "overdue"
                   ? "No overdue customer invoices"
@@ -1173,29 +1100,12 @@ function VouchersCommandGrid({
             </EmptyContent>
           </Empty>
         ) : (
-          <DataGrid
+          <DataTable
             data={rows}
             columns={columns}
             getRowId={(row) => `${row.kind}-${row.id}`}
             embedded
             density="comfortable"
-            showToolbar={false}
-            showPagination={false}
-            features={{
-              sorting: true,
-              columnResizing: true,
-              columnPinning: false,
-              pagination: false,
-              globalSearch: false,
-              filterBuilder: false,
-              rowSelection: false,
-              columnVisibility: false,
-              densityControl: false,
-              columnReordering: false,
-              contextMenu: false,
-              export: false,
-              mobileCardView: true,
-            }}
           />
         )}
       </FramePanel>
@@ -1207,13 +1117,13 @@ export function HomeView({
   companyName,
   userName,
   userRole,
-  trialDaysLeft,
+  trialDaysLeft: _trialDaysLeft,
   dashboardData,
   checklist = [],
   initialCanvasState,
-  initialMyDayTasks = [],
+  initialMyDayTasks: _initialMyDayTasks = [],
   initialQuickFixes,
-  canWriteWorkTasks = true,
+  canWriteWorkTasks: _canWriteWorkTasks = true,
   isLoading = false,
   loadError = null,
   onRetry,
@@ -1225,16 +1135,16 @@ export function HomeView({
   const effects = useEffectsMode();
   const cpcEnabled = shell?.cpcEnabled ?? false;
   const canEdit = (userRole ?? "owner") !== "viewer";
-  const [timeGreeting, setTimeGreeting] = React.useState("Welcome back");
-  const [workbenchTab, setWorkbenchTab] =
-    React.useState<WorkbenchTab>("my_day");
+  const [timeGreeting, setTimeGreeting] = React.useState("Welcome");
   const [showEmptyCanvas, setShowEmptyCanvas] = React.useState(false);
 
   React.useEffect(() => {
     const hour = new Date().getHours();
-    if (hour < 12) setTimeGreeting("Good morning");
-    else if (hour < 17) setTimeGreeting("Good afternoon");
-    else setTimeGreeting("Good evening");
+    if (hour >= 5 && hour < 9) setTimeGreeting("Fresh dawn");
+    else if (hour >= 9 && hour < 12) setTimeGreeting("Bright morning");
+    else if (hour >= 12 && hour < 17) setTimeGreeting("Steady day");
+    else if (hour >= 17 && hour < 21) setTimeGreeting("Warm evening");
+    else setTimeGreeting("Quiet night");
   }, []);
 
   const fallbackCanvasState = React.useMemo<HomeCanvasState>(
@@ -1275,73 +1185,6 @@ export function HomeView({
     [ask],
   );
 
-  const handleToggleTask = React.useCallback(
-    async (task: WorkTaskDto, done: boolean): Promise<WorkTaskDto | null> => {
-      try {
-        const res = await fetch(`/api/work/tasks/${task.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            version: task.version,
-            status: done ? "done" : "todo",
-          }),
-        });
-        if (!res.ok) {
-          toastManager.add({
-            type: "error",
-            title: "Task update failed",
-            description: "Could not update task status in Work Hub.",
-          });
-          return null;
-        }
-        const json = (await res.json()) as { task?: WorkTaskDto };
-        return json.task ?? null;
-      } catch {
-        toastManager.add({
-          type: "error",
-          title: "Task update failed",
-          description: "Network error while updating task.",
-        });
-        return null;
-      }
-    },
-    [],
-  );
-
-  const handleCreateTask = React.useCallback(
-    async (title: string): Promise<WorkTaskDto | null> => {
-      try {
-        const res = await fetch("/api/work/tasks", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title,
-            status: "todo",
-            priority: "medium",
-          }),
-        });
-        if (!res.ok) {
-          toastManager.add({
-            type: "error",
-            title: "Could not add task",
-            description: "Failed to save to-do in Work Hub.",
-          });
-          return null;
-        }
-        const json = (await res.json()) as { task?: WorkTaskDto };
-        return json.task ?? null;
-      } catch {
-        toastManager.add({
-          type: "error",
-          title: "Could not add task",
-          description: "Network error while saving task.",
-        });
-        return null;
-      }
-    },
-    [],
-  );
-
   const setupTasks: SetupTask[] = React.useMemo(() => {
     const itemsCheck = checklist.find((c) => c.key === "items")?.done ?? false;
     const partiesCheck =
@@ -1370,6 +1213,9 @@ export function HomeView({
         },
         icon: PackageIcon,
         accentColor: "text-foreground",
+        moduleId: "inventory",
+        illustration: "inventory-items-empty",
+        benefitTag: "HSN & stock",
         serverDone: itemsCheck,
       },
       {
@@ -1389,6 +1235,9 @@ export function HomeView({
         },
         icon: SalesIcon,
         accentColor: "text-brand",
+        moduleId: "sales",
+        illustration: "sales-invoices-empty",
+        benefitTag: "Auto GST & UPI",
         serverDone: saleCheck,
       },
       {
@@ -1407,6 +1256,9 @@ export function HomeView({
         },
         icon: UsersIcon,
         accentColor: "text-ai",
+        moduleId: "parties",
+        illustration: "parties-empty",
+        benefitTag: "GSTIN & dues",
         serverDone: partiesCheck,
       },
       {
@@ -1425,6 +1277,9 @@ export function HomeView({
         },
         icon: TaxesIcon,
         accentColor: "text-success",
+        moduleId: "gst",
+        illustration: "compliance-gst-empty",
+        benefitTag: "GSTR-1 & 3B",
         serverDone: gstCheck,
       },
       {
@@ -1443,6 +1298,9 @@ export function HomeView({
         },
         icon: LandmarkIcon,
         accentColor: "text-interactive",
+        moduleId: "banking",
+        illustration: "banking-reconciliation-empty",
+        benefitTag: "UPI & bank sync",
         serverDone: bankCheck,
       },
     ];
@@ -1450,10 +1308,6 @@ export function HomeView({
 
   const completedSetupCount = setupTasks.filter((t) => t.serverDone).length;
   const totalSetupCount = setupTasks.length;
-  const taskDoneById = React.useMemo(
-    () => new Map(setupTasks.map((t) => [t.id, t.serverDone])),
-    [setupTasks],
-  );
 
   useAssistantPageContext({
     pathname: "/",
@@ -1466,98 +1320,20 @@ export function HomeView({
     },
   });
 
-  const [setupExpanded, setSetupExpanded] = React.useState(false);
+  const [focusNextStepNonce, setFocusNextStepNonce] = React.useState(0);
   const quickFixCount = initialQuickFixes?.totalRecordsNeedingAttention ?? 0;
 
   const handleOpenQuickFix = React.useCallback(() => {
-    setWorkbenchTab("quick_fix");
-    document
-      .getElementById("home-workbench")
-      ?.scrollIntoView({
-        behavior: effects.basicTransitions ? "smooth" : "auto",
-        block: "start",
-      });
-  }, [effects.basicTransitions]);
+    router.push(hrefFor("/work"));
+  }, [router, hrefFor]);
 
   const handleOpenSetup = React.useCallback(() => {
-    setSetupExpanded(true);
-    document
-      .getElementById("home-setup-section")
-      ?.scrollIntoView({
-        behavior: effects.basicTransitions ? "smooth" : "auto",
-        block: "start",
-      });
+    setFocusNextStepNonce((n) => n + 1);
+    document.getElementById("home-setup-section")?.scrollIntoView({
+      behavior: effects.basicTransitions ? "smooth" : "auto",
+      block: "start",
+    });
   }, [effects.basicTransitions]);
-  const setupCards: SetupCardItem[] = [
-    {
-      id: "item",
-      title: "Add your first item",
-      description:
-        "Start with a name, HSN/SAC code, unit, and sale price. You can always add batch or godown details later.",
-      href: "/items/new",
-      actionText: "Add item",
-      done: taskDoneById.get("item") ?? false,
-      icon: PlusIcon,
-      accentClass: "text-foreground",
-    },
-    {
-      id: "sale",
-      title: "Create a tax invoice",
-      description:
-        "Issue a GST-compliant sales invoice with automatic CGST, SGST, or IGST calculation and print layout.",
-      href: "/vouchers/new?type=sales",
-      actionText: "Create invoice",
-      done: taskDoneById.get("sale") ?? false,
-      icon: SalesIcon,
-      accentClass: "text-brand",
-    },
-    {
-      id: "banking",
-      title: "Set up bank & UPI",
-      description:
-        "Connect your current account or add a UPI ID so customers can pay you directly from shared invoices.",
-      href: "/banking",
-      actionText: "Configure banking",
-      done: taskDoneById.get("banking") ?? false,
-      icon: LandmarkIcon,
-      accentClass: "text-interactive",
-    },
-    {
-      id: "gst",
-      title: "Configure GST & e-invoicing",
-      description:
-        "Verify your state code, GSTIN, default tax slabs, and e-invoice credentials before filing returns.",
-      href: "/gst/settings",
-      actionText: "Review GST setup",
-      done: taskDoneById.get("gst") ?? false,
-      badge: taskDoneById.get("gst") ? "GST ready" : "Action needed",
-      icon: TaxesIcon,
-      accentClass: "text-success",
-    },
-    {
-      id: "parties",
-      title: "Add customers & suppliers",
-      description:
-        "Maintain party GSTINs, billing addresses, credit limits, and opening receivable or payable balances.",
-      href: "/parties",
-      actionText: "Add party",
-      done: taskDoneById.get("parties") ?? false,
-      icon: UsersIcon,
-      accentClass: "text-ai",
-    },
-    {
-      id: "import",
-      title: "Import existing records",
-      description:
-        "Bring your chart of accounts, stock items, and party balances from XML or spreadsheet backups.",
-      href: "/import",
-      actionText: "Import data",
-      done: false,
-      badge: `${completedSetupCount}/${totalSetupCount} tasks completed`,
-      icon: UploadIcon,
-      accentClass: "text-warning",
-    },
-  ];
   const hasLiveActivity =
     dashboardData.recent.length > 0 ||
     new Decimal(dashboardData.payablesSummary.total || "0").gt(0) ||
@@ -1988,65 +1764,53 @@ export function HomeView({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-home flex-col items-center gap-8 px-4 pt-8 cd-scroll-pb sm:px-8 sm:pt-10">
-      {/* 1. Dynamic Greeting + Inline Setup / Trial Pills */}
-      <header className="cd-stagger flex w-full max-w-3xl flex-col items-center gap-2 text-center">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="text-caption font-medium text-muted-foreground">
-            {timeGreeting}, {userName}
-          </span>
-          {hasLiveActivity && completedSetupCount < totalSetupCount && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setSetupExpanded((v) => !v)}
-            >
-              <span
-                className="size-1.5 rounded-full bg-brand"
-                aria-hidden="true"
-              />
-              <span>
-                Setup {completedSetupCount}/{totalSetupCount}
-              </span>
-            </Button>
-          )}
-          {trialDaysLeft !== undefined &&
-            trialDaysLeft > 0 &&
-            trialDaysLeft <= 14 && (
-              <Badge variant="info-light">{trialDaysLeft}d left in trial</Badge>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-8 pb-8 cd-scroll-pb sm:px-6 sm:pt-12">
+      {/* 1. Centered Hero & Scout Command Stage */}
+      <div className="flex w-full flex-col items-center gap-5 pt-4 pb-6 sm:pt-6 sm:pb-10">
+        <header className="cd-stagger flex w-full flex-col items-center gap-1.5 text-center">
+          <p className="text-sm font-normal text-muted-foreground sm:text-base">
+            {timeGreeting},{" "}
+            <span className="font-medium text-primary">{userName}</span>
+          </p>
+
+          <h1 className="text-title font-semibold leading-tight tracking-tight text-foreground sm:text-kpi">
+            {hasLiveActivity ? (
+              <>
+                <RenameCompanyTitle
+                  companyName={companyName}
+                  canEdit={canEdit}
+                />{" "}
+                Workspace
+              </>
+            ) : (
+              <>
+                Let&apos;s set up{" "}
+                <RenameCompanyTitle
+                  companyName={companyName}
+                  canEdit={canEdit}
+                />
+              </>
             )}
+          </h1>
+        </header>
+
+        {/* Centered Scout Command Stage + Integrated Quick-Action Bar */}
+        <div className="flex w-full justify-center">
+          <ScoutCommandStage
+            companyName={companyName}
+            isFreshWorkspace={!hasLiveActivity}
+            dashboardData={dashboardData}
+            quickFixCount={quickFixCount}
+            completedSetupCount={completedSetupCount}
+            totalSetupCount={totalSetupCount}
+            onSubmitPrompt={handleSendPrompt}
+            onOpenQuickFix={handleOpenQuickFix}
+            onOpenSetup={handleOpenSetup}
+          />
         </div>
+      </div>
 
-        <h1 className="text-title font-semibold leading-tight tracking-tight text-foreground sm:text-kpi">
-          {hasLiveActivity ? (
-            <>
-              Command center for{" "}
-              <RenameCompanyTitle companyName={companyName} canEdit={canEdit} />
-            </>
-          ) : (
-            <>
-              Let&apos;s set up{" "}
-              <RenameCompanyTitle companyName={companyName} canEdit={canEdit} />
-            </>
-          )}
-        </h1>
-      </header>
-
-      {/* 2. Centered Sidekick Scout Command Stage */}
-      <ScoutCommandStage
-        companyName={companyName}
-        isFreshWorkspace={!hasLiveActivity}
-        dashboardData={dashboardData}
-        quickFixCount={quickFixCount}
-        completedSetupCount={completedSetupCount}
-        totalSetupCount={totalSetupCount}
-        onSubmitPrompt={handleSendPrompt}
-        onOpenQuickFix={handleOpenQuickFix}
-        onOpenSetup={handleOpenSetup}
-      />
-
-      {/* 3. Unified Coridawn Business Pulse */}
+      {/* 3. Band 1 — IBM-Precision Financial Pulse Strip */}
       <div className="w-full">
         <LiveBusinessOverviewStrip
           dashboardData={dashboardData}
@@ -2054,92 +1818,43 @@ export function HomeView({
         />
       </div>
 
-      {/* 4. Fresh Account Launchpad Studio (Prominent ONLY on fresh workspaces) */}
-      {!hasLiveActivity && (
-        <section
-          id="home-setup-section"
-          aria-label="Workspace launchpad"
-          className="flex w-full flex-col gap-6"
-        >
-          <div className="flex w-full justify-center">
-            <SetupGuide companyName={companyName} initialTasks={setupTasks} />
-          </div>
-
-          <div
-            data-home-setup-grid=""
-            className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {setupCards.map((card, idx) => (
-              <div
-                key={card.id}
-                data-slot="card"
-                style={{ "--stagger-index": idx } as React.CSSProperties}
-                className="cd-card cd-card-interactive cd-stagger flex flex-col justify-between p-3.5"
-              >
-                <div>
-                  <div className="relative mb-3 flex h-28 w-full items-center justify-center overflow-hidden rounded-card bg-surface-secondary">
-                    {card.badge && (
-                      <Badge
-                        variant={card.done ? "success-light" : "secondary"}
-                        className="absolute top-2.5 left-2.5"
-                      >
-                        {card.done && <CheckIcon className="size-3" />}
-                        <span>{card.badge}</span>
-                      </Badge>
-                    )}
-                    <VisualSetupCardPreview cardId={card.id} />
-                  </div>
-                  <div className="px-1">
-                    <h2 className="text-sm font-semibold leading-snug text-foreground">
-                      {card.title}
-                    </h2>
-                    <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
-                      {card.description}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 px-1 pt-2 pb-0.5">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    render={<Link href={hrefFor(card.href)} />}
-                  >
-                    {card.actionText}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 5. Collapsible Setup Checklist on Active Workspaces (toggled from header pill) */}
-      {hasLiveActivity && setupExpanded && (
-        <div
-          id="home-setup-section"
-          className="flex w-full justify-center"
-        >
-          <SetupGuide companyName={companyName} initialTasks={setupTasks} />
+      {/* 4. Band 2 — Above-the-Fold 12-Col Asymmetric Bento */}
+      <section
+        id="home-setup-section"
+        aria-label="Workspace setup and launchpad"
+        className="grid w-full grid-cols-1 gap-4 lg:grid-cols-12"
+      >
+        {/* Left lg:col-span-7: Unified Interactive Illustrated Setup Checklist (or Cash Flow once 5/5 done) */}
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+          {completedSetupCount < totalSetupCount ? (
+            <HomeBentoSetupCard
+              companyName={companyName}
+              tasks={setupTasks}
+              completedCount={completedSetupCount}
+              totalCount={totalSetupCount}
+              focusNextStepNonce={focusNextStepNonce}
+            />
+          ) : (
+            <CashFlowAnalyticsCard
+              weekly={dashboardData.cashFlowWeekly}
+              monthly={dashboardData.cashFlowMonthly}
+            />
+          )}
         </div>
-      )}
 
-      {/* 6. Operational Workbench: Today's Queue + Scout Pulse + Business Health */}
-      <HomeDeskWorkbench
-        activeTab={workbenchTab}
-        onTabChange={setWorkbenchTab}
-        dashboardData={dashboardData}
-        cpcEnabled={cpcEnabled}
-        cpcWidgets={cpcWidgets}
-        initialTasks={initialMyDayTasks}
-        initialQuickFixes={initialQuickFixes}
-        canWriteWorkTasks={canWriteWorkTasks}
-        canEdit={canEdit}
-        onAskScout={handleSendPrompt}
-        onToggleTask={handleToggleTask}
-        onCreateTask={handleCreateTask}
-      />
+        {/* Right lg:col-span-5: Coridawn Workspace Launchpad + Statutory GST Pulse */}
+        <div className="min-w-0 lg:col-span-5">
+          <HomeWorkspaceLaunchpadCard
+            dashboardData={dashboardData}
+            quickFixCount={quickFixCount}
+          />
+        </div>
+      </section>
 
-      {/* 7. Compact Shortcuts & Jump Back In Pill Strip */}
+      {/* 6. Height-Matched Row: Notifications + Jump back in (scroll-x) | Business Score */}
+      <HomeDeskWorkbench sectionId="home-workbench" />
+
+      {/* 7. Compact Shortcuts Pill Strip */}
       <HomeNavigationShortcuts />
 
       {/* 8. Unified Customizable Financial Canvas (collapsed on fresh workspaces) */}
@@ -2173,7 +1888,7 @@ export function HomeView({
           alignItems="center"
           justifyContent="space-between"
           gap="small-100"
-          className="cd-card w-full px-5 py-4"
+          className="w-full rounded-2xl bg-card px-5 py-4 shadow-container"
         >
           <div className="flex flex-col gap-0.5">
             <h2 className="text-sm font-semibold text-foreground">
@@ -2241,6 +1956,318 @@ export function HomeView({
           </QueryContainer>
         </section>
       )}
+    </div>
+  );
+}
+
+function HomeBentoSetupCard({
+  companyName,
+  tasks,
+  completedCount,
+  totalCount,
+  focusNextStepNonce,
+}: {
+  companyName: string;
+  tasks: SetupTask[];
+  completedCount: number;
+  totalCount: number;
+  focusNextStepNonce: number;
+}) {
+  const hrefFor = useCompanyHref();
+  const firstIncompleteId = React.useMemo(
+    () => tasks.find((t) => !t.serverDone)?.id ?? tasks[0]?.id ?? null,
+    [tasks],
+  );
+  const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(
+    firstIncompleteId,
+  );
+
+  React.useEffect(() => {
+    if (focusNextStepNonce > 0) {
+      setSelectedTaskId(firstIncompleteId);
+    }
+  }, [focusNextStepNonce, firstIncompleteId]);
+
+  const allDone = completedCount >= totalCount;
+
+  return (
+    <div
+      data-slot="home-bento-setup-card"
+      className="flex h-full flex-col justify-between gap-4 rounded-2xl bg-card p-5 shadow-container"
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-heading-sm font-semibold text-foreground">
+              Get {companyName} ready
+            </h2>
+            <Badge variant={allDone ? "success-light" : "info-light"}>
+              {completedCount} of {totalCount} done
+            </Badge>
+          </div>
+          <Button
+            variant="tertiary"
+            size="sm"
+            render={<Link href={hrefFor("/import")} />}
+          >
+            Import Tally / Excel
+          </Button>
+        </div>
+
+        {/* 5-segment progress bar */}
+        <div
+          role="progressbar"
+          aria-valuenow={completedCount}
+          aria-valuemin={0}
+          aria-valuemax={totalCount}
+          aria-label={`Setup progress: ${completedCount} of ${totalCount} done`}
+          className="grid grid-cols-5 gap-1.5"
+        >
+          {tasks.slice(0, 5).map((task, idx) => (
+            <span
+              key={task.id}
+              data-setup-segment={idx}
+              className={cn(
+                "h-1.5 rounded-full transition-colors duration-fast",
+                task.serverDone
+                  ? "bg-primary"
+                  : selectedTaskId === task.id
+                    ? "bg-primary/35"
+                    : "bg-surface-secondary",
+              )}
+            />
+          ))}
+        </div>
+
+        {/* Unified interactive illustrated checklist */}
+        <div className="flex flex-col gap-1">
+          {tasks.map((task, idx) => {
+            const isDone = task.serverDone;
+            const isSelected = selectedTaskId === task.id;
+
+            return (
+              <div key={task.id} className="flex flex-col">
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  aria-expanded={isSelected}
+                  onClick={() =>
+                    setSelectedTaskId((curr) =>
+                      curr === task.id ? null : task.id,
+                    )
+                  }
+                  className={cn(
+                    "h-auto w-full justify-between gap-3 rounded-xl px-3 py-2.5 text-left font-normal transition-colors [&>span]:w-full [&>span]:justify-between",
+                    isSelected
+                      ? "bg-shell-bg/80 hover:bg-shell-bg"
+                      : "hover:bg-surface-hover/70",
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums",
+                        isDone
+                          ? "bg-primary text-primary-foreground"
+                          : isSelected
+                            ? "bg-primary-subtle font-semibold text-primary"
+                            : "bg-surface-secondary font-medium text-muted-foreground",
+                      )}
+                    >
+                      {isDone ? (
+                        <CheckIcon className="size-3.5" aria-hidden="true" />
+                      ) : (
+                        idx + 1
+                      )}
+                    </span>
+
+                    <span
+                      className={cn(
+                        "truncate text-sm",
+                        isDone
+                          ? "font-medium text-muted-foreground line-through"
+                          : "font-semibold text-foreground",
+                      )}
+                    >
+                      {task.title}
+                    </span>
+                  </span>
+
+                  <span className="flex shrink-0 items-center gap-2">
+                    {isDone ? (
+                      <Badge variant="success-light">Done</Badge>
+                    ) : task.benefitTag ? (
+                      <span className="hidden text-xs text-muted-foreground sm:inline">
+                        {task.benefitTag}
+                      </span>
+                    ) : null}
+                    <ChevronDownIcon
+                      aria-hidden="true"
+                      className={cn(
+                        "size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+                        isSelected && "rotate-180",
+                      )}
+                    />
+                  </span>
+                </Button>
+
+                {isSelected && (
+                  <div className="mt-1 flex flex-col gap-4 rounded-xl bg-shell-bg/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 flex-col gap-3">
+                      <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                        {task.description}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          shape="pill"
+                          render={
+                            <Link href={hrefFor(task.primaryAction.href)} />
+                          }
+                        >
+                          <span>{task.primaryAction.label}</span>
+                          <ArrowRightIcon
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                        {task.secondaryAction && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            render={
+                              <Link href={hrefFor(task.secondaryAction.href)} />
+                            }
+                          >
+                            {task.secondaryAction.label}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    <Illustration
+                      name={task.illustration}
+                      size="sm"
+                      className="hidden shrink-0 sm:block"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HomeWorkspaceLaunchpadCard({
+  dashboardData,
+  quickFixCount,
+}: {
+  dashboardData: DashboardData;
+  quickFixCount: number;
+}) {
+  const shell = useOptionalShell();
+  const hrefFor = useCompanyHref(shell?.companyHandle);
+  const workspaceMode = shell?.workspaceMode ?? "founder";
+
+  const modules = React.useMemo(() => {
+    const order = HOME_PILL_ORDER_BY_MODE[workspaceMode];
+    return order
+      .map((id) => APP_MODULE_BY_ID.get(id))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m));
+  }, [workspaceMode]);
+
+  const badgeCounts = React.useMemo(() => {
+    const catchUp = dashboardData.catchUpMetrics;
+    return {
+      accounting: catchUp.draftVouchersCount,
+      sales: dashboardData.overdue.length,
+      purchases: 0,
+      parties: 0,
+      inventory: catchUp.lowStockCount,
+      banking: catchUp.unreconciledBankCount,
+      gst: 0,
+      reports: quickFixCount,
+    } as Record<string, number>;
+  }, [dashboardData, quickFixCount]);
+
+  return (
+    <div
+      data-slot="home-workspace-launchpad"
+      className="flex h-full flex-col justify-between gap-4 rounded-2xl bg-card p-5 shadow-container"
+    >
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="text-heading-sm font-semibold text-foreground">
+            Workspace
+          </h2>
+          <Link
+            href={hrefFor("/vouchers")}
+            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span>All modules</span>
+            <ArrowRightIcon className="size-3 shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <nav
+          aria-label="Workspace modules"
+          data-home-launchpad-grid="true"
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+        >
+          {modules.map((mod) => {
+            const dest = hrefFor(mod.overviewHref);
+            const count = badgeCounts[mod.id] ?? 0;
+            const label = mod.id === "gst" ? "GST & Tax" : mod.shortLabel;
+            return (
+              <Link
+                key={mod.id}
+                href={dest}
+                data-home-launchpad-tile={mod.id}
+                onClick={() => shell?.notifyNavigationStart(dest)}
+                className="group relative flex flex-col items-center justify-center gap-2 rounded-2xl bg-surface-secondary/65 px-2 py-3.5 text-center transition-colors duration-fast hover:bg-surface-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1"
+              >
+                {count > 0 && (
+                  <span className="absolute top-2 right-2 inline-flex min-w-5 items-center justify-center rounded-full bg-primary-subtle px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums text-primary-subtle-foreground">
+                    {count}
+                  </span>
+                )}
+                <ModuleBadgeIcon
+                  module={mod.id}
+                  variant="medallion"
+                  surface="none"
+                  size="lg"
+                />
+                <span className="max-w-full truncate text-xs font-semibold leading-tight text-foreground">
+                  {label}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Statutory India GST Pulse Footer Strip */}
+      <div className="border-t border-border/70 pt-3">
+        <Link
+          href={hrefFor("/gst")}
+          data-home-gst-pulse="true"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-1.5 py-1 transition-colors hover:bg-surface-hover/70"
+        >
+          <span className="text-xs font-semibold text-muted-foreground">
+            India GST · FY 26–27
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="warning-light">GSTR-1 · Due 11 Jan</Badge>
+            <Badge variant="info-light">GSTR-3B · Ready</Badge>
+            <Badge variant="secondary">E-Invoice · Setup</Badge>
+          </div>
+        </Link>
+      </div>
     </div>
   );
 }

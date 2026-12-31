@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@coridawn/ui/components/patterns";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
@@ -43,6 +44,7 @@ const ENTITY_LABELS: Record<DuplicateEntityType, string> = {
   ledger: "Ledgers",
   cost_centre: "Cost Centres",
   profit_centre: "Profit Centres",
+  voucher: "Vouchers",
 };
 
 export function ResolveDuplicatesClient({
@@ -208,19 +210,12 @@ export function ResolveDuplicatesClient({
         </CardHeader>
         <CardContent>
           {summary.groups.length === 0 ? (
-            <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-surface p-6">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <CheckCircleIcon
-                  aria-hidden="true"
-                  className="size-4 text-success-foreground"
-                />
-                <span>No duplicates found</span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                All active stock items, units, groups, godowns, parties, and
-                ledgers are unique.
-              </p>
-            </div>
+            <EmptyState
+              illustration="settings-duplicates-clear"
+              icon={CheckCircleIcon}
+              title="No duplicates found"
+              description="All active stock items, units, groups, godowns, parties, and ledgers are unique."
+            />
           ) : (
             <div className="flex flex-col gap-4">
               {summary.groups.map((group) => {

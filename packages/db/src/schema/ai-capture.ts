@@ -88,10 +88,7 @@ export const aiCreditLedger = pgTable(
       t.companyId,
       t.idempotencyKey,
     ),
-    index("idx_ai_credit_ledger_company_created").on(
-      t.companyId,
-      t.createdAt,
-    ),
+    index("idx_ai_credit_ledger_company_created").on(t.companyId, t.createdAt),
     index("idx_ai_credit_ledger_tier").on(t.companyId, t.tier, t.entryType),
   ],
 );

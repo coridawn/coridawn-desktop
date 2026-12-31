@@ -17,6 +17,10 @@ import {
 import { createRegisterQueries } from "@coridawn/services/reports/registers";
 import { createStockValuation } from "@coridawn/services/stock";
 import {
+  formatMultiUnitStock,
+  type UnitConversionInputRow,
+} from "@coridawn/services/inventory/unit-conversion";
+import {
   getPendingGrnsReport,
   getPendingPurchaseOrdersReport,
   getSupplierDeliveryPerformanceReport,
@@ -43,6 +47,10 @@ export type ReportCell = {
   text: string;
   /** Exact decimal or count, so CSV never carries a display grouping. */
   value?: string;
+  /** Subtle secondary sub-line (e.g. multi-unit pack or base equivalent). */
+  meta?: string;
+  /** Tooltip summary on hover (e.g. alternate unit equivalents & conversion formula). */
+  tooltip?: string;
   /** Drill-down: the entry itself, or the ledger behind this number. */
   href?: string;
   strong?: boolean;
@@ -87,6 +95,9 @@ export type ReportModel = {
   profitCentreId?: string | null;
   hasGodownExclusionToggle?: boolean;
   includeExcludedGodowns?: boolean;
+  /** Stock reports with Base unit vs Pack breakdown view toggle. */
+  hasStockUnitToggle?: boolean;
+  stockUnitMode?: "base" | "pack";
   /** Set while the report depends on a lane that has not landed yet. */
   pending: string | null;
   csvName: string;
@@ -133,7 +144,13 @@ export type ReportParams = {
   profitCentreId?: string;
   costCategoryId?: string;
   excluded?: string;
+  unitMode?: string;
 };
+
+const STOCK_UNIT_TOGGLE_IDS = new Set<string>([
+  "stock-summary",
+  "stock-by-godown",
+]);
 
 const STOCK_GODOWN_TOGGLE_IDS = new Set<string>([
   "stock-summary",
@@ -305,6 +322,7 @@ async function build(
   ledgerHref: (id: string) => string,
   entryHref: (id: string) => string,
   includeExcludedGodowns: boolean,
+  stockUnitMode: "base" | "pack",
 ): Promise<{
   grids: ReportGrid[];
   stats: ReportStat[];
@@ -330,21 +348,61 @@ async function build(
             col("Item"),
             col("Unit"),
             num("Quantity"),
+            col("Alternate equiv."),
             num("Average rate"),
             num("Value"),
           ],
-          rows: values.map((row) => ({
-            id: row.stockItemId,
-            cells: [
-              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
-              { text: row.unitSymbol ?? "", muted: !row.unitSymbol },
-              { text: row.quantity, value: row.quantity },
-              amount(row.valuationRate),
-              amount(row.value),
-            ],
-          })),
+          rows: values.map((row) => {
+            const baseSym = row.unitSymbol ?? "Nos";
+            const multi = formatMultiUnitStock({
+              baseQty: row.quantity,
+              baseUnitSymbol: baseSym,
+              conversions: row.conversions ?? [],
+            });
+            const hasDiffPack =
+              Boolean(multi.compoundDisplay) &&
+              multi.compoundDisplay !== multi.baseDisplay;
+            const tooltipSummary =
+              multi.decimalEquivalents.length > 0
+                ? multi.decimalEquivalents.map((d) => d.formatted).join(" · ")
+                : undefined;
+            const equivText =
+              multi.decimalEquivalents.length > 0
+                ? multi.decimalEquivalents.map((d) => d.formatted).join(" · ")
+                : DASH;
+            const qtyCell: ReportCell =
+              stockUnitMode === "pack"
+                ? {
+                    text: multi.compoundDisplay || row.quantity,
+                    value: row.quantity,
+                    meta: hasDiffPack ? multi.baseDisplay : undefined,
+                    tooltip: tooltipSummary,
+                  }
+                : {
+                    text: row.quantity,
+                    value: row.quantity,
+                    meta: hasDiffPack ? multi.compoundDisplay : undefined,
+                    tooltip: tooltipSummary,
+                  };
+            return {
+              id: row.stockItemId,
+              cells: [
+                { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+                { text: row.unitSymbol ?? "", muted: !row.unitSymbol },
+                qtyCell,
+                {
+                  text: equivText,
+                  muted: multi.decimalEquivalents.length === 0,
+                  tooltip: tooltipSummary,
+                },
+                amount(row.valuationRate),
+                amount(row.value),
+              ],
+            };
+          }),
           footer: [
             { text: `${values.length} items`, strong: true },
+            { text: "" },
             { text: "" },
             { text: "" },
             { text: "" },
@@ -366,11 +424,20 @@ async function build(
   }
 
   if (report === "stock-by-godown") {
-    const levels = await stock.getLevels(scope, {
-      asOf: scope.period.to,
-      splitByGodown: true,
-      includeExcludedGodowns,
-    });
+    const [levels, stockValues] = await Promise.all([
+      stock.getLevels(scope, {
+        asOf: scope.period.to,
+        splitByGodown: true,
+        includeExcludedGodowns,
+      }),
+      stock.listStockValues(scope, {
+        asOf: scope.period.to,
+        includeExcludedGodowns,
+      }),
+    ]);
+    const conversionsByItemId = new Map<string, UnitConversionInputRow[]>(
+      stockValues.map((v) => [v.stockItemId, v.conversions ?? []]),
+    );
     const totalVal = levels.reduce(
       (sum, row) => sum.plus(row.value),
       new Decimal(0),
@@ -387,24 +454,65 @@ async function build(
             col("Item"),
             col("Unit"),
             num("Quantity"),
+            col("Alternate equiv."),
             num("Avg rate"),
             num("Value"),
           ],
-          rows: levels.map((row, i) => ({
-            id: `${row.stockItemId}-${row.godownId ?? "none"}-${i}`,
-            group: row.godownName ?? "Main Location",
-            cells: [
-              { text: row.godownName ?? "Main Location" },
-              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
-              { text: row.unitSymbol ?? "", muted: !row.unitSymbol },
-              { text: row.quantity, value: row.quantity },
-              amount(row.valuationRate),
-              amount(row.value),
-            ],
-          })),
+          rows: levels.map((row, i) => {
+            const baseSym = row.unitSymbol ?? "Nos";
+            const convs = conversionsByItemId.get(row.stockItemId) ?? [];
+            const multi = formatMultiUnitStock({
+              baseQty: row.quantity,
+              baseUnitSymbol: baseSym,
+              conversions: convs,
+            });
+            const hasDiffPack =
+              Boolean(multi.compoundDisplay) &&
+              multi.compoundDisplay !== multi.baseDisplay;
+            const tooltipSummary =
+              multi.decimalEquivalents.length > 0
+                ? multi.decimalEquivalents.map((d) => d.formatted).join(" · ")
+                : undefined;
+            const equivText =
+              multi.decimalEquivalents.length > 0
+                ? multi.decimalEquivalents.map((d) => d.formatted).join(" · ")
+                : DASH;
+            const qtyCell: ReportCell =
+              stockUnitMode === "pack"
+                ? {
+                    text: multi.compoundDisplay || row.quantity,
+                    value: row.quantity,
+                    meta: hasDiffPack ? multi.baseDisplay : undefined,
+                    tooltip: tooltipSummary,
+                  }
+                : {
+                    text: row.quantity,
+                    value: row.quantity,
+                    meta: hasDiffPack ? multi.compoundDisplay : undefined,
+                    tooltip: tooltipSummary,
+                  };
+            return {
+              id: `${row.stockItemId}-${row.godownId ?? "none"}-${i}`,
+              group: row.godownName ?? "Main Location",
+              cells: [
+                { text: row.godownName ?? "Main Location" },
+                { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+                { text: row.unitSymbol ?? "", muted: !row.unitSymbol },
+                qtyCell,
+                {
+                  text: equivText,
+                  muted: multi.decimalEquivalents.length === 0,
+                  tooltip: tooltipSummary,
+                },
+                amount(row.valuationRate),
+                amount(row.value),
+              ],
+            };
+          }),
           footer: [
             { text: `${distinctGodowns} godowns`, strong: true },
             { text: `${levels.length} rows` },
+            { text: "" },
             { text: "" },
             { text: "" },
             { text: "" },
@@ -503,33 +611,64 @@ async function build(
             col("Godown"),
             col("Batch"),
             col("Direction"),
-            num("Quantity"),
+            num("Txn qty"),
+            num("Base qty"),
             num("Rate"),
             num("Value"),
           ],
-          rows: movements.map((row) => ({
-            id: row.id,
-            cells: [
-              {
-                text: formatDate(row.occurredOn),
-                href: row.voucherId ? entryHref(row.voucherId) : undefined,
-              },
-              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
-              { text: row.godownName ?? "Main Location" },
-              { text: row.batchName ?? DASH, muted: !row.batchName },
-              {
-                text:
-                  row.direction === "in"
-                    ? `IN (${row.kind})`
-                    : `OUT (${row.kind})`,
-              },
-              { text: row.quantity, value: row.quantity },
-              amount(row.rate),
-              amount(row.value),
-            ],
-          })),
+          rows: movements.map((row) => {
+            let factorDec: Decimal;
+            try {
+              factorDec = new Decimal(row.conversionFactor || "1");
+            } catch {
+              factorDec = new Decimal(1);
+            }
+            const baseSym =
+              row.baseUnitSymbol ?? row.enteredUnitSymbol ?? "Nos";
+            const enteredSym = row.enteredUnitSymbol ?? baseSym;
+            const enteredVal = row.enteredQty ?? row.quantity;
+            const isAlt =
+              factorDec.gt(1) &&
+              enteredSym.toLowerCase() !== baseSym.toLowerCase();
+            const factorClean = factorDec.toDecimalPlaces(4).toString();
+            const txnText = `${new Decimal(enteredVal || "0").toDecimalPlaces(4).toString()} ${enteredSym}`;
+            const baseText = `${new Decimal(row.quantity || "0").toDecimalPlaces(4).toString()} ${baseSym}`;
+            const rateCell = amount(row.rate);
+            if (isAlt && row.ratePerEnteredUnit) {
+              rateCell.meta = `${money(row.ratePerEnteredUnit)} / ${enteredSym}`;
+            }
+            return {
+              id: row.id,
+              cells: [
+                {
+                  text: formatDate(row.occurredOn),
+                  href: row.voucherId ? entryHref(row.voucherId) : undefined,
+                },
+                { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+                { text: row.godownName ?? "Main Location" },
+                { text: row.batchName ?? DASH, muted: !row.batchName },
+                {
+                  text:
+                    row.direction === "in"
+                      ? `IN (${row.kind})`
+                      : `OUT (${row.kind})`,
+                },
+                {
+                  text: txnText,
+                  value: enteredVal,
+                  meta: isAlt
+                    ? `1 ${enteredSym} = ${factorClean} ${baseSym}`
+                    : undefined,
+                },
+                { text: baseText, value: row.quantity },
+                rateCell,
+                amount(row.value),
+              ],
+            };
+          }),
           footer: [
             { text: `${movements.length} movements`, strong: true },
+            { text: "" },
             { text: "" },
             { text: "" },
             { text: "" },
@@ -1846,6 +1985,8 @@ export async function loadReport(
   const entryHref = (id: string) => `/vouchers/${id}`;
 
   const includeExcludedGodowns = params.excluded === "1";
+  const stockUnitMode: "base" | "pack" =
+    params.unitMode === "pack" ? "pack" : "base";
   const accountId = selectedLedgerId ?? "";
   const built = await build(
     params.report,
@@ -1858,6 +1999,7 @@ export async function loadReport(
     ledgerHref,
     entryHref,
     includeExcludedGodowns,
+    stockUnitMode,
   );
 
   const stats = built.stats;
@@ -1875,6 +2017,7 @@ export async function loadReport(
         ledgerHref,
         entryHref,
         includeExcludedGodowns,
+        stockUnitMode,
       );
       const before = earlier.total ?? new Decimal(0);
       const change = before.isZero()
@@ -1909,6 +2052,8 @@ export async function loadReport(
     accountingView,
     hasGodownExclusionToggle: STOCK_GODOWN_TOGGLE_IDS.has(params.report),
     includeExcludedGodowns,
+    hasStockUnitToggle: STOCK_UNIT_TOGGLE_IDS.has(params.report),
+    stockUnitMode,
     pending: null,
     csvName: `${params.report}-${period.from}_${period.to}`,
     empty: rowsTotal === 0,

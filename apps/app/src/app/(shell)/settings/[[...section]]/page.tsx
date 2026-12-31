@@ -26,6 +26,7 @@ import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-setti
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { AiSettings } from "@/modules/settings/ai-settings";
 import { AppearanceSettingsPanel } from "@/modules/settings/appearance-settings";
+import { AccessibilitySettingsPanel } from "@/modules/settings/accessibility-settings";
 import { VisualEffectsSettingsCard } from "@/components/settings/visual-effects-settings-card";
 import {
   getAiSettingsAction,
@@ -54,6 +55,11 @@ import { companyHref } from "@coridawn/config/handles";
 import { ImportHubScreen } from "@/modules/import/import-hub-screen";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { listRecentImportJobsAction } from "@/app/(shell)/import/actions";
+import { headers } from "next/headers";
+import { getActiveSessionFromHeaders } from "@coridawn/auth";
+import { ACCOUNTS_URL } from "@coridawn/config/urls";
+import { getAccountPersonalProfile } from "@coridawn/services";
+import { AccountProfilePanel } from "@/modules/settings/account-profile-panel";
 import { BillingTiersClient } from "@/components/features/billing-tiers-client";
 
 export default async function SettingsPage({
@@ -74,13 +80,46 @@ export default async function SettingsPage({
     label: resolved.title,
     description: resolved.description,
   };
+
+  if (item.id === "account") {
+    const session = await getActiveSessionFromHeaders(await headers());
+    if (!session?.userId) {
+      return <TenantBlocked block="signed-out" />;
+    }
+    const [personalProfile, maybeTenant] = await Promise.all([
+      getAccountPersonalProfile(session.userId),
+      resolveTenant(),
+    ]);
+    const companyProfileHref = maybeTenant.ok
+      ? companyHref(maybeTenant.tenant.handle, "/settings/company")
+      : undefined;
+    return (
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-8 pb-24 md:pb-12">
+        <div className="flex flex-1 flex-col gap-6">
+          <SceneHeader
+            variant="index"
+            title="Profile"
+            description="Your personal name, phone, role, workspace mode, and account links."
+          />
+          {personalProfile && (
+            <AccountProfilePanel
+              profile={personalProfile}
+              accountsUrl={ACCOUNTS_URL}
+              companyProfileHref={companyProfileHref}
+            />
+          )}
+        </div>
+      </main>
+    );
+  }
+
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     if (
       resolution.block === "no-company" ||
       resolution.block === "not-a-member"
     ) {
-      redirect("/onboarding");
+      redirect("/welcome");
     }
     return <TenantBlocked block={resolution.block} />;
   }
@@ -135,7 +174,7 @@ export default async function SettingsPage({
   const setupChecklist = checklistRes?.ok ? checklistRes.data : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-5">
       <div className="flex flex-1 flex-col gap-6">
         <SceneHeader
           variant="index"
@@ -222,6 +261,8 @@ export default async function SettingsPage({
           </div>
         )}
 
+        {item.id === "accessibility" && <AccessibilitySettingsPanel />}
+
         {item.id === "backup" && bundle && (
           <BackupSettingsPanel bundle={bundle} />
         )}
@@ -240,28 +281,31 @@ export default async function SettingsPage({
 
         {item.id === "messaging" && (
           <div className="flex flex-col gap-6">
-            <div className="rounded-xl border border-azure-200/80 bg-azure-50/50 p-4 text-xs text-azure-950">
-              <p className="font-semibold text-azure-900">
+            <Alert variant="info">
+              <AlertTitle>
                 Customer Messaging Strategy (Zero DLT Barrier)
-              </p>
-              <p className="mt-1 leading-relaxed text-azure-800/90">
+              </AlertTitle>
+              <AlertDescription>
                 Indian government regulations require commercial SMS senders to
                 pay one-time DLT registration and template fees. Coridawn
                 provides a complete <strong>No-DLT communication stack</strong>{" "}
                 on day one using your browser/phone WhatsApp, verified Resend
                 Email, and Cashfree automated payment notifications.
-              </p>
-            </div>
+              </AlertDescription>
+            </Alert>
 
             <div className="grid gap-4">
               {/* Channel 1: Click-to-send WhatsApp */}
-              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
-                <div className="flex items-center justify-between">
+              <div className="rounded-2xl bg-card p-5 shadow-container flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-jade-50 text-jade-600">
-                      <MessageSquareIcon />
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-badge-success text-badge-success-foreground">
+                      <MessageSquareIcon
+                        className="size-4"
+                        aria-hidden="true"
+                      />
                     </div>
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                       <h3 className="text-sm font-semibold text-foreground">
                         Click-to-send WhatsApp (wa.me)
                       </h3>
@@ -273,25 +317,25 @@ export default async function SettingsPage({
                   </div>
                   <Badge variant="success-light">Active (Zero Setup)</Badge>
                 </div>
-                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                <div className="pt-2 border-t border-border-subdued text-xs text-muted-foreground flex items-center justify-between gap-3">
                   <span>
                     Uses your personal/business WhatsApp. Supports mobile Web
                     Share API for 1-tap PDF sharing.
                   </span>
-                  <span className="font-medium text-jade-700">
+                  <span className="font-medium text-foreground shrink-0">
                     Ready to use
                   </span>
                 </div>
               </div>
 
               {/* Channel 2: Email via Resend */}
-              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
-                <div className="flex items-center justify-between">
+              <div className="rounded-2xl bg-card p-5 shadow-container flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-azure-50 text-azure-600">
-                      <MailIcon />
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-badge-info text-badge-info-foreground">
+                      <MailIcon className="size-4" aria-hidden="true" />
                     </div>
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                       <h3 className="text-sm font-semibold text-foreground">
                         Email Delivery (Resend)
                       </h3>
@@ -313,12 +357,12 @@ export default async function SettingsPage({
                       : "Not connected"}
                   </Badge>
                 </div>
-                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                <div className="pt-2 border-t border-border-subdued text-xs text-muted-foreground flex items-center justify-between gap-3">
                   <span>
                     Domain verification status derived from server
                     configuration.
                   </span>
-                  <span className="text-xs tabular-nums text-muted-foreground">
+                  <span className="text-xs tabular-nums text-muted-foreground shrink-0">
                     {process.env["RESEND_API_KEY"]
                       ? "Email provider active"
                       : "Configure email provider in workspace environment"}
@@ -333,13 +377,16 @@ export default async function SettingsPage({
                   process.env["CASHFREE_SECRET_KEY"],
                 );
                 return (
-                  <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
+                  <div className="rounded-2xl bg-card p-5 shadow-container flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex size-9 items-center justify-center rounded-lg bg-info text-info-foreground">
-                          <CreditCardIcon />
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-badge-info text-badge-info-foreground">
+                          <CreditCardIcon
+                            className="size-4"
+                            aria-hidden="true"
+                          />
                         </div>
-                        <div>
+                        <div className="flex flex-col gap-0.5">
                           <h3 className="text-sm font-semibold text-foreground">
                             Cashfree Gateway Customer Notifications
                           </h3>
@@ -357,12 +404,12 @@ export default async function SettingsPage({
                         {cashfreeConnected ? "Configured" : "Not connected"}
                       </Badge>
                     </div>
-                    <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                    <div className="pt-2 border-t border-border-subdued text-xs text-muted-foreground flex items-center justify-between gap-3">
                       <span>
                         Cashfree delivers payment reminder alerts when your
                         merchant gateway is configured.
                       </span>
-                      <span className="text-xs font-medium text-muted-foreground">
+                      <span className="text-xs font-medium text-muted-foreground shrink-0">
                         {cashfreeConnected
                           ? "Gateway configured"
                           : "Requires Cashfree credentials"}
@@ -373,13 +420,16 @@ export default async function SettingsPage({
               })()}
 
               {/* Channel 4: Automated WhatsApp Cloud API */}
-              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
-                <div className="flex items-center justify-between">
+              <div className="rounded-2xl bg-card p-5 shadow-container flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-success text-success-foreground">
-                      <MessageSquareIcon />
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-badge-success text-badge-success-foreground">
+                      <MessageSquareIcon
+                        className="size-4"
+                        aria-hidden="true"
+                      />
                     </div>
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                       <h3 className="text-sm font-semibold text-foreground">
                         WhatsApp Cloud API (Automated)
                       </h3>
@@ -391,25 +441,28 @@ export default async function SettingsPage({
                   </div>
                   <Badge variant="outline">Optional Upgrade</Badge>
                 </div>
-                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                <div className="pt-2 border-t border-border-subdued text-xs text-muted-foreground flex items-center justify-between gap-3">
                   <span>
                     Requires Meta Business verification and WHATSAPP_API_TOKEN.
                     Consent logged per recipient.
                   </span>
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground shrink-0">
                     Unverified
                   </span>
                 </div>
               </div>
 
               {/* Channel 5: Direct SMS (DLT) */}
-              <div className="rounded-xl bg-muted/20 p-5 shadow-(--p-shadow-container) flex flex-col gap-3 opacity-90">
-                <div className="flex items-center justify-between">
+              <div className="rounded-2xl bg-card p-5 shadow-container flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <MessageSquareIcon />
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-subdued text-muted-foreground">
+                      <MessageSquareIcon
+                        className="size-4"
+                        aria-hidden="true"
+                      />
                     </div>
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                       <h3 className="text-sm font-semibold text-foreground">
                         Direct SMS Gateway
                       </h3>
@@ -420,12 +473,12 @@ export default async function SettingsPage({
                   </div>
                   <Badge variant="secondary">Optional · Disabled</Badge>
                 </div>
-                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                  <span className="text-warning-foreground font-medium">
+                <div className="pt-2 border-t border-border-subdued text-xs text-muted-foreground flex items-center justify-between gap-3">
+                  <span className="font-medium text-foreground">
                     Optional. Needs DLT registration (one-time
                     government-mandated fee). Not required to use the app.
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground shrink-0">
                     Disabled
                   </span>
                 </div>

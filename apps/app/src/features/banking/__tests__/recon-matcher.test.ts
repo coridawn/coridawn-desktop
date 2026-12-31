@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { suggestBankReconciliationMatches } from "../recon-matcher";
 import type { ParsedStatementLine } from "../statement-parsers";
 
-const mkLine = (overrides: Partial<ParsedStatementLine>): ParsedStatementLine => ({
+const mkLine = (
+  overrides: Partial<ParsedStatementLine>,
+): ParsedStatementLine => ({
   txnDate: "2026-04-20",
   description: "NEFT",
   reference: null,
@@ -18,11 +20,31 @@ describe("suggestBankReconciliationMatches", () => {
   it("matches exact receipt, TDS-netted receipt, split invoices, bank charges, and partial settlement as drafts", () => {
     const suggestions = suggestBankReconciliationMatches(
       [
-        mkLine({ rowHash: "h-exact", credit: "10000.00", description: "NEFT INV-001" }),
-        mkLine({ rowHash: "h-tds", credit: "90000.00", description: "NEFT CONSULTING" }),
-        mkLine({ rowHash: "h-split", credit: "35000.00", description: "BATCH PAY" }),
-        mkLine({ rowHash: "h-charge", debit: "118.00", description: "IMPS BANK CHARGES" }),
-        mkLine({ rowHash: "h-partial", credit: "4000.00", description: "PARTIAL INV-009" }),
+        mkLine({
+          rowHash: "h-exact",
+          credit: "10000.00",
+          description: "NEFT INV-001",
+        }),
+        mkLine({
+          rowHash: "h-tds",
+          credit: "90000.00",
+          description: "NEFT CONSULTING",
+        }),
+        mkLine({
+          rowHash: "h-split",
+          credit: "35000.00",
+          description: "BATCH PAY",
+        }),
+        mkLine({
+          rowHash: "h-charge",
+          debit: "118.00",
+          description: "IMPS BANK CHARGES",
+        }),
+        mkLine({
+          rowHash: "h-partial",
+          credit: "4000.00",
+          description: "PARTIAL INV-009",
+        }),
       ],
       [
         {
@@ -90,7 +112,11 @@ describe("suggestBankReconciliationMatches", () => {
       },
     );
 
-    expect(suggestions.every((s) => s.draftOnly === true && s.status === "suggested")).toBe(true);
+    expect(
+      suggestions.every(
+        (s) => s.draftOnly === true && s.status === "suggested",
+      ),
+    ).toBe(true);
 
     expect(suggestions[0]?.kind).toBe("exact");
     expect(suggestions[0]?.matchedInvoiceIds).toEqual(["inv-1"]);
@@ -103,7 +129,9 @@ describe("suggestBankReconciliationMatches", () => {
     expect(suggestions[2]?.matchedInvoiceIds).toEqual(["inv-s1", "inv-s2"]);
 
     expect(suggestions[3]?.kind).toBe("bank_charge_rule");
-    expect(suggestions[3]?.draftVoucherLines[0]?.accountId).toBe("acct-bank-charges");
+    expect(suggestions[3]?.draftVoucherLines[0]?.accountId).toBe(
+      "acct-bank-charges",
+    );
 
     expect(suggestions[4]?.kind).toBe("partial_settlement");
     expect(suggestions[4]?.matchedInvoiceIds).toEqual(["inv-part"]);

@@ -32,6 +32,7 @@ import {
   BankIcon as BankData,
   Bell,
   Bold,
+  Bookmark,
   BookOpen01Icon as BookOpenData,
   Boxes,
   Building06Icon as BuildingData,
@@ -50,6 +51,7 @@ import {
   ChevronUp,
   Circle,
   CircleDashed,
+  ArrowTurnBackwardIcon as CornerDownLeftData,
   CornerDownRightIcon as CornerDownRightData,
   CircleGaugeIcon as CircleGaugeData,
   ClipboardIcon as ClipboardData,
@@ -71,15 +73,21 @@ import {
   FileText,
   Filter,
   FlashIcon as FlashData,
+  FunctionIcon as FunctionData,
+  HashtagIcon as HashData,
   Heart,
   HelpCircleIcon as HelpCircleData,
   Home12Icon as HomeData,
+  HorizontalResizeIcon as HorizontalResizeData,
+  Image01Icon as ImageData,
+  InboxDownloadIcon as InboxDownloadData,
   Info,
   Invoice01Icon as SalesInvoiceData,
   Invoice02Icon as SaleReturnData,
   Italic,
   Key01Icon as KeyData,
   KeyboardIcon as KeyboardData,
+  Layers01Icon as LayersData,
   LayoutGrid,
   LifebuoyIcon as LifebuoyData,
   Link,
@@ -98,8 +106,10 @@ import {
   Notification,
   PaletteIcon as PaletteData,
   Package01Icon as PackageData,
+  PercentIcon as PercentData,
   LayoutAlignLeftIcon,
   Pdf01Icon as PdfData,
+  PieChart01Icon as CircleHalfData,
   PieChart02Icon as PieChartData,
   Pin02Icon as Pin,
   PinOffIcon as PinOffData,
@@ -113,6 +123,7 @@ import {
   RupeeIcon as RupeeData,
   Scale,
   Search,
+  SecurityCheckIcon as SecurityCheckData,
   AiSearch01Icon,
   SentIcon as SendData,
   Settings,
@@ -128,6 +139,8 @@ import {
   Table,
   TaxesIcon as TaxesData,
   TerminalIcon as TerminalData,
+  TextAlignLeftIcon as TextAlignLeftData,
+  TextFontIcon as TextFontData,
   ThumbsUp,
   ThumbsDown,
   Tick02Icon as Tick02IconData,
@@ -168,12 +181,18 @@ function HugeIcon({
   weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
   [key: string]: unknown;
 }) {
+  const hasAccessibleName = Boolean(
+    props["aria-label"] || props["aria-labelledby"] || props["title"],
+  );
   return (
     <HugeiconsIcon
       icon={icon}
       size={size}
       strokeWidth={2}
       className={className}
+      aria-hidden={
+        props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       {...(props as any)}
     />
@@ -472,6 +491,46 @@ export const ArrowDownRightIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ArrowExpandIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ArrowExpandIconData} {...props} />
 );
+export const ExpandCellIcon = ArrowExpandIcon;
+export const AutoFitColumnsIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={HorizontalResizeData}
+    data-icon-name="HorizontalResizeIcon"
+    {...props}
+  />
+);
+export const EyeOffIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={ViewOffSlashData}
+    data-icon-name="ViewOffSlashIcon"
+    {...props}
+  />
+);
+export const TextIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TextFontData} data-icon-name="TextFontIcon" {...props} />
+);
+export const TextAlignLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={TextAlignLeftData}
+    data-icon-name="TextAlignLeftIcon"
+    {...props}
+  />
+);
+export const HashIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={HashData} data-icon-name="HashtagIcon" {...props} />
+);
+export const PercentIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PercentData} data-icon-name="PercentIcon" {...props} />
+);
+export const CircleHalfIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CircleHalfData} data-icon-name="PieChart01Icon" {...props} />
+);
+export const ImageIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ImageData} data-icon-name="Image01Icon" {...props} />
+);
+export const FunctionIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={FunctionData} data-icon-name="FunctionIcon" {...props} />
+);
 export const AddCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={AddCircleData} {...props} />
 );
@@ -527,11 +586,21 @@ export const ColorPickerIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Heart} {...props} />
 );
+export const CornerDownLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={CornerDownLeftData}
+    data-icon-name="ArrowTurnBackwardIcon"
+    {...props}
+  />
+);
 export const ItalicIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Italic} {...props} />
 );
 export const LayoutGridIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LayoutGrid} {...props} />
+);
+export const BookmarkIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Bookmark} data-icon-name="Bookmark" {...props} />
 );
 export const LinkIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Link} {...props} />
@@ -633,6 +702,23 @@ export const ThumbsDownIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ImageAdd02Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ImageAddData} {...props} />
 );
+export const ShieldCheckIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={SecurityCheckData}
+    data-icon-name="SecurityCheckIcon"
+    {...props}
+  />
+);
+export const LayersIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={LayersData} data-icon-name="Layers01Icon" {...props} />
+);
+export const InboxDownloadIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={InboxDownloadData}
+    data-icon-name="InboxDownloadIcon"
+    {...props}
+  />
+);
 
 export const GoogleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <svg viewBox="0 0 366 372" xmlns="http://www.w3.org/2000/svg" {...props}>
@@ -690,7 +776,17 @@ export type SvgIconProps = React.SVGProps<SVGSVGElement> & {
 };
 
 function SvgBase({ weight: _weight, ...props }: SvgIconProps) {
-  return <svg {...props} />;
+  const hasAccessibleName = Boolean(
+    props["aria-label"] || props["aria-labelledby"],
+  );
+  return (
+    <svg
+      aria-hidden={
+        props["aria-hidden"] ?? (hasAccessibleName ? undefined : true)
+      }
+      {...props}
+    />
+  );
 }
 
 /** Bulk rounded fire icon with translucent outer flame and solid inner core */

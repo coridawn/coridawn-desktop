@@ -110,14 +110,16 @@ const STOCK_SAVED_VIEWS: SavedGridView[] = [
     name: "Low / Out of Stock",
     filters: [],
     sorting: [],
-    predicate: (row) => (row as Partial<StockWorkbenchRow>).status !== "In stock",
+    predicate: (row) =>
+      (row as Partial<StockWorkbenchRow>).status !== "In stock",
   },
   {
     id: "bhiwandi",
     name: "Bhiwandi Hub",
     filters: [],
     sorting: [],
-    predicate: (row) => (row as Partial<StockWorkbenchRow>).godown === "Bhiwandi Hub",
+    predicate: (row) =>
+      (row as Partial<StockWorkbenchRow>).godown === "Bhiwandi Hub",
   },
 ];
 
@@ -156,7 +158,11 @@ export function WorkbenchGridsSection() {
             </span>
           </div>
         ),
-        meta: { headerTitle: "Stock Item", dataType: "text", stickyOnMobile: true },
+        meta: {
+          headerTitle: "Stock Item",
+          dataType: "text",
+          stickyOnMobile: true,
+        },
       },
       {
         id: "godown",
@@ -373,7 +379,12 @@ export function WorkbenchGridsSection() {
             #{row.original.rowNo}
           </span>
         ),
-        meta: { headerTitle: "Row", dataType: "number", tabularNums: true, editable: false },
+        meta: {
+          headerTitle: "Row",
+          dataType: "number",
+          tabularNums: true,
+          editable: false,
+        },
       },
       {
         id: "name",
@@ -393,7 +404,12 @@ export function WorkbenchGridsSection() {
         size: 140,
         minSize: 120,
         editable: true,
-        meta: { headerTitle: "SKU", dataType: "text", tabularNums: true, editable: true },
+        meta: {
+          headerTitle: "SKU",
+          dataType: "text",
+          tabularNums: true,
+          editable: true,
+        },
       },
       {
         id: "hsn",
@@ -407,7 +423,12 @@ export function WorkbenchGridsSection() {
           String(value ?? "").trim().length >= 4
             ? null
             : "HSN must be >= 4 digits",
-        meta: { headerTitle: "HSN", dataType: "text", tabularNums: true, editable: true },
+        meta: {
+          headerTitle: "HSN",
+          dataType: "text",
+          tabularNums: true,
+          editable: true,
+        },
       },
       {
         id: "openingQty",
@@ -477,7 +498,11 @@ export function WorkbenchGridsSection() {
             </span>
           </div>
         ),
-        meta: { headerTitle: "Validation", dataType: "status", editable: false },
+        meta: {
+          headerTitle: "Validation",
+          dataType: "status",
+          editable: false,
+        },
       },
       {
         id: "actions",
@@ -608,7 +633,9 @@ export function WorkbenchGridsSection() {
                 resizing, density control, and pagination.
               </FrameDescription>
             </div>
-            <Badge variant="info-light">{STOCK_WORKBENCH_ROWS.length} items</Badge>
+            <Badge variant="info-light">
+              {STOCK_WORKBENCH_ROWS.length} items
+            </Badge>
           </div>
         </FrameHeader>
         <FramePanel>
@@ -636,7 +663,8 @@ export function WorkbenchGridsSection() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <FrameTitle>
-                2. Unified DataGrid — Grouped, Filtered &amp; Multi-Pinned Register
+                2. Unified DataGrid — Grouped, Filtered &amp; Multi-Pinned
+                Register
               </FrameTitle>
               <FrameDescription>
                 Saved views, Filter Builder, Group by Godown, sticky left/right
@@ -661,7 +689,9 @@ export function WorkbenchGridsSection() {
                 label: "Export selected",
                 icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
                 onAction: (rowsPicked) =>
-                  setLastBulkNote(`Queued ${rowsPicked.length} items for export`),
+                  setLastBulkNote(
+                    `Queued ${rowsPicked.length} items for export`,
+                  ),
               },
             ]}
             features={{
@@ -729,8 +759,8 @@ export function WorkbenchGridsSection() {
               </FrameTitle>
               <FrameDescription>
                 Opt-in `inlineEdit`, `spreadsheetNav` (Arrows, Enter, Escape,
-                Cmd+C/V TSV, Cmd+D fill down), `undoRedo` (Cmd+Z), `ghostAddRow`,
-                and `shortcutsOverlay`.
+                Cmd+C/V TSV, Cmd+D fill down), `undoRedo` (Cmd+Z),
+                `ghostAddRow`, and `shortcutsOverlay`.
               </FrameDescription>
             </div>
             <Button

@@ -10,22 +10,22 @@ import {
 } from "../../../config/nav-manifest";
 
 describe("Sidebar Navigation & SectionSidebar Logic", () => {
-  it("resolves secondary presentation for parents with >= 5 children", () => {
+  it("resolves unified inline presentation for all workspace sections", () => {
     const sales = NAV_BY_ID.get("sales")!;
     const purchases = NAV_BY_ID.get("purchases")!;
     const accounting = NAV_BY_ID.get("accounting")!;
     const inventory = NAV_BY_ID.get("inventory")!;
     const banking = NAV_BY_ID.get("banking")!;
 
-    assert.equal(resolvePresentation(sales), "secondary");
-    assert.equal(resolvePresentation(purchases), "secondary");
-    assert.equal(resolvePresentation(accounting), "secondary");
-    assert.equal(resolvePresentation(inventory), "secondary");
+    assert.equal(resolvePresentation(sales), "inline");
+    assert.equal(resolvePresentation(purchases), "inline");
+    assert.equal(resolvePresentation(accounting), "inline");
+    assert.equal(resolvePresentation(inventory), "inline");
 
-    assert.equal(isSecondaryParent(sales), true);
-    assert.equal(isSecondaryParent(purchases), true);
-    assert.equal(isSecondaryParent(accounting), true);
-    assert.equal(isSecondaryParent(inventory), true);
+    assert.equal(isSecondaryParent(sales), false);
+    assert.equal(isSecondaryParent(purchases), false);
+    assert.equal(isSecondaryParent(accounting), false);
+    assert.equal(isSecondaryParent(inventory), false);
     assert.equal(isSecondaryParent(banking), false);
   });
 
@@ -101,9 +101,9 @@ describe("Sidebar Navigation & SectionSidebar Logic", () => {
     assert.ok(beginnerItems.includes("accounting.gst"));
     assert.ok(beginnerItems.includes("accounting.imports"));
 
-    // Ensure parent presentation remains secondary even when advanced items are hidden
+    // Ensure parent presentation remains inline even when advanced items are hidden
     const parent = NAV_BY_ID.get("accounting")!;
-    assert.equal(resolvePresentation(parent), "secondary");
+    assert.equal(resolvePresentation(parent), "inline");
   });
 
   it("maps canonical paths to active parent sections", () => {

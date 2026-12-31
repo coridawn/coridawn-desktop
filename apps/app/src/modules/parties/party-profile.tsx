@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type { AccountGroupRow } from "@coridawn/services/accounts";
 import type {
   PartyProfile,
@@ -13,6 +12,7 @@ import type {
 } from "@coridawn/services/parties";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { formatINR } from "@coridawn/i18n";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import {
   Dialog,
@@ -39,15 +39,14 @@ import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Money } from "@coridawn/ui/components/ui/money";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import { DataGridPagination } from "@coridawn/ui/components/reui/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { ReferenceCell } from "@coridawn/ui/components/ui/reference-cell";
+import {
+  InlineNoteCallout,
+  SegmentHealthBar,
+} from "@coridawn/ui/components/ui/inspector-rail";
 import { Section } from "@coridawn/ui/components/patterns/section";
 import {
   DetailPage,
@@ -55,8 +54,6 @@ import {
   MiddleTruncate,
   RailSection,
   SurfaceTable,
-  useResponsiveColumnVisibility,
-  type ColumnPriority,
 } from "@coridawn/ui/components/patterns/surface";
 import {
   Select,
@@ -85,173 +82,93 @@ const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
 
 type PartyEntry = PartyProfile["entries"][number];
 
-const PARTY_ENTRIES_PRIORITIES: Record<string, ColumnPriority> = {
-  date: "high",
-  document: "high",
-  narration: "low",
-  debit: "high",
-  credit: "medium",
-  balance: "high",
-};
-
 function PartyEntriesGrid({ entries }: { entries: PartyEntry[] }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const columnVisibility = useResponsiveColumnVisibility(
-    containerRef,
-    PARTY_ENTRIES_PRIORITIES,
-    { hideLowBelowPx: 660, hideMediumBelowPx: 480 },
-  );
-
-  const columns = useMemo(
-    () =>
-      [
-        {
-          id: "date",
-          accessorFn: (entry) => entry.date,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Date" />
-          ),
-          cell: ({ row }) => (
-            <span className="whitespace-nowrap tabular-nums">
-              <DateText value={row.original.date} />
-            </span>
-          ),
-          sortFn: "datetime",
-          meta: { headerTitle: "Date" },
-        },
-        {
-          id: "document",
-          accessorFn: (entry) => entry.voucherNumber,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Document" />
-          ),
-          cell: ({ row }) => (
-            <Link
-              className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-foreground hover:underline"
-              href={`/vouchers/${row.original.voucherId}`}
-            >
-              {row.original.voucherNumber}
-              <ArrowRightIcon
-                aria-hidden="true"
-                className="size-3.5 shrink-0"
-              />
-            </Link>
-          ),
-          sortFn: "alphanumeric",
-          meta: { headerTitle: "Document" },
-        },
-        {
-          id: "narration",
-          accessorFn: (entry) => entry.narration ?? "",
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Note" />
-          ),
-          cell: ({ row }) => (
-            <span className="text-muted-foreground">
-              {row.original.narration ? (
-                <MiddleTruncate text={row.original.narration} />
-              ) : (
-                "—"
-              )}
-            </span>
-          ),
-          sortFn: "alphanumeric",
-          meta: { headerTitle: "Note" },
-        },
-        {
-          id: "debit",
-          accessorFn: (entry) => entry.debit,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Debit" />
-          ),
-          cell: ({ row }) => (
-            <Money value={row.original.debit} tabular zeroAsDash />
-          ),
-          sortFn: (rowA, rowB, columnId) =>
-            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-              new Decimal(rowB.getValue<string>(columnId) || "0"),
-            ),
-          meta: {
-            headerTitle: "Debit",
-            headerClassName: "text-right tabular-nums whitespace-nowrap",
-            cellClassName: "text-right tabular-nums whitespace-nowrap",
-          },
-        },
-        {
-          id: "credit",
-          accessorFn: (entry) => entry.credit,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Credit" />
-          ),
-          cell: ({ row }) => (
-            <Money value={row.original.credit} tabular zeroAsDash />
-          ),
-          sortFn: (rowA, rowB, columnId) =>
-            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-              new Decimal(rowB.getValue<string>(columnId) || "0"),
-            ),
-          meta: {
-            headerTitle: "Credit",
-            headerClassName: "text-right tabular-nums whitespace-nowrap",
-            cellClassName: "text-right tabular-nums whitespace-nowrap",
-          },
-        },
-        {
-          id: "balance",
-          accessorFn: (entry) => entry.balance,
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title="Balance" />
-          ),
-          cell: ({ row }) => (
-            <Money value={row.original.balance} showDrCr tabular />
-          ),
-          sortFn: (rowA, rowB, columnId) =>
-            new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
-              new Decimal(rowB.getValue<string>(columnId) || "0"),
-            ),
-          meta: {
-            headerTitle: "Balance",
-            headerClassName: "text-right tabular-nums whitespace-nowrap",
-            cellClassName: "text-right tabular-nums whitespace-nowrap",
-          },
-        },
-      ] satisfies ColumnDef<DataGridFeatures, PartyEntry, unknown>[],
+  const columns = useMemo<DataTableColumn<PartyEntry>[]>(
+    () => [
+      {
+        id: "date",
+        header: "Date",
+        dataType: "date",
+        sortable: true,
+        sortValue: (entry) => entry.date,
+        cell: (entry) => (
+          <span className="whitespace-nowrap tabular-nums">
+            <DateText value={entry.date} />
+          </span>
+        ),
+      },
+      {
+        id: "document",
+        header: "Document",
+        dataType: "reference",
+        sortable: true,
+        sortValue: (entry) => entry.voucherNumber,
+        cell: (entry) => (
+          <ReferenceCell
+            href={`/vouchers/${entry.voucherId}`}
+            variant="inline"
+            label={`Open voucher ${entry.voucherNumber}`}
+          >
+            {entry.voucherNumber}
+          </ReferenceCell>
+        ),
+      },
+      {
+        id: "narration",
+        header: "Note",
+        dataType: "note",
+        sortable: true,
+        sortValue: (entry) => entry.narration ?? "",
+        cell: (entry) => (
+          <span className="text-muted-foreground">
+            {entry.narration ? <MiddleTruncate text={entry.narration} /> : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "debit",
+        header: "Debit",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (entry) => entry.debit || "0",
+        cell: (entry) => <Money value={entry.debit} tabular zeroAsDash />,
+      },
+      {
+        id: "credit",
+        header: "Credit",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (entry) => entry.credit || "0",
+        cell: (entry) => <Money value={entry.credit} tabular zeroAsDash />,
+      },
+      {
+        id: "balance",
+        header: "Balance",
+        dataType: "currency",
+        align: "right",
+        sortable: true,
+        sortValue: (entry) => entry.balance || "0",
+        cell: (entry) => <Money value={entry.balance} showDrCr tabular />,
+      },
+    ],
     [],
   );
 
-  const table = useTable({
-    features: dataGridFeatures,
-    data: entries,
-    columns,
-    getRowId: (entry) => entry.voucherId,
-    enableMultiSort: true,
-    state: { columnVisibility },
-  });
-
   return (
-    <SurfaceTable ref={containerRef}>
-      <DataGrid
-        table={table}
-        recordCount={entries.length}
-        emptyMessage="Nothing has moved through this account yet."
-        tableLayout={{
-          width: "auto",
-          rowBorder: true,
-          headerBackground: true,
-          headerBorder: true,
-          headerSticky: false,
-          columnsVisibility: false,
-          columnsResizable: false,
-          columnsMovable: false,
-        }}
-      >
-        <DataGridContainer>
-          <DataGridScrollArea>
-            <DataGridTable />
-          </DataGridScrollArea>
-        </DataGridContainer>
-        <DataGridPagination className="border-t border-border px-3.5" />
-      </DataGrid>
+    <SurfaceTable>
+      <DataTable
+        embedded
+        density="comfortable"
+        data={entries}
+        columns={columns}
+        getRowId={(entry) => entry.voucherId}
+        emptyTitle="No entries yet"
+        emptyDescription="Nothing has moved through this account yet."
+        emptyIllustration="parties-empty"
+        emptyIllustrationSize="sm"
+      />
     </SurfaceTable>
   );
 }
@@ -339,6 +256,30 @@ export function PartyProfileView({
     party.creditLimit !== null &&
     new Decimal(party.outstanding).gt(party.creditLimit);
   const hasOverdue = new Decimal(party.overdue || "0").gt(0);
+  const creditUtilization = (() => {
+    if (party.creditLimit === null) return null;
+    try {
+      const limit = new Decimal(party.creditLimit);
+      if (limit.lte(0)) return null;
+      return new Decimal(party.outstanding || "0").abs().div(limit);
+    } catch {
+      return null;
+    }
+  })();
+  const approachingLimit =
+    !overLimit &&
+    !hasOverdue &&
+    creditUtilization !== null &&
+    creditUtilization.gte("0.8");
+  const creditHealthLevel: 0 | 1 | 2 =
+    overLimit || hasOverdue ? 2 : approachingLimit ? 1 : 0;
+  const creditHealthSummary = overLimit
+    ? "Party balance exceeds configured credit limit."
+    : hasOverdue
+      ? `Overdue balance of ${formatINR(party.overdue || "0")} requires follow-up.`
+      : approachingLimit && creditUtilization
+        ? `At ${creditUtilization.times(100).toDecimalPlaces(0).toString()}% of configured credit limit.`
+        : "Within normal credit terms. Ready for invoicing.";
 
   const totalDebit = profile.entries
     .reduce((acc, e) => acc.plus(new Decimal(e.debit || "0")), new Decimal(0))
@@ -456,6 +397,7 @@ export function PartyProfileView({
   return (
     <>
       <DetailPage
+        className="max-w-6xl"
         header={
           <SceneHeader
             variant="detail"
@@ -554,11 +496,9 @@ export function PartyProfileView({
         main={
           <>
             {party.notes && (
-              <Section title="Note on party" surface>
-                <p className="text-sm leading-relaxed text-foreground">
-                  {party.notes}
-                </p>
-              </Section>
+              <InlineNoteCallout label="Note on party">
+                {party.notes}
+              </InlineNoteCallout>
             )}
 
             <Section
@@ -839,48 +779,14 @@ export function PartyProfileView({
               </div>
             </RailSection>
 
-            <RailSection title="Credit risk">
-              <p className="text-xs text-foreground">
-                {overLimit
-                  ? "Party balance exceeds configured credit limit."
-                  : "Within normal credit terms. Ready for invoicing."}
+            <RailSection title="Credit & ageing health">
+              <p className="text-caption text-foreground">
+                {creditHealthSummary}
               </p>
-              <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-muted-foreground">
-                <div className="flex flex-col gap-1">
-                  <div
-                    className={
-                      !overLimit
-                        ? "h-1.5 rounded-full bg-success"
-                        : "h-1.5 rounded-full bg-surface-secondary"
-                    }
-                  />
-                  <span
-                    className={
-                      !overLimit ? "font-semibold text-foreground" : ""
-                    }
-                  >
-                    Low
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div
-                    className={
-                      overLimit
-                        ? "h-1.5 rounded-full bg-warning"
-                        : "h-1.5 rounded-full bg-surface-secondary"
-                    }
-                  />
-                  <span
-                    className={overLimit ? "font-semibold text-foreground" : ""}
-                  >
-                    Medium
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="h-1.5 rounded-full bg-surface-secondary" />
-                  <span>High</span>
-                </div>
-              </div>
+              <SegmentHealthBar
+                level={creditHealthLevel}
+                labels={["Healthy", "Approaching", "Overdue"]}
+              />
             </RailSection>
 
             <RailSection title="Account classification">

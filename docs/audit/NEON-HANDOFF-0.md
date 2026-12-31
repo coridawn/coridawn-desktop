@@ -8,10 +8,12 @@
 ## 1. Exact File Paths & Exports
 
 ### 1.1 Invariant Catalogue
+
 - **File**: [docs/INVARIANTS.md](file:///d:/coridawn/coridawn-desktop/docs/INVARIANTS.md)
 - **Contents**: Formal definitions (`Statement`, `Scope`, `Test Strategy`, `Owning Package`, `Audit Ref`) for invariants `I1` through `I20`.
 
 ### 1.2 Persistence-Parity Contract (`@coridawn/contracts`)
+
 - **Files**:
   - [packages/contracts/src/field-registry/types.ts](file:///d:/coridawn/coridawn-desktop/packages/contracts/src/field-registry/types.ts)
   - [packages/contracts/src/field-registry/registry.ts](file:///d:/coridawn/coridawn-desktop/packages/contracts/src/field-registry/registry.ts)
@@ -22,6 +24,7 @@
   - Values/helpers: `FIELD_REGISTRY` (currently empty `[]` — intentional stub), `getFieldSpecsForEntity(entity)`, `getStoredFieldSpecs(entity?)`
 
 ### 1.3 Document-Type Capabilities Contract (`@coridawn/contracts`)
+
 - **Files**:
   - [packages/contracts/src/doc-type-capabilities/types.ts](file:///d:/coridawn/coridawn-desktop/packages/contracts/src/doc-type-capabilities/types.ts)
   - [packages/contracts/src/doc-type-capabilities/examples.ts](file:///d:/coridawn/coridawn-desktop/packages/contracts/src/doc-type-capabilities/examples.ts)
@@ -32,10 +35,11 @@
   - Worked example & registry: `CREDIT_NOTE_CAPABILITIES`, `DOC_TYPE_CAPABILITIES_REGISTRY` (`Partial<Record<DocVoucherType, DocTypeCapabilities>>`)
 
 ### 1.4 ESLint Money Law Rule (`@coridawn/config`)
+
 - **Files**:
   - [packages/config/eslint/no-js-number-money.js](file:///d:/coridawn/coridawn-desktop/packages/config/eslint/no-js-number-money.js) (subpath export `@coridawn/config/eslint/money-rule`)
   - Registered as `"coridawn/no-js-number-money"` in [packages/config/eslint/index.js](file:///d:/coridawn/coridawn-desktop/packages/config/eslint/index.js)
-  - RuleTester tests in [packages/config/eslint/__tests__/no-js-number-money.test.js](file:///d:/coridawn/coridawn-desktop/packages/config/eslint/__tests__/no-js-number-money.test.js)
+  - RuleTester tests in [packages/config/eslint/**tests**/no-js-number-money.test.js](file:///d:/coridawn/coridawn-desktop/packages/config/eslint/__tests__/no-js-number-money.test.js)
 - **Scoped directories**:
   - `packages/kernel/src/**`
   - `packages/tax/src/**`
@@ -48,6 +52,7 @@
   - As each package's money paths are refactored to Decimal-only in Phases 1–4, flip `"coridawn/no-js-number-money": "error"` per package in its `eslint.config.js` (and globally in `base` once clean).
 
 ### 1.5 Shared Verification Harness (`@coridawn/testing`)
+
 - **Package**: `packages/testing` (`@coridawn/testing`)
 - **Files & exports** (also exported from `@coridawn/testing`):
   - `@coridawn/testing` ([src/index.ts](file:///d:/coridawn/coridawn-desktop/packages/testing/src/index.ts))
@@ -58,6 +63,7 @@
   - Decimal helpers ([src/decimal-config.ts](file:///d:/coridawn/coridawn-desktop/packages/testing/src/decimal-config.ts)): `ensureMoneyDecimalConfig`, `D`, `formatFixed`, `formatMoney`, `formatQty`
 
 ### 1.6 Root Verification Scripts
+
 - `pnpm verify:invariants` -> runs `@coridawn/testing` `scripts/verify-invariants.ts` (verifies Decimal config, core accounting fixtures, `assertBooksBalanced`, and harness tests).
 - `pnpm verify:parity` -> runs `@coridawn/testing` `scripts/verify-parity.ts` (loads `FIELD_REGISTRY` via `verifyParityRegistry()` and exits non-zero until all `REQUIRED_PARITY_ENTITIES` — `company`, `account`, `godown`, `stock_item`, `voucher`, `voucher_line` — are registered with valid `stored` paths).
 
@@ -66,10 +72,7 @@
 ## 2. Example Usage for Phase 1+ Prompts
 
 ```ts
-import {
-  CREDIT_NOTE_CAPABILITIES,
-  type FieldSpec,
-} from "@coridawn/contracts";
+import { CREDIT_NOTE_CAPABILITIES, type FieldSpec } from "@coridawn/contracts";
 import {
   FixturesBuilder,
   assertBooksBalanced,
@@ -104,7 +107,11 @@ if (CREDIT_NOTE_CAPABILITIES.gst.originalInvoiceLinkRequired) {
 const bundle = new FixturesBuilder()
   .addStandardLedgers()
   .addGodown({ name: "Main Location", isDefault: true })
-  .addItem({ name: "Wire Coil", openingQuantity: "10.0000", openingRate: "100.00" })
+  .addItem({
+    name: "Wire Coil",
+    openingQuantity: "10.0000",
+    openingRate: "100.00",
+  })
   .addBalancedSalesVoucher({ taxableAmount: "1000.00", gstRatePct: "18.00" })
   .build();
 
@@ -112,9 +119,16 @@ assertBooksBalanced(bundle.vouchers);
 assertSubledgerTiesToGL("1000.00", "1000.00", "Stock-in-Hand vs GL");
 assertCpcEqualsGl({
   pnlLines: [{ lineId: "l1", pnlAmount: "1000.00" }],
-  allocations: [{ voucherLineId: "l1", costCentreId: "cc1", amount: "1000.00" }],
+  allocations: [
+    { voucherLineId: "l1", costCentreId: "cc1", amount: "1000.00" },
+  ],
 });
-assertNoSilentCap({ rows: bundle.items, totalCount: bundle.items.length, offset: 0, limit: null });
+assertNoSilentCap({
+  rows: bundle.items,
+  totalCount: bundle.items.length,
+  offset: 0,
+  limit: null,
+});
 
 // 4. Property testing with fast-check
 fc.assert(

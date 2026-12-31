@@ -6,6 +6,8 @@ import { systemClock } from "@coridawn/contracts";
 import { createSql, withTenantTx } from "@coridawn/db";
 import { resolvePeriod } from "@coridawn/services";
 import { getSalesOrderDetails } from "@coridawn/services/sales-order";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import { FileTextIcon } from "@coridawn/ui/components/ui/icons";
 import { SalesOrderDetail } from "@/components/sales-order/sales-order-detail";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
@@ -35,8 +37,24 @@ export default async function SalesOrderDetailPage({
   let detail;
   try {
     detail = await getSalesOrderDetails(scope, id);
-  } catch {
-    notFound();
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to load sales order.";
+    const isNotFound =
+      /not found/i.test(message) ||
+      /invalid input syntax for type uuid/i.test(message);
+    if (isNotFound) {
+      notFound();
+    }
+    return (
+      <main className="flex flex-col gap-6 px-4 py-4 @3xl/main:px-6">
+        <EmptyState
+          icon={FileTextIcon}
+          title="Could not load sales order"
+          description={message}
+        />
+      </main>
+    );
   }
 
   const sqlClient = createSql();
@@ -90,6 +108,10 @@ export default async function SalesOrderDetailPage({
           deliveredQty: l.deliveredQty,
           invoicedQty: l.invoicedQty,
           reservedQty: l.reservedQty,
+          unitSymbol: l.enteredUnitSymbol ?? l.unitName ?? null,
+          conversionFactor: l.conversionFactor ?? null,
+          baseQty: l.baseQty ?? null,
+          baseUnit: l.baseUnit ?? null,
           rate: l.rate,
           lineTotal: l.lineTotal,
         }))}

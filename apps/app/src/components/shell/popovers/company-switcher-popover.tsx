@@ -9,7 +9,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@coridawn/ui/components/ui/avatar";
-import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
@@ -18,7 +17,14 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
+  BuildingIcon,
   CheckIcon,
+  ChevronDownIcon,
   LogOutIcon,
   PlusCircleIcon,
   SettingsIcon,
@@ -128,7 +134,7 @@ export function CompanySwitcherPopover({
 }: {
   className?: string;
   initialTenant?: Tenant | null;
-  mode?: "expanded" | "rail" | "settings-card";
+  mode?: "expanded" | "rail" | "topbar" | "settings-card";
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -158,7 +164,10 @@ export function CompanySwitcherPopover({
     ];
   });
 
+  const hasLoadedRef = React.useRef(false);
+
   React.useEffect(() => {
+    if (!open || hasLoadedRef.current) return;
     let active = true;
     async function load() {
       try {
@@ -167,6 +176,9 @@ export function CompanySwitcherPopover({
           fetch("/api/auth/get-session", { cache: "no-store" }),
         ]);
         if (!active) return;
+        if (memRes.ok || sessRes.ok) {
+          hasLoadedRef.current = true;
+        }
         if (memRes.ok) {
           const data = (await memRes.json()) as {
             activeCompanyId: string | null;
@@ -226,7 +238,7 @@ export function CompanySwitcherPopover({
     return () => {
       active = false;
     };
-  }, []);
+  }, [open, initialTenant?.companyId]);
 
   const current = companies.find((c) => c.active) ?? companies[0] ?? null;
 
@@ -289,16 +301,43 @@ export function CompanySwitcherPopover({
         aria-label={
           current ? `Switch company (${current.name})` : "Switch company"
         }
-        className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-chrome-ring"
+        className="size-9 rounded-nav p-0 text-shell-text hover:bg-shell-nav-hover-bg hover:text-shell-text-hover"
       >
         <Avatar className="size-5 rounded-md border border-shell-border">
           {current && (
             <AvatarImage src={companyIconSrc(current)} alt={current.name} />
           )}
-          <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-bold text-brand-avatar-foreground">
-            <CoridawnMark className="size-3.5" />
+          <AvatarFallback className="rounded-md bg-primary-subtle text-primary">
+            <BuildingIcon className="size-3.5" aria-hidden="true" />
           </AvatarFallback>
         </Avatar>
+      </Button>
+    ) : mode === "topbar" ? (
+      <Button
+        type="button"
+        variant="tertiary"
+        data-testid="company-switcher-trigger"
+        className={cn(
+          "h-8 max-w-52 justify-between gap-2 rounded-lg px-2 text-left font-medium transition-colors duration-fast hover:bg-surface-hover",
+          open && "bg-surface-hover",
+          className,
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <Avatar className="size-5 shrink-0 rounded-md">
+            {current && <AvatarImage src={companyIconSrc(current)} alt="" />}
+            <AvatarFallback className="rounded-md bg-primary-subtle text-primary">
+              <BuildingIcon className="size-3.5" aria-hidden="true" />
+            </AvatarFallback>
+          </Avatar>
+          <span className="truncate text-sm font-semibold text-foreground">
+            {current?.name ?? "Coridawn"}
+          </span>
+          <ChevronDownIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </div>
       </Button>
     ) : (
       <Button
@@ -306,7 +345,7 @@ export function CompanySwitcherPopover({
         variant="tertiary"
         data-testid="company-switcher-trigger"
         className={cn(
-          "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg focus-visible:ring-2 focus-visible:ring-chrome-ring",
+          "h-auto w-auto max-w-40 justify-between gap-2 rounded-nav px-2 py-1.5 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg",
           open && "bg-shell-hover-bg",
           className,
         )}
@@ -314,8 +353,8 @@ export function CompanySwitcherPopover({
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar className="size-5 shrink-0 rounded-md">
             {current && <AvatarImage src={companyIconSrc(current)} alt="" />}
-            <AvatarFallback className="rounded-md bg-brand-avatar text-2xs font-medium text-brand-avatar-foreground">
-              <CoridawnMark className="size-3.5" />
+            <AvatarFallback className="rounded-md bg-primary-subtle text-primary">
+              <BuildingIcon className="size-3.5" aria-hidden="true" />
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col">
@@ -335,7 +374,16 @@ export function CompanySwitcherPopover({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={triggerNode} />
+      {mode === "rail" ? (
+        <Tooltip disabled={open}>
+          <PopoverTrigger render={<TooltipTrigger render={triggerNode} />} />
+          <TooltipPopup side="right">
+            {current ? `Switch company (${current.name})` : "Switch company"}
+          </TooltipPopup>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger render={triggerNode} />
+      )}
       <PopoverContent
         align="start"
         side={mode === "rail" ? "right" : "bottom"}
@@ -360,7 +408,7 @@ export function CompanySwitcherPopover({
               <div className="flex min-w-0 items-center gap-2.5">
                 <Avatar className="size-5 shrink-0 rounded-md">
                   <AvatarImage src={companyIconSrc(c)} alt="" />
-                  <AvatarFallback className="rounded-md bg-brand-avatar text-xs font-semibold text-brand-avatar-foreground">
+                  <AvatarFallback className="rounded-md bg-primary-subtle text-xs font-semibold text-primary-subtle-foreground">
                     {c.name.slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>

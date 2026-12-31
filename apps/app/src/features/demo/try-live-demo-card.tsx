@@ -174,7 +174,9 @@ export function TryLiveDemoCard({
                   onClick={() => onLaunch(ws)}
                   className="w-full justify-between"
                 >
-                  <span>{isLaunching ? "Launching..." : `Open ${ws.shortName}`}</span>
+                  <span>
+                    {isLaunching ? "Launching..." : `Open ${ws.shortName}`}
+                  </span>
                   <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                 </Button>
               </div>

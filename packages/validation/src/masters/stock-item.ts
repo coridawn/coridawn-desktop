@@ -29,8 +29,15 @@ const optionalFactor = z
 export const itemTaxSlabSchema = z.object({
   minRatePaise: z.number().int().min(0),
   maxRatePaise: z.number().int().positive().nullable(),
-  gstRate: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/),
-  cessRate: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/).default("0.00"),
+  gstRate: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/),
+  cessRate: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/)
+    .default("0.00"),
   effectiveFrom: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -40,7 +47,7 @@ export const itemTaxSlabSchema = z.object({
 
 export const stockItemFormSchema = z
   .object({
-    itemType: z.enum(["stock", "service"]).default("stock"),
+    itemType: z.enum(["stock", "service", "non-stock"]).default("stock"),
     name: z.string().trim().min(1, "Item name is required").max(200),
     sku: z.string().trim().max(80).optional().nullable(),
     alias: z.string().trim().max(120).optional().nullable(),
@@ -121,14 +128,14 @@ export const stockItemFormSchema = z
           path: ["hsnSac"],
         });
       }
+      // non-stock allows valid 4/6/8-digit HSN (consumables) or SAC (charges)
     }
     if (val.taxability !== "taxable") {
       const rate = Number(val.gstRate || "0");
       if (rate > 0) {
         ctx.addIssue({
           code: "custom",
-          message:
-            "Exempt, Nil-Rated, or Non-GST items must have 0% GST rate.",
+          message: "Exempt, Nil-Rated, or Non-GST items must have 0% GST rate.",
           path: ["gstRate"],
         });
       }

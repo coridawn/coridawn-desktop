@@ -8,7 +8,6 @@ import type {
 } from "@coridawn/ai";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Card } from "@coridawn/ui/components/ui/card";
 import {
   CheckCircle2Icon,
   ExternalLinkIcon,
@@ -77,11 +76,11 @@ export function StagedChangesCard({
   );
 
   return (
-    <Card
+    <div
       data-testid="copilot-staged-changes-card"
-      className="gap-3 bg-card p-3"
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 border-b border-border-subdued bg-surface-subdued/60 px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <SparklesIcon
             className="size-4 shrink-0 text-ai"
@@ -100,7 +99,7 @@ export function StagedChangesCard({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
+      <div className="flex flex-col divide-y divide-border-subdued px-3.5">
         {(
           Object.entries(breakdown) as Array<
             [StagedWorkspaceEntityType, number]
@@ -111,7 +110,7 @@ export function StagedChangesCard({
           return (
             <div
               key={entityType}
-              className="flex items-center justify-between gap-2 text-xs text-foreground"
+              className="flex items-center justify-between gap-2 py-2 text-xs text-foreground"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <EntityIcon
@@ -129,7 +128,7 @@ export function StagedChangesCard({
       </div>
 
       {changes.some((c) => c.status === "saved") && (
-        <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2">
+        <div className="flex flex-col gap-1 border-t border-border-subdued px-3.5 py-2">
           {changes
             .filter((c) => c.status === "saved")
             .slice(0, 3)
@@ -164,11 +163,12 @@ export function StagedChangesCard({
       )}
 
       {readyOrReview.length > 0 && (
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subdued px-3.5 py-2.5">
           <Button
             type="button"
             size="sm"
-            variant="secondary"
+            variant="tertiary"
+            className="rounded-full text-muted-foreground hover:text-foreground"
             onClick={onDiscardAll}
           >
             Discard
@@ -177,6 +177,7 @@ export function StagedChangesCard({
             type="button"
             size="sm"
             variant="primary"
+            className="rounded-full"
             data-testid="copilot-start-review-btn"
             onClick={() => onStartReview(readyOrReview[0]?.stagedId)}
           >
@@ -184,6 +185,6 @@ export function StagedChangesCard({
           </Button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

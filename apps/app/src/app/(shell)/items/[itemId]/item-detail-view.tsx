@@ -16,7 +16,6 @@ import {
   BuildingIcon,
   EditIcon,
   FileTextIcon,
-  MoreHorizontalIcon,
   PackageIcon,
   PlusIcon,
   PrinterIcon,
@@ -24,10 +23,11 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Money } from "@coridawn/ui/components/ui/money";
+import { formatQuantityValue } from "@coridawn/ui/components/ui/quantity";
 import {
-  formatQuantityValue,
-  Quantity,
-} from "@coridawn/ui/components/ui/quantity";
+  InlineNoteCallout,
+  SegmentHealthBar,
+} from "@coridawn/ui/components/ui/inspector-rail";
 import { Section } from "@coridawn/ui/components/patterns/section";
 import {
   DetailPage,
@@ -35,10 +35,16 @@ import {
   RailSection,
 } from "@coridawn/ui/components/patterns/surface";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { useCompanyHref } from "@/lib/company-urls";
 import {
   cleanItemDescription,
   formatMovementTimelineSentence,
 } from "@/lib/stock/item-display";
+import {
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+} from "@coridawn/services/inventory/unit-conversion";
+import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
 import {
   GodownStockGrid,
   ItemBatchGrid,
@@ -58,6 +64,10 @@ export function ItemDetailView({
   movements,
   batches,
 }: ItemDetailViewProps) {
+  const hrefFor = useCompanyHref();
+  const [stockDisplayMode, setStockDisplayMode] = useState<"base" | "pack">(
+    "base",
+  );
   const [commentText, setCommentText] = useState("");
   const [localComments, setLocalComments] = useState<
     Array<{ text: string; time: string }>
@@ -143,9 +153,16 @@ export function ItemDetailView({
             <>
               {item.hsnSac ? `HSN/SAC ${item.hsnSac} • ` : "Standard GST • "}
               Base unit: {item.unitSymbol || item.unitName || "Nos"}
-              {item.altUnit && item.altConversion
-                ? ` (1 ${item.unitSymbol || "Unit"} = ${item.altConversion} ${item.altUnit})`
-                : ""}
+              {item.unitConversions && item.unitConversions.length > 0
+                ? ` (${item.unitConversions
+                    .map(
+                      (c) =>
+                        `1 ${c.altUnitSymbol || c.altUnitName || "Alt"} = ${c.factor} ${item.unitSymbol || item.unitName || "Nos"}`,
+                    )
+                    .join(" · ")})`
+                : item.altUnit && item.altConversion
+                  ? ` (1 ${item.altUnit} = ${item.altConversion} ${item.unitSymbol || item.unitName || "Unit"})`
+                  : ""}
             </>
           }
           actions={
@@ -169,14 +186,6 @@ export function ItemDetailView({
               >
                 <PrinterIcon className="size-3.5" aria-hidden="true" />
               </Button>
-              <Button
-                size="icon"
-                variant="secondary"
-                aria-label="More item options"
-                render={<Link href={`/items/${item.id}?edit=true`} />}
-              >
-                <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
-              </Button>
             </>
           }
           prevNext={{
@@ -190,11 +199,9 @@ export function ItemDetailView({
       main={
         <>
           {cleanDescription && (
-            <Section title="Item description" surface>
-              <p className="text-sm leading-relaxed text-foreground">
-                {cleanDescription}
-              </p>
-            </Section>
+            <InlineNoteCallout label="Item description">
+              {cleanDescription}
+            </InlineNoteCallout>
           )}
 
           <Section
@@ -202,51 +209,173 @@ export function ItemDetailView({
             surface
             surfacePadding="none"
             action={
-              <Button
-                primaryCta
-                render={<Link href="/vouchers/new?type=sales" />}
-                size="sm"
-                className="rounded-full"
-              >
-                Record sale
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {((item.unitConversions?.length ?? 0) > 0 ||
+                  Boolean(item.altUnit)) && (
+                  <div
+                    role="group"
+                    aria-label="Stock display unit"
+                    className="inline-flex items-center gap-1"
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={
+                        stockDisplayMode === "base" ? "primary" : "secondary"
+                      }
+                      onClick={() => setStockDisplayMode("base")}
+                    >
+                      Base unit
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={
+                        stockDisplayMode === "pack" ? "primary" : "secondary"
+                      }
+                      onClick={() => setStockDisplayMode("pack")}
+                    >
+                      Pack breakdown
+                    </Button>
+                  </div>
+                )}
+                <Button
+                  primaryCta
+                  render={<Link href="/vouchers/new?type=sales" />}
+                  size="sm"
+                  className="rounded-full"
+                >
+                  Record sale
+                </Button>
+              </div>
             }
           >
             <GodownStockGrid
               levels={levels}
               decimalPlaces={decimals}
               unitSymbol={unitLabel}
+              conversions={item.unitConversions ?? []}
+              displayMode={stockDisplayMode}
             />
           </Section>
 
-          <Section title="Valuation summary" surface>
+          <Section title="Valuation &amp; unit summary" surface>
             <KeyValueList
-              rows={[
-                {
-                  key: "in-hand",
-                  label: "In hand",
-                  meta: `${levels.length || 1} godown${levels.length > 1 ? "s" : ""}`,
-                  value: (
-                    <Quantity
-                      decimals={decimals}
-                      unit={unitLabel}
-                      value={quantity}
-                    />
-                  ),
-                },
-                {
-                  key: "avg-rate",
-                  label: "Average rate",
-                  meta: "Weighted average",
-                  value: <Money tabular value={average} />,
-                },
-                {
-                  key: "selling-price",
-                  label: "Selling price",
-                  meta: "Standard rate",
-                  value: <Money tabular value={item.sellingPrice ?? "0.00"} />,
-                },
-              ]}
+              rows={(() => {
+                const hierarchy = resolveItemUnitHierarchy({
+                  unitId: item.unitId,
+                  unitSymbol: item.unitSymbol,
+                  unitName: item.unitName,
+                  defaultPurchaseUnitId: item.defaultPurchaseUnitId,
+                  defaultSalesUnitId: item.defaultSalesUnitId,
+                  buyingPrice: item.buyingPrice,
+                  sellingPrice: item.sellingPrice,
+                  unitConversions: item.unitConversions ?? [],
+                });
+                const buyDefault = resolveUnitRate({
+                  targetUnitId: hierarchy.defaultPurchaseUnitId,
+                  targetUnitSymbol: item.defaultPurchaseUnit,
+                  transactionKind: "purchase",
+                  item: {
+                    unitId: item.unitId,
+                    unitSymbol: item.unitSymbol,
+                    unitName: item.unitName,
+                    buyingPrice: item.buyingPrice,
+                    sellingPrice: item.sellingPrice,
+                    unitConversions: item.unitConversions ?? [],
+                  },
+                });
+                const sellDefault = resolveUnitRate({
+                  targetUnitId: hierarchy.defaultSalesUnitId,
+                  targetUnitSymbol: item.defaultSalesUnit,
+                  transactionKind: "sale",
+                  item: {
+                    unitId: item.unitId,
+                    unitSymbol: item.unitSymbol,
+                    buyingPrice: item.buyingPrice,
+                    sellingPrice: item.sellingPrice,
+                    unitConversions: item.unitConversions ?? [],
+                  },
+                });
+                return [
+                  {
+                    key: "in-hand",
+                    label: "In hand",
+                    meta: `${levels.length || 1} godown${levels.length > 1 ? "s" : ""}`,
+                    value: (
+                      <div className="flex justify-end text-right">
+                        <ItemUnitDisplay
+                          baseQuantity={quantity}
+                          baseUnitSymbol={unitLabel}
+                          baseDecimalPlaces={decimals}
+                          conversions={item.unitConversions ?? []}
+                          displayMode={stockDisplayMode}
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "avg-rate",
+                    label: "Average rate",
+                    meta: `Weighted average / ${hierarchy.baseUnitSymbol}`,
+                    value: <Money tabular value={average} />,
+                  },
+                  {
+                    key: "buying-price",
+                    label: `Buying price (${buyDefault.unitSymbol})`,
+                    meta:
+                      buyDefault.unitSymbol !== hierarchy.baseUnitSymbol
+                        ? `Base cost ₹${item.buyingPrice ?? "0.00"} / ${hierarchy.baseUnitSymbol}`
+                        : `Per ${hierarchy.baseUnitSymbol}`,
+                    value: (
+                      <Money
+                        tabular
+                        value={buyDefault.ratePerEnteredUnit || "0.00"}
+                      />
+                    ),
+                  },
+                  {
+                    key: "selling-price",
+                    label: `Selling price (${sellDefault.unitSymbol})`,
+                    meta:
+                      sellDefault.unitSymbol !== hierarchy.baseUnitSymbol
+                        ? `Base rate ₹${item.sellingPrice ?? "0.00"} / ${hierarchy.baseUnitSymbol}`
+                        : `Per ${hierarchy.baseUnitSymbol}`,
+                    value: (
+                      <Money
+                        tabular
+                        value={sellDefault.ratePerEnteredUnit || "0.00"}
+                      />
+                    ),
+                  },
+                  ...(hierarchy.units.length > 1
+                    ? [
+                        {
+                          key: "unit-rules",
+                          label: "Pack rules",
+                          meta: "Defined conversions",
+                          value: (
+                            <div className="flex justify-end text-right">
+                              <ItemUnitDisplay
+                                baseUnitSymbol={item.unitSymbol}
+                                baseUnitName={item.unitName}
+                                conversions={item.unitConversions ?? []}
+                                defaultPurchaseUnit={
+                                  item.defaultPurchaseUnit ??
+                                  buyDefault.unitSymbol
+                                }
+                                defaultSalesUnit={
+                                  item.defaultSalesUnit ??
+                                  sellDefault.unitSymbol
+                                }
+                              />
+                            </div>
+                          ),
+                        },
+                      ]
+                    : []),
+                ];
+              })()}
               total={{
                 label: "Total stock value",
                 value: isNegativeValue ? (
@@ -324,64 +453,17 @@ export function ItemDetailView({
               ) : null
             }
           >
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-muted-foreground">
-              <div className="flex flex-col gap-1">
-                <div
-                  className={
-                    reorderSuggestion.status === "healthy" ||
-                    reorderSuggestion.status === "unconfigured"
-                      ? "h-1.5 rounded-full bg-success"
-                      : "h-1.5 rounded-full bg-bar-stale"
-                  }
-                />
-                <span
-                  className={
-                    reorderSuggestion.status === "healthy" ||
-                    reorderSuggestion.status === "unconfigured"
-                      ? "font-semibold text-foreground"
-                      : undefined
-                  }
-                >
-                  Healthy
-                </span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <div
-                  className={
-                    reorderSuggestion.status === "reorder_required"
-                      ? "h-1.5 rounded-full bg-warning"
-                      : "h-1.5 rounded-full bg-bar-stale"
-                  }
-                />
-                <span
-                  className={
-                    reorderSuggestion.status === "reorder_required"
-                      ? "font-semibold text-foreground"
-                      : undefined
-                  }
-                >
-                  Reorder
-                </span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <div
-                  className={
-                    reorderSuggestion.status === "out_of_stock"
-                      ? "h-1.5 rounded-full bg-destructive"
-                      : "h-1.5 rounded-full bg-bar-stale"
-                  }
-                />
-                <span
-                  className={
-                    reorderSuggestion.status === "out_of_stock"
-                      ? "font-semibold text-foreground"
-                      : undefined
-                  }
-                >
-                  Out
-                </span>
-              </div>
-            </div>
+            <SegmentHealthBar
+              level={
+                new Decimal(quantity).lte(0) ||
+                reorderSuggestion.status === "out_of_stock"
+                  ? 2
+                  : reorderSuggestion.status === "reorder_required"
+                    ? 1
+                    : 0
+              }
+              labels={["Healthy", "Reorder", "Out of Stock"]}
+            />
 
             <div className="flex flex-col gap-1.5 pt-1 text-xs">
               <div className="flex items-center justify-between">
@@ -416,7 +498,9 @@ export function ItemDetailView({
                 className="w-full"
                 render={
                   <Link
-                    href={`/vouchers/new?type=purchases&item=${item.id}&qty=${new Decimal(reorderSuggestion.suggestedOrderQty).toDecimalPlaces(decimals ?? 4).toString()}`}
+                    href={hrefFor(
+                      `/purchases/orders/new?itemId=${encodeURIComponent(item.id)}&qty=${new Decimal(reorderSuggestion.suggestedOrderQty).toDecimalPlaces(decimals ?? 4).toString()}`,
+                    )}
                   />
                 }
               >

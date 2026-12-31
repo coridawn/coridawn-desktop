@@ -142,7 +142,7 @@ export function GstinField({
           ai={ai}
           invalid={status === "invalid"}
           placeholder="e.g. 06AAJCT1081G1ZF"
-          className="uppercase tracking-wide tabular-nums"
+          className="uppercase tabular-nums"
           onChange={(e) => {
             onChange(normalizeGstinInput(e.target.value));
           }}

@@ -131,10 +131,18 @@ export const ALLOWED_CHAT_VERTEX_MODELS: ReadonlySet<string> = new Set([
 const DISALLOWED_HIGHER_TIER_PATTERN =
   /^gemini-4-(?:neon|carbon|argon)\b|^gemini-[0-9.]*-pro\b|^gemini-ultra\b/i;
 
+const CEILING_WARN_COOLDOWN_MS = 60_000;
+const recentCeilingWarnings = new Map<string, number>();
+
+export function resetModelCeilingWarnCacheForTests(): void {
+  recentCeilingWarnings.clear();
+}
+
 /**
  * Enforces Coridawn's hard Vertex AI model ceiling (`gemini-4-hydrogen`).
  * Any disallowed or higher-tier model ID is deterministically clamped to
- * `gemini-4-hydrogen` with a structured `model_ceiling_clamped` warning log.
+ * `gemini-4-hydrogen` (or the tier's safe fallback) with a deduplicated
+ * structured `model_ceiling_clamped` warning log.
  */
 export function resolveCappedModel(
   requestedId: string | undefined,
@@ -156,14 +164,20 @@ export function resolveCappedModel(
     DISALLOWED_HIGHER_TIER_PATTERN.test(lower) ||
     !ALLOWED_CHAT_VERTEX_MODELS.has(lower)
   ) {
-    console.warn(
-      JSON.stringify({
-        level: "WARN",
-        event: "model_ceiling_clamped",
-        requestedModel: cleaned,
-        clampedTo: safeFallback,
-      }),
-    );
+    const warnKey = `${lower}->${safeFallback}`;
+    const now = Date.now();
+    const lastWarnedAt = recentCeilingWarnings.get(warnKey) ?? 0;
+    if (now - lastWarnedAt > CEILING_WARN_COOLDOWN_MS) {
+      recentCeilingWarnings.set(warnKey, now);
+      console.warn(
+        JSON.stringify({
+          level: "WARN",
+          event: "model_ceiling_clamped",
+          requestedModel: cleaned,
+          clampedTo: safeFallback,
+        }),
+      );
+    }
     return safeFallback;
   }
   return lower;

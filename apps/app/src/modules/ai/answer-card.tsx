@@ -12,22 +12,14 @@ import {
   type Fact,
   type InsightBlock,
 } from "@coridawn/ai";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+  DataTable,
+  type DataTableColumn,
+} from "@coridawn/ui/components/ui/data-table";
+import { TableCell, TableRow } from "@coridawn/ui/components/ui/table";
 import { serializeFormulaSafeCsv } from "@coridawn/ui/lib/table-query";
 import {
   CheckIcon,
@@ -46,6 +38,7 @@ import { MessageActions } from "@/components/ai-elements/message";
 import { GradientPlanCard } from "@/components/assistant/cards/gradient-plan-card";
 import { KpiCard } from "@/components/assistant/cards/kpi-card";
 import { DraftConfirmationCard } from "@/components/assistant/cards/draft-confirmation-card";
+import { DistributionDonutChart } from "@coridawn/ui/components/analytics/analytics-chart-card";
 import {
   GenerativeReportCard,
   NavigationActionCard,
@@ -178,103 +171,74 @@ export function InteractiveTableBlock({
     );
   }, [allRows, filterText]);
 
-  const columns = React.useMemo<
-    ColumnDef<DataGridFeatures, RowItem, unknown>[]
-  >(
+  const columns = React.useMemo<DataTableColumn<RowItem>[]>(
     () =>
       block.columns.map((colName, colIdx) => {
         const sampleKind = block.rows[0]?.cells[colIdx]?.kind;
         const isMoney = sampleKind === "money";
         const isNumeric =
           isMoney || sampleKind === "quantity" || sampleKind === "count";
+        const dataType = isMoney
+          ? "currency"
+          : sampleKind === "quantity" || sampleKind === "count"
+            ? "number"
+            : colIdx === 0
+              ? "text"
+              : "text";
         return {
           id: `col-${colIdx}`,
-          accessorFn: (row) => row.cells[colIdx]?.value ?? "",
-          header: ({ column }) => (
-            <DataGridColumnHeader column={column} title={colName} visibility />
-          ),
-          enableSorting: true,
-          sortFn:
-            isMoney || isNumeric
-              ? (rowA, rowB, columnId) => {
-                  const left = rowA.getValue<string>(columnId);
-                  const right = rowB.getValue<string>(columnId);
-                  try {
-                    return new Decimal(left || "0").comparedTo(
-                      new Decimal(right || "0"),
-                    );
-                  } catch {
-                    return (left ?? "").localeCompare(right ?? "", "en-IN", {
-                      numeric: true,
-                      sensitivity: "base",
-                    });
-                  }
-                }
-              : "alphanumeric",
-          cell: ({ row }) => {
-            const cell = row.original.cells[colIdx];
+          header: colName,
+          dataType,
+          align: isNumeric ? ("right" as const) : ("left" as const),
+          sortable: true,
+          sortValue: (row) => row.cells[colIdx]?.value ?? "",
+          cell: (row) => {
+            const cell = row.cells[colIdx];
             if (!cell) return "—";
             return factValue(cell);
-          },
-          meta: {
-            headerTitle: colName,
-            headerClassName: isNumeric
-              ? "px-2 text-right text-xs tabular-nums"
-              : "px-2 text-xs",
-            cellClassName: isNumeric
-              ? "px-2 py-1.5 text-right text-xs tabular-nums whitespace-nowrap"
-              : "px-2 py-1.5 text-xs",
           },
         };
       }),
     [block.columns, block.rows],
   );
 
-  const table = useTable({
-    features: dataGridFeatures,
-    data: filteredRows,
-    columns,
-    getRowId: (row) => row.id,
-    enableMultiSort: true,
-  });
-  const visibleRows = table.getRowModel().rows.map((row) => row.original);
   const unitNoun = block.caption.toLowerCase().includes("invoice")
-    ? visibleRows.length === 1
+    ? filteredRows.length === 1
       ? "invoice"
       : "invoices"
     : "rows";
-  const footerContent = block.columns.some(
+  const hasMoneyCol = block.columns.some(
     (_, index) => block.rows[0]?.cells[index]?.kind === "money",
-  ) ? (
-    <DataGridTableFootRow>
-      {table.getVisibleLeafColumns().map((column, visibleIndex) => {
-        const index = Number(column.id.replace("col-", ""));
+  );
+  const footerRow = hasMoneyCol ? (
+    <TableRow className="hover:bg-transparent">
+      {block.columns.map((_, index) => {
         if (block.rows[0]?.cells[index]?.kind !== "money") {
           return (
-            <DataGridTableFootRowCell
-              key={column.id}
-              className="font-semibold text-foreground"
+            <TableCell
+              key={`ft-${index}`}
+              className="text-xs font-semibold text-foreground"
             >
-              {visibleIndex === 0
-                ? `Total (${visibleRows.length} ${unitNoun})`
+              {index === 0
+                ? `Total (${filteredRows.length} ${unitNoun})`
                 : null}
-            </DataGridTableFootRowCell>
+            </TableCell>
           );
         }
-        const total = visibleRows.reduce(
+        const total = filteredRows.reduce(
           (sum, row) => sum.plus(row.cells[index]?.value ?? "0"),
           new Decimal(0),
         );
         return (
-          <DataGridTableFootRowCell
-            key={column.id}
-            className="text-right font-semibold text-foreground tabular-nums"
+          <TableCell
+            key={`ft-${index}`}
+            className="text-right text-xs font-semibold text-foreground tabular-nums"
           >
             <Money value={total.toFixed(2)} tabular />
-          </DataGridTableFootRowCell>
+          </TableCell>
         );
       })}
-    </DataGridTableFootRow>
+    </TableRow>
   ) : undefined;
 
   const exportCsv = () => {
@@ -305,10 +269,12 @@ export function InteractiveTableBlock({
   return (
     <div
       data-testid="assistant-interactive-table"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
+      className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card"
     >
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <p className="text-xs font-semibold text-foreground">{block.caption}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued px-3.5 py-2.5">
+        <p className="truncate text-label font-semibold text-foreground">
+          {block.caption}
+        </p>
         <div className="flex flex-wrap items-center gap-1">
           {allRows.length > 4 && (
             <Input
@@ -322,67 +288,64 @@ export function InteractiveTableBlock({
           )}
           <Button
             type="button"
-            size="sm"
-            variant="secondary"
+            size="icon"
+            shape="control"
+            variant="tertiary"
+            className="size-7"
             onClick={copyTable}
+            title={copiedTable ? "Copied CSV" : "Copy table CSV"}
             aria-label="Copy table CSV"
           >
             {copiedTable ? (
-              <CheckIcon className="size-3.5" />
+              <CheckIcon className="size-3.5 text-success" />
             ) : (
               <CopyIcon className="size-3.5" />
             )}
-            <span>{copiedTable ? "Copied" : "Copy"}</span>
           </Button>
           <Button
             type="button"
-            size="sm"
-            variant="secondary"
+            size="icon"
+            shape="control"
+            variant="tertiary"
+            className="size-7"
             onClick={exportCsv}
+            title="Export table CSV"
             aria-label="Export table CSV"
           >
             <DownloadIcon className="size-3.5" />
-            <span>Export CSV</span>
           </Button>
           <Button
             size="sm"
+            shape="control"
             variant="secondary"
             render={<Link href={block.reportHref ?? "/reports"} />}
           >
+            <span>Open report</span>
             <ExternalLinkIcon className="size-3.5" />
-            <span>Open as report</span>
           </Button>
         </div>
       </div>
 
-      <DataGridContainer>
-        <DataGrid
-          table={table}
-          recordCount={filteredRows.length}
-          onRowClick={(row) => {
-            if (row.href) router.push(row.href);
-          }}
-          emptyMessage={
-            filterText.trim()
-              ? "No records match your search."
-              : "No records found."
-          }
-          tableLayout={{
-            dense: true,
-            rowBorder: true,
-            headerBackground: true,
-            headerBorder: true,
-            headerSticky: true,
-            columnsVisibility: true,
-            columnsResizable: true,
-            columnsPinnable: true,
-            columnsMovable: true,
-            cellSelection: true,
-          }}
-        >
-          <DataGridTable footerContent={footerContent} />
-        </DataGrid>
-      </DataGridContainer>
+      <DataTable
+        embedded
+        density="compact"
+        data={filteredRows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        onRowClick={(row) => {
+          if (row.href) router.push(row.href);
+        }}
+        footerRow={footerRow}
+        emptyIllustration="system-search-empty"
+        emptyTitle={
+          filterText.trim() ? "No matching records" : "No records found"
+        }
+        emptyDescription={
+          filterText.trim()
+            ? "No records match your search."
+            : "No records found."
+        }
+      />
     </div>
   );
 }
@@ -452,7 +415,7 @@ export function InteractiveChartBlock({
     <div
       data-testid="assistant-chart-card"
       data-chart-type={block.chartType}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -499,13 +462,13 @@ export function InteractiveChartBlock({
       {showTextAlt ? (
         <div
           data-testid="chart-text-alternative"
-          className="rounded-lg border border-border bg-surface-subdued p-3"
+          className="border-t border-border-subdued pt-2.5"
         >
-          <dl className="grid gap-1.5">
+          <dl className="divide-y divide-border-subdued">
             {numericPoints.map((pt) => (
               <div
                 key={pt.label}
-                className="flex items-center justify-between text-xs"
+                className="flex items-center justify-between py-1.5 text-xs"
               >
                 <dt className="font-medium text-foreground">{pt.label}</dt>
                 <dd className="tabular-nums text-foreground">
@@ -519,8 +482,25 @@ export function InteractiveChartBlock({
             ))}
           </dl>
         </div>
+      ) : block.chartType === "donut" ? (
+        <div
+          className="border-t border-border-subdued pt-3"
+          role="img"
+          aria-label={block.caption}
+        >
+          <DistributionDonutChart
+            items={numericPoints.map((pt) => ({
+              label: pt.label,
+              value: pt.num,
+            }))}
+          />
+        </div>
       ) : (
-        <div className="space-y-2.5 pt-1" role="img" aria-label={block.caption}>
+        <div
+          className="space-y-2.5 border-t border-border-subdued pt-3"
+          role="img"
+          aria-label={block.caption}
+        >
           {numericPoints.map((pt) => (
             <div key={pt.label} className="space-y-1">
               <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -533,13 +513,12 @@ export function InteractiveChartBlock({
                   ) : (
                     pt.value
                   )}
-                  {block.chartType === "donut" ? ` (${pt.pctOfTotal}%)` : ""}
                 </span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
                 <div
-                  className="h-full rounded-full bg-primary transition-opacity"
-                  style={{ width: `${Math.max(6, pt.pctOfMax)}%` }}
+                  className="h-full rounded-full bg-chart-1 transition-opacity"
+                  style={{ width: `${Math.max(4, pt.pctOfMax)}%` }}
                 />
               </div>
             </div>
@@ -784,7 +763,7 @@ export function AnswerCard({
               <Badge variant="outline" size="sm" className="bg-card">
                 Draft entry
               </Badge>
-              <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 Ready for review
               </span>
             </div>

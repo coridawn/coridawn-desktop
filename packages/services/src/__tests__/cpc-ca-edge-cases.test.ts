@@ -95,7 +95,9 @@ beforeAll(async () => {
 
   const masters = await listAccountMasters(scope);
   const salesGrp = masters.find((g) => g.reservedKey === "sales_accounts")!;
-  const directExpGrp = masters.find((g) => g.reservedKey === "direct_expenses")!;
+  const directExpGrp = masters.find(
+    (g) => g.reservedKey === "direct_expenses",
+  )!;
   const indirectGrp = masters.find(
     (g) => g.reservedKey === "indirect_expenses",
   )!;
@@ -106,9 +108,17 @@ beforeAll(async () => {
   salesLedgerId = salesGrp.ledgers[0]!.id;
   cogsLedgerId =
     directExpGrp.ledgers.find((l) => /cost of goods/i.test(l.name))?.id ??
-    (await createLedger(scope, { name: "Cost of goods sold", groupId: directExpGrp.id })).id;
+    (
+      await createLedger(scope, {
+        name: "Cost of goods sold",
+        groupId: directExpGrp.id,
+      })
+    ).id;
   rentLedgerId = (
-    await createLedger(scope, { name: "Office Rent Edge", groupId: indirectGrp.id })
+    await createLedger(scope, {
+      name: "Office Rent Edge",
+      groupId: indirectGrp.id,
+    })
   ).id;
   cashLedgerId = cashGrp.ledgers[0]!.id;
 
@@ -134,7 +144,12 @@ beforeAll(async () => {
       date: "2026-12-03",
       isInvoice: true,
       lines: [
-        { accountId: customerId, debit: "3000.00", credit: "0.00", isParty: true },
+        {
+          accountId: customerId,
+          debit: "3000.00",
+          credit: "0.00",
+          isParty: true,
+        },
         {
           accountId: salesLedgerId,
           debit: "0.00",
@@ -223,7 +238,12 @@ beforeAll(async () => {
             },
           ],
         },
-        { accountId: customerId, debit: "0.00", credit: "600.00", isParty: true },
+        {
+          accountId: customerId,
+          debit: "0.00",
+          credit: "600.00",
+          isParty: true,
+        },
       ],
     });
     await createAndPostVoucher(tx, {

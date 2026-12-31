@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import { FormField } from "@coridawn/ui/components/ui/field";
+import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
@@ -58,10 +59,18 @@ export interface MasterPickerComboboxProps {
   error?: string;
   required?: boolean;
   disabled?: boolean;
+  size?: "sm" | "md";
   variant?: "pill" | "input";
   ai?: boolean;
+  pendingAutoCreate?: {
+    name: string;
+    active: boolean;
+    onDeactivate?: () => void;
+  };
   className?: string;
 }
+
+const AUTO_CREATE_OPTION_VALUE = "__pending_auto_create__";
 
 /**
  * Master record picker delegating dropdown UI to canonical `@coridawn/ui` UnifiedCombobox,
@@ -82,8 +91,10 @@ export function MasterPickerCombobox({
   error,
   required = false,
   disabled = false,
+  size = "md",
   variant = "input",
   ai = false,
+  pendingAutoCreate,
   className,
 }: MasterPickerComboboxProps) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -94,20 +105,61 @@ export function MasterPickerCombobox({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [dialogError, setDialogError] = React.useState<string | null>(null);
 
-  const unifiedOptions = React.useMemo<UnifiedComboboxOption<MasterOption>[]>(
-    () =>
-      options.map((opt) => ({
+  const usingAutoCreate = Boolean(
+    !value && pendingAutoCreate?.active && pendingAutoCreate.name.trim(),
+  );
+  const resolvedDisplayText = React.useMemo(() => {
+    if (usingAutoCreate && pendingAutoCreate?.name.trim()) {
+      return pendingAutoCreate.name.trim();
+    }
+    if (value) {
+      const matched = options.find((o) => o.id === value);
+      if (matched) return matched.name.trim();
+    }
+    return placeholder;
+  }, [usingAutoCreate, pendingAutoCreate, value, options, placeholder]);
+  const computedAriaLabel = label
+    ? `${resolvedDisplayText}, ${label}`
+    : resolvedDisplayText;
+
+  const unifiedOptions = React.useMemo<
+    UnifiedComboboxOption<MasterOption>[]
+  >(() => {
+    const seen = new Set<string>();
+    const list: UnifiedComboboxOption<MasterOption>[] = [];
+    if (pendingAutoCreate?.active && pendingAutoCreate.name.trim()) {
+      const pendingName = pendingAutoCreate.name.trim();
+      list.push({
+        value: AUTO_CREATE_OPTION_VALUE,
+        label: pendingName,
+        badge: "Auto-create",
+        group: "Suggested (creates on save)",
+        keywords: [pendingName, "new", "auto"],
+        meta: { id: AUTO_CREATE_OPTION_VALUE, name: pendingName },
+      });
+    }
+    for (const opt of options) {
+      if (seen.has(opt.id)) continue;
+      seen.add(opt.id);
+      const trimmedName = opt.name.trim();
+      const trimmedSymbol = opt.symbol?.trim() ?? "";
+      const appendSymbol =
+        trimmedSymbol.length > 0 &&
+        trimmedSymbol.toLowerCase() !== trimmedName.toLowerCase();
+      list.push({
         value: opt.id,
         label:
           variant === "pill"
-            ? opt.name
-            : `${opt.name}${opt.symbol ? ` (${opt.symbol})` : ""}`,
+            ? trimmedName
+            : `${trimmedName}${appendSymbol ? ` (${trimmedSymbol})` : ""}`,
         badge: opt.meta ?? undefined,
-        keywords: [opt.name, opt.symbol ?? "", opt.meta ?? ""].filter(Boolean),
+        group: pendingAutoCreate?.active ? "Existing" : undefined,
+        keywords: [trimmedName, trimmedSymbol, opt.meta ?? ""].filter(Boolean),
         meta: opt,
-      })),
-    [options, variant],
-  );
+      });
+    }
+    return list;
+  }, [options, variant, pendingAutoCreate]);
 
   const openCreateDialog = (initialName: string = "") => {
     setCreateName(initialName);
@@ -122,13 +174,24 @@ export function MasterPickerCombobox({
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createName.trim() || !onCreate) return;
+    const trimmed = createName.trim();
+    if (!trimmed || !onCreate) return;
+
+    const duplicate = options.some(
+      (opt) => opt.name.trim().toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (duplicate) {
+      setDialogError(
+        `"${trimmed}" already exists. Select it from the list instead.`,
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     setDialogError(null);
 
     try {
-      const createdId = await onCreate(createName.trim(), extraValues);
+      const createdId = await onCreate(trimmed, extraValues);
       if (createdId) {
         onSelect(createdId);
       }
@@ -146,15 +209,26 @@ export function MasterPickerCombobox({
     <>
       <UnifiedCombobox<MasterOption>
         id={id}
-        ariaLabel={label ?? placeholder}
+        ariaLabel={computedAriaLabel}
         options={unifiedOptions}
-        value={value ?? null}
+        value={usingAutoCreate ? AUTO_CREATE_OPTION_VALUE : (value ?? null)}
         onValueChange={(nextId) => {
-          onSelect(typeof nextId === "string" && nextId ? nextId : null);
+          if (nextId === AUTO_CREATE_OPTION_VALUE) {
+            onSelect(null);
+            return;
+          }
+          if (typeof nextId === "string" && nextId) {
+            onSelect(nextId);
+          } else {
+            if (usingAutoCreate) {
+              pendingAutoCreate?.onDeactivate?.();
+            }
+            onSelect(null);
+          }
         }}
         placeholder={placeholder}
         searchPlaceholder={searchPlaceholder}
-        clearable={!required}
+        clearable={!required || usingAutoCreate}
         emptyOption={
           !required
             ? {
@@ -165,14 +239,13 @@ export function MasterPickerCombobox({
         }
         creatable={Boolean(onCreate)}
         createLabel={(q) =>
-          q
-            ? `Add "${q}"`
-            : `Add new ${label?.toLowerCase() || "record"}`
+          q ? `Add "${q}"` : `Add new ${label?.toLowerCase() || "record"}`
         }
         onCreate={onCreate ? (q) => openCreateDialog(q) : undefined}
+        size={size}
         variant={variant === "pill" ? "soft" : "default"}
         invalid={Boolean(error)}
-        ai={ai}
+        ai={ai || usingAutoCreate}
         disabled={disabled}
         className={className}
       />
@@ -192,9 +265,9 @@ export function MasterPickerCombobox({
             >
               <DialogPanel className="flex flex-col gap-4">
                 {dialogError && (
-                  <div className="rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive">
-                    {dialogError}
-                  </div>
+                  <Alert variant="error">
+                    <AlertDescription>{dialogError}</AlertDescription>
+                  </Alert>
                 )}
 
                 <FormField id="master-create-name" label="Name" required>

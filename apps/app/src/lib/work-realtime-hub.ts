@@ -21,7 +21,7 @@ interface CompanyChannelState {
   lastPollAt: number | null;
 }
 
-const POLL_INTERVAL_MS = 1500; // <= 1 query / 1.5s (well within <= 1 query / 2s budget)
+const POLL_INTERVAL_MS = process.env.VERCEL === "1" ? 5000 : 1500;
 
 class WorkRealtimeHub {
   private readonly channels = new Map<string, CompanyChannelState>();

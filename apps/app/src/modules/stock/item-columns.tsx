@@ -1,13 +1,11 @@
 "use client";
 "use no memo";
 
-import Link from "next/link";
 import Decimal from "decimal.js";
 import type { StockItemRow } from "@coridawn/services/stock";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Money } from "@coridawn/ui/components/ui/money";
-import { Quantity } from "@coridawn/ui/components/ui/quantity";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { MoreHorizontalIcon } from "@coridawn/ui/components/ui/icons";
 import {
@@ -17,8 +15,22 @@ import {
   MenuPopup,
   MenuItem,
 } from "@coridawn/ui/components/ui/menu";
-import type { DataGridColumnDef } from "@coridawn/ui/components/data-grid";
-import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
+import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
+import {
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+} from "@coridawn/services/inventory/unit-conversion";
+import {
+  stripTrailingZeros,
+  type DataGridColumnDef,
+} from "@coridawn/ui/components/data-grid";
+import {
+  isLowStock,
+  isNonStockItem,
+  isOutOfStock,
+  isServiceItem,
+  tracksInventory,
+} from "./item-predicates";
 
 export interface ItemColumnConfig {
   id: string;
@@ -36,8 +48,8 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "name",
     label: "Item",
-    size: 220,
-    minSize: 180,
+    size: 210,
+    minSize: 168,
     sortable: true,
     hideable: false,
     fillWidth: true,
@@ -45,27 +57,45 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "type",
     label: "Type",
-    size: 82,
-    minSize: 76,
-    maxSize: 110,
+    size: 132,
+    minSize: 112,
+    maxSize: 156,
+    sortable: true,
+    hideable: true,
+  },
+  {
+    id: "units",
+    label: "Units & Conversion",
+    size: 168,
+    minSize: 140,
     sortable: true,
     hideable: true,
   },
   {
     id: "stock",
     label: "In stock",
-    size: 158,
-    minSize: 145,
-    maxSize: 200,
+    size: 212,
+    minSize: 184,
+    maxSize: 280,
     sortable: true,
     hideable: true,
   },
   {
     id: "selling",
     label: "Sale price",
-    size: 108,
-    minSize: 96,
-    maxSize: 130,
+    size: 144,
+    minSize: 124,
+    maxSize: 176,
+    align: "right",
+    sortable: true,
+    hideable: true,
+  },
+  {
+    id: "buying",
+    label: "Purchase price",
+    size: 136,
+    minSize: 116,
+    maxSize: 165,
     align: "right",
     sortable: true,
     hideable: true,
@@ -73,9 +103,9 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "opening",
     label: "Stock value",
-    size: 118,
-    minSize: 104,
-    maxSize: 140,
+    size: 132,
+    minSize: 112,
+    maxSize: 160,
     align: "right",
     sortable: true,
     hideable: true,
@@ -83,18 +113,18 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "hsn",
     label: "Tax / HSN",
-    size: 112,
-    minSize: 96,
-    maxSize: 140,
+    size: 148,
+    minSize: 124,
+    maxSize: 172,
     sortable: true,
     hideable: true,
   },
   {
     id: "status",
     label: "Status",
-    size: 88,
-    minSize: 80,
-    maxSize: 110,
+    size: 120,
+    minSize: 104,
+    maxSize: 144,
     sortable: true,
     hideable: true,
   },
@@ -118,15 +148,23 @@ export function buildItemColumns({
   openEdit,
   toggleActive,
   setConfirm,
+  hrefFor: _hrefFor = (p) => p,
+  stockDisplayMode = "base",
   warehouseNamesById = {},
   ledgerNamesById = {},
+  costCentreNamesById = {},
+  profitCentreNamesById = {},
 }: {
   canWrite: boolean;
   openEdit: (item: StockItemRow) => void;
   toggleActive: (item: StockItemRow) => void;
   setConfirm: (item: StockItemRow) => void;
+  hrefFor?: (path: string) => string;
+  stockDisplayMode?: "base" | "pack";
   warehouseNamesById?: Record<string, string>;
   ledgerNamesById?: Record<string, string>;
+  costCentreNamesById?: Record<string, string>;
+  profitCentreNamesById?: Record<string, string>;
 }): DataGridColumnDef<StockItemRow>[] {
   return [
     {
@@ -135,23 +173,16 @@ export function buildItemColumns({
       label: "Item",
       header: "Item",
       pin: "left",
-      reference: {
-        entity: "stock_item",
-        getId: (item) => item.id,
-        cellLabel: (item) => `Open item ${item.name}`,
-      },
       cell: ({ row }) => {
         const item = row.original;
         return (
           <div className="flex flex-col min-w-0 py-0.5">
-            <Link
-              className="font-medium text-foreground hover:underline text-sm truncate"
-              href={`/items/${item.id}`}
+            <span
+              className="font-medium text-foreground text-sm truncate"
               title={item.name}
-              onClick={(e) => e.stopPropagation()}
             >
               {item.name}
-            </Link>
+            </span>
             {item.alias ? (
               <span
                 className="text-xs text-text-secondary truncate"
@@ -163,13 +194,18 @@ export function buildItemColumns({
           </div>
         );
       },
-      size: 240,
-      minSize: 180,
+      size: 210,
+      minSize: 168,
+      editable: canWrite,
+      cellType: "text",
+      validateEdit: (value) =>
+        String(value ?? "").trim() ? null : "Item name is required",
       meta: {
         fillWidth: true,
         headerTitle: "Item",
         dataType: "text",
         stickyOnMobile: true,
+        editable: canWrite,
         skeleton: (
           <div className="space-y-1">
             <Skeleton className="h-4 w-36" />
@@ -185,8 +221,10 @@ export function buildItemColumns({
       header: "Category / Group",
       hiddenByDefault: true,
       cell: ({ row }) => (
-        <span className="truncate text-xs text-muted-foreground">
-          {row.original.stockGroupName ?? "Ungrouped"}
+        <span className="truncate text-sm text-foreground">
+          {row.original.stockGroupName ?? (
+            <span className="text-muted-foreground">Ungrouped</span>
+          )}
         </span>
       ),
       size: 148,
@@ -210,15 +248,34 @@ export function buildItemColumns({
       },
       cell: ({ row }) => {
         const gId = row.original.defaultGodownId;
+        if (!gId) {
+          return <span className="text-sm text-muted-foreground">—</span>;
+        }
         return (
-          <span className="truncate text-xs text-muted-foreground">
-            {gId ? (warehouseNamesById[gId] ?? "Warehouse") : "—"}
+          <span className="truncate text-sm text-foreground">
+            {warehouseNamesById[gId] ?? "Warehouse"}
           </span>
         );
       },
-      size: 148,
-      minSize: 110,
-      meta: { headerTitle: "Warehouse", dataType: "enum" },
+      size: 180,
+      minSize: 156,
+      editable: canWrite,
+      cellType: "status",
+      meta: {
+        headerTitle: "Warehouse",
+        dataType: "stock",
+        helperText:
+          "Default godown or warehouse where this item's stock is stored",
+        editable: canWrite,
+        selectOptions: [
+          { value: "", label: "Unassigned", variant: "outline" },
+          ...Object.entries(warehouseNamesById).map(([id, name]) => ({
+            value: id,
+            label: name,
+            variant: "secondary" as const,
+          })),
+        ],
+      },
     },
     {
       id: "salesLedger",
@@ -238,34 +295,160 @@ export function buildItemColumns({
       cell: ({ row }) => {
         const ledgerId =
           row.original.incomeAccountId ?? row.original.expenseAccountId;
+        if (!ledgerId) {
+          return <span className="text-sm text-muted-foreground">—</span>;
+        }
         return (
-          <span className="truncate text-xs text-muted-foreground">
-            {ledgerId ? (ledgerNamesById[ledgerId] ?? "Linked ledger") : "—"}
+          <span className="truncate text-sm text-foreground">
+            {ledgerNamesById[ledgerId] ?? "Linked ledger"}
           </span>
         );
       },
       size: 156,
       minSize: 120,
-      meta: { headerTitle: "Ledger", dataType: "text" },
+      meta: { headerTitle: "Ledger", dataType: "reference" },
+    },
+    {
+      id: "units",
+      accessorFn: (item) => item.unitSymbol ?? item.unitName ?? "Nos",
+      label: "Units",
+      header: "Units",
+      cell: ({ row }) => {
+        const item = row.original;
+        return (
+          <ItemUnitDisplay
+            baseUnitSymbol={item.unitSymbol}
+            baseUnitName={item.unitName}
+            conversions={item.unitConversions}
+            defaultPurchaseUnit={item.defaultPurchaseUnit}
+            defaultSalesUnit={item.defaultSalesUnit}
+            compact={false}
+          />
+        );
+      },
+      size: 168,
+      minSize: 132,
+      meta: { headerTitle: "Units", dataType: "enum" },
+    },
+    {
+      id: "costCentre",
+      accessorFn: (item) => {
+        const id = item.defaultCostCentreId ?? item.resolvedGroupCostCentreId;
+        return id ? (costCentreNamesById[id] ?? "") : "";
+      },
+      label: "Cost Centre",
+      header: "Cost Centre",
+      hiddenByDefault: true,
+      cell: ({ row }) => {
+        const item = row.original;
+        const id = item.defaultCostCentreId ?? item.resolvedGroupCostCentreId;
+        if (!id) {
+          return <span className="text-sm text-muted-foreground">—</span>;
+        }
+        const label =
+          costCentreNamesById[id] ?? item.resolvedGroupCostCentreName ?? "—";
+        return (
+          <span
+            className={
+              label === "—"
+                ? "text-sm text-muted-foreground"
+                : "truncate text-sm text-foreground"
+            }
+          >
+            {label}
+          </span>
+        );
+      },
+      size: 148,
+      minSize: 112,
+      meta: { headerTitle: "Cost Centre", dataType: "reference" },
+    },
+    {
+      id: "profitCentre",
+      accessorFn: (item) => {
+        const id =
+          item.defaultProfitCentreId ?? item.resolvedGroupProfitCentreId;
+        return id ? (profitCentreNamesById[id] ?? "") : "";
+      },
+      label: "Profit Centre",
+      header: "Profit Centre",
+      hiddenByDefault: true,
+      cell: ({ row }) => {
+        const item = row.original;
+        const id =
+          item.defaultProfitCentreId ?? item.resolvedGroupProfitCentreId;
+        if (!id) {
+          return <span className="text-sm text-muted-foreground">—</span>;
+        }
+        const label =
+          profitCentreNamesById[id] ??
+          item.resolvedGroupProfitCentreName ??
+          "—";
+        return (
+          <span
+            className={
+              label === "—"
+                ? "text-sm text-muted-foreground"
+                : "truncate text-sm text-foreground"
+            }
+          >
+            {label}
+          </span>
+        );
+      },
+      size: 148,
+      minSize: 112,
+      meta: { headerTitle: "Profit Centre", dataType: "reference" },
     },
     {
       id: "type",
-      accessorFn: (item) => (isServiceItem(item) ? "Service" : "Goods"),
+      accessorFn: (item) =>
+        isServiceItem(item)
+          ? "Service"
+          : isNonStockItem(item)
+            ? "Non-stock"
+            : "Stock",
       label: "Type",
       header: "Type",
       cell: ({ row }) => {
-        const isService = isServiceItem(row.original);
+        const item = row.original;
+        const isService = isServiceItem(item);
+        const isNonStock = isNonStockItem(item);
         return (
-          <Badge variant="outline">{isService ? "Service" : "Goods"}</Badge>
+          <Badge
+            variant={
+              isService
+                ? "secondary"
+                : isNonStock
+                  ? "warning-light"
+                  : "info-light"
+            }
+            className="shrink-0 whitespace-nowrap"
+          >
+            {isService ? "Service" : isNonStock ? "Non-stock" : "Stock"}
+          </Badge>
         );
       },
-      size: 96,
-      minSize: 80,
-      maxSize: 120,
+      size: 132,
+      minSize: 112,
+      maxSize: 156,
+      editable: canWrite,
+      cellType: "status",
       meta: {
         headerTitle: "Type",
         dataType: "enum",
-        skeleton: <Skeleton className="h-5 w-14 rounded-full" />,
+        editable: canWrite,
+        selectOptions: [
+          { value: "stock", label: "Stock", variant: "info-light" },
+          { value: "service", label: "Service", variant: "secondary" },
+          { value: "non-stock", label: "Non-stock", variant: "warning-light" },
+        ],
+        enumValues: [
+          { value: "Stock", label: "Stock" },
+          { value: "Service", label: "Service" },
+          { value: "Non-stock", label: "Non-stock" },
+        ],
+        skeleton: <Skeleton className="h-5 w-16 rounded-full" />,
       },
     },
     {
@@ -275,7 +458,7 @@ export function buildItemColumns({
       header: "In stock",
       cell: ({ row }) => {
         const item = row.original;
-        if (isServiceItem(item)) {
+        if (!tracksInventory(item)) {
           return <span className="text-text-secondary text-xs">—</span>;
         }
         if (!item.isActive) {
@@ -284,58 +467,99 @@ export function buildItemColumns({
         const isLow = isLowStock(item);
         const isOut = isOutOfStock(item);
         const displayQty = item.currentStock ?? item.openingQuantity ?? "0";
-        let altQtyStr: string | null = null;
-        if (item.altUnit && item.altConversion) {
-          try {
-            const factor = new Decimal(item.altConversion);
-            if (factor.gt(0)) {
-              altQtyStr = new Decimal(displayQty || "0").div(factor).toFixed(2);
-            }
-          } catch {
-            altQtyStr = null;
-          }
-        }
+        const conversions = item.unitConversions?.length
+          ? item.unitConversions
+          : item.altUnit && item.altConversion
+            ? [
+                {
+                  altUnitId: item.alternateUnitId ?? "alt",
+                  altUnitSymbol: item.altUnit,
+                  factor: item.altConversion,
+                },
+              ]
+            : [];
 
         return (
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <Quantity
-              className="min-w-0 truncate text-sm font-medium text-foreground tabular-nums"
-              decimals={item.decimalPlaces}
-              showUnit
-              unit={
-                item.unitSymbol ?? item.unitName ?? item.baseUnit ?? undefined
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <ItemUnitDisplay
+              className="min-w-0"
+              baseQuantity={displayQty}
+              baseUnitSymbol={
+                item.unitSymbol ?? item.unitName ?? item.baseUnit ?? "Nos"
               }
-              value={displayQty}
-              alignRight={false}
+              baseDecimalPlaces={item.decimalPlaces}
+              conversions={conversions}
+              displayMode={stockDisplayMode}
+              interactiveBreakdown
             />
-            {altQtyStr && (
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                ({altQtyStr} {item.altUnit})
-              </span>
-            )}
             {isOut ? (
-              <Badge variant="destructive-light" className="shrink-0">
+              <Badge
+                variant="destructive-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Out of stock
               </Badge>
             ) : isLow ? (
-              <Badge variant="warning-light" className="shrink-0">
+              <Badge
+                variant="warning-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Low stock
               </Badge>
             ) : (
-              <Badge variant="success-light" className="shrink-0">
+              <Badge
+                variant="success-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 In stock
               </Badge>
             )}
           </div>
         );
       },
-      size: 148,
-      minSize: 136,
-      maxSize: 220,
+      size: 212,
+      minSize: 184,
+      maxSize: 280,
+      aggregate: "sum",
+      formatSummary: (rawValue, fn, rows) => {
+        if (!(rawValue instanceof Decimal)) return String(rawValue ?? "0");
+        const formattedQty = rawValue.isInteger()
+          ? rawValue.toFixed(0)
+          : rawValue.toFixed(2);
+        if (fn === "count") return formattedQty;
+        const unitSet = new Set(
+          rows
+            .filter((r) => tracksInventory(r))
+            .map((r) => r.unitSymbol ?? r.unitName ?? r.baseUnit ?? "Nos")
+            .filter(Boolean),
+        );
+        const unitSuffix =
+          unitSet.size === 1 ? Array.from(unitSet)[0]! : "Pcs";
+        return `${formattedQty} ${unitSuffix}`;
+      },
       meta: {
         headerTitle: "In stock",
-        dataType: "quantity",
+        dataType: "stock",
         tabularNums: true,
+        aggregate: "sum",
+        formatSummary: (rawValue, fn, rows) => {
+          if (!(rawValue instanceof Decimal)) return String(rawValue ?? "0");
+          const formattedQty = rawValue.isInteger()
+            ? rawValue.toFixed(0)
+            : rawValue.toFixed(2);
+          if (fn === "count") return formattedQty;
+          const unitSet = new Set(
+            rows
+              .filter((r) => tracksInventory(r))
+              .map((r) => r.unitSymbol ?? r.unitName ?? r.baseUnit ?? "Nos")
+              .filter(Boolean),
+          );
+          const unitSuffix =
+            unitSet.size === 1 ? Array.from(unitSet)[0]! : "Pcs";
+          return `${formattedQty} ${unitSuffix}`;
+        },
+        helperText:
+          "Current on-hand stock quantity across tracked warehouses",
         skeleton: (
           <div className="flex items-center gap-2">
             <Skeleton className="h-4 w-16" />
@@ -378,6 +602,7 @@ export function buildItemColumns({
         rightAlign: true,
         tabularNums: true,
         editable: canWrite,
+        formatEditValue: (value) => stripTrailingZeros(value),
       },
     },
     {
@@ -397,25 +622,145 @@ export function buildItemColumns({
           return "Enter a valid rate";
         }
       },
-      cell: ({ row }) =>
-        row.original.sellingPrice ? (
-          <div className="text-right">
-            <Money tabular value={row.original.sellingPrice} />
+      cell: ({ row }) => {
+        const item = row.original;
+        const h = resolveItemUnitHierarchy({
+          unitId: item.unitId,
+          unitSymbol: item.unitSymbol ?? item.baseUnit,
+          unitName: item.unitName,
+          defaultSalesUnitId: item.defaultSalesUnitId,
+          sellingPrice: item.sellingPrice,
+          unitConversions: item.unitConversions,
+        });
+        const resolved = resolveUnitRate({
+          targetUnitId: h.defaultSalesUnitId,
+          targetUnitSymbol: item.defaultSalesUnit,
+          transactionKind: "sale",
+          item: {
+            unitId: item.unitId,
+            unitSymbol: item.unitSymbol ?? item.baseUnit,
+            unitName: item.unitName,
+            sellingPrice: item.sellingPrice,
+            unitConversions: item.unitConversions,
+          },
+        });
+        const hasPrice =
+          Boolean(item.sellingPrice) ||
+          (resolved.ratePerEnteredUnit !== "0.00" && resolved.usedExplicitRate);
+        if (!hasPrice) {
+          return (
+            <div className="text-right">
+              <span className="text-text-secondary">—</span>
+            </div>
+          );
+        }
+        return (
+          <div className="flex flex-col items-end gap-0.5 text-right tabular-nums">
+            <div className="inline-flex items-baseline gap-1">
+              <Money tabular value={resolved.ratePerEnteredUnit} />
+              <span className="text-xs text-muted-foreground">
+                / {resolved.unitSymbol}
+              </span>
+            </div>
+            {resolved.unitSymbol !== h.baseUnitSymbol && item.sellingPrice && (
+              <span className="text-xs text-muted-foreground">
+                ₹
+                {new Decimal(resolved.equivalentBaseRate)
+                  .toDecimalPlaces(2)
+                  .toFixed(2)}{" "}
+                / {h.baseUnitSymbol}
+              </span>
+            )}
           </div>
-        ) : (
-          <div className="text-right">
-            <span className="text-text-secondary">—</span>
-          </div>
-        ),
-      size: 124,
-      minSize: 104,
-      maxSize: 150,
+        );
+      },
+      size: 144,
+      minSize: 124,
+      maxSize: 176,
+      aggregate: "sum",
       meta: {
         headerTitle: "Sale price",
         dataType: "currency",
         rightAlign: true,
         tabularNums: true,
         editable: canWrite,
+        aggregate: "sum",
+        helperText: "Default selling rate per primary unit before GST",
+        formatEditValue: (value) => stripTrailingZeros(value),
+        headerClassName: "justify-end text-right tabular-nums",
+        cellClassName: "text-right tabular-nums",
+        skeleton: (
+          <div className="flex justify-end">
+            <Skeleton className="h-4 w-16" />
+          </div>
+        ),
+      },
+    },
+    {
+      id: "buying",
+      accessorFn: (item) => item.buyingPrice ?? undefined,
+      label: "Purchase price",
+      header: "Purchase price",
+      cell: ({ row }) => {
+        const item = row.original;
+        const h = resolveItemUnitHierarchy({
+          unitId: item.unitId,
+          unitSymbol: item.unitSymbol ?? item.baseUnit,
+          unitName: item.unitName,
+          defaultPurchaseUnitId: item.defaultPurchaseUnitId,
+          buyingPrice: item.buyingPrice,
+          unitConversions: item.unitConversions,
+        });
+        const resolved = resolveUnitRate({
+          targetUnitId: h.defaultPurchaseUnitId,
+          targetUnitSymbol: item.defaultPurchaseUnit,
+          transactionKind: "purchase",
+          item: {
+            unitId: item.unitId,
+            unitSymbol: item.unitSymbol ?? item.baseUnit,
+            unitName: item.unitName,
+            buyingPrice: item.buyingPrice,
+            unitConversions: item.unitConversions,
+          },
+        });
+        const hasPrice =
+          Boolean(item.buyingPrice) ||
+          (resolved.ratePerEnteredUnit !== "0.00" && resolved.usedExplicitRate);
+        if (!hasPrice) {
+          return (
+            <div className="text-right">
+              <span className="text-text-secondary">—</span>
+            </div>
+          );
+        }
+        return (
+          <div className="flex flex-col items-end gap-0.5 text-right tabular-nums">
+            <div className="inline-flex items-baseline gap-1">
+              <Money tabular value={resolved.ratePerEnteredUnit} />
+              <span className="text-xs text-muted-foreground">
+                / {resolved.unitSymbol}
+              </span>
+            </div>
+            {resolved.unitSymbol !== h.baseUnitSymbol && item.buyingPrice && (
+              <span className="text-xs text-muted-foreground">
+                ₹
+                {new Decimal(resolved.equivalentBaseRate)
+                  .toDecimalPlaces(2)
+                  .toFixed(2)}{" "}
+                / {h.baseUnitSymbol}
+              </span>
+            )}
+          </div>
+        );
+      },
+      size: 136,
+      minSize: 116,
+      maxSize: 165,
+      meta: {
+        headerTitle: "Purchase price",
+        dataType: "currency",
+        rightAlign: true,
+        tabularNums: true,
         headerClassName: "justify-end text-right tabular-nums",
         cellClassName: "text-right tabular-nums",
         skeleton: (
@@ -451,7 +796,7 @@ export function buildItemColumns({
               <Badge
                 variant="destructive-light"
                 data-testid="negative-opening-stock-chip"
-                className="font-semibold tabular-nums"
+                className="shrink-0 whitespace-nowrap font-semibold tabular-nums"
               >
                 Negative ({val.toFixed(2)})
               </Badge>
@@ -498,12 +843,17 @@ export function buildItemColumns({
           </span>
         );
       },
-      size: 120,
-      minSize: 96,
-      maxSize: 150,
+      size: 148,
+      minSize: 124,
+      maxSize: 172,
+      editable: canWrite,
+      cellType: "text",
       meta: {
         headerTitle: "Tax / HSN",
-        dataType: "text",
+        dataType: "tax",
+        editable: canWrite,
+        helperText:
+          "HSN/SAC code and default GST slab applied on invoices",
         skeleton: <Skeleton className="h-4 w-16" />,
       },
     },
@@ -512,17 +862,28 @@ export function buildItemColumns({
       accessorFn: (item) => (item.isActive ? "Active" : "Inactive"),
       label: "Status",
       header: "Status",
+      editable: canWrite,
+      cellType: "status",
       cell: ({ row }) => (
-        <Badge variant={row.original.isActive ? "success-light" : "outline"}>
+        <Badge
+          variant={row.original.isActive ? "success-light" : "outline"}
+          className="shrink-0 whitespace-nowrap"
+        >
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
-      size: 104,
-      minSize: 84,
-      maxSize: 120,
+      size: 120,
+      minSize: 104,
+      maxSize: 144,
       meta: {
         headerTitle: "Status",
         dataType: "status",
+        editable: canWrite,
+        helperText: "Active items appear in invoice and purchase pickers",
+        selectOptions: [
+          { value: "Active", label: "Active", variant: "success-light" },
+          { value: "Inactive", label: "Inactive", variant: "outline" },
+        ],
         skeleton: <Skeleton className="h-5 w-14 rounded-full" />,
       },
     },
@@ -551,7 +912,7 @@ export function buildItemColumns({
                   />
                 }
               >
-                <MoreHorizontalIcon className="size-3.5" />
+                <MoreHorizontalIcon className="size-4" />
               </MenuTrigger>
               <MenuPortal>
                 <MenuPopup align="end" className="min-w-36">

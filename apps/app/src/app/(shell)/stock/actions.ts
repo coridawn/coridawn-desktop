@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import type { IsoDate, StockLevel } from "@coridawn/contracts";
 import {
   createStockValuation,
@@ -24,6 +25,12 @@ import {
 
 const valuation = createStockValuation();
 const masters = createStockMasters();
+
+function revalidateStockPaths() {
+  revalidatePath("/", "layout");
+  revalidatePath("/stock");
+  revalidatePath("/items");
+}
 
 export type StockView = {
   /** Levels at the view date, either folded per item or split per godown. */
@@ -102,13 +109,15 @@ export async function transferStockAction(input: {
   referenceNote?: string | null;
 }): Promise<GateResult<{ movedValue: string }>> {
   const gate = await writeGate();
-  return attempt(gate, "move that stock", async (scope) => {
+  const res = await attempt(gate, "move that stock", async (scope) => {
     const item = await masters.getItem(scope, input.stockItemId);
     return transferStock(scope, {
       ...input,
       itemLabel: item?.name ?? "item",
     });
   });
+  if (res.ok) revalidateStockPaths();
+  return res;
 }
 
 export async function countStockAction(input: {
@@ -123,20 +132,24 @@ export async function countStockAction(input: {
   GateResult<{ booked: string; difference: string; postedValue: string }>
 > {
   const gate = await writeGate();
-  return attempt(gate, "post that count", async (scope) => {
+  const res = await attempt(gate, "post that count", async (scope) => {
     const item = await masters.getItem(scope, input.stockItemId);
     return postStockCount(scope, {
       ...input,
       itemLabel: item?.name ?? "item",
     });
   });
+  if (res.ok) revalidateStockPaths();
+  return res;
 }
 
 export async function setNegativeStockAction(
   policy: NegativeStockPolicy,
 ): Promise<GateResult<StockConfig>> {
   const gate = await writeGate();
-  return attempt(gate, "save that setting", (scope) =>
+  const res = await attempt(gate, "save that setting", (scope) =>
     valuation.setNegativeStockPolicy(scope, policy),
   );
+  if (res.ok) revalidateStockPaths();
+  return res;
 }

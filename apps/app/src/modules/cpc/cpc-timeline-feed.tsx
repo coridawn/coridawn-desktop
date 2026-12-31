@@ -14,6 +14,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Empty,
   EmptyDescription,
@@ -52,7 +53,12 @@ export const TIMELINE_CATEGORY_FILTERS: Array<{
 
 function badgeVariantForEvent(
   ev: CpcTimelineEventDto,
-): "success-light" | "warning-light" | "info-light" | "destructive-light" | "secondary" {
+):
+  | "success-light"
+  | "warning-light"
+  | "info-light"
+  | "destructive-light"
+  | "secondary" {
   if (
     ev.eventType === "VOUCHER_REVERSED" ||
     ev.eventType === "ALLOCATION_CYCLE_REVERSED" ||
@@ -160,7 +166,11 @@ export function CpcTimelineFeed({
                 {ev.amountFormatted}
               </span>
             )}
-            <span>{ev.eventDate ? formatDate(ev.eventDate) : ev.eventAt.slice(0, 10)}</span>
+            <span>
+              {ev.eventDate
+                ? formatDate(ev.eventDate)
+                : ev.eventAt.slice(0, 10)}
+            </span>
           </div>
         ),
         description: (
@@ -273,6 +283,7 @@ export function CpcTimelineFeed({
       ) : events.length === 0 ? (
         <Empty>
           <EmptyHeader>
+            <Illustration name="audit-trail-empty" size="sm" />
             <EmptyTitle>{emptyTitle}</EmptyTitle>
             <EmptyDescription>{emptyDescription}</EmptyDescription>
           </EmptyHeader>

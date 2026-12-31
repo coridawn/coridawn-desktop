@@ -108,23 +108,17 @@ export function rescaleFlowLineAllocations(
     return D(1);
   });
   const totalWeight = weights.reduce((sum, w) => sum.plus(w), D(0));
-  const safeWeights = totalWeight.gt(0)
-    ? weights
-    : allocations.map(() => D(1));
+  const safeWeights = totalWeight.gt(0) ? weights : allocations.map(() => D(1));
   const allocated = largestRemainderAllocate(totalDecimal, safeWeights, 2);
 
   return allocations.map((a, idx) => {
     const shareDec = allocated[idx] ?? D(0);
-    const sharePaise = parseInt(
-      roundTo(shareDec.times(100), 0).toString(),
-      10,
-    );
-    const pct =
-      totalDecimal.gt(0)
-        ? formatFixed(shareDec.div(totalDecimal).times(100), 4)
-        : a.percent !== null && a.percent !== undefined
-          ? String(a.percent)
-          : formatFixed(D(100).div(allocations.length), 4);
+    const sharePaise = parseInt(roundTo(shareDec.times(100), 0).toString(), 10);
+    const pct = totalDecimal.gt(0)
+      ? formatFixed(shareDec.div(totalDecimal).times(100), 4)
+      : a.percent !== null && a.percent !== undefined
+        ? String(a.percent)
+        : formatFixed(D(100).div(allocations.length), 4);
     return {
       ...a,
       amount: formatMoney(shareDec),
@@ -373,10 +367,7 @@ export function hydrateFlowStateFromVoucher(params: {
     ) {
       return true;
     }
-    if (
-      acct?.reservedKey === "purchase_accounts" &&
-      itemType !== "service"
-    ) {
+    if (acct?.reservedKey === "purchase_accounts" && itemType !== "service") {
       return true;
     }
     return false;
@@ -499,13 +490,18 @@ export function hydrateFlowStateFromVoucher(params: {
           D(rawDiscountPercent || "0").gt(0);
         const resolvedHsn = s.hsnSac || matchedItem?.hsnSac || "";
         const resolvedUnit =
+          s.enteredUnitSymbol ||
           s.unitSymbol ||
           matchedItem?.baseUnit ||
           (matchedItem?.itemType === "service" ? "Hrs" : "Nos");
+        const resolvedUnitId = s.enteredUnitId ?? matchedItem?.unitId ?? null;
+        const resolvedConversionFactor = s.conversionFactor ?? undefined;
 
         lineMeta[key] = {
           hsnSac: resolvedHsn,
           unit: resolvedUnit,
+          unitId: resolvedUnitId,
+          conversionFactor: resolvedConversionFactor,
           discountMode: hasDiscountPercent ? "percent" : "amount",
           discountPercent: hasDiscountPercent
             ? D(rawDiscountPercent).toString()
@@ -515,7 +511,9 @@ export function hydrateFlowStateFromVoucher(params: {
         const linePostingType =
           (
             matchedVl as
-              | (typeof matchedVl & { postingType?: "REAL" | "STATISTICAL" | null })
+              | (typeof matchedVl & {
+                  postingType?: "REAL" | "STATISTICAL" | null;
+                })
               | undefined
           )?.postingType ??
           (matchedVl ? postingTypeByLineId.get(matchedVl.id) : undefined) ??
@@ -523,7 +521,9 @@ export function hydrateFlowStateFromVoucher(params: {
         const resolvedLinePcId =
           matchedVl?.profitCentreId ??
           s.profitCentreId ??
-          (matchedVl ? profitCentreByLineAllocId.get(matchedVl.id) : undefined) ??
+          (matchedVl
+            ? profitCentreByLineAllocId.get(matchedVl.id)
+            : undefined) ??
           null;
         const rawAllocs = matchedVl
           ? allocsByLineId.get(matchedVl.id)
@@ -536,7 +536,9 @@ export function hydrateFlowStateFromVoucher(params: {
                   shareBasis: "derived" as const,
                   source: "user" as const,
                   ...(linePostingType ? { postingType: linePostingType } : {}),
-                  ...(resolvedLinePcId ? { profitCentreId: resolvedLinePcId } : {}),
+                  ...(resolvedLinePcId
+                    ? { profitCentreId: resolvedLinePcId }
+                    : {}),
                 },
               ]
             : rawAllocs;
@@ -560,17 +562,17 @@ export function hydrateFlowStateFromVoucher(params: {
           key,
           accountId: ledgerAccountId,
           description: s.stockItemName || matchedItem?.name || "",
-          quantity: new Decimal(s.quantity || "1").toString(),
-          rate: formatMoney(D(s.rate || "0")),
+          quantity: new Decimal(s.enteredQty || s.quantity || "1").toString(),
+          rate: formatMoney(D(s.ratePerEnteredUnit || s.rate || "0")),
           discount: resolvedDiscount,
           discountPercent: rawDiscountPercent ?? null,
           stockItemId: matchedItem?.id ?? s.stockItemId ?? null,
           taxRateId: taxOpt?.id ?? null,
           hsnSac: resolvedHsn || null,
           gstRate: resolvedGstRate,
-          itcEligibility: ((s.itcEligibility ??
+          itcEligibility: (s.itcEligibility ??
             matchedVl?.itcEligibility ??
-            null) as FlowLine["itcEligibility"]),
+            null) as FlowLine["itcEligibility"],
           tdsSection: s.tdsSection ?? matchedVl?.tdsSection ?? null,
           tdsRate: s.tdsRate ?? matchedVl?.tdsRate ?? null,
           batchName: mode === "clone" ? null : (s.batchName ?? null),
@@ -578,15 +580,16 @@ export function hydrateFlowStateFromVoucher(params: {
           manufacturingDate:
             mode === "clone"
               ? null
-              : ((s as { manufacturingDate?: string | null }).manufacturingDate ??
-                null),
+              : ((s as { manufacturingDate?: string | null })
+                  .manufacturingDate ?? null),
           expiryDate: mode === "clone" ? null : (s.expiryDate ?? null),
           godownId: lineGodownId,
           godownOverridden: Boolean(
             lineGodownId && firstGodownId && lineGodownId !== firstGodownId,
           ),
-          uomId: matchedItem?.unitId ?? null,
+          uomId: resolvedUnitId,
           unitSymbol: resolvedUnit || null,
+          conversionFactor: resolvedConversionFactor ?? null,
           profitCentreId: resolvedLinePcId,
           profitCentreSource:
             (matchedVl?.profitCentreSource as FlowLine["profitCentreSource"]) ??
@@ -599,8 +602,10 @@ export function hydrateFlowStateFromVoucher(params: {
             extVoucher.internalOrderId ??
             null,
           costCategoryValues:
-            (matchedVl?.costCategoryValuesJson as Record<string, string> | null) ??
-            null,
+            (matchedVl?.costCategoryValuesJson as Record<
+              string,
+              string
+            > | null) ?? null,
           sourceOrderLineId:
             mode === "clone" ? null : (s.sourceOrderLineId ?? null),
           sourceGrnLineId:
@@ -804,8 +809,7 @@ export function hydrateFlowStateFromVoucher(params: {
           costCentreAllocations: allocsByLineId.get(l.id),
           internalOrderId: l.internalOrderId ?? null,
           costCategoryValues:
-            (l.costCategoryValuesJson as Record<string, string> | null) ??
-            null,
+            (l.costCategoryValuesJson as Record<string, string> | null) ?? null,
           godownId: l.godownId ?? null,
           itcEligibility:
             (l.itcEligibility as FlowLine["itcEligibility"]) ?? null,
@@ -835,9 +839,7 @@ export function hydrateFlowStateFromVoucher(params: {
   );
   const noteTargetBillName =
     billAllocations.find((b) => b.billType === "new_ref")?.billName ||
-    (voucher.voucherType === "purchase"
-      ? voucher.referenceNo?.trim()
-      : null) ||
+    (voucher.voucherType === "purchase" ? voucher.referenceNo?.trim() : null) ||
     voucher.voucherNumber;
   const allocated = isNoteRefMode
     ? noteTargetBillName
@@ -846,10 +848,7 @@ export function hydrateFlowStateFromVoucher(params: {
     : mode === "clone"
       ? {}
       : Object.fromEntries(
-          againstRefs.map((b) => [
-            b.billName,
-            formatMoney(D(b.amount || "0")),
-          ]),
+          againstRefs.map((b) => [b.billName, formatMoney(D(b.amount || "0"))]),
         );
   const hasAdvance = billAllocations.some((b) => b.billType === "advance");
   const hasOnAccount = billAllocations.some((b) => b.billType === "on_account");
@@ -885,7 +884,7 @@ export function hydrateFlowStateFromVoucher(params: {
     supplyCategory,
     defaultCostCentreId:
       isNewCopyMode &&
-      flow.id === "purchase" &&
+      (flow.id === "purchase" || flow.id === "purchase-return") &&
       items.every((it) => isResaleStockLedger(it.accountId))
         ? null
         : (voucher.defaultCostCentreId ?? null),
@@ -905,7 +904,9 @@ export function hydrateFlowStateFromVoucher(params: {
     settlementMode:
       flow.id === "sale" && isWalkInParty ? "paid_full" : "on_credit",
     noteReasonCode: isNoteRefMode
-      ? "sales_return"
+      ? flow.id === "purchase-return"
+        ? "purchase_return"
+        : "sales_return"
       : (voucher.noteReasonCode ?? null),
     originalInvoiceLinks: isNoteRefMode
       ? [

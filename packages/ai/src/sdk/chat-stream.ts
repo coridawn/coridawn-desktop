@@ -10,10 +10,7 @@ import {
   type UIMessageChunk,
 } from "ai";
 import { z } from "zod";
-import {
-  DEVANAGARI_REGEX,
-  normalizeDictationOutput,
-} from "../hinglish";
+import { DEVANAGARI_REGEX, normalizeDictationOutput } from "../hinglish";
 import type {
   VoiceCallTurnRecord,
   VoiceScriptPreference,
@@ -24,30 +21,23 @@ import {
   assertAllowedModel,
   FULL_STREAM_TIMEOUT_MS,
   resolveScoutModel,
-  TTFT_FAILOVER_MS,
   warmVertexAuth,
   type ScoutEffortLevel,
 } from "./provider";
 import type { AiSdkThinkingLevel } from "../thinking-level";
 import {
   categorizeAiError,
-  extractRetryAfterMs,
   formatUserFacingAiError,
   sanitizeHttpHeaders,
   sanitizeHttpHeaderValue,
 } from "../env-sanitize";
-import {
-  extractHttpStatusFromError,
-  isCodeBugError,
-  recordProviderFailure,
-  recordProviderSuccess,
-} from "./circuit-breaker";
+import { extractHttpStatusFromError, isCodeBugError } from "./circuit-breaker";
 import {
   buildFailoverChain,
-  computeJitteredBackoffMs,
   estimateTurnCostInr,
   estimateTurnCostUsd,
 } from "./model-router";
+import { createResilientLanguageModel } from "./resilient-model";
 import { pruneCompletedToolPayloads } from "./turn-summarizer";
 
 export interface ScoutSourceItem {
@@ -264,24 +254,23 @@ export async function streamScoutModelFailoverToWriter(
   }
 
   let ttftMs = -1;
-  let totalTokens = 0;
+  let totalTokens: number;
   let totalSteps = 0;
-  let inputTokens = 0;
-  let cachedInputTokens = 0;
-  let outputTokens = 0;
-  let thinkingTokens = 0;
+  let inputTokens: number;
+  let cachedInputTokens: number;
+  let outputTokens: number;
+  let thinkingTokens: number;
   let toolPayloadChars = 0;
   let repairCallsFired = 0;
   let cumulativeStepInputTokens = 0;
   let inputBudgetWarned = false;
   let fullText = "";
   const requestedModelId = candidates[0]!.modelId;
-  let activeModelId = requestedModelId;
-  let activeProvider: "vertex" | "nvidia" = candidates[0]!.providerLabel;
-  let activeThinkingLevel: AiSdkThinkingLevel | undefined =
-    candidates[0]?.thinkingLevel;
-  let usedFallback = false;
-  let fallbackAttempts = 0;
+  let activeModelId: string;
+  let activeProvider: "vertex" | "nvidia";
+  let activeThinkingLevel: AiSdkThinkingLevel | undefined;
+  let usedFallback: boolean;
+  let fallbackAttempts: number;
   let lastStatusCode: number | null = 200;
 
   if (!options.headerAlreadyStarted) {
@@ -314,535 +303,343 @@ export async function streamScoutModelFailoverToWriter(
   let succeeded = false;
   let lastError: unknown = null;
 
-  for (let i = 0; i < candidates.length; i++) {
-    const candidate = candidates[i]!;
-    const isLast = i === candidates.length - 1;
-    let transientRetryAttempt = 0;
-
-    if (i > 0) {
-      fallbackAttempts++;
+  const resilient = createResilientLanguageModel(candidates, {
+    requestId,
+    startedAt,
+    totalBudgetMs: streamBudgetMs,
+    env: options.env,
+    requestSignal: options.requestSignal,
+    onRetry: () => {
+      writer.write({
+        type: "data-scout-progress",
+        data: { label: "High demand — retrying seamlessly…" },
+      });
+    },
+    onFailover: () => {
       writer.write({
         type: "data-scout-progress",
         data: { label: "Switching to available AI capacity…" },
       });
+    },
+  });
+
+  const attemptAbort = new AbortController();
+  const onExternalAbort = () => attemptAbort.abort();
+  options.requestSignal?.addEventListener("abort", onExternalAbort);
+  const totalTimer = setTimeout(() => attemptAbort.abort(), streamBudgetMs);
+  let capturedStreamError: unknown = null;
+
+  try {
+    const primaryCandidate = candidates[0]!;
+    if (primaryCandidate.providerLabel === "vertex") {
+      assertAllowedModel(primaryCandidate.modelId);
     }
 
-    attemptLoop: while (true) {
-      const attemptAbort = new AbortController();
-      const onExternalAbort = () => attemptAbort.abort();
-      options.requestSignal?.addEventListener("abort", onExternalAbort);
-
-      const attemptStartedAt = Date.now();
-      const remainingBudgetMs = Math.max(
-        2_000,
-        streamBudgetMs - (attemptStartedAt - startedAt),
-      );
-      const totalTimer = setTimeout(
-        () => attemptAbort.abort(),
-        remainingBudgetMs,
-      );
-
-      let capturedStreamError: unknown = null;
-
-      try {
-        if (candidate.providerLabel === "vertex") {
-          assertAllowedModel(candidate.modelId);
-        }
-        const result = streamText({
-          model: candidate.model,
-          system: options.system,
-          messages: modelMessages,
-          tools: options.tools,
-          stopWhen: [
-            stepCountIs(MAX_SCOUT_TOOL_STEPS),
-            ({ steps }) => {
-              const cumIn = steps.reduce(
-                (acc, s) => acc + (s.usage?.inputTokens ?? 0),
-                0,
-              );
-              return cumIn > MAX_SCOUT_INPUT_TOKENS_PER_TURN;
-            },
-          ],
-          ...(candidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
-          maxOutputTokens: candidate.maxOutputTokens,
-          maxRetries: 0,
-          abortSignal: attemptAbort.signal,
-          providerOptions: candidate.providerOptions as never,
-          onStepFinish: ({ usage: stepUsage, toolResults }) => {
-            totalSteps++;
-            if (Array.isArray(toolResults)) {
-              for (const tr of toolResults) {
-                try {
-                  toolPayloadChars += JSON.stringify(
-                    (tr as { output?: unknown }).output ?? "",
-                  ).length;
-                } catch {
-                  // Ignore circular payloads
-                }
-              }
-            }
-            const stepIn = stepUsage?.inputTokens ?? 0;
-            cumulativeStepInputTokens += stepIn;
-            if (
-              !inputBudgetWarned &&
-              (cumulativeStepInputTokens > MAX_SCOUT_INPUT_TOKENS_PER_TURN ||
-                totalSteps >= MAX_SCOUT_TOOL_STEPS)
-            ) {
-              inputBudgetWarned = true;
-              console.warn(
-                JSON.stringify({
-                  level: "WARN",
-                  event: "input_token_circuit_breaker",
-                  requestId,
-                  resolvedModel: candidate.modelId,
-                  totalSteps,
-                  cumulativeInputTokens: cumulativeStepInputTokens,
-                  thresholdTokens: MAX_SCOUT_INPUT_TOKENS_PER_TURN,
-                  maxSteps: MAX_SCOUT_TOOL_STEPS,
-                }),
-              );
-            }
-          },
-          onError: ({ error }) => {
-            capturedStreamError = error;
-          },
-          experimental_repairToolCall: async ({
-            toolCall,
-            inputSchema,
-            error,
-          }) => {
-            const targetTool = options.tools[toolCall.toolName];
-            if (!targetTool) return null;
-            try {
-              if (candidate.providerLabel === "vertex") {
-                assertAllowedModel(candidate.modelId);
-              }
-              repairCallsFired++;
-              const repaired = await generateText({
-                model: candidate.model,
-                maxOutputTokens: 512,
-                providerOptions: candidate.providerOptions as never,
-                system:
-                  "Fix the JSON arguments for the tool call so it strictly satisfies the schema and validation error. Return ONLY valid JSON matching the schema.",
-                prompt: `Tool: ${toolCall.toolName}\nInvalid input: ${toolCall.input}\nError: ${error.message}\nJSON Schema: ${JSON.stringify(inputSchema({ toolName: toolCall.toolName }))}`,
-              });
-              const cleanedJson = repaired.text
-                .trim()
-                .replace(/^```(?:json)?\s*/i, "")
-                .replace(/\s*```$/i, "");
-              JSON.parse(cleanedJson);
-              return {
-                type: "tool-call" as const,
-                toolCallId: toolCall.toolCallId,
-                toolName: toolCall.toolName,
-                input: cleanedJson,
-              };
-            } catch {
-              return null;
-            }
-          },
-        });
-
-        const rawStream = result.toUIMessageStream({
-          sendReasoning: enableThoughts,
-          sendSources: false,
-        });
-        const reader = rawStream.getReader();
-        const sanitizeDelta = createSafeDeltaFilter();
-
-        let hasEmittedModelContent = false;
-        let failedBeforeContent = false;
-        let shouldRetrySameCandidate = false;
-        let abortFallbackOnCodeBug = false;
-        const bufferedHeaderChunks: UIMessageChunk[] = [];
-
-        const flushHeaders = () => {
-          for (const header of bufferedHeaderChunks) {
-            if (header.type === "start") {
-              continue;
-            }
-            writer.write(header);
-          }
-          bufferedHeaderChunks.length = 0;
-        };
-
-        const handleChunk = (chunk: UIMessageChunk) => {
-          if (chunk.type === "start") {
-            return;
-          }
-          if (
-            chunk.type === "reasoning-start" ||
-            chunk.type === "reasoning-delta" ||
-            chunk.type === "reasoning-end"
-          ) {
-            if (!enableThoughts) return;
-            if (!hasEmittedModelContent) {
-              hasEmittedModelContent = true;
-              activeModelId = candidate.modelId;
-              activeProvider = candidate.providerLabel;
-              activeThinkingLevel = candidate.thinkingLevel;
-              usedFallback = i > 0;
-              flushHeaders();
-            }
-            if (ttftMs === -1) ttftMs = Date.now() - startedAt;
-            if (chunk.type === "reasoning-delta") {
-              const safeThought = stripUuidsFromDelta(
-                sanitizeModelDisclosure(chunk.delta),
-              );
-              if (!safeThought) return;
-              writer.write({ ...chunk, delta: safeThought });
-            } else {
-              writer.write(chunk);
-            }
-            return;
-          }
-          if (chunk.type === "finish") {
-            return;
-          }
-          if (chunk.type === "error") {
-            const rawErr =
-              typeof (chunk as { errorText?: unknown }).errorText === "string"
-                ? (chunk as { errorText: string }).errorText
-                : "Model stream error";
-            const actualErr = capturedStreamError ?? new Error(rawErr);
-            lastError = actualErr;
-            const status = extractHttpStatusFromError(actualErr);
-            lastStatusCode = status;
-            if (isCodeBugError(actualErr)) {
-              console.error(
-                JSON.stringify({
-                  level: "ERROR",
-                  category: "code_bug",
-                  requestId,
-                  provider: candidate.providerLabel,
-                  model: candidate.modelId,
-                  status,
-                }),
-              );
-              abortFallbackOnCodeBug = true;
-              failedBeforeContent = true;
-              return;
-            }
-            const cat = categorizeAiError(actualErr, { requestId });
-            console.error(
-              JSON.stringify({
-                level: "ERROR",
-                category: cat.category,
-                requestId,
-                provider: candidate.providerLabel,
-                model: candidate.modelId,
-                status,
-              }),
-            );
-            const cb = recordProviderFailure(
-              candidate.providerLabel,
-              candidate.modelId,
-              status,
-              options.env,
-            );
-            if (!hasEmittedModelContent) {
-              if (
-                cb.retryableOnce &&
-                transientRetryAttempt < 2 &&
-                !options.requestSignal?.aborted
-              ) {
-                shouldRetrySameCandidate = true;
-                failedBeforeContent = true;
-                return;
-              }
-              if (!isLast) {
-                failedBeforeContent = true;
-                return;
-              }
-            }
-            flushHeaders();
-            writer.write({
-              type: "error",
-              errorText: formatUserFacingAiError(actualErr, { requestId }),
-            });
-            return;
-          }
-
-          const isRealContent =
-            chunk.type === "text-delta" ||
-            chunk.type === "tool-input-start" ||
-            chunk.type === "tool-input-available" ||
-            chunk.type === "tool-output-available";
-
-          if (chunk.type === "text-delta") {
-            const safe = sanitizeDelta(chunk.delta);
-            if (!safe) return;
-            if (!hasEmittedModelContent) {
-              hasEmittedModelContent = true;
-              activeModelId = candidate.modelId;
-              activeProvider = candidate.providerLabel;
-              activeThinkingLevel = candidate.thinkingLevel;
-              usedFallback = i > 0;
-              flushHeaders();
-            }
-            if (ttftMs === -1) ttftMs = Date.now() - startedAt;
-            fullText += safe;
-            writer.write({ ...chunk, delta: safe });
-            return;
-          }
-
-          if (isRealContent) {
-            if (!hasEmittedModelContent) {
-              hasEmittedModelContent = true;
-              activeModelId = candidate.modelId;
-              activeProvider = candidate.providerLabel;
-              activeThinkingLevel = candidate.thinkingLevel;
-              usedFallback = i > 0;
-              flushHeaders();
-            }
-            if (ttftMs === -1) ttftMs = Date.now() - startedAt;
-            writer.write(chunk);
-
-            if (chunk.type === "tool-output-available") {
-              const payload = chunk.output as
-                Record<string, unknown> | undefined;
-              if (payload && typeof payload === "object") {
-                if (payload.kind === "todo_plan") {
-                  writer.write({ type: "data-scout-todo", data: payload });
-                } else if (payload.kind === "clarifying_question") {
-                  writer.write({
-                    type: "data-scout-clarification",
-                    data: payload,
-                  });
-                } else if (payload.kind === "staged_workspace_change") {
-                  writer.write({
-                    type: "data-scout-staged-change",
-                    data: payload,
-                  });
-                } else if (payload.kind === "staged_workspace_update") {
-                  writer.write({
-                    type: "data-scout-staged-update",
-                    data: payload,
-                  });
-                }
-              }
-            }
-            return;
-          }
-
-          if (!hasEmittedModelContent) {
-            bufferedHeaderChunks.push(chunk);
-            return;
-          }
-          writer.write(chunk);
-        };
-
-        while (true) {
-          const readNext =
-            !hasEmittedModelContent && !isLast
-              ? (() => {
-                  const remainingFailoverMs = Math.max(
-                    1,
-                    TTFT_FAILOVER_MS - (Date.now() - attemptStartedAt),
-                  );
-                  return Promise.race([
-                    reader.read(),
-                    new Promise<{
-                      value: undefined;
-                      done: true;
-                      timedOut: true;
-                    }>((resolve) =>
-                      setTimeout(
-                        () =>
-                          resolve({
-                            value: undefined,
-                            done: true,
-                            timedOut: true,
-                          }),
-                        remainingFailoverMs,
-                      ),
-                    ),
-                  ]);
-                })()
-              : reader.read();
-
-          const next = await readNext;
-          if ((next as { timedOut?: boolean }).timedOut) {
-            failedBeforeContent = true;
-            attemptAbort.abort();
-            reader.releaseLock();
-            break;
-          }
-          if (next.done) break;
-          if (next.value) {
-            handleChunk(next.value);
-            if (failedBeforeContent) {
-              attemptAbort.abort();
-              reader.releaseLock();
-              break;
-            }
-          }
-        }
-
-        if (abortFallbackOnCodeBug) {
-          succeeded = false;
-          break;
-        }
-
-        if (shouldRetrySameCandidate && !options.requestSignal?.aborted) {
-          const delayMs = computeJitteredBackoffMs(
-            transientRetryAttempt,
-            extractRetryAfterMs(lastError),
-            streamBudgetMs - (Date.now() - startedAt),
+    const result = streamText({
+      model: resilient.model as never,
+      system: options.system,
+      messages: modelMessages,
+      tools: options.tools,
+      stopWhen: [
+        stepCountIs(MAX_SCOUT_TOOL_STEPS),
+        ({ steps }) => {
+          const cumIn = steps.reduce(
+            (acc, s) => acc + (s.usage?.inputTokens ?? 0),
+            0,
           );
-          if (delayMs !== null) {
-            transientRetryAttempt++;
-            writer.write({
-              type: "data-scout-progress",
-              data: { label: "High demand — retrying seamlessly…" },
-            });
-            await new Promise((resolve) => setTimeout(resolve, delayMs));
-            continue attemptLoop;
-          }
-        }
-
-        if ((failedBeforeContent || !hasEmittedModelContent) && !isLast) {
-          break attemptLoop;
-        }
-
-        try {
-          const usage = (await result.totalUsage) as
-            | {
-                inputTokens?: number;
-                outputTokens?: number;
-                totalTokens?: number;
-                cachedInputTokens?: number;
-                reasoningTokens?: number;
-                inputTokenDetails?: { cacheReadTokens?: number };
-                outputTokenDetails?: { reasoningTokens?: number };
-              }
-            | undefined;
-          inputTokens = usage?.inputTokens ?? 0;
-          outputTokens = usage?.outputTokens ?? 0;
-          totalTokens = usage?.totalTokens ?? inputTokens + outputTokens;
-          cachedInputTokens =
-            usage?.inputTokenDetails?.cacheReadTokens ??
-            usage?.cachedInputTokens ??
-            0;
-          thinkingTokens =
-            usage?.outputTokenDetails?.reasoningTokens ??
-            usage?.reasoningTokens ??
-            0;
-          if (cachedInputTokens === 0 || thinkingTokens === 0) {
+          return cumIn > MAX_SCOUT_INPUT_TOKENS_PER_TURN;
+        },
+      ],
+      ...(primaryCandidate.omitSamplingOverrides ? {} : { temperature: 0.2 }),
+      maxOutputTokens: primaryCandidate.maxOutputTokens,
+      maxRetries: 0,
+      abortSignal: attemptAbort.signal,
+      providerOptions: primaryCandidate.providerOptions as never,
+      onStepFinish: ({ usage: stepUsage, toolResults }) => {
+        totalSteps++;
+        if (Array.isArray(toolResults)) {
+          for (const tr of toolResults) {
             try {
-              const meta = (await result.providerMetadata) as
-                | {
-                    vertex?: {
-                      cachedContentTokenCount?: number;
-                      usageMetadata?: {
-                        cachedContentTokenCount?: number;
-                        thoughtsTokenCount?: number;
-                      };
-                    };
-                    google?: {
-                      cachedContentTokenCount?: number;
-                      usageMetadata?: {
-                        cachedContentTokenCount?: number;
-                        thoughtsTokenCount?: number;
-                      };
-                    };
-                  }
-                | undefined;
-              if (cachedInputTokens === 0) {
-                cachedInputTokens =
-                  meta?.vertex?.usageMetadata?.cachedContentTokenCount ??
-                  meta?.vertex?.cachedContentTokenCount ??
-                  meta?.google?.usageMetadata?.cachedContentTokenCount ??
-                  meta?.google?.cachedContentTokenCount ??
-                  0;
-              }
-              if (thinkingTokens === 0) {
-                thinkingTokens =
-                  meta?.vertex?.usageMetadata?.thoughtsTokenCount ??
-                  meta?.google?.usageMetadata?.thoughtsTokenCount ??
-                  0;
-              }
+              toolPayloadChars += JSON.stringify(
+                (tr as { output?: unknown }).output ?? "",
+              ).length;
             } catch {
-              // Ignore metadata extraction failures
+              // Ignore circular payloads
             }
           }
-        } catch {
-          totalTokens = 0;
         }
-
-        succeeded = hasEmittedModelContent;
-        if (succeeded) {
-          lastStatusCode = 200;
-          activeThinkingLevel = candidate.thinkingLevel;
-          recordProviderSuccess(candidate.providerLabel, candidate.modelId);
-        }
-        break;
-      } catch (err) {
-        lastError = err;
-        const status = extractHttpStatusFromError(err);
-        lastStatusCode = status;
-        if (isCodeBugError(err)) {
-          console.error(
+        const stepIn = stepUsage?.inputTokens ?? 0;
+        cumulativeStepInputTokens += stepIn;
+        if (
+          !inputBudgetWarned &&
+          (cumulativeStepInputTokens > MAX_SCOUT_INPUT_TOKENS_PER_TURN ||
+            totalSteps >= MAX_SCOUT_TOOL_STEPS)
+        ) {
+          inputBudgetWarned = true;
+          console.warn(
             JSON.stringify({
-              level: "ERROR",
-              category: "code_bug",
+              level: "WARN",
+              event: "input_token_circuit_breaker",
               requestId,
-              provider: candidate.providerLabel,
-              model: candidate.modelId,
-              status,
+              resolvedModel: resilient.getSnapshot().activeModelId,
+              totalSteps,
+              cumulativeInputTokens: cumulativeStepInputTokens,
+              thresholdTokens: MAX_SCOUT_INPUT_TOKENS_PER_TURN,
+              maxSteps: MAX_SCOUT_TOOL_STEPS,
             }),
           );
-          throw err;
         }
-        const cb = recordProviderFailure(
-          candidate.providerLabel,
-          candidate.modelId,
-          status,
-          options.env,
-        );
-        const cat = categorizeAiError(err, { requestId });
+      },
+      onError: ({ error }) => {
+        capturedStreamError = error;
+      },
+      experimental_repairToolCall: async ({ toolCall, inputSchema, error }) => {
+        const targetTool = options.tools[toolCall.toolName];
+        if (!targetTool) return null;
+        try {
+          repairCallsFired++;
+          const repaired = await generateText({
+            model: resilient.model as never,
+            maxOutputTokens: 512,
+            system:
+              "Fix the JSON arguments for the tool call so it strictly satisfies the schema and validation error. Return ONLY valid JSON matching the schema.",
+            prompt: `Tool: ${toolCall.toolName}\nInvalid input: ${toolCall.input}\nError: ${error.message}\nJSON Schema: ${JSON.stringify(inputSchema({ toolName: toolCall.toolName }))}`,
+          });
+          const cleanedJson = repaired.text
+            .trim()
+            .replace(/^```(?:json)?\s*/i, "")
+            .replace(/\s*```$/i, "");
+          JSON.parse(cleanedJson);
+          return {
+            type: "tool-call" as const,
+            toolCallId: toolCall.toolCallId,
+            toolName: toolCall.toolName,
+            input: cleanedJson,
+          };
+        } catch {
+          return null;
+        }
+      },
+    });
+
+    const rawStream = result.toUIMessageStream({
+      sendReasoning: enableThoughts,
+      sendSources: false,
+    });
+    const reader = rawStream.getReader();
+    const sanitizeDelta = createSafeDeltaFilter();
+
+    let hasEmittedModelContent = false;
+    const bufferedHeaderChunks: UIMessageChunk[] = [];
+
+    const flushHeaders = () => {
+      for (const header of bufferedHeaderChunks) {
+        if (header.type === "start") continue;
+        writer.write(header);
+      }
+      bufferedHeaderChunks.length = 0;
+    };
+
+    const handleChunk = (chunk: UIMessageChunk) => {
+      if (chunk.type === "start" || chunk.type === "finish") {
+        return;
+      }
+      if (
+        chunk.type === "reasoning-start" ||
+        chunk.type === "reasoning-delta" ||
+        chunk.type === "reasoning-end"
+      ) {
+        if (!enableThoughts) return;
+        if (!hasEmittedModelContent) {
+          hasEmittedModelContent = true;
+          flushHeaders();
+        }
+        if (ttftMs === -1) ttftMs = Date.now() - startedAt;
+        if (chunk.type === "reasoning-delta") {
+          const safeThought = stripUuidsFromDelta(
+            sanitizeModelDisclosure(chunk.delta),
+          );
+          if (!safeThought) return;
+          writer.write({ ...chunk, delta: safeThought });
+        } else {
+          writer.write(chunk);
+        }
+        return;
+      }
+      if (chunk.type === "error") {
+        const rawErr =
+          typeof (chunk as { errorText?: unknown }).errorText === "string"
+            ? (chunk as { errorText: string }).errorText
+            : "Model stream error";
+        const actualErr = capturedStreamError ?? new Error(rawErr);
+        lastError = actualErr;
+        const status = extractHttpStatusFromError(actualErr);
+        lastStatusCode = status;
+        const cat = categorizeAiError(actualErr, { requestId });
+        const snap = resilient.getSnapshot();
         console.error(
           JSON.stringify({
             level: "ERROR",
-            category: cat.category,
+            category: isCodeBugError(actualErr) ? "code_bug" : cat.category,
             requestId,
-            provider: candidate.providerLabel,
-            model: candidate.modelId,
+            provider: snap.activeProvider,
+            model: snap.activeModelId,
             status,
           }),
         );
-        if (
-          cb.retryableOnce &&
-          transientRetryAttempt < 2 &&
-          !options.requestSignal?.aborted
-        ) {
-          const delayMs = computeJitteredBackoffMs(
-            transientRetryAttempt,
-            extractRetryAfterMs(err),
-            streamBudgetMs - (Date.now() - startedAt),
-          );
-          if (delayMs !== null) {
-            transientRetryAttempt++;
-            writer.write({
-              type: "data-scout-progress",
-              data: { label: "High demand — retrying seamlessly…" },
-            });
-            await new Promise((resolve) => setTimeout(resolve, delayMs));
-            continue attemptLoop;
+        flushHeaders();
+        writer.write({
+          type: "error",
+          errorText: formatUserFacingAiError(actualErr, { requestId }),
+        });
+        return;
+      }
+
+      const isRealContent =
+        chunk.type === "text-delta" ||
+        chunk.type === "tool-input-start" ||
+        chunk.type === "tool-input-available" ||
+        chunk.type === "tool-output-available";
+
+      if (chunk.type === "text-delta") {
+        const safe = sanitizeDelta(chunk.delta);
+        if (!safe) return;
+        if (!hasEmittedModelContent) {
+          hasEmittedModelContent = true;
+          flushHeaders();
+        }
+        if (ttftMs === -1) ttftMs = Date.now() - startedAt;
+        fullText += safe;
+        writer.write({ ...chunk, delta: safe });
+        return;
+      }
+
+      if (isRealContent) {
+        if (!hasEmittedModelContent) {
+          hasEmittedModelContent = true;
+          flushHeaders();
+        }
+        if (ttftMs === -1) ttftMs = Date.now() - startedAt;
+        writer.write(chunk);
+
+        if (chunk.type === "tool-output-available") {
+          const payload = chunk.output as Record<string, unknown> | undefined;
+          if (payload && typeof payload === "object") {
+            if (payload.kind === "todo_plan") {
+              writer.write({ type: "data-scout-todo", data: payload });
+            } else if (payload.kind === "clarifying_question") {
+              writer.write({
+                type: "data-scout-clarification",
+                data: payload,
+              });
+            } else if (payload.kind === "staged_workspace_change") {
+              writer.write({
+                type: "data-scout-staged-change",
+                data: payload,
+              });
+            } else if (payload.kind === "staged_workspace_update") {
+              writer.write({
+                type: "data-scout-staged-update",
+                data: payload,
+              });
+            }
           }
         }
-        if (options.requestSignal?.aborted || isLast) {
-          throw err;
-        }
-        break attemptLoop;
-      } finally {
-        clearTimeout(totalTimer);
-        options.requestSignal?.removeEventListener("abort", onExternalAbort);
+        return;
+      }
+
+      if (!hasEmittedModelContent) {
+        bufferedHeaderChunks.push(chunk);
+        return;
+      }
+      writer.write(chunk);
+    };
+
+    while (true) {
+      const next = await reader.read();
+      if (next.done) break;
+      if (next.value) {
+        handleChunk(next.value);
       }
     }
-    if (succeeded || (lastError !== null && isCodeBugError(lastError))) {
-      break;
+
+    const snap = resilient.getSnapshot();
+    activeModelId = snap.activeModelId;
+    activeProvider = snap.activeProvider;
+    activeThinkingLevel = snap.activeThinkingLevel;
+    usedFallback = snap.usedFallback;
+    fallbackAttempts = snap.fallbackAttempts;
+    if (lastError === null) {
+      lastStatusCode = snap.lastStatusCode;
     }
+
+    try {
+      const usage = (await result.totalUsage) as
+        | {
+            inputTokens?: number;
+            outputTokens?: number;
+            totalTokens?: number;
+            cachedInputTokens?: number;
+            reasoningTokens?: number;
+            inputTokenDetails?: { cacheReadTokens?: number };
+            outputTokenDetails?: { reasoningTokens?: number };
+          }
+        | undefined;
+      inputTokens =
+        usage?.inputTokens ?? snap.accumulatedUsage.inputTokens ?? 0;
+      outputTokens =
+        usage?.outputTokens ?? snap.accumulatedUsage.outputTokens ?? 0;
+      totalTokens =
+        usage?.totalTokens ??
+        (inputTokens + outputTokens || snap.accumulatedUsage.totalTokens);
+      cachedInputTokens =
+        usage?.inputTokenDetails?.cacheReadTokens ??
+        usage?.cachedInputTokens ??
+        snap.accumulatedUsage.cachedInputTokens ??
+        0;
+      thinkingTokens =
+        usage?.outputTokenDetails?.reasoningTokens ??
+        usage?.reasoningTokens ??
+        snap.accumulatedUsage.reasoningTokens ??
+        0;
+    } catch {
+      inputTokens = snap.accumulatedUsage.inputTokens;
+      outputTokens = snap.accumulatedUsage.outputTokens;
+      cachedInputTokens = snap.accumulatedUsage.cachedInputTokens;
+      thinkingTokens = snap.accumulatedUsage.reasoningTokens;
+      totalTokens = snap.accumulatedUsage.totalTokens;
+    }
+
+    // If AI SDK returned 0s after a mid-turn abort, fall back to step-accumulated usage
+    if (totalTokens === 0 && snap.accumulatedUsage.totalTokens > 0) {
+      inputTokens = snap.accumulatedUsage.inputTokens;
+      outputTokens = snap.accumulatedUsage.outputTokens;
+      cachedInputTokens = snap.accumulatedUsage.cachedInputTokens;
+      thinkingTokens = snap.accumulatedUsage.reasoningTokens;
+      totalTokens = snap.accumulatedUsage.totalTokens;
+    }
+
+    succeeded = hasEmittedModelContent && lastError === null;
+  } catch (err) {
+    lastError = err;
+    const snap = resilient.getSnapshot();
+    activeModelId = snap.activeModelId;
+    activeProvider = snap.activeProvider;
+    activeThinkingLevel = snap.activeThinkingLevel;
+    usedFallback = snap.usedFallback;
+    fallbackAttempts = snap.fallbackAttempts;
+    lastStatusCode = extractHttpStatusFromError(err) ?? snap.lastStatusCode;
+    inputTokens = snap.accumulatedUsage.inputTokens;
+    outputTokens = snap.accumulatedUsage.outputTokens;
+    cachedInputTokens = snap.accumulatedUsage.cachedInputTokens;
+    thinkingTokens = snap.accumulatedUsage.reasoningTokens;
+    totalTokens = snap.accumulatedUsage.totalTokens;
+    if (isCodeBugError(err)) {
+      throw err;
+    }
+  } finally {
+    clearTimeout(totalTimer);
+    options.requestSignal?.removeEventListener("abort", onExternalAbort);
   }
 
   if (!succeeded) {
@@ -1085,13 +882,13 @@ export async function transcribeAudioWithScout(input: {
     .slice(0, 35)
     .join(", ");
 
-  const hasAudio = Boolean(input.audioBytes && input.audioBytes.byteLength > 200);
+  const hasAudio = Boolean(
+    input.audioBytes && input.audioBytes.byteLength > 200,
+  );
   const promptText = [
     `explicitScript: ${scriptPreference}`,
     input.language ? `browserLocale: ${input.language}` : null,
-    input.pageContextTitle
-      ? `activeScreen: ${input.pageContextTitle}`
-      : null,
+    input.pageContextTitle ? `activeScreen: ${input.pageContextTitle}` : null,
     interimClean ? `liveInterimDraft: ${JSON.stringify(interimClean)}` : null,
     `domainVocabulary: ${mergedVocab}`,
     hasAudio
@@ -1134,7 +931,10 @@ export async function transcribeAudioWithScout(input: {
         messages: [{ role: "user", content: contentParts }],
       });
 
-      const parsed = parseJsonFromModelText(res.text, TRANSCRIPTION_JSON_SCHEMA);
+      const parsed = parseJsonFromModelText(
+        res.text,
+        TRANSCRIPTION_JSON_SCHEMA,
+      );
       const candidateText = parsed?.transcript?.trim() || res.text.trim();
       if (candidateText) {
         const hadDevaBefore = DEVANAGARI_REGEX.test(candidateText);
@@ -1264,6 +1064,7 @@ export interface ScoutVoiceCallTurnResult {
   assistantSpokenText: string;
   captionText: string;
   navigateTo: string | null;
+  stagedChanges: Record<string, unknown>[];
   toolsUsed: string[];
   hadWriteRequest: boolean;
   modelId: string;
@@ -1273,9 +1074,22 @@ export interface ScoutVoiceCallTurnResult {
 const VOICE_WRITE_INTENT_RE =
   /\b(create|make|add|post|edit|update|delete|remove|banao|bana\s*do|daal\s*do|record)\b.*\b(invoice|bill|voucher|receipt|payment|journal|credit\s*note|debit\s*note|item|product|party|customer|supplier|vendor|ledger)\b/i;
 
+function isSimpleConversationalVoiceTurn(text: string): boolean {
+  const t = text.trim();
+  if (!t || t.length > 90) return false;
+  if (
+    /\b(sales?|revenue|expense|profit|loss|p&l|gst|tax|hsn|sac|stock|inventory|item|product|party|customer|supplier|vendor|invoice|bill|voucher|receipt|payment|balance|receivable|payable|report|ledger|godown|cpc|budget|margin|create|draft|add|make|stage|open|go to|navigate|banao|bana|daal|dikhao|kitna|kitni|paisa|rupee|crore|lakh)\b/i.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
 /**
- * Cost-efficient conversational Voice Call turn engine (strictly read-only + navigation).
- * Runs fast/lite Gemini tier with tight output cap for brisk spoken answers.
+ * Conversational Voice Call turn engine (read, analytics, navigation, AND safe draft/staging tools).
+ * Uses `lite` (MINIMAL thinking) for simple greetings/date questions and `fast` tier for accounting queries.
  */
 export async function runScoutVoiceCallTurn(
   input: ScoutVoiceCallTurnInput,
@@ -1283,12 +1097,23 @@ export async function runScoutVoiceCallTurn(
   const scriptPref: VoiceScriptPreference =
     input.scriptPreference ?? "hinglish";
   const hadWriteRequest = VOICE_WRITE_INTENT_RE.test(input.userText);
+  const isSimpleTurn = isSimpleConversationalVoiceTurn(input.userText);
+  const todayIst = new Date().toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   const systemPrompt = [
     "You are Coridawn Scout in real-time Voice Call mode for an Indian small-business accounting app.",
-    "STRICT SCOPE RULE: Voice Call mode is ONLY for live books summaries, ledger/GST/stock lookups, Cost & Profit Centre analysis, and screen navigation.",
-    "You MUST NEVER claim to create, edit, or post vouchers, items, parties, or ledger entries in Voice Call mode.",
-    "If the user asks to create, edit, stage, or post something, respond warmly in their spoken language: tell them that creating or editing entries isn't available in Voice Call mode, and guide them to switch to text chat where Scout prepares safe drafts.",
+    `Today is ${todayIst} (IST, Asia/Kolkata).`,
+    "Answer greetings, today's date/day, and general accounting questions immediately WITHOUT calling any tools.",
+    "You have access to live business tools AND safe human-in-the-loop drafting tools:",
+    "- Use read/analytics/SQL tools (`get_business_snapshot`, `top_n`, `run_analytical_sql`, `get_stock_position`, `get_gst_summary`, `search_accounting_records`, etc.) whenever the user asks for real numbers or records.",
+    "- When the user asks to create or draft a stock item, stock group, party, or invoice, use the appropriate `stage_draft_*` tool to prepare a reviewable draft (never auto-post; tell the user clearly that you staged a draft for review).",
+    "- Use `navigate_to_page` when the user asks to open a screen.",
     "CONVERSATIONAL STYLE (CRITICAL):",
     "- Speak in concise, natural sentences (2 to 4 short sentences max) suitable for listening aloud.",
     "- Never speak markdown tables, bullet asterisks, backticks, code fences, or raw UUIDs aloud.",
@@ -1308,26 +1133,36 @@ export async function runScoutVoiceCallTurn(
     content: turn.text,
   }));
 
-  const target =
-    (await resolveScoutModel("fast", undefined, {
-      thinkingLevel: "LOW",
-      enableThoughts: false,
-      workload: "copilot",
-    }).catch(() => null)) ??
-    (await resolveScoutModel("lite", undefined, {
-      thinkingLevel: "MINIMAL",
-      enableThoughts: false,
-      workload: "autofill",
-    }).catch(() => null));
+  const target = isSimpleTurn
+    ? ((await resolveScoutModel("lite", undefined, {
+        thinkingLevel: "MINIMAL",
+        enableThoughts: false,
+        workload: "autofill",
+      }).catch(() => null)) ??
+      (await resolveScoutModel("fast", undefined, {
+        thinkingLevel: "LOW",
+        enableThoughts: false,
+        workload: "copilot",
+      }).catch(() => null)))
+    : ((await resolveScoutModel("fast", undefined, {
+        thinkingLevel: "LOW",
+        enableThoughts: false,
+        workload: "copilot",
+      }).catch(() => null)) ??
+      (await resolveScoutModel("lite", undefined, {
+        thinkingLevel: "MINIMAL",
+        enableThoughts: false,
+        workload: "autofill",
+      }).catch(() => null)));
 
   if (!target) {
-    const fallbackReply = hadWriteRequest
-      ? "Voice mode mein naya voucher ya master banana available nahi hai. Kripya text chat par switch karein taaki main safe draft bana sakun."
-      : "Abhi AI voice service temporarily connect nahi ho pa rahi hai. Kripya ek moment baad phir try karein.";
+    const fallbackReply =
+      "Abhi AI voice service temporarily connect nahi ho pa rahi hai. Kripya ek moment baad phir try karein.";
     return {
       assistantSpokenText: fallbackReply,
       captionText: normalizeDictationOutput(fallbackReply, scriptPref),
       navigateTo: null,
+      stagedChanges: [],
       toolsUsed: [],
       hadWriteRequest,
       modelId: "local-voice-fallback",
@@ -1338,28 +1173,50 @@ export async function runScoutVoiceCallTurn(
   const res = await generateText({
     model: target.model,
     system: systemPrompt,
-    tools: input.tools,
-    stopWhen: stepCountIs(4),
+    tools: isSimpleTurn ? undefined : input.tools,
+    stopWhen: stepCountIs(isSimpleTurn ? 1 : 4),
     providerOptions: target.providerOptions as never,
-    maxOutputTokens: 450,
+    maxOutputTokens: isSimpleTurn ? 180 : 450,
     messages: [...historyMessages, { role: "user", content: input.userText }],
   });
 
   const toolsUsed: string[] = [];
   let navigateTo: string | null = null;
+  const stagedChanges: Record<string, unknown>[] = [];
   for (const step of res.steps ?? []) {
     for (const tc of step.toolCalls ?? []) {
       toolsUsed.push(tc.toolName);
     }
     for (const tr of step.toolResults ?? []) {
       const out = tr.output as Record<string, unknown> | undefined;
-      if (
-        out &&
-        typeof out === "object" &&
-        out.kind === "navigation_action" &&
-        typeof out.href === "string"
-      ) {
+      if (!out || typeof out !== "object") continue;
+
+      if (out.kind === "navigation_action" && typeof out.href === "string") {
         navigateTo = out.href;
+      } else if (Array.isArray(out.blocks)) {
+        const navBlock = out.blocks.find(
+          (b): b is Record<string, unknown> =>
+            Boolean(b) &&
+            typeof b === "object" &&
+            (b as Record<string, unknown>).kind === "action" &&
+            (b as Record<string, unknown>).variant === "navigation" &&
+            typeof (b as Record<string, unknown>).href === "string",
+        );
+        if (navBlock && typeof navBlock.href === "string") {
+          navigateTo = navBlock.href;
+        }
+      }
+
+      if (out.kind === "staged_workspace_change") {
+        stagedChanges.push(out);
+      } else if (out.status === "draft_created") {
+        const draftHref =
+          typeof out.voucherHref === "string"
+            ? out.voucherHref
+            : typeof out.itemHref === "string"
+              ? out.itemHref
+              : null;
+        if (draftHref) navigateTo = draftHref;
       }
     }
   }
@@ -1383,6 +1240,7 @@ export async function runScoutVoiceCallTurn(
     assistantSpokenText: captionText,
     captionText,
     navigateTo,
+    stagedChanges,
     toolsUsed: Array.from(new Set(toolsUsed)),
     hadWriteRequest,
     modelId: target.modelId,
@@ -1443,12 +1301,12 @@ export async function summarizeScoutVoiceCall(input: {
 
       const prompt = [
         "Summarize this finished Coridawn Scout Voice Call concisely for the user's chat thread.",
-        "Return strict JSON: { \"title\": string (3-6 words), \"summary\": string (2-3 crisp sentences), \"topics\": string[] (1-4 short labels) }.",
+        'Return strict JSON: { "title": string (3-6 words), "summary": string (2-3 crisp sentences), "topics": string[] (1-4 short labels) }.',
         scriptPref === "devanagari"
           ? "Use clear English or Devanagari matching the call."
           : "CRITICAL: Write English or Roman-script Hinglish ONLY. Never output Devanagari script.",
         hadWriteRequest
-          ? "Mention gently in 1 short clause that creating or editing entries isn't available in voice mode—switch to text chat to draft."
+          ? "Note any draft items, invoices, or parties that were staged for review during the call."
           : null,
         "Preserve every quoted figure and entity accurately; never invent figures.",
         "",
@@ -1489,7 +1347,7 @@ export async function summarizeScoutVoiceCall(input: {
     .map((t) => t.text)
     .slice(0, 3);
   const baseSummary = hadWriteRequest
-    ? `Checked your request (${userTurns.join("; ") || "accounting lookup"}). Creating or editing entries isn't available in voice mode; switch to text chat to prepare a draft.`
+    ? `Handled your request (${userTurns.join("; ") || "accounting task"}) during Scout Voice Call. Review any staged drafts in your workspace.`
     : `Discussed ${userTurns.join("; ") || "your Coridawn books"} via hands-free Scout Voice Call.`;
   return {
     title: "Scout Voice Call",

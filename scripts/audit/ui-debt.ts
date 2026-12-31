@@ -3,7 +3,11 @@ import path from "node:path";
 import { Node, Project, SyntaxKind, type SourceFile } from "ts-morph";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
-const UI_ROOTS = ["apps/app/src", "apps/accounts/src", "packages/ui/src"] as const;
+const UI_ROOTS = [
+  "apps/app/src",
+  "apps/accounts/src",
+  "packages/ui/src",
+] as const;
 const CAP_SERVICES_ROOTS = [
   "packages/services/src/reports",
   "packages/services/src/stock",
@@ -44,10 +48,14 @@ function topN<T>(items: T[], score: (x: T) => number, limit = 20): T[] {
 }
 
 function extractStaticClassString(el: Node): string {
-  if (!Node.isJsxOpeningElement(el) && !Node.isJsxSelfClosingElement(el)) return "";
+  if (!Node.isJsxOpeningElement(el) && !Node.isJsxSelfClosingElement(el))
+    return "";
   const attr = el
     .getAttributes()
-    .find((a) => Node.isJsxAttribute(a) && a.getNameNode().getText() === "className");
+    .find(
+      (a) =>
+        Node.isJsxAttribute(a) && a.getNameNode().getText() === "className",
+    );
   if (!attr || !Node.isJsxAttribute(attr)) return "";
   const init = attr.getInitializer();
   if (!init) return "";
@@ -55,7 +63,10 @@ function extractStaticClassString(el: Node): string {
   if (Node.isJsxExpression(init)) {
     const expr = init.getExpression();
     if (!expr) return "";
-    if (Node.isStringLiteral(expr) || Node.isNoSubstitutionTemplateLiteral(expr)) {
+    if (
+      Node.isStringLiteral(expr) ||
+      Node.isNoSubstitutionTemplateLiteral(expr)
+    ) {
       return expr.getLiteralValue();
     }
     // Collect string literals inside cn(...)
@@ -78,7 +89,11 @@ const CARD_COMPONENT_NAMES = new Set([
   "DataGridContainer",
 ]);
 
-function isCardLikeElement(el: Node): { isCard: boolean; reason: string; classStr: string } {
+function isCardLikeElement(el: Node): {
+  isCard: boolean;
+  reason: string;
+  classStr: string;
+} {
   if (!Node.isJsxOpeningElement(el) && !Node.isJsxSelfClosingElement(el)) {
     return { isCard: false, reason: "", classStr: "" };
   }
@@ -89,9 +104,10 @@ function isCardLikeElement(el: Node): { isCard: boolean; reason: string; classSt
     return { isCard: true, reason: `component:${tag}`, classStr };
   }
 
-  const hasBorder = /\bborder(?:-(?!0\b|none\b|collapse\b|separate\b|spacing\b|b\b|t\b|l\b|r\b|x\b|y\b)[^\s"']*)?\b/.test(
-    classStr,
-  );
+  const hasBorder =
+    /\bborder(?:-(?!0\b|none\b|collapse\b|separate\b|spacing\b|b\b|t\b|l\b|r\b|x\b|y\b)[^\s"']*)?\b/.test(
+      classStr,
+    );
   const hasRounded = /\brounded(?:-[^\s"']+)?\b/.test(classStr);
   if (hasBorder && hasRounded) {
     return { isCard: true, reason: "class:border+rounded", classStr };
@@ -100,7 +116,10 @@ function isCardLikeElement(el: Node): { isCard: boolean; reason: string; classSt
   return { isCard: false, reason: "", classStr };
 }
 
-function getLineText(sf: SourceFile, pos: number): { line: number; text: string } {
+function getLineText(
+  sf: SourceFile,
+  pos: number,
+): { line: number; text: string } {
   const lc = sf.getLineAndColumnAtPos(pos);
   const fullLines = sf.getFullText().split(/\r?\n/);
   const text = (fullLines[lc.line - 1] ?? "").trim().slice(0, 140);
@@ -108,7 +127,9 @@ function getLineText(sf: SourceFile, pos: number): { line: number; text: string 
 }
 
 function main(): void {
-  const uiFiles = UI_ROOTS.flatMap((r) => collectFiles(path.join(REPO_ROOT, r)));
+  const uiFiles = UI_ROOTS.flatMap((r) =>
+    collectFiles(path.join(REPO_ROOT, r)),
+  );
   const capServiceFiles = CAP_SERVICES_ROOTS.flatMap((r) =>
     collectFiles(path.join(REPO_ROOT, r)),
   );
@@ -124,9 +145,13 @@ function main(): void {
   }
 
   // (a) *Select*, *Combobox*, *Dropdown*, *Picker*
-  const pickerComponentDefs = new Map<string, { name: string; file: string; usageCount: number }>();
+  const pickerComponentDefs = new Map<
+    string,
+    { name: string; file: string; usageCount: number }
+  >();
   const pickerUsageCounts = new Map<string, number>();
-  const PICKER_NAME_RE = /(?:Select|Combobox|Dropdown|Picker)$|(?:Select|Combobox|Dropdown|Picker)[A-Z]/;
+  const PICKER_NAME_RE =
+    /(?:Select|Combobox|Dropdown|Picker)$|(?:Select|Combobox|Dropdown|Picker)[A-Z]/;
 
   // (b) Nested Card-like containers
   const nestedCards: Array<{
@@ -179,7 +204,10 @@ function main(): void {
     line: number;
     snippet: string;
   }> = [];
-  const capCountByFile = new Map<string, { scope: "services" | "ui"; limit: number; slice: number; take: number }>();
+  const capCountByFile = new Map<
+    string,
+    { scope: "services" | "ui"; limit: number; slice: number; take: number }
+  >();
 
   // (g) Number & Date formatting
   const formattingTotals = {
@@ -257,7 +285,12 @@ function main(): void {
 
     if (isServicesCapScope || isUiCapScope) {
       const scope: "services" | "ui" = isServicesCapScope ? "services" : "ui";
-      const fileEntry = capCountByFile.get(rel) ?? { scope, limit: 0, slice: 0, take: 0 };
+      const fileEntry = capCountByFile.get(rel) ?? {
+        scope,
+        limit: 0,
+        slice: 0,
+        take: 0,
+      };
 
       for (const call of sf.getDescendantsOfKind(SyntaxKind.CallExpression)) {
         const expr = call.getExpression();
@@ -265,15 +298,29 @@ function main(): void {
           const prop = expr.getName();
           if (prop === "limit" || prop === "slice") {
             const info = getLineText(sf, call.getStart());
-            capOccurrences.push({ scope, kind: prop, file: rel, line: info.line, snippet: info.text });
+            capOccurrences.push({
+              scope,
+              kind: prop,
+              file: rel,
+              line: info.line,
+              snippet: info.text,
+            });
             fileEntry[prop] += 1;
           }
         }
       }
-      for (const prop of sf.getDescendantsOfKind(SyntaxKind.PropertyAssignment)) {
+      for (const prop of sf.getDescendantsOfKind(
+        SyntaxKind.PropertyAssignment,
+      )) {
         if (prop.getName() === "take") {
           const info = getLineText(sf, prop.getStart());
-          capOccurrences.push({ scope, kind: "take", file: rel, line: info.line, snippet: info.text });
+          capOccurrences.push({
+            scope,
+            kind: "take",
+            file: rel,
+            line: info.line,
+            snippet: info.text,
+          });
           fileEntry.take += 1;
         }
       }
@@ -304,14 +351,19 @@ function main(): void {
         if (cls) {
           const truncMatches = cls.match(/\btruncate\b/g)?.length ?? 0;
           const ellipsisMatches = cls.match(/\btext-ellipsis\b/g)?.length ?? 0;
-          const clampMatches = cls.match(/\bline-clamp-(?:\d+|none)\b/g)?.length ?? 0;
+          const clampMatches =
+            cls.match(/\bline-clamp-(?:\d+|none)\b/g)?.length ?? 0;
           const hasOverflowHidden = /\boverflow-hidden\b/.test(cls);
           const isTextEl =
-            /^(?:p|span|h1|h2|h3|h4|h5|h6|label|Label|a|Link|TableCell|TableHead|td|th)$/.test(tag) ||
-            /\b(?:text-|font-|whitespace-nowrap|truncate)/.test(cls);
+            /^(?:p|span|h1|h2|h3|h4|h5|h6|label|Label|a|Link|TableCell|TableHead|td|th)$/.test(
+              tag,
+            ) || /\b(?:text-|font-|whitespace-nowrap|truncate)/.test(cls);
           const overflowOnText = hasOverflowHidden && isTextEl ? 1 : 0;
 
-          if (truncMatches + ellipsisMatches + clampMatches + overflowOnText > 0) {
+          if (
+            truncMatches + ellipsisMatches + clampMatches + overflowOnText >
+            0
+          ) {
             truncationTotals.truncate += truncMatches;
             truncationTotals["text-ellipsis"] += ellipsisMatches;
             truncationTotals["line-clamp"] += clampMatches;
@@ -333,12 +385,15 @@ function main(): void {
             fEntry.textEllipsis += ellipsisMatches;
             fEntry.lineClamp += clampMatches;
             fEntry.overflowHiddenOnText += overflowOnText;
-            fEntry.total += truncMatches + ellipsisMatches + clampMatches + overflowOnText;
+            fEntry.total +=
+              truncMatches + ellipsisMatches + clampMatches + overflowOnText;
           }
         }
       };
 
-      for (const el of sf.getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)) {
+      for (const el of sf.getDescendantsOfKind(
+        SyntaxKind.JsxSelfClosingElement,
+      )) {
         checkJsxTag(el.getTagNameNode().getText(), el);
       }
       for (const el of sf.getDescendantsOfKind(SyntaxKind.JsxOpeningElement)) {
@@ -390,32 +445,53 @@ function main(): void {
       walkNestedCards(sf, null);
     }
 
-    if (dataGridCount > 0) tableUsage.dataGrid.push({ file: rel, count: dataGridCount });
-    if (recordDataGridCount > 0) tableUsage.recordDataGrid.push({ file: rel, count: recordDataGridCount });
-    if (uiTableCount > 0) tableUsage.uiTableComponent.push({ file: rel, count: uiTableCount });
-    if (rawHtmlTableCount > 0) tableUsage.rawHtmlTable.push({ file: rel, count: rawHtmlTableCount });
+    if (dataGridCount > 0)
+      tableUsage.dataGrid.push({ file: rel, count: dataGridCount });
+    if (recordDataGridCount > 0)
+      tableUsage.recordDataGrid.push({ file: rel, count: recordDataGridCount });
+    if (uiTableCount > 0)
+      tableUsage.uiTableComponent.push({ file: rel, count: uiTableCount });
+    if (rawHtmlTableCount > 0)
+      tableUsage.rawHtmlTable.push({ file: rel, count: rawHtmlTableCount });
 
     const stickySignals: string[] = [];
-    if (/columnResizeMode|getCanResize|getSize\(|setColumnSizing/.test(text)) stickySignals.push("resize");
-    if (/columnPinning|getIsPinned|enableColumnPinning|getStart\(['"](?:left|right)['"]\)/.test(text)) {
+    if (/columnResizeMode|getCanResize|getSize\(|setColumnSizing/.test(text))
+      stickySignals.push("resize");
+    if (
+      /columnPinning|getIsPinned|enableColumnPinning|getStart\(['"](?:left|right)['"]\)/.test(
+        text,
+      )
+    ) {
       stickySignals.push("pinning");
     }
-    if (/(?:className|style)[^\n]*\bsticky\b/.test(text) && /(?:Table|th|td|DataGrid|column)/i.test(text)) {
+    if (
+      /(?:className|style)[^\n]*\bsticky\b/.test(text) &&
+      /(?:Table|th|td|DataGrid|column)/i.test(text)
+    ) {
       stickySignals.push("sticky");
     }
-    if (/useTable\(|useReactTable\(/.test(text)) stickySignals.push("tanstack-table");
+    if (/useTable\(|useReactTable\(/.test(text))
+      stickySignals.push("tanstack-table");
     if (stickySignals.length > 0) {
-      tableUsage.stickyOrPinOrResizeFiles.push({ file: rel, signals: stickySignals });
+      tableUsage.stickyOrPinOrResizeFiles.push({
+        file: rel,
+        signals: stickySignals,
+      });
     }
 
     // --- (c) Tailwind `-[` and hex/rgb/hsl literals inside class strings or style objects ---
     let arbitraryCount = 0;
     let colorLiteralCount = 0;
-    const scanStringForStyleDebt = (rawStr: string, isStyleOrClassContext: boolean) => {
+    const scanStringForStyleDebt = (
+      rawStr: string,
+      isStyleOrClassContext: boolean,
+    ) => {
       if (!isStyleOrClassContext) return;
       const arb = rawStr.match(/(?:^|[\s:"'])[a-zA-Z0-9:/_-]+-\[[^\]]+\]/g);
       if (arb) arbitraryCount += arb.length;
-      const color = rawStr.match(/#(?:[0-9a-fA-F]{3,8})\b|\brgba?\s*\(|\bhsla?\s*\(/g);
+      const color = rawStr.match(
+        /#(?:[0-9a-fA-F]{3,8})\b|\brgba?\s*\(|\bhsla?\s*\(/g,
+      );
       if (color) colorLiteralCount += color.length;
     };
 
@@ -428,7 +504,13 @@ function main(): void {
       const inStyleOrClass =
         attrName === "className" ||
         attrName === "style" ||
-        Boolean(str.getFirstAncestorByKind(SyntaxKind.CallExpression)?.getExpression().getText().match(/^(?:cn|cva|clsx)$/));
+        Boolean(
+          str
+            .getFirstAncestorByKind(SyntaxKind.CallExpression)
+            ?.getExpression()
+            .getText()
+            .match(/^(?:cn|cva|clsx)$/),
+        );
       scanStringForStyleDebt(str.getLiteralValue(), inStyleOrClass);
     }
     if (arbitraryCount + colorLiteralCount > 0) {
@@ -451,7 +533,8 @@ function main(): void {
       const exprText = call.getExpression().getText();
       if (exprText.endsWith(".toFixed")) toFixed += 1;
       else if (exprText.endsWith(".toLocaleString")) toLocaleString += 1;
-      else if (exprText.endsWith(".toLocaleDateString")) toLocaleDateString += 1;
+      else if (exprText.endsWith(".toLocaleDateString"))
+        toLocaleDateString += 1;
       else if (exprText === "format" || exprText.endsWith(".format")) {
         const arg1 = call.getArguments()[1] ?? call.getArguments()[0];
         if (arg1 && Node.isStringLiteral(arg1)) {
@@ -498,7 +581,10 @@ function main(): void {
     }
 
     // --- (h) UI copy strings matching Indi | Copilot | Assistant | Sidekick | FreshBooks ---
-    const TERM_CHECKS: Array<{ term: keyof typeof namingTermTotals; re: RegExp }> = [
+    const TERM_CHECKS: Array<{
+      term: keyof typeof namingTermTotals;
+      re: RegExp;
+    }> = [
       { term: "Indi", re: /\bIndi\b/ },
       { term: "Copilot", re: /\bCopilot\b/i },
       { term: "Assistant", re: /\bAssistant\b/i },
@@ -513,7 +599,12 @@ function main(): void {
           namingTermTotals[term] += 1;
           namingByFile.set(rel, (namingByFile.get(rel) ?? 0) + 1);
           const { line } = getLineText(sf, pos);
-          namingOccurrences.push({ term, file: rel, line, text: trimmed.slice(0, 120) });
+          namingOccurrences.push({
+            term,
+            file: rel,
+            line,
+            text: trimmed.slice(0, 120),
+          });
         }
       }
     };
@@ -557,10 +648,19 @@ function main(): void {
     scannedServicesCapFiles: capServiceFiles.length,
     totals: {
       pickerDefinitions: pickerComponents.length,
-      pickerJsxUsages: [...pickerUsageCounts.values()].reduce((a, b) => a + b, 0),
+      pickerJsxUsages: [...pickerUsageCounts.values()].reduce(
+        (a, b) => a + b,
+        0,
+      ),
       nestedCardCandidates: nestedCards.length,
-      arbitraryTailwindValues: styleDebtByFile.reduce((s, x) => s + x.arbitraryCount, 0),
-      rawColorLiterals: styleDebtByFile.reduce((s, x) => s + x.colorLiteralCount, 0),
+      arbitraryTailwindValues: styleDebtByFile.reduce(
+        (s, x) => s + x.arbitraryCount,
+        0,
+      ),
+      rawColorLiterals: styleDebtByFile.reduce(
+        (s, x) => s + x.colorLiteralCount,
+        0,
+      ),
       truncationUtilities:
         truncationTotals.truncate +
         truncationTotals["text-ellipsis"] +
@@ -568,9 +668,17 @@ function main(): void {
         truncationTotals["overflow-hidden-text"],
       rawHtmlTables: tableUsage.rawHtmlTable.reduce((s, x) => s + x.count, 0),
       dataGridUsages: tableUsage.dataGrid.reduce((s, x) => s + x.count, 0),
-      recordDataGridUsages: tableUsage.recordDataGrid.reduce((s, x) => s + x.count, 0),
-      uiTableUsages: tableUsage.uiTableComponent.reduce((s, x) => s + x.count, 0),
-      limitSliceTakeInServices: capOccurrences.filter((x) => x.scope === "services").length,
+      recordDataGridUsages: tableUsage.recordDataGrid.reduce(
+        (s, x) => s + x.count,
+        0,
+      ),
+      uiTableUsages: tableUsage.uiTableComponent.reduce(
+        (s, x) => s + x.count,
+        0,
+      ),
+      limitSliceTakeInServices: capOccurrences.filter(
+        (x) => x.scope === "services",
+      ).length,
       limitSliceTakeInUi: capOccurrences.filter((x) => x.scope === "ui").length,
       formattingCalls:
         formattingTotals.toFixed +
@@ -585,7 +693,9 @@ function main(): void {
   const jsonReport = {
     generatedAt: new Date().toISOString(),
     ...summary,
-    a_pickerComponents: pickerComponents.sort((a, b) => b.usageCount - a.usageCount),
+    a_pickerComponents: pickerComponents.sort(
+      (a, b) => b.usageCount - a.usageCount,
+    ),
     a_pickerJsxUsages: pickerUsagesSummary,
     b_nestedCards: nestedCards,
     c_styleDebtByFile: styleDebtByFile.sort((a, b) => b.total - a.total),
@@ -604,7 +714,11 @@ function main(): void {
   const outJsonPath = path.join(REPO_ROOT, "docs/audit/ui-debt.json");
   const outMdPath = path.join(REPO_ROOT, "docs/audit/ui-debt.md");
   fs.mkdirSync(path.dirname(outJsonPath), { recursive: true });
-  fs.writeFileSync(outJsonPath, `${JSON.stringify(jsonReport, null, 2)}\n`, "utf8");
+  fs.writeFileSync(
+    outJsonPath,
+    `${JSON.stringify(jsonReport, null, 2)}\n`,
+    "utf8",
+  );
 
   const md: string[] = [
     "# UI & Data-Debt Inventory (`0.4`)",
@@ -640,13 +754,17 @@ function main(): void {
     "",
     "| File | Nested Hits |",
     "| --- | ---: |",
-    ...nestedByFile.slice(0, 20).map((x) => `| \`${x.file}\` | ${String(x.count)} |`),
+    ...nestedByFile
+      .slice(0, 20)
+      .map((x) => `| \`${x.file}\` | ${String(x.count)} |`),
     "",
     "Sample occurrences (first 20):",
-    ...nestedCards.slice(0, 20).map(
-      (n) =>
-        `- \`${n.file}:${String(n.line)}\`: \`<${n.element}>\` (${n.reason}) inside \`<${n.ancestorElement}>\` (line ${String(n.ancestorLine)})`,
-    ),
+    ...nestedCards
+      .slice(0, 20)
+      .map(
+        (n) =>
+          `- \`${n.file}:${String(n.line)}\`: \`<${n.element}>\` (${n.reason}) inside \`<${n.ancestorElement}>\` (line ${String(n.ancestorLine)})`,
+      ),
     "",
     "## (c) Tailwind Arbitrary Values (`-[`) & Color Literals (Top 20 Files)",
     "",
@@ -672,9 +790,9 @@ function main(): void {
     "",
     `- \`DataGrid\` files: ${String(tableUsage.dataGrid.length)}, \`RecordDataGrid\` files: ${String(tableUsage.recordDataGrid.length)}, UI \`<Table>\` files: ${String(tableUsage.uiTableComponent.length)}, Raw \`<table>\` files: ${String(tableUsage.rawHtmlTable.length)}`,
     `- Files with sticky/resize/pinning/tanstack-table code (${String(tableUsage.stickyOrPinOrResizeFiles.length)}):`,
-    ...tableUsage.stickyOrPinOrResizeFiles.slice(0, 20).map(
-      (x) => `- \`${x.file}\`: ${x.signals.join(", ")}`,
-    ),
+    ...tableUsage.stickyOrPinOrResizeFiles
+      .slice(0, 20)
+      .map((x) => `- \`${x.file}\`: ${x.signals.join(", ")}`),
     "",
     "## (f) `.limit(` / `.slice(` / `take:` in Services & Report/List UI (Top 20 Files)",
     "",
@@ -701,9 +819,12 @@ function main(): void {
     `Breakdown: \`Indi\`=${String(namingTermTotals.Indi)}, \`Copilot\`=${String(namingTermTotals.Copilot)}, \`Assistant\`=${String(namingTermTotals.Assistant)}, \`Sidekick\`=${String(namingTermTotals.Sidekick)}, \`FreshBooks\`=${String(namingTermTotals.FreshBooks)}`,
     "",
     "Top 20 occurrences:",
-    ...namingOccurrences.slice(0, 20).map(
-      (n) => `- [${n.term}] \`${n.file}:${String(n.line)}\`: ${JSON.stringify(n.text)}`,
-    ),
+    ...namingOccurrences
+      .slice(0, 20)
+      .map(
+        (n) =>
+          `- [${n.term}] \`${n.file}:${String(n.line)}\`: ${JSON.stringify(n.text)}`,
+      ),
   ];
 
   fs.writeFileSync(outMdPath, `${md.join("\n")}\n`, "utf8");

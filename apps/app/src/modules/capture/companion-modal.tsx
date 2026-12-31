@@ -126,8 +126,8 @@ export function CompanionModal({
             </Alert>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-4 rounded-control border border-border bg-muted/25 p-4 sm:grid-cols-[auto_1fr]">
-            <div className="flex flex-col items-center justify-center rounded-control border border-border bg-card p-2">
+          <div className="grid grid-cols-1 gap-4 rounded-xl bg-surface-secondary p-4 sm:grid-cols-[auto_1fr]">
+            <div className="flex flex-col items-center justify-center rounded-xl bg-card p-2">
               {companionQrDataUrl ? (
                 <img
                   alt="Phone companion pairing QR code"
@@ -188,7 +188,7 @@ export function CompanionModal({
             </div>
 
             {companionReceived.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-control border border-dashed border-border px-3 py-4 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2 rounded-xl border border-dashed border-border-strong bg-surface-subdued/60 px-3 py-4 text-xs text-muted-foreground">
                 <QrCodeIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 opacity-60"
@@ -205,7 +205,7 @@ export function CompanionModal({
                   return (
                     <li
                       key={`${item.id}:${item.seq}`}
-                      className="flex flex-col gap-2 rounded-control border border-border bg-card p-2.5"
+                      className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 flex-col gap-0.5">

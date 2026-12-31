@@ -852,6 +852,29 @@ export async function batchResolveFavoriteTargets(
   return { recordsByKey, viewsByKey };
 }
 
+async function getUserNavPreferencesInTx(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
+  scope: ReportScope,
+): Promise<UserNavPreferencesData> {
+  const rows = await tx
+    .select()
+    .from(schema.userNavPreference)
+    .where(
+      and(
+        eq(schema.userNavPreference.companyId, scope.companyId),
+        eq(schema.userNavPreference.userId, scope.userId),
+      ),
+    )
+    .limit(1);
+
+  const row = rows[0];
+  return {
+    gotoShortcutsEnabled: row?.gotoShortcutsEnabled ?? true,
+    dismissedFirstStarNudge: row?.dismissedFirstStarNudge ?? false,
+    dismissedShortcutNudge: row?.dismissedShortcutNudge ?? false,
+  };
+}
+
 /**
  * Reads user navigation preferences (Go-To shortcuts enabled + one-time onboarding nudges).
  */
@@ -862,25 +885,7 @@ export async function getUserNavPreferences(
     getPgClient(),
     scope.companyId,
     scope.userId,
-    async (tx) => {
-      const rows = await tx
-        .select()
-        .from(schema.userNavPreference)
-        .where(
-          and(
-            eq(schema.userNavPreference.companyId, scope.companyId),
-            eq(schema.userNavPreference.userId, scope.userId),
-          ),
-        )
-        .limit(1);
-
-      const row = rows[0];
-      return {
-        gotoShortcutsEnabled: row?.gotoShortcutsEnabled ?? true,
-        dismissedFirstStarNudge: row?.dismissedFirstStarNudge ?? false,
-        dismissedShortcutNudge: row?.dismissedShortcutNudge ?? false,
-      };
-    },
+    async (tx) => getUserNavPreferencesInTx(tx, scope),
   );
 }
 
@@ -896,7 +901,7 @@ export async function updateUserNavPreferences(
     scope.companyId,
     scope.userId,
     async (tx) => {
-      const current = await getUserNavPreferences(scope);
+      const current = await getUserNavPreferencesInTx(tx, scope);
       const next: UserNavPreferencesData = {
         gotoShortcutsEnabled:
           patch.gotoShortcutsEnabled ?? current.gotoShortcutsEnabled,

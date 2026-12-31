@@ -1,7 +1,8 @@
 import { CpcDecimal, ZERO, formatMoney, toDecimal } from "./decimal";
 
 export type AmortizationKind = "prepaid_expense" | "deferred_revenue";
-export type AmortizationMethod = "straight_line_monthly" | "daily_prorata" | "custom_weights";
+export type AmortizationMethod =
+  "straight_line_monthly" | "daily_prorata" | "custom_weights";
 
 export interface AmortizationScheduleInput {
   scheduleId: string;
@@ -69,8 +70,12 @@ function daysInMonth(year: number, month1Based: number): number {
   return new Date(Date.UTC(year, month1Based, 0)).getUTCDate();
 }
 
-function addMonths(startYear: number, startMonth1: number, offset: number): { year: number; month: number } {
-  const zeroBased = (startYear * 12 + (startMonth1 - 1)) + offset;
+function addMonths(
+  startYear: number,
+  startMonth1: number,
+  offset: number,
+): { year: number; month: number } {
+  const zeroBased = startYear * 12 + (startMonth1 - 1) + offset;
   return {
     year: Math.floor(zeroBased / 12),
     month: (zeroBased % 12) + 1,
@@ -85,7 +90,10 @@ function addMonths(startYear: number, startMonth1: number, offset: number): { ye
 export function buildAmortizationSchedule(
   input: AmortizationScheduleInput,
 ): AmortizationScheduleResult {
-  const total = toDecimal(input.totalAmount).toDecimalPlaces(2, CpcDecimal.ROUND_HALF_UP);
+  const total = toDecimal(input.totalAmount).toDecimalPlaces(
+    2,
+    CpcDecimal.ROUND_HALF_UP,
+  );
   if (total.lte(ZERO)) {
     throw new Error("Amortization totalAmount must be greater than zero.");
   }
@@ -107,11 +115,14 @@ export function buildAmortizationSchedule(
     });
   } else {
     if (!input.customWeights || input.customWeights.length !== input.periods) {
-      throw new Error("customWeights length must equal periods for custom_weights method.");
+      throw new Error(
+        "customWeights length must equal periods for custom_weights method.",
+      );
     }
     weights = input.customWeights.map((w) => {
       const dw = toDecimal(w);
-      if (dw.lt(ZERO)) throw new Error("customWeights cannot contain negative values.");
+      if (dw.lt(ZERO))
+        throw new Error("customWeights cannot contain negative values.");
       return dw;
     });
   }

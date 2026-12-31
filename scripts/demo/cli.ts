@@ -19,6 +19,7 @@ import {
   generateThreeCompanyDemoDataset,
   verifyThreeCompanyDataset,
 } from "./companies/index";
+import { seedTrioCompany } from "./companies/seed-trio";
 import type {
   DemoCliOptions,
   DemoCommand,
@@ -99,7 +100,11 @@ export function parseDemoCliArgs(argv: string[]): DemoCliOptions {
       scale = parsedScale;
     } else if (arg.startsWith("--months=")) {
       const parsedMonths = Number(arg.slice("--months=".length));
-      if (!Number.isInteger(parsedMonths) || parsedMonths < 1 || parsedMonths > 36) {
+      if (
+        !Number.isInteger(parsedMonths) ||
+        parsedMonths < 1 ||
+        parsedMonths > 36
+      ) {
         throw new Error(
           `Invalid --months value "${arg}". Expected integer 1..36.`,
         );
@@ -139,7 +144,8 @@ async function runCli(argv: string[]): Promise<void> {
   // Offline deterministic 18-month 3-company preview/verification mode (zero DB mutation)
   if (
     options.command === "preview-trio" ||
-    (options.company === "trio" && (options.dryRun || options.command === "verify"))
+    (options.company === "trio" &&
+      (options.dryRun || options.command === "verify"))
   ) {
     const logger = new DemoLogger(options.json);
     const dataset = generateThreeCompanyDemoDataset({
@@ -278,6 +284,14 @@ async function runCli(argv: string[]): Promise<void> {
     // `seed` or `rebuild`
     const fyWindow = computeDemoFyWindows(options.asOf);
     const summaries: DemoSeedSummary[] = [];
+    const needsTrioDataset = specs.some((s) => s.target === "trio");
+    const trioDataset = needsTrioDataset
+      ? generateThreeCompanyDemoDataset({
+          asOf: options.asOf,
+          seed: options.seed,
+          months: options.months,
+        })
+      : null;
 
     for (const spec of specs) {
       if (options.command === "rebuild") {
@@ -352,6 +366,35 @@ async function runCli(argv: string[]): Promise<void> {
           communicationsLogged: sim.communicationCount,
           allocationCycleRuns: cpc.rentCycleRunCount + cpc.itCycleRunCount,
           needsAllocationItems: cpc.needsAllocationVoucherIds.length,
+        };
+      } else if (spec.target === "trio") {
+        const companyDataset = trioDataset?.companies.find(
+          (c) => c.slug === spec.slug,
+        );
+        if (!companyDataset) {
+          throw new Error(
+            `Trio dataset missing entry for slug "${spec.slug}".`,
+          );
+        }
+        const trio = await logger.phase(
+          `Seed ${spec.slug} live demo company`,
+          () => seedTrioCompany(sql, spec, companyDataset),
+          (r) =>
+            `${r.godownCount} godowns, ${r.dense.parties} parties, ${r.itemCount} items, ${r.dense.batches} batches, ${r.vouchersPosted} posted, ${r.vouchersDraft} drafts, ${r.dense.purchaseOrders} POs, ${r.dense.salesOrders} SOs, ${r.dense.bankStatementRows} bank rows, ${r.dense.gstr2bLines} GSTR-2B, ${r.dense.workTasks} tasks, ${r.dense.automations} auto, ${r.dense.captureDocs} OCR, ${r.dense.aiChats} chats, ${r.dense.aiStagedDrafts} AI drafts`,
+        );
+        await markDemoSeedCompleted(sql, spec.companyId, trio.ownerUserId, {
+          slug: spec.slug,
+          asOf: fyWindow.asOf,
+          seed: options.seed,
+          scale: options.scale,
+        });
+        counts = {
+          godowns: trio.godownCount,
+          accounts: trio.accountCount,
+          items: trio.itemCount,
+          vouchersPosted: trio.vouchersPosted,
+          vouchersDraft: trio.vouchersDraft,
+          ...trio.dense,
         };
       } else {
         const starter = await logger.phase(

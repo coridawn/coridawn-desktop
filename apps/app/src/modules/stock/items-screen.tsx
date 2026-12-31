@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { companyHref } from "@coridawn/config/handles";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@coridawn/contracts";
 import type { StockItemDefaultsSuggestion } from "@coridawn/services/cpc";
@@ -75,7 +76,13 @@ import {
 } from "@/app/(shell)/items/actions";
 import { downloadCatalogWorkbookAction } from "@/app/(shell)/import/actions";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
-import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
+import {
+  isLowStock,
+  isNonStockItem,
+  isOutOfStock,
+  isServiceItem,
+  tracksInventory,
+} from "./item-predicates";
 import {
   usePersistedTableColumns,
   type ManagedColumnMeta,
@@ -102,6 +109,7 @@ const ITEMS_TABLE_COLUMNS: ManagedColumnMeta[] = [
 
 /** Blank master. Amounts and dates stay strings so nothing becomes a float. */
 const EMPTY_ITEM: ItemForm = {
+  itemType: "stock",
   name: "",
   alias: "",
   description: "",
@@ -121,6 +129,7 @@ const EMPTY_ITEM: ItemForm = {
 };
 
 type ItemForm = {
+  itemType: "stock" | "service" | "non-stock";
   name: string;
   alias: string;
   description: string;
@@ -142,7 +151,9 @@ type ItemForm = {
 const blank = (value: string) => (value.trim() === "" ? null : value.trim());
 
 function toInput(form: ItemForm): ItemInput {
+  const isStock = form.itemType === "stock";
   return {
+    itemType: form.itemType,
     name: form.name.trim(),
     alias: blank(form.alias),
     description: blank(form.description),
@@ -152,12 +163,13 @@ function toInput(form: ItemForm): ItemInput {
     sellingPrice: blank(form.sellingPrice),
     buyingPrice: blank(form.buyingPrice),
     mrp: blank(form.mrp),
-    reorderLevel: blank(form.reorderLevel),
-    openingQuantity: blank(form.openingQuantity) ?? "0",
-    openingRate: blank(form.openingRate) ?? "0",
-    openingDate: form.openingDate ? (form.openingDate as IsoDate) : undefined,
-    godownId: form.godownId || null,
-    defaultGodownId: form.godownId || null,
+    reorderLevel: isStock ? blank(form.reorderLevel) : null,
+    openingQuantity: isStock ? (blank(form.openingQuantity) ?? "0") : "0",
+    openingRate: isStock ? (blank(form.openingRate) ?? "0") : "0",
+    openingDate:
+      isStock && form.openingDate ? (form.openingDate as IsoDate) : undefined,
+    godownId: isStock ? form.godownId || null : null,
+    defaultGodownId: isStock ? form.godownId || null : null,
     defaultCostCentreId: form.defaultCostCentreId ?? null,
     defaultProfitCentreId: form.defaultProfitCentreId ?? null,
   };
@@ -172,6 +184,11 @@ export function ItemsScreen({
 }) {
   const router = useRouter();
   const companyHandle = useCompanyHandle() ?? "default";
+  const hrefFor = useCallback(
+    (path: string) =>
+      companyHref(companyHandle === "default" ? null : companyHandle, path),
+    [companyHandle],
+  );
   const [isPending, startTransition] = useTransition();
   useAssistantPageContext({
     pathname: "/items",
@@ -254,9 +271,9 @@ export function ItemsScreen({
 
   const openEdit = useCallback(
     (item: StockItemRow) => {
-      router.push(`/items/${item.id}?edit=true`);
+      router.push(hrefFor(`/items/${item.id}?edit=true`));
     },
-    [router],
+    [router, hrefFor],
   );
 
   function save() {
@@ -332,24 +349,38 @@ export function ItemsScreen({
     [bundle.items],
   );
 
+  const stockItemsCount = useMemo(
+    () => bundle.items.filter(tracksInventory).length,
+    [bundle.items],
+  );
+
   const servicesCount = useMemo(
     () => bundle.items.filter(isServiceItem).length,
     [bundle.items],
   );
 
+  const nonStockCount = useMemo(
+    () => bundle.items.filter(isNonStockItem).length,
+    [bundle.items],
+  );
+
   const builtInTabs: SavedViewTabItem[] = useMemo(
     () => [
-      { id: "all", label: "All items", count: bundle.items.length },
+      { id: "all", label: "All", count: bundle.items.length },
+      { id: "stock", label: "Stock Items", count: stockItemsCount },
+      { id: "services", label: "Services", count: servicesCount },
+      { id: "non_stock", label: "Non-Stock", count: nonStockCount },
       { id: "low_stock", label: "Low stock", count: lowStockCount },
       { id: "out_of_stock", label: "Out of stock", count: outOfStockCount },
-      { id: "services", label: "Services", count: servicesCount },
       { id: "inactive", label: "Inactive", count: inactiveCount },
     ],
     [
       bundle.items.length,
+      stockItemsCount,
+      servicesCount,
+      nonStockCount,
       lowStockCount,
       outOfStockCount,
-      servicesCount,
       inactiveCount,
     ],
   );
@@ -367,9 +398,11 @@ export function ItemsScreen({
 
   const rowFilter = useCallback(
     (item: StockItemRow) => {
+      if (activeTab === "stock") return tracksInventory(item);
+      if (activeTab === "services") return isServiceItem(item);
+      if (activeTab === "non_stock") return isNonStockItem(item);
       if (activeTab === "low_stock") return isLowStock(item);
       if (activeTab === "out_of_stock") return isOutOfStock(item);
-      if (activeTab === "services") return isServiceItem(item);
       if (activeTab === "inactive") return !item.isActive;
       return true;
     },
@@ -482,6 +515,24 @@ export function ItemsScreen({
     [bundle.ledgers.income, bundle.ledgers.expense],
   );
 
+  const costCentreNamesById = useMemo(
+    () =>
+      Object.fromEntries(
+        (bundle.cpc?.costCentres ?? []).map((cc) => [cc.id, cc.name]),
+      ),
+    [bundle.cpc?.costCentres],
+  );
+  const profitCentreNamesById = useMemo(
+    () =>
+      Object.fromEntries(
+        (bundle.cpc?.profitCentres ?? []).map((pc) => [pc.id, pc.name]),
+      ),
+    [bundle.cpc?.profitCentres],
+  );
+
+  const [stockDisplayMode, setStockDisplayMode] = useState<"base" | "pack">(
+    "base",
+  );
   const columns = useMemo(
     () =>
       buildItemColumns({
@@ -489,10 +540,24 @@ export function ItemsScreen({
         openEdit,
         toggleActive,
         setConfirm,
+        hrefFor,
+        stockDisplayMode,
         warehouseNamesById,
         ledgerNamesById,
+        costCentreNamesById,
+        profitCentreNamesById,
       }),
-    [canWrite, openEdit, toggleActive, warehouseNamesById, ledgerNamesById],
+    [
+      canWrite,
+      openEdit,
+      toggleActive,
+      hrefFor,
+      stockDisplayMode,
+      warehouseNamesById,
+      ledgerNamesById,
+      costCentreNamesById,
+      profitCentreNamesById,
+    ],
   );
 
   const initialGridResult = useMemo<GridResult<StockItemRow>>(
@@ -535,43 +600,82 @@ export function ItemsScreen({
 
   const handleCellEdit = useCallback(
     async (rowId: string, columnId: string, rawValue: unknown) => {
-      if (columnId !== "selling" && columnId !== "reorderLevel") {
-        return { success: false, error: "Field is read-only inline" };
-      }
       const target = bundle.items.find((i) => i.id === rowId);
       if (!target) {
         return { success: false, error: "Item not found" };
       }
-      const str = String(rawValue ?? "").trim();
-      let normalized: string | null = null;
-      if (str) {
-        try {
-          const dec = new Decimal(str);
-          if (dec.isNegative()) {
-            return { success: false, error: "Value cannot be negative" };
-          }
-          normalized = dec.toFixed(2);
-        } catch {
-          return { success: false, error: "Enter a valid number" };
-        }
+
+      if (columnId === "status") {
+        const nextActive = String(rawValue ?? "").toLowerCase() === "active";
+        if (nextActive === target.isActive) return { success: true };
+        const res = await setItemActiveAction(target.id, nextActive);
+        if (!res.ok) return { success: false, error: res.error };
+        invalidateGridResource("items");
+        router.refresh();
+        return { success: true };
       }
+
+      const str = String(rawValue ?? "").trim();
+      let nextName = target.name;
+      let nextHsn = target.hsnSac;
+      let nextSelling = target.sellingPrice;
+      let nextReorder = target.reorderLevel;
+      let nextGodown = target.defaultGodownId;
+      let nextType: "stock" | "service" | "non-stock" =
+        isServiceItem(target)
+          ? "service"
+          : isNonStockItem(target)
+            ? "non-stock"
+            : "stock";
+
+      if (columnId === "name") {
+        if (!str) return { success: false, error: "Item name is required" };
+        nextName = str;
+      } else if (columnId === "hsn") {
+        nextHsn = str || null;
+      } else if (columnId === "warehouseName") {
+        nextGodown = str || null;
+      } else if (columnId === "type") {
+        const normalizedType = str.toLowerCase();
+        if (normalizedType === "service") nextType = "service";
+        else if (normalizedType === "non-stock") nextType = "non-stock";
+        else nextType = "stock";
+      } else if (columnId === "selling" || columnId === "reorderLevel") {
+        let normalized: string | null = null;
+        if (str) {
+          try {
+            const dec = new Decimal(str.replace(/,/g, "").replace(/[₹\s]/g, ""));
+            if (dec.isNegative()) {
+              return { success: false, error: "Value cannot be negative" };
+            }
+            normalized = dec.toFixed(2);
+          } catch {
+            return { success: false, error: "Enter a valid number" };
+          }
+        }
+        if (columnId === "selling") nextSelling = normalized;
+        else nextReorder = normalized;
+      } else {
+        return { success: false, error: "Field is read-only inline" };
+      }
+
       const input: ItemInput = {
-        name: target.name,
+        itemType: nextType,
+        name: nextName,
         alias: target.alias,
         description: target.description,
         stockGroupId: target.stockGroupId,
         unitId: target.unitId,
-        hsnSac: target.hsnSac,
-        sellingPrice: columnId === "selling" ? normalized : target.sellingPrice,
+        hsnSac: nextHsn,
+        sellingPrice: nextSelling,
         buyingPrice: target.buyingPrice,
         mrp: target.mrp,
-        reorderLevel:
-          columnId === "reorderLevel" ? normalized : target.reorderLevel,
+        reorderLevel: nextReorder,
         openingQuantity: target.openingQuantity ?? "0",
         openingRate: target.openingRate ?? "0",
         openingDate: target.openingDate ?? undefined,
-        godownId: target.defaultGodownId,
-        defaultGodownId: target.defaultGodownId,
+        godownId: nextGodown,
+        defaultGodownId: nextGodown,
         defaultCostCentreId: target.defaultCostCentreId ?? null,
         defaultProfitCentreId: target.defaultProfitCentreId ?? null,
       };
@@ -588,24 +692,27 @@ export function ItemsScreen({
 
   const hasActiveFilters = activeTab !== "all";
   const emptyMessage = hasActiveFilters ? (
-    <div className="flex flex-col items-center justify-center gap-2">
-      <p className="text-sm font-medium text-foreground">
-        No records match your active view.
-      </p>
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        onClick={() => {
-          setActiveTab("all");
-        }}
-        className="rounded-md px-3"
-      >
-        Clear view filter
-      </Button>
-    </div>
+    <EmptyState
+      illustration="system-search-empty"
+      illustrationSize="sm"
+      title="No matching results"
+      description="No records match your active view."
+      primaryAction={
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setActiveTab("all");
+          }}
+        >
+          Clear filters
+        </Button>
+      }
+    />
   ) : (
     <EmptyState
+      illustration="inventory-items-empty"
       icon={PackageIcon}
       title="No items found"
       description="Add the goods and services you buy and sell, and their opening stock."
@@ -649,7 +756,7 @@ export function ItemsScreen({
                 size="md"
                 onClick={() => setExportOpen(true)}
               >
-                <DownloadIcon aria-hidden="true" />
+                <DownloadIcon className="size-4" aria-hidden="true" />
                 Export
               </Button>
               <UniversalImportDialog
@@ -661,20 +768,13 @@ export function ItemsScreen({
                 }}
               />
               <Button
-                variant="secondary"
+                variant="primary"
                 size="md"
-                onClick={() => setQuickCreateOpen(true)}
+                render={<Link href={hrefFor("/items/new?type=stock")} />}
               >
-                <PlusIcon aria-hidden="true" />
-                Quick add
+                <PlusIcon className="size-4" aria-hidden="true" />
+                New Stock Item
               </Button>
-
-              <Link href="/items/new">
-                <Button variant="primary" size="md">
-                  <PlusIcon aria-hidden="true" />
-                  New item
-                </Button>
-              </Link>
             </div>
           )
         }
@@ -686,96 +786,145 @@ export function ItemsScreen({
         </p>
       )}
 
-      <div className="flex flex-col gap-3">
-        <SavedViewTabs
-          tabs={tabs}
-          value={activeTab}
-          onValueChange={(nextId) => {
-            setActiveTab(nextId);
-            colMgr.applyView(nextId);
-          }}
-          onSaveView={(name) => {
-            const created = colMgr.saveView(name, {});
-            setActiveTab(created.id);
-          }}
-          onRenameView={(id, newName) => colMgr.renameView(id, newName)}
-          onDeleteView={(id) => colMgr.deleteView(id)}
-        />
-
-        <DataGrid
-          cache={cacheConfig}
-          columns={columns}
-          rowFilter={rowFilter}
-          getRowId={(item) => item.id}
-          viewStorageKey="items"
-          exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
-          density="comfortable"
-          ariaLabel="Items table"
-          onRowClick={(item) => router.push(`/items/${item.id}`)}
-          onCellEdit={canWrite ? handleCellEdit : undefined}
-          emptyContent={emptyMessage}
-          features={{
-            sorting: true,
-            multiSort: true,
-            columnResizing: true,
-            columnPinning: true,
-            columnReordering: true,
-            columnVisibility: true,
-            stickyHeader: true,
-            densityControl: true,
-            savedViews: false,
-            filterBuilder: true,
-            grouping: true,
-            rowSelection: true,
-            bulkActions: true,
-            inlineEdit: canWrite,
-            footerAggregates: true,
-            export: false,
-            pagination: true,
-            virtualize: "auto",
-            contextMenu: true,
-            mobileCardView: true,
-          }}
-          bulkActions={[
-            ...(canWrite
-              ? [
-                  {
-                    id: "set-hsn-gst",
-                    label: "Set HSN & GST",
-                    onAction: (rowsSelected: StockItemRow[]) => {
-                      setSelectedIds(rowsSelected.map((r) => r.id));
-                      setBulkHsn("");
-                      setBulkGstRate("");
-                      setBulkTaxError(null);
-                      setBulkTaxOpen(true);
-                    },
+      <DataGrid
+        headerTabs={
+          <SavedViewTabs
+            tabs={tabs}
+            value={activeTab}
+            onValueChange={(nextId) => {
+              setActiveTab(nextId);
+              colMgr.applyView(nextId);
+            }}
+            onSaveView={(name) => {
+              const created = colMgr.saveView(name, {});
+              setActiveTab(created.id);
+            }}
+            onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+            onDeleteView={(id) => colMgr.deleteView(id)}
+          />
+        }
+        toolbarExtra={
+          <div className="inline-flex h-8 shrink-0 items-center gap-1.5">
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              Stock:
+            </span>
+            <div
+              role="group"
+              aria-label="Stock display unit"
+              className="inline-flex h-8 items-center rounded-control border border-grid-border bg-surface-secondary p-0.5"
+            >
+              <Button
+                type="button"
+                size="sm"
+                shape="control"
+                variant="tertiary"
+                aria-pressed={stockDisplayMode === "base"}
+                onClick={() => setStockDisplayMode("base")}
+                className={
+                  stockDisplayMode === "base"
+                    ? "h-7 rounded-sm bg-card px-2.5 text-xs font-medium text-foreground shadow-100 hover:bg-card"
+                    : "h-7 rounded-sm px-2.5 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+                }
+              >
+                Base unit
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                shape="control"
+                variant="tertiary"
+                aria-pressed={stockDisplayMode === "pack"}
+                onClick={() => setStockDisplayMode("pack")}
+                className={
+                  stockDisplayMode === "pack"
+                    ? "h-7 rounded-sm bg-card px-2.5 text-xs font-medium text-foreground shadow-100 hover:bg-card"
+                    : "h-7 rounded-sm px-2.5 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+                }
+              >
+                Pack view
+              </Button>
+            </div>
+          </div>
+        }
+        cache={cacheConfig}
+        columns={columns}
+        rowFilter={rowFilter}
+        getRowId={(item) => item.id}
+        viewStorageKey="items"
+        exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
+        density="comfortable"
+        ariaLabel="Items table"
+        entityLabel="item"
+        entityPluralLabel="items"
+        getRowHref={(item) => hrefFor(`/items/${item.id}`)}
+        onCellEdit={canWrite ? handleCellEdit : undefined}
+        onArchiveRow={canWrite ? (item) => toggleActive(item) : undefined}
+        onDeleteRow={canWrite ? (item) => setConfirm(item) : undefined}
+        emptyContent={emptyMessage}
+        features={{
+          sorting: true,
+          multiSort: true,
+          columnResizing: true,
+          columnPinning: true,
+          columnReordering: true,
+          columnVisibility: true,
+          stickyHeader: true,
+          densityControl: true,
+          fullscreen: false,
+          shortcutsOverlay: false,
+          savedViews: false,
+          filterBuilder: true,
+          grouping: true,
+          rowSelection: true,
+          bulkActions: true,
+          inlineEdit: canWrite,
+          spreadsheetNav: true,
+          footerAggregates: true,
+          export: true,
+          pagination: true,
+          virtualize: "auto",
+          contextMenu: true,
+          mobileCardView: true,
+        }}
+        bulkActions={[
+          ...(canWrite
+            ? [
+                {
+                  id: "set-hsn-gst",
+                  label: "Set HSN & GST",
+                  onAction: (rowsSelected: StockItemRow[]) => {
+                    setSelectedIds(rowsSelected.map((r) => r.id));
+                    setBulkHsn("");
+                    setBulkGstRate("");
+                    setBulkTaxError(null);
+                    setBulkTaxOpen(true);
                   },
-                ]
-              : []),
-            {
-              id: "export-selected",
-              label: "Export selected",
-              icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
-              onAction: (rowsSelected: StockItemRow[]) => exportCsv(rowsSelected),
-            },
-            ...(canWrite
-              ? [
-                  {
-                    id: "delete-selected",
-                    label: "Delete",
-                    tone: "critical" as const,
-                    icon: <TrashIcon className="size-3.5" aria-hidden="true" />,
-                    onAction: (rowsSelected: StockItemRow[]) => {
-                      setSelectedIds(rowsSelected.map((r) => r.id));
-                      setBulkDeleteError(null);
-                      setBulkDeleteOpen(true);
-                    },
+                },
+              ]
+            : []),
+          {
+            id: "export-selected",
+            label: "Export selected",
+            icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
+            onAction: (rowsSelected: StockItemRow[]) => exportCsv(rowsSelected),
+          },
+          ...(canWrite
+            ? [
+                {
+                  id: "delete-selected",
+                  label: "Delete",
+                  tone: "critical" as const,
+                  icon: <TrashIcon className="size-3.5" aria-hidden="true" />,
+                  onAction: (rowsSelected: StockItemRow[]) => {
+                    setSelectedIds(rowsSelected.map((r) => r.id));
+                    setBulkDeleteError(null);
+                    setBulkDeleteOpen(true);
                   },
-                ]
-              : []),
-          ]}
-        />
-      </div>
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <ItemChooserDialog
         open={chooserOpen}
@@ -810,7 +959,9 @@ export function ItemsScreen({
         onOpenChange={setItemOpen}
         title={editing ? "Edit item" : "New item"}
         description="Rates and quantities are kept exact, never rounded."
-        fullPageHref={editing ? `/items/${editing.id}?edit=true` : "/items/new"}
+        fullPageHref={hrefFor(
+          editing ? `/items/${editing.id}?edit=true` : "/items/new",
+        )}
         footer={
           <>
             <Button
@@ -868,7 +1019,8 @@ export function ItemsScreen({
                   )}
                   {itemDefaultsSug.uom && (
                     <Badge variant="secondary">
-                      UOM: {itemDefaultsSug.uom.symbol ?? itemDefaultsSug.uom.name}
+                      UOM:{" "}
+                      {itemDefaultsSug.uom.symbol ?? itemDefaultsSug.uom.name}
                     </Badge>
                   )}
                   {itemDefaultsSug.hsnSac && (
@@ -914,6 +1066,35 @@ export function ItemsScreen({
               </div>
             )}
           <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="item-type" label="Item type">
+              <Picker
+                id="item-type"
+                items={[
+                  { value: "stock", label: "Stock item (tracked inventory)" },
+                  { value: "service", label: "Service (SAC / no stock)" },
+                  { value: "non-stock", label: "Non-stock (consumable)" },
+                ]}
+                placeholder="Stock item"
+                value={form.itemType}
+                onChange={(val) => {
+                  const nextType =
+                    val === "service" || val === "non-stock" ? val : "stock";
+                  setForm({
+                    ...form,
+                    itemType: nextType,
+                    ...(nextType !== "stock"
+                      ? {
+                          openingQuantity: "",
+                          openingRate: "",
+                          openingDate: "",
+                          godownId: "",
+                          reorderLevel: "",
+                        }
+                      : {}),
+                  });
+                }}
+              />
+            </Field>
             <Field id="item-name" label="Item name" required>
               <Input
                 id="item-name"

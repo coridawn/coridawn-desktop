@@ -93,9 +93,7 @@ export function StudioTour({
       <div className="flex items-center justify-between pb-1">
         <div className="flex items-center gap-1.5 text-info-foreground">
           <SparklesIcon className="size-3.5" />
-          <span className="text-caption font-semibold uppercase tracking-wider">
-            Quick Studio Guide
-          </span>
+          <span className="text-caption font-semibold">Quick Studio Guide</span>
         </div>
         <Button
           type="button"

@@ -51,10 +51,7 @@ describe("P2-01 18-Month 3-Company Indian Demo Seeder", () => {
       taxableValue: "100.25",
     });
     // 100.25 * 5% = 5.0125 -> 5.01 -> CGST 2.51, SGST 2.50 (exact sum)
-    assert.equal(
-      new Decimal(odd.cgst).plus(odd.sgst).toFixed(2),
-      odd.totalTax,
-    );
+    assert.equal(new Decimal(odd.cgst).plus(odd.sgst).toFixed(2), odd.totalTax);
 
     const inter = computeGstBreakdown({
       supplyType: "b2b",

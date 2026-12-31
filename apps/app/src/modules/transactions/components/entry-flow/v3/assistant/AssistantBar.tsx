@@ -392,7 +392,7 @@ export function AssistantBar({
   return (
     <>
       <div
-        className="fixed inset-0 z-40 bg-foreground/10 backdrop-blur-[1px]"
+        className="fixed inset-0 z-40 bg-foreground/10"
         onClick={() => setIsOpen(false)}
       />
 

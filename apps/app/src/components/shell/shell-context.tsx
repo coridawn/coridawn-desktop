@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
+import type { ModuleBadgeId } from "@coridawn/ui";
 import { companyHref, stripCompanyPrefix } from "@coridawn/config/handles";
+import {
+  MAX_PINNED_MODULES,
+  getPinnedModulesForMode,
+  resolveActiveAppModule,
+} from "@/config/app-modules";
 import {
   DEFAULT_WORKSPACE_MODE,
   matchTallyShortcut,
@@ -42,6 +48,8 @@ export interface ShellContextValue {
   prefs: ShellPrefs;
   /** True when pathname starts with /settings */
   isSettingsMode: boolean;
+  /** True on full-bleed Document Studio routes (/settings/document-types/new, /studio/[id], /[id]/edit) */
+  isStudioLayout: boolean;
   /** True on distraction-free focus flows (/billing/plans, /billing/checkout, /import) */
   isFocusLayout: boolean;
   /** Active primary group ID ("home" | "business" | "books" | null) */
@@ -56,8 +64,11 @@ export interface ShellContextValue {
   isSecondaryVisible: boolean;
   /** Secondary sidebar collapsed state per section */
   secondaryCollapsedBySection: Record<string, boolean>;
-  /** Effective primary sidebar collapsed state (always true in settings mode or when secondary sidebar is active) */
+  /** Effective primary sidebar collapsed state (always true in settings mode, secondary sidebar, focus layout, or Scout auto-rail) */
   isRail: boolean;
+  /** True when the open Scout panel auto-collapsed the left sidebar on viewports < 1600px */
+  scoutAutoRail: boolean;
+  setScoutAutoRail: (next: boolean) => void;
   /** User's explicit collapsed preference */
   collapsed: boolean;
   hideAdvanced: boolean;
@@ -98,6 +109,15 @@ export interface ShellContextValue {
   /** Active URL company handle (/c/{handle}/...) */
   companyHandle: string | null;
   hrefFor: (path: string) => string;
+  /** Resolved active 12-module ID (null on Home and Settings) */
+  activeModuleId: ModuleBadgeId | null;
+  /** Pinned modules shown in the Primary Rail PINNED section for current mode */
+  pinnedModules: ModuleBadgeId[];
+  setPinnedModules: (modules: ModuleBadgeId[]) => void;
+  togglePinnedModule: (moduleId: ModuleBadgeId) => void;
+  /** Whether the Customize rail & bookmarks modal is open */
+  customizeOpen: boolean;
+  setCustomizeOpen: React.Dispatch<React.SetStateAction<boolean>>;
   /** Workspace experience mode: Founder Simple (plain English) vs CA Pro (Tally F4–F9 + compact density) */
   workspaceMode: WorkspaceMode;
   isCaPro: boolean;
@@ -108,6 +128,25 @@ export interface ShellContextValue {
 }
 
 const ShellContext = React.createContext<ShellContextValue | null>(null);
+
+export function isDocumentStudioRoute(pathname: string): boolean {
+  return (
+    pathname === "/settings/document-types/new" ||
+    pathname.startsWith("/settings/document-types/studio/") ||
+    /^\/settings\/document-types\/[^/]+\/edit$/.test(pathname)
+  );
+}
+
+export function isVoucherStudioRoute(pathname: string): boolean {
+  return (
+    pathname === "/sales/invoices/new" ||
+    pathname === "/vouchers/new" ||
+    pathname === "/purchases/orders/new" ||
+    pathname === "/purchases/grn/new" ||
+    pathname === "/sales/credit-notes/new" ||
+    pathname === "/purchases/debit-notes/new"
+  );
+}
 
 export function isFocusLayoutRoute(pathname: string): boolean {
   return (
@@ -156,7 +195,8 @@ export function ShellProvider({
     [companyHandle],
   );
   const router = useRouter();
-  const isSettingsMode = pathname.startsWith("/settings");
+  const isStudioLayout = isDocumentStudioRoute(pathname);
+  const isSettingsMode = pathname.startsWith("/settings") && !isStudioLayout;
   const isFocusLayout = isFocusLayoutRoute(pathname);
 
   const [prefs, setPrefs] = React.useState<ShellPrefs>(initialPrefs);
@@ -198,9 +238,11 @@ export function ShellProvider({
     React.useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
+  const [customizeOpen, setCustomizeOpen] = React.useState(false);
   const [drilldownSectionId, setDrilldownSectionId] = React.useState<
     string | null
   >(null);
+  const [scoutAutoRail, setScoutAutoRail] = React.useState(false);
   const [gotoShortcutsEnabled, setGotoShortcutsEnabled] = React.useState(
     initialGotoShortcutsEnabled,
   );
@@ -214,32 +256,42 @@ export function ShellProvider({
     [isSettingsMode, pathname],
   );
 
+  const activeModuleId = React.useMemo(
+    () => (isSettingsMode ? null : resolveActiveAppModule(pathname)),
+    [isSettingsMode, pathname],
+  );
+
   const activeGroupId = resolved?.groupId ?? null;
-  const activeSectionId = resolved?.parentId ?? null;
+  const activeSectionId = resolved?.parentId ?? activeModuleId ?? null;
   const activeChildId = resolved?.childId ?? null;
   const activeParentEntry = activeSectionId
     ? (NAV_BY_ID.get(activeSectionId) ?? null)
     : null;
 
   const isSectionSecondary =
-    activeParentEntry !== null &&
-    isSectionSidebarEnabled() &&
-    resolvePresentation(activeParentEntry) === "secondary";
+    !isSettingsMode &&
+    (activeModuleId !== null ||
+      (activeParentEntry !== null &&
+        isSectionSidebarEnabled() &&
+        resolvePresentation(activeParentEntry) === "secondary"));
 
   const secondaryCollapsedBySection = React.useMemo(
     () => prefs.secondaryCollapsed ?? {},
     [prefs.secondaryCollapsed],
   );
 
-  // Secondary sidebar automatically opens whenever a secondary section is active (and not in settings or focus layout)
+  const secondaryToggleKey = activeModuleId ?? activeSectionId;
+
+  // Contextual Secondary Sidebar stays closed on Home and opens cleanly inside multi-page modules
   const isSecondaryVisible =
-    !isSettingsMode && !isFocusLayout && isSectionSecondary;
+    !isSettingsMode &&
+    !isFocusLayout &&
+    secondaryToggleKey !== null &&
+    isSectionSecondary &&
+    !secondaryCollapsedBySection[secondaryToggleKey];
 
-  const primaryRailForced =
-    isSettingsMode || isSecondaryVisible || isFocusLayout;
-
-  // Auto-rail: primary turns into rail if settings mode, secondary is visible, focus flow is active, or explicit preference
-  const isRail = primaryRailForced || prefs.collapsed;
+  // Desktop QuickBooks shell always renders the 76px labeled primary icon rail
+  const isRail = true;
 
   // Clear pendingHref & progress bar whenever pathname updates
   React.useEffect(() => {
@@ -290,27 +342,25 @@ export function ShellProvider({
     setDrilldownSectionId(null);
   }, [pathname]);
 
-  // Fallback sync from localStorage only if cookie was not set yet
+  // Hydrate persisted client shell prefs (including pinnedByMode & secondaryCollapsed) on mount
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      if (document.cookie.includes("isp_shell_prefs=")) return;
       const stored = window.localStorage.getItem(SHELL_PREFS_STORAGE_KEY);
       if (!stored) return;
       const parsed = JSON.parse(stored) as Partial<ShellPrefs>;
-      if (typeof parsed.collapsed === "boolean") {
-        setPrefs((prev) => ({
-          collapsed: parsed.collapsed ?? prev.collapsed,
-          hideAdvanced: parsed.hideAdvanced ?? prev.hideAdvanced,
-          openGroups: {
-            business: parsed.openGroups?.business ?? prev.openGroups.business,
-            books: parsed.openGroups?.books ?? prev.openGroups.books,
-          },
-          secondaryCollapsed:
-            parsed.secondaryCollapsed ?? prev.secondaryCollapsed,
-          effectsMode: parseEffectsMode(parsed.effectsMode ?? prev.effectsMode),
-        }));
-      }
+      setPrefs((prev) => ({
+        collapsed: parsed.collapsed ?? prev.collapsed,
+        hideAdvanced: parsed.hideAdvanced ?? prev.hideAdvanced,
+        openGroups: {
+          business: parsed.openGroups?.business ?? prev.openGroups.business,
+          books: parsed.openGroups?.books ?? prev.openGroups.books,
+        },
+        secondaryCollapsed:
+          parsed.secondaryCollapsed ?? prev.secondaryCollapsed,
+        effectsMode: parseEffectsMode(parsed.effectsMode ?? prev.effectsMode),
+        pinnedByMode: parsed.pinnedByMode ?? prev.pinnedByMode,
+      }));
     } catch {
       // ignore
     }
@@ -340,7 +390,7 @@ export function ShellProvider({
 
   const toggleSecondary = React.useCallback(
     (targetSectionId?: string) => {
-      const section = targetSectionId ?? activeSectionId;
+      const section = targetSectionId ?? secondaryToggleKey;
       if (!section) return;
       updatePrefs((prev) => {
         const current = Boolean(prev.secondaryCollapsed?.[section]);
@@ -353,7 +403,47 @@ export function ShellProvider({
         };
       });
     },
-    [activeSectionId, updatePrefs],
+    [secondaryToggleKey, updatePrefs],
+  );
+
+  const pinnedModules = React.useMemo(
+    () => getPinnedModulesForMode(workspaceMode, prefs.pinnedByMode),
+    [workspaceMode, prefs.pinnedByMode],
+  );
+
+  const setPinnedModules = React.useCallback(
+    (modules: ModuleBadgeId[]) => {
+      const next = Array.from(new Set(modules)).slice(0, MAX_PINNED_MODULES);
+      updatePrefs((prev) => ({
+        ...prev,
+        pinnedByMode: {
+          ...(prev.pinnedByMode ?? {}),
+          [workspaceMode]: next,
+        },
+      }));
+    },
+    [updatePrefs, workspaceMode],
+  );
+
+  const togglePinnedModule = React.useCallback(
+    (moduleId: ModuleBadgeId) => {
+      const current = getPinnedModulesForMode(
+        workspaceMode,
+        prefs.pinnedByMode,
+      );
+      const exists = current.includes(moduleId);
+      const next = exists
+        ? current.filter((id) => id !== moduleId)
+        : [...current, moduleId].slice(0, MAX_PINNED_MODULES);
+      updatePrefs((prev) => ({
+        ...prev,
+        pinnedByMode: {
+          ...(prev.pinnedByMode ?? {}),
+          [workspaceMode]: next,
+        },
+      }));
+    },
+    [prefs.pinnedByMode, updatePrefs, workspaceMode],
   );
 
   const toggleHideAdvanced = React.useCallback(() => {
@@ -554,6 +644,7 @@ export function ShellProvider({
     () => ({
       prefs,
       isSettingsMode,
+      isStudioLayout,
       isFocusLayout,
       activeGroupId,
       activeSectionId,
@@ -562,6 +653,8 @@ export function ShellProvider({
       isSecondaryVisible,
       secondaryCollapsedBySection,
       isRail,
+      scoutAutoRail,
+      setScoutAutoRail,
       collapsed: prefs.collapsed,
       hideAdvanced: prefs.hideAdvanced,
       openGroups: prefs.openGroups,
@@ -595,6 +688,12 @@ export function ShellProvider({
       currency,
       companyHandle,
       hrefFor,
+      activeModuleId,
+      pinnedModules,
+      setPinnedModules,
+      togglePinnedModule,
+      customizeOpen,
+      setCustomizeOpen,
       workspaceMode,
       isCaPro: workspaceMode === "ca_pro",
       isFounderSimple: workspaceMode === "founder",
@@ -605,6 +704,7 @@ export function ShellProvider({
     [
       prefs,
       isSettingsMode,
+      isStudioLayout,
       isFocusLayout,
       activeGroupId,
       activeSectionId,
@@ -613,6 +713,7 @@ export function ShellProvider({
       isSecondaryVisible,
       secondaryCollapsedBySection,
       isRail,
+      scoutAutoRail,
       mobileDrawerOpen,
       commandOpen,
       drilldownSectionId,
@@ -640,6 +741,12 @@ export function ShellProvider({
       currency,
       companyHandle,
       hrefFor,
+      activeModuleId,
+      pinnedModules,
+      setPinnedModules,
+      togglePinnedModule,
+      customizeOpen,
+      setCustomizeOpen,
       workspaceMode,
       setWorkspaceMode,
       toggleWorkspaceMode,

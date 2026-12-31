@@ -3,10 +3,13 @@
 Run after deploying `web`, `accounts`, and `app` to your live domain `<ROOT_DOMAIN>`.
 
 ## 1. Automated Read-Only Smoke Script
+
 ```bash
 node scripts/smoke-live.mjs --root <ROOT_DOMAIN>
 ```
+
 What `smoke-live.mjs` verifies (strictly read-only):
+
 1. `GET https://www.<ROOT_DOMAIN>/api/health` -> `200`, `{ ok: true, service: "web" }`
 2. `GET https://accounts.<ROOT_DOMAIN>/api/health` -> `200`, `{ ok: true, service: "accounts" }`
 3. `GET https://app.<ROOT_DOMAIN>/api/health` -> `200`, `{ ok: true, service: "app" }`
@@ -17,6 +20,7 @@ What `smoke-live.mjs` verifies (strictly read-only):
 8. Unauthenticated `GET https://app.<ROOT_DOMAIN>/dashboard` redirects (`307`/`302`) to `https://accounts.<ROOT_DOMAIN>/sign-in?...`
 
 ## 2. Manual Post-Deploy Checks (Owner Browser)
+
 1. **Unknown Host Check (expects HTTP `421`):**
    ```bash
    curl -i --resolve invalid.<ROOT_DOMAIN>:443:<APP_VERCEL_IP> https://invalid.<ROOT_DOMAIN>/

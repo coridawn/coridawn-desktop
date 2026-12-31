@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
+import { resolveChainedFactorsToBase } from "../inventory/unit-conversion";
 import {
   D,
   ensureMoneyDecimalConfig,
@@ -397,6 +398,10 @@ export type ItemInput = {
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
   enforceSoftAck?: boolean;
+  overrideReason?: string | null;
+  userRole?: string | null;
+  importBatchId?: string | null;
+  bypassRbacCheck?: boolean;
 };
 
 export type MissingMasterCreateInput =
@@ -413,6 +418,11 @@ export type MissingMasterCreateInput =
       parentName?: string | null;
     }
   | {
+      kind: "stock_category";
+      name: string;
+      parentName?: string | null;
+    }
+  | {
       kind: "godown";
       name: string;
     };
@@ -421,6 +431,7 @@ export type CreateItemWithMissingMastersResult = {
   item: StockItemRow;
   createdUnits: UnitRow[];
   createdGroups: StockGroupRow[];
+  createdCategories?: StockCategoryRow[];
   createdGodowns: GodownRow[];
 };
 
@@ -645,7 +656,7 @@ function buildItemSelect(includeLineGranularityCols: boolean) {
          ROUND(
            CASE
              WHEN (
-               COALESCE(i.item_type, 'stock') = 'service'
+               COALESCE(i.item_type, 'stock') <> 'stock'
                OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
              )
                THEN 0::numeric
@@ -658,7 +669,7 @@ function buildItemSelect(includeLineGranularityCols: boolean) {
          ROUND(
            CASE
              WHEN (
-               COALESCE(i.item_type, 'stock') = 'service'
+               COALESCE(i.item_type, 'stock') <> 'stock'
                OR (i.item_type IS NULL AND COALESCE(i.hsn_sac, '') LIKE '99%' AND i.unit_id IS NULL AND COALESCE(BTRIM(i.base_unit), '') = '' AND COALESCE(i.opening_quantity, 0) = 0)
              )
                THEN 0::numeric
@@ -1205,6 +1216,12 @@ export function createStockMasters(): StockMasters {
       base_unit_id: string;
       base_unit_name: string;
       base_unit_symbol: string | null;
+      parent_unit_id: string | null;
+      parent_unit_name: string | null;
+      parent_unit_symbol: string | null;
+      parent_factor: string | null;
+      purchase_rate: string | null;
+      sales_rate: string | null;
       factor: string;
       role: ItemUnitRole;
       sort_order: number;
@@ -1212,10 +1229,15 @@ export function createStockMasters(): StockMasters {
       SELECT iuc.id::text, iuc.item_id::text,
              iuc.alt_unit_id::text, au.name AS alt_unit_name, au.symbol AS alt_unit_symbol,
              iuc.base_unit_id::text, bu.name AS base_unit_name, bu.symbol AS base_unit_symbol,
+             iuc.parent_unit_id::text, pu.name AS parent_unit_name, pu.symbol AS parent_unit_symbol,
+             iuc.parent_factor::text,
+             iuc.purchase_rate::text,
+             iuc.sales_rate::text,
              iuc.factor::text, COALESCE(iuc.role, 'both') AS role, iuc.sort_order
       FROM item_unit_conversion iuc
       JOIN unit au ON au.id = iuc.alt_unit_id AND au.company_id = iuc.company_id
       JOIN unit bu ON bu.id = iuc.base_unit_id AND bu.company_id = iuc.company_id
+      LEFT JOIN unit pu ON pu.id = iuc.parent_unit_id AND pu.company_id = iuc.company_id
       WHERE iuc.company_id = ${companyId}::uuid
         ${itemFilter}
       ORDER BY iuc.sort_order ASC, au.name ASC
@@ -1229,6 +1251,12 @@ export function createStockMasters(): StockMasters {
       baseUnitId: r.base_unit_id,
       baseUnitName: r.base_unit_name,
       baseUnitSymbol: r.base_unit_symbol,
+      parentUnitId: r.parent_unit_id ?? null,
+      parentUnitName: r.parent_unit_name ?? null,
+      parentUnitSymbol: r.parent_unit_symbol ?? null,
+      parentFactor: r.parent_factor ?? null,
+      purchaseRate: r.purchase_rate ?? null,
+      salesRate: r.sales_rate ?? null,
       factor: r.factor,
       role: r.role ?? "both",
       sortOrder: parseInt(String(r.sort_order ?? 0), 10) || 0,
@@ -1249,9 +1277,16 @@ export function createStockMasters(): StockMasters {
     `);
     const normalized = validateItemUnitConversions(baseUnitId, conversions);
     if (normalized.length === 0) return [];
+    const resolvedRows = resolveChainedFactorsToBase(baseUnitId, normalized);
 
     const unitIds = Array.from(
-      new Set(normalized.flatMap((c) => [c.altUnitId, c.baseUnitId])),
+      new Set(
+        resolvedRows.flatMap((c) =>
+          [c.altUnitId, c.baseUnitId, c.parentUnitId].filter((x): x is string =>
+            Boolean(x),
+          ),
+        ),
+      ),
     );
     const validUnits = await tx.execute<{ id: string }>(sql`
       SELECT id::text FROM unit
@@ -1262,19 +1297,24 @@ export function createStockMasters(): StockMasters {
         )})
     `);
     const validSet = new Set(validUnits.map((u) => u.id));
-    for (const row of normalized) {
-      if (!validSet.has(row.altUnitId) || !validSet.has(row.baseUnitId)) {
+    for (const row of resolvedRows) {
+      if (
+        !validSet.has(row.altUnitId) ||
+        !validSet.has(row.baseUnitId) ||
+        (row.parentUnitId && !validSet.has(row.parentUnitId))
+      ) {
         throw new Error(
-          "Referenced alternate or base unit does not exist in this company.",
+          "Referenced alternate, parent, or base unit does not exist in this company.",
         );
       }
     }
 
-    for (const row of normalized) {
+    for (const row of resolvedRows) {
+      const effectiveFactor = row.resolvedFactorToBase;
       let ratioNum: string | null;
       let ratioDen: string | null;
       try {
-        const reduced = reduceUnitRatio(row.factor, 1);
+        const reduced = reduceUnitRatio(effectiveFactor, 1);
         ratioNum = reduced.numerator.toString();
         ratioDen = reduced.denominator.toString();
       } catch {
@@ -1283,11 +1323,17 @@ export function createStockMasters(): StockMasters {
       }
       await tx.execute(sql`
         INSERT INTO item_unit_conversion (
-          company_id, item_id, alt_unit_id, base_unit_id, factor, numerator, denominator, role, sort_order
+          company_id, item_id, alt_unit_id, base_unit_id,
+          parent_unit_id, parent_factor, purchase_rate, sales_rate,
+          factor, numerator, denominator, role, sort_order
         ) VALUES (
           ${scope.companyId}::uuid, ${stockItemId}::uuid,
           ${row.altUnitId}::uuid, ${row.baseUnitId}::uuid,
-          ${row.factor}::numeric, ${ratioNum}::bigint, ${ratioDen}::bigint,
+          ${row.parentUnitId ? sql`${row.parentUnitId}::uuid` : sql`NULL`},
+          ${row.parentFactor ? sql`${row.parentFactor}::numeric` : sql`NULL`},
+          ${row.purchaseRate ? sql`${row.purchaseRate}::numeric` : sql`NULL`},
+          ${row.salesRate ? sql`${row.salesRate}::numeric` : sql`NULL`},
+          ${effectiveFactor}::numeric, ${ratioNum}::bigint, ${ratioDen}::bigint,
           ${row.role}, ${row.sortOrder}
         )
       `);
@@ -1414,7 +1460,8 @@ export function createStockMasters(): StockMasters {
     stockItemId: string,
   ): Promise<StockItemRow | null> {
     const caps = await getCpcSchemaCapsInTx(tx);
-    const rows = await tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
+    const rows =
+      await tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
       WHERE i.company_id = ${companyId}::uuid AND i.id = ${stockItemId}::uuid
       LIMIT 1
     `);
@@ -1601,11 +1648,16 @@ export function createStockMasters(): StockMasters {
         sku: input.sku ?? null,
         alias: input.alias ?? null,
         barcode: input.barcode ?? null,
+        hsnSac: input.hsnSac ?? null,
       },
       {
         acknowledgeSimilar: input.acknowledgeSimilar,
         acknowledgedMatchIds: input.acknowledgedMatchIds,
         enforceSoftAck: input.enforceSoftAck,
+        overrideReason: input.overrideReason,
+        userRole: input.userRole,
+        importBatchId: input.importBatchId,
+        bypassRbacCheck: input.bypassRbacCheck,
       },
     );
     const effectiveMinOrder =
@@ -1635,15 +1687,26 @@ export function createStockMasters(): StockMasters {
       );
     }
 
-    const effectiveTrackExpiry = Boolean(input.trackExpiry);
+    const rawItemType = input.itemType?.trim().toLowerCase();
+    const normalizedItemType =
+      rawItemType === "service"
+        ? "service"
+        : rawItemType === "non-stock" || rawItemType === "non_stock"
+          ? "non-stock"
+          : "stock";
+    const isStockItem = normalizedItemType === "stock";
+    const effectiveTrackExpiry = isStockItem && Boolean(input.trackExpiry);
     const effectiveBatchWise =
-      Boolean(input.isBatchWise) || effectiveTrackExpiry;
-    const firstOpeningGodownId =
-      input.openingBalances?.find((r) => Boolean(r.godownId))?.godownId ??
-      input.godownId ??
-      null;
-    const effectiveDefaultGodownId =
-      input.defaultGodownId ?? firstOpeningGodownId ?? null;
+      isStockItem && (Boolean(input.isBatchWise) || effectiveTrackExpiry);
+    const effectiveSerialWise = isStockItem && Boolean(input.isSerialWise);
+    const firstOpeningGodownId = isStockItem
+      ? (input.openingBalances?.find((r) => Boolean(r.godownId))?.godownId ??
+        input.godownId ??
+        null)
+      : null;
+    const effectiveDefaultGodownId = isStockItem
+      ? (input.defaultGodownId ?? firstOpeningGodownId ?? null)
+      : null;
     const caps = await getCpcSchemaCapsInTx(tx);
     const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
     const rows = await tx.execute<{ id: string }>(sql`
@@ -1714,7 +1777,7 @@ export function createStockMasters(): StockMasters {
         ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
         true,
         ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`NULL`},
-        ${input.gstSupplyType ?? (input.itemType === "service" ? "services" : "goods")},
+        ${input.gstSupplyType ?? (normalizedItemType === "service" ? "services" : "goods")},
         ${input.taxInclusive ?? false},
         ${input.isTaxInclusivePurchase ?? false},
         ${input.isNonGst ?? false},
@@ -1727,7 +1790,7 @@ export function createStockMasters(): StockMasters {
         ${input.cessPerUnitPaise ?? 0},
         ${input.taxEffectiveFrom ? sql`${input.taxEffectiveFrom}::date` : sql`NULL`},
         ${input.status ?? "active"},
-        ${input.itemType ?? "stock"},
+        ${normalizedItemType},
         ${input.vendor ?? null},
         ${input.preferredSupplierId ? sql`${input.preferredSupplierId}::uuid` : sql`NULL`},
         ${input.supplierPartNumber ?? null},
@@ -1754,7 +1817,7 @@ export function createStockMasters(): StockMasters {
         ${effectiveTrackExpiry},
         ${input.shelfLifeDays ?? null},
         ${input.expiryAlertDays ?? 30},
-        ${input.isSerialWise ?? false},
+        ${effectiveSerialWise},
         ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
         ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
         ${input.salesDescription ?? null},
@@ -1915,7 +1978,7 @@ export function createStockMasters(): StockMasters {
         scope.userId,
         async (tx) => {
           const caps = await getCpcSchemaCapsInTx(tx);
-          const [itemRows, groupRows] = await Promise.all([
+          const [itemRows, groupRows, convRows] = await Promise.all([
             tx.execute<ItemSqlRow>(sql`${buildItemSelect(caps.hasLineGranularityCols)}
               WHERE i.company_id = ${scope.companyId}::uuid
                 ${
@@ -1940,12 +2003,84 @@ export function createStockMasters(): StockMasters {
               FROM stock_group
               WHERE company_id = ${scope.companyId}::uuid
             `),
+            tx.execute<{
+              id: string;
+              itemId: string;
+              altUnitId: string;
+              altUnitSymbol: string | null;
+              altUnitName: string;
+              baseUnitId: string;
+              baseUnitSymbol: string | null;
+              baseUnitName: string;
+              parentUnitId: string | null;
+              parentUnitSymbol: string | null;
+              parentUnitName: string | null;
+              parentFactor: string | null;
+              purchaseRate: string | null;
+              salesRate: string | null;
+              factor: string;
+              role: "both" | "purchase" | "sales" | "packaging";
+              sortOrder: number;
+            }>(sql`
+              SELECT c.id::text AS id,
+                     c.item_id::text AS "itemId",
+                     c.alt_unit_id::text AS "altUnitId",
+                     u.symbol AS "altUnitSymbol",
+                     u.name AS "altUnitName",
+                     c.base_unit_id::text AS "baseUnitId",
+                     bu.symbol AS "baseUnitSymbol",
+                     bu.name AS "baseUnitName",
+                     c.parent_unit_id::text AS "parentUnitId",
+                     pu.symbol AS "parentUnitSymbol",
+                     pu.name AS "parentUnitName",
+                     c.parent_factor::text AS "parentFactor",
+                     c.purchase_rate::text AS "purchaseRate",
+                     c.sales_rate::text AS "salesRate",
+                     c.factor::text AS factor,
+                     c.role,
+                     c.sort_order::int AS "sortOrder"
+              FROM item_unit_conversion c
+              JOIN unit u ON u.id = c.alt_unit_id AND u.company_id = c.company_id
+              LEFT JOIN unit bu ON bu.id = c.base_unit_id AND bu.company_id = c.company_id
+              LEFT JOIN unit pu ON pu.id = c.parent_unit_id AND pu.company_id = c.company_id
+              WHERE c.company_id = ${scope.companyId}::uuid
+              ORDER BY c.sort_order ASC, c.created_at ASC
+            `),
           ]);
-          return { itemRows, groupRows };
+          return { itemRows, groupRows, convRows };
         },
       );
+      const convByItem = new Map<string, ItemUnitConversionRow[]>();
+      for (const conv of result.convRows) {
+        const list = convByItem.get(conv.itemId);
+        const entry: ItemUnitConversionRow = {
+          id: conv.id,
+          itemId: conv.itemId,
+          altUnitId: conv.altUnitId,
+          altUnitSymbol: conv.altUnitSymbol ?? null,
+          altUnitName: conv.altUnitName,
+          baseUnitId: conv.baseUnitId,
+          baseUnitSymbol: conv.baseUnitSymbol ?? null,
+          baseUnitName: conv.baseUnitName ?? "",
+          parentUnitId: conv.parentUnitId ?? null,
+          parentUnitSymbol: conv.parentUnitSymbol ?? null,
+          parentUnitName: conv.parentUnitName ?? null,
+          parentFactor: conv.parentFactor ?? null,
+          purchaseRate: conv.purchaseRate ?? null,
+          salesRate: conv.salesRate ?? null,
+          factor: conv.factor,
+          role: conv.role,
+          sortOrder: conv.sortOrder,
+        };
+        if (list) list.push(entry);
+        else convByItem.set(conv.itemId, [entry]);
+      }
       return result.itemRows.map((row) => {
         const mapped = mapItem(row);
+        const itemConvs = convByItem.get(mapped.id);
+        if (itemConvs && itemConvs.length > 0) {
+          mapped.unitConversions = itemConvs;
+        }
         if (mapped.stockGroupId) {
           const grp = resolveInheritedGroupCpcDefaults(
             result.groupRows,
@@ -2014,6 +2149,7 @@ export function createStockMasters(): StockMasters {
         async (tx) => {
           const createdUnits: UnitRow[] = [];
           const createdGroups: StockGroupRow[] = [];
+          const createdCategories: StockCategoryRow[] = [];
           const createdGodowns: GodownRow[] = [];
           let resolvedItem: ItemInput = { ...rawItem };
 
@@ -2201,6 +2337,105 @@ export function createStockMasters(): StockMasters {
                 createdGroups.push(gRow);
                 resolvedItem = { ...resolvedItem, stockGroupId: gRow.id };
               }
+            } else if (
+              candidate.kind === "stock_category" &&
+              !resolvedItem.stockCategoryId
+            ) {
+              const cName = candidate.name.trim();
+              if (!cName) continue;
+              let parentId: string | null = null;
+              let parentName: string | null = null;
+              if (candidate.parentName?.trim()) {
+                const pName = candidate.parentName.trim();
+                const existingParent = await tx.execute<StockCategoryRow>(sql`
+                  SELECT id::text, name, parent_id::text AS "parentId",
+                         parent_name AS "parentName",
+                         hierarchy_path AS "hierarchyPath", depth,
+                         description, alias,
+                         COALESCE(is_active, true) AS "isActive",
+                         0 AS "itemCount"
+                  FROM stock_category
+                  WHERE company_id = ${scope.companyId}::uuid
+                    AND LOWER(btrim(name)) = LOWER(${pName})
+                  LIMIT 1
+                `);
+                if (existingParent[0]) {
+                  parentId = existingParent[0].id;
+                  parentName = existingParent[0].name;
+                } else {
+                  const insertedParent = await tx.execute<StockCategoryRow>(sql`
+                    INSERT INTO stock_category (company_id, name, parent_id, parent_name, depth, is_active)
+                    VALUES (${scope.companyId}::uuid, ${pName}, NULL, NULL, 1, true)
+                    RETURNING id::text, name, parent_id::text AS "parentId",
+                              parent_name AS "parentName",
+                              hierarchy_path AS "hierarchyPath", depth,
+                              description, alias,
+                              is_active AS "isActive", 0 AS "itemCount"
+                  `);
+                  const pRow = one(insertedParent, "Parent stock category");
+                  await tx.execute(
+                    sql`UPDATE stock_category SET hierarchy_path = ${pRow.id} WHERE id = ${pRow.id}::uuid`,
+                  );
+                  await writeAudit(tx, scope, {
+                    action: "create",
+                    entityType: "stock_category",
+                    entityId: pRow.id,
+                    changes: { after: { name: pName } },
+                  });
+                  createdCategories.push({ ...pRow, hierarchyPath: pRow.id });
+                  parentId = pRow.id;
+                  parentName = pRow.name;
+                }
+              }
+
+              const existingCat = await tx.execute<StockCategoryRow>(sql`
+                SELECT id::text, name, parent_id::text AS "parentId",
+                       parent_name AS "parentName",
+                       hierarchy_path AS "hierarchyPath", depth,
+                       description, alias,
+                       COALESCE(is_active, true) AS "isActive",
+                       0 AS "itemCount"
+                FROM stock_category
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND LOWER(btrim(name)) = LOWER(${cName})
+                LIMIT 1
+              `);
+              if (existingCat[0]) {
+                resolvedItem = {
+                  ...resolvedItem,
+                  stockCategoryId: existingCat[0].id,
+                };
+              } else {
+                const cDepth = parentId ? 2 : 1;
+                const insertedCat = await tx.execute<StockCategoryRow>(sql`
+                  INSERT INTO stock_category (
+                    company_id, name, parent_id, parent_name, depth, is_active
+                  )
+                  VALUES (
+                    ${scope.companyId}::uuid, ${cName},
+                    ${parentId ? sql`${parentId}::uuid` : sql`NULL`},
+                    ${parentName}, ${cDepth}, true
+                  )
+                  RETURNING id::text, name, parent_id::text AS "parentId",
+                            parent_name AS "parentName",
+                            hierarchy_path AS "hierarchyPath", depth,
+                            description, alias,
+                            is_active AS "isActive", 0 AS "itemCount"
+                `);
+                const cRow = one(insertedCat, "Stock category");
+                const cPath = parentId ? `${parentId}/${cRow.id}` : cRow.id;
+                await tx.execute(
+                  sql`UPDATE stock_category SET hierarchy_path = ${cPath} WHERE id = ${cRow.id}::uuid`,
+                );
+                await writeAudit(tx, scope, {
+                  action: "create",
+                  entityType: "stock_category",
+                  entityId: cRow.id,
+                  changes: { after: { name: cName, parentId, parentName } },
+                });
+                createdCategories.push({ ...cRow, hierarchyPath: cPath });
+                resolvedItem = { ...resolvedItem, stockCategoryId: cRow.id };
+              }
             } else if (candidate.kind === "godown" && !resolvedItem.godownId) {
               const gdName = candidate.name.trim();
               if (!gdName) continue;
@@ -2269,6 +2504,7 @@ export function createStockMasters(): StockMasters {
             resolvedItem,
             createdUnits,
             createdGroups,
+            createdCategories,
             createdGodowns,
           };
         },
@@ -2280,6 +2516,7 @@ export function createStockMasters(): StockMasters {
         item: saved,
         createdUnits: txResult.createdUnits,
         createdGroups: txResult.createdGroups,
+        createdCategories: txResult.createdCategories,
         createdGodowns: txResult.createdGodowns,
       };
     },
@@ -2289,13 +2526,24 @@ export function createStockMasters(): StockMasters {
       if (!current) throw new Error("This item no longer exists.");
       const name = input.name.trim();
       if (!name) throw new Error("Give the item a name.");
-      /** CAS-007: an alternate unit already set is never re-pointed. */
-      const altUnit = current.altUnit ?? (input.altUnit?.trim() || null);
-      const altConversion = current.altUnit
-        ? current.altConversion
-        : input.altConversion
-          ? formatFixed(D(input.altConversion), 6)
-          : null;
+      const firstConv =
+        input.unitConversions !== undefined
+          ? (input.unitConversions[0] ?? null)
+          : undefined;
+      const altUnit =
+        firstConv !== undefined
+          ? input.altUnit?.trim() || null
+          : (current.altUnit ?? (input.altUnit?.trim() || null));
+      const altConversion =
+        firstConv !== undefined
+          ? firstConv?.factor
+            ? formatFixed(D(firstConv.factor), 6)
+            : null
+          : current.altUnit
+            ? current.altConversion
+            : input.altConversion
+              ? formatFixed(D(input.altConversion), 6)
+              : null;
 
       const nextGroupId =
         input.stockGroupId !== undefined
@@ -2387,10 +2635,20 @@ export function createStockMasters(): StockMasters {
         input.hsnSac !== undefined ? input.hsnSac : current.hsnSac;
       const nextGstRate =
         input.gstRate !== undefined ? input.gstRate : current.gstRate;
-      const nextItemType =
+      const rawNextItemType = (
         input.itemType !== undefined
           ? input.itemType
-          : (current.itemType ?? "stock");
+          : (current.itemType ?? "stock")
+      )
+        ?.trim()
+        .toLowerCase();
+      const nextItemType =
+        rawNextItemType === "service"
+          ? "service"
+          : rawNextItemType === "non-stock" || rawNextItemType === "non_stock"
+            ? "non-stock"
+            : "stock";
+      const nextIsStockItem = nextItemType === "stock";
       const nextGstSupplyType =
         input.gstSupplyType !== undefined
           ? input.gstSupplyType
@@ -2436,6 +2694,10 @@ export function createStockMasters(): StockMasters {
               acknowledgeSimilar: input.acknowledgeSimilar,
               acknowledgedMatchIds: input.acknowledgedMatchIds,
               enforceSoftAck: input.enforceSoftAck,
+              overrideReason: input.overrideReason,
+              userRole: input.userRole,
+              importBatchId: input.importBatchId,
+              bypassRbacCheck: input.bypassRbacCheck,
             },
           );
           const alias = await reserveItemAlias(
@@ -2467,11 +2729,13 @@ export function createStockMasters(): StockMasters {
             },
             stock_category_name = ${category[0]?.name ?? null},
             default_godown_id = ${
-              input.defaultGodownId !== undefined
-                ? input.defaultGodownId
-                  ? sql`${input.defaultGodownId}::uuid`
-                  : sql`NULL`
-                : sql`default_godown_id`
+              !nextIsStockItem
+                ? sql`NULL`
+                : input.defaultGodownId !== undefined
+                  ? input.defaultGodownId
+                    ? sql`${input.defaultGodownId}::uuid`
+                    : sql`NULL`
+                  : sql`default_godown_id`
             },
             unit_id = ${nextUnitId ? sql`${nextUnitId}::uuid` : sql`NULL`},
             base_unit = ${
@@ -2806,7 +3070,8 @@ export function createStockMasters(): StockMasters {
                 : sql`default_profit_centre_id`
             },
             ${
-              caps.hasLineGranularityCols && input.defaultTdsSection !== undefined
+              caps.hasLineGranularityCols &&
+              input.defaultTdsSection !== undefined
                 ? sql`default_tds_section = ${input.defaultTdsSection ? input.defaultTdsSection.trim() : null},`
                 : sql``
             }
@@ -2924,6 +3189,26 @@ export function createStockMasters(): StockMasters {
               input.unitId !== undefined ? input.unitId : current.unitId,
               input.unitConversions,
             );
+          } else if (
+            input.unitId !== undefined &&
+            input.unitId !== current.unitId
+          ) {
+            // Keep item_unit_conversion synchronized when base unit changes alone.
+            await tx.execute(sql`
+              DELETE FROM item_unit_conversion
+              WHERE company_id = ${scope.companyId}::uuid
+                AND item_id = ${stockItemId}::uuid
+                AND alt_unit_id = ${input.unitId}::uuid
+            `);
+            if (input.unitId) {
+              await tx.execute(sql`
+                UPDATE item_unit_conversion
+                SET base_unit_id = ${input.unitId}::uuid,
+                    updated_at = NOW()
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND item_id = ${stockItemId}::uuid
+              `);
+            }
           }
 
           const effectiveUnitId =
@@ -3772,12 +4057,20 @@ export function createStockMasters(): StockMasters {
 
           const [usage] = await tx.execute<{
             items: number;
+            conversions: number;
             compounds: number;
             movements: number;
           }>(sql`
             SELECT (SELECT COUNT(*) FROM stock_item
                      WHERE company_id = ${scope.companyId}::uuid
-                       AND (unit_id = ${unitId}::uuid OR alternate_unit_id = ${unitId}::uuid))::int AS items,
+                       AND (unit_id = ${unitId}::uuid
+                            OR alternate_unit_id = ${unitId}::uuid
+                            OR default_purchase_unit_id = ${unitId}::uuid
+                            OR default_sales_unit_id = ${unitId}::uuid))::int AS items,
+                   (SELECT COUNT(*) FROM item_unit_conversion
+                     WHERE company_id = ${scope.companyId}::uuid
+                       AND (alt_unit_id = ${unitId}::uuid
+                            OR base_unit_id = ${unitId}::uuid))::int AS conversions,
                    (SELECT COUNT(*) FROM unit
                      WHERE company_id = ${scope.companyId}::uuid
                        AND (base_unit_id = ${unitId}::uuid OR secondary_unit_id = ${unitId}::uuid))::int AS compounds,
@@ -3795,6 +4088,7 @@ export function createStockMasters(): StockMasters {
           `);
           if (
             (usage?.items ?? 0) > 0 ||
+            (usage?.conversions ?? 0) > 0 ||
             (usage?.compounds ?? 0) > 0 ||
             (usage?.movements ?? 0) > 0
           ) {
@@ -4901,7 +5195,8 @@ export function createStockMasters(): StockMasters {
                   : sql`default_profit_centre_id`
               },
               ${
-                caps.hasLineGranularityCols && input.defaultGodownId !== undefined
+                caps.hasLineGranularityCols &&
+                input.defaultGodownId !== undefined
                   ? sql`default_godown_id = ${input.defaultGodownId ? sql`${input.defaultGodownId}::uuid` : sql`NULL`},`
                   : sql``
               }

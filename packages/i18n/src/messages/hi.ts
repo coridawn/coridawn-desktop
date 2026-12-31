@@ -72,7 +72,8 @@ export const hi: Messages = {
     hardBlockTitle: "यह रिकॉर्ड पहले से मौजूद है",
     softWarningTitle: "मिलता-जुलता रिकॉर्ड मिला",
     variantNoticeTitle: "संभावित आकार या वेरिएंट",
-    hardBlockBody: "इसी {field} के साथ एक मास्टर पहले से सहेजा गया है ({label})।",
+    hardBlockBody:
+      "इसी {field} के साथ एक मास्टर पहले से सहेजा गया है ({label})।",
     softWarningBody: "यह {label} से काफी मिलता है। बनाने से पहले जांच लें।",
     openExisting: "मौजूदा खोलें",
     useExisting: "मौजूदा चुनें",
@@ -115,7 +116,8 @@ export const hi: Messages = {
   catalogWorkbook: {
     exportCatalog: "कैटलॉग निर्यात करें (.xlsx)",
     downloadCatalogTemplate: "डायनेमिक कैटलॉग टेम्पलेट (.xlsx)",
-    invalidMetaError: "वर्कबुक सिग्नेचर सत्यापन विफल। कृपया आधिकारिक Coridawn टेम्पलेट डाउनलोड करें।",
+    invalidMetaError:
+      "वर्कबुक सिग्नेचर सत्यापन विफल। कृपया आधिकारिक Coridawn टेम्पलेट डाउनलोड करें।",
   },
   formSystem: {
     unsavedChanges: "असहेजे गए बदलाव",
@@ -143,7 +145,8 @@ export const hi: Messages = {
     readOnlyNote: "केवल पढ़ने की अनुमति: टीम कार्य दिख रहे हैं।",
     openBoard: "वर्क हब खोलें",
     noTasksTitle: "सब कार्य पूर्ण",
-    noTasksBody: "अभी कोई मिलता हुआ कार्य नहीं है। नया कार्य जोड़ें या सिंक करें।",
+    noTasksBody:
+      "अभी कोई मिलता हुआ कार्य नहीं है। नया कार्य जोड़ें या सिंक करें।",
   },
   sidekickPal: {
     label: "साइडकिक पाल",
@@ -176,9 +179,11 @@ export const hi: Messages = {
   },
   stockSync: {
     openingDistributionTitle: "शाखा और गोदाम के अनुसार प्रारंभिक स्टॉक",
-    openingDistributionDesc: "गोदाम, बैच, निर्माण और समाप्ति तिथि के अनुसार प्रारंभिक स्टॉक दर्ज करें।",
+    openingDistributionDesc:
+      "गोदाम, बैच, निर्माण और समाप्ति तिथि के अनुसार प्रारंभिक स्टॉक दर्ज करें।",
     openingDateLabel: "प्रारंभिक स्टॉक तिथि",
-    openingLockedNotice: "इस आइटम में स्टॉक लेनदेन दर्ज होने के कारण प्रारंभिक स्टॉक लॉक है। मात्रा बदलने के लिए स्टॉक गणना या समायोजन का उपयोग करें।",
+    openingLockedNotice:
+      "इस आइटम में स्टॉक लेनदेन दर्ज होने के कारण प्रारंभिक स्टॉक लॉक है। मात्रा बदलने के लिए स्टॉक गणना या समायोजन का उपयोग करें।",
     goToStockAdjustments: "स्टॉक समायोजित करें",
     branchLabel: "शाखा / GSTIN",
     godownLabel: "गोदाम / वेयरहाउस",
@@ -189,14 +194,16 @@ export const hi: Messages = {
     weightedAvgRateLabel: "भारित औसत दर",
     totalValueLabel: "कुल प्रारंभिक मूल्य",
     reorderPolicyTitle: "रीऑर्डर और पुनःपूर्ति नीति",
-    reorderPolicyDesc: "रीऑर्डर स्तर, न्यूनतम ऑर्डर मात्रा (MOQ) और अधिकतम ऑर्डर सीमा तय करें।",
+    reorderPolicyDesc:
+      "रीऑर्डर स्तर, न्यूनतम ऑर्डर मात्रा (MOQ) और अधिकतम ऑर्डर सीमा तय करें।",
     reorderLevelLabel: "रीऑर्डर स्तर",
     reorderMinOrderLabel: "न्यूनतम ऑर्डर मात्रा (MOQ)",
     reorderMaxOrderLabel: "अधिकतम ऑर्डर सीमा",
     suggestedOrderLabel: "सुझावित ऑर्डर",
     capExceededLabel: "अधिकतम सीमा लागू",
     batchExpiryTitle: "बैच, समाप्ति और ट्रैकिंग",
-    batchExpiryDesc: "बैच नंबर, शेल्फ लाइफ और समाप्ति चेतावनी अवधि (FEFO) प्रबंधित करें।",
+    batchExpiryDesc:
+      "बैच नंबर, शेल्फ लाइफ और समाप्ति चेतावनी अवधि (FEFO) प्रबंधित करें।",
     shelfLifeLabel: "शेल्फ लाइफ (दिन)",
     expiryAlertLabel: "समाप्ति चेतावनी अवधि (दिन)",
     expiredBadge: "समाप्त",

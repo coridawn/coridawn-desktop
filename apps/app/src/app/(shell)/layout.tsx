@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { accountsUrl } from "@coridawn/config/urls";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getEntitlements } from "@coridawn/services";
 import { AppFrame } from "@/components/shell/app-frame";
@@ -16,16 +17,53 @@ export default async function ShellLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [resolution, cookieStore] = await Promise.all([
+  const [resolution, cookieStore, hdrs] = await Promise.all([
     resolveTenant(),
     cookies(),
+    headers(),
   ]);
 
   if (!resolution.ok) {
     if (resolution.block === "signed-out") {
       redirect(`${ACCOUNTS_URL}/sign-in`);
     }
-    redirect("/onboarding");
+    const pathname = hdrs.get("x-coridawn-pathname") ?? "";
+    const isAccountScoped =
+      pathname === "/billing" ||
+      pathname.startsWith("/billing/") ||
+      pathname === "/settings/account" ||
+      pathname.startsWith("/settings/account/");
+
+    if (resolution.block === "no-company" && isAccountScoped) {
+      return (
+        <div className="min-h-dvh w-full bg-background text-foreground">
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background/95 px-6 backdrop-blur">
+            <Link
+              href="/welcome"
+              className="text-sm font-semibold tracking-tight text-foreground"
+            >
+              Coridawn
+            </Link>
+            <nav className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
+              <Link href="/welcome" className="hover:text-foreground">
+                Welcome
+              </Link>
+              <Link href="/companies/new" className="hover:text-foreground">
+                New company
+              </Link>
+              <Link href="/settings/account" className="hover:text-foreground">
+                Account
+              </Link>
+              <Link href="/billing" className="hover:text-foreground">
+                Billing
+              </Link>
+            </nav>
+          </header>
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        </div>
+      );
+    }
+    redirect("/welcome");
   }
 
   const initialShellPrefs = parseShellPrefs(
@@ -49,10 +87,15 @@ export default async function ShellLayout({
         isReadOnly: ent.isReadOnly,
         isWriteBlocked: ent.isWriteBlocked,
         isTrial: ent.isTrial,
+        isDemo: Boolean(ent.isDemo),
         trialDaysLeft: ent.trialDaysLeft,
         setupDaysLeft: ent.setupDaysLeft,
       }
     : null;
+
+  const demoSwitcherAllowed =
+    process.env.NODE_ENV !== "production" &&
+    process.env.NEXT_PUBLIC_ENABLE_DEMO_SWITCHER === "true";
 
   return (
     <AppFrame
@@ -61,6 +104,7 @@ export default async function ShellLayout({
       initialNavFavorites={initialNavFavorites}
       initialBillingSummary={initialBillingSummary}
       accountsUrl={ACCOUNTS_URL}
+      demoSwitcherAllowed={demoSwitcherAllowed}
     >
       {children}
     </AppFrame>

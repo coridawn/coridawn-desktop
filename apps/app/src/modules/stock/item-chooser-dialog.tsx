@@ -163,7 +163,7 @@ export function ItemChooserDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogPopup className="max-w-xl p-0 overflow-hidden rounded-2xl bg-card shadow-modal">
+      <DialogPopup className="max-w-xl p-0 overflow-hidden rounded-modal bg-card shadow-dialog">
         {step === "choose" ? (
           <div className="p-6 space-y-5">
             <DialogHeader className="space-y-1.5">
@@ -269,7 +269,7 @@ export function ItemChooserDialog({
               </div>
             </div>
 
-            <DialogFooter className="pt-2 border-t border-border flex items-center justify-between">
+            <DialogFooter className="pt-2 flex items-center justify-between">
               <Button
                 variant="tertiary"
                 size="sm"
@@ -410,7 +410,7 @@ export function ItemChooserDialog({
 
               {/* Stock item specific fields */}
               {itemType === "stock" && (
-                <div className="rounded-xl border border-border bg-surface-secondary/30 p-3.5 space-y-3">
+                <div className="rounded-xl bg-surface-secondary p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-foreground">
                       Opening stock
@@ -436,7 +436,7 @@ export function ItemChooserDialog({
               )}
             </div>
 
-            <DialogFooter className="pt-3 border-t border-border flex items-center justify-between">
+            <DialogFooter className="pt-3 flex items-center justify-between">
               <Button
                 variant="tertiary"
                 size="sm"

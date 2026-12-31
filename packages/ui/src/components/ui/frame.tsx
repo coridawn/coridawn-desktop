@@ -85,9 +85,7 @@ export function FrameHeader({
   const defaultProps = {
     className: cn(
       "flex min-w-0 flex-col gap-1",
-      variant === "section"
-        ? "px-card-pad pt-card-pad pb-2"
-        : "px-1 pb-2",
+      variant === "section" ? "px-card-pad pt-card-pad pb-2" : "px-1 pb-2",
       className,
     ),
     "data-slot": "frame-header",

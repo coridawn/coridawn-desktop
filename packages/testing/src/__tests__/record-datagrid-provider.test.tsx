@@ -4,9 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Column } from "@tanstack/react-table";
-import {
-  DataGridColumnHeader,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
+import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
 import type { DataGridFeatures } from "@coridawn/ui/components/reui/data-grid/data-grid";
 import { RecordDataGrid } from "@/components/patterns/record-data-grid";
 
@@ -20,7 +18,10 @@ function collectTsxFiles(dir: string): string[] {
     if (entry.isDirectory()) {
       if (entry.name === "__tests__" || entry.name === "node_modules") continue;
       files.push(...collectTsxFiles(full));
-    } else if (/\.tsx$/.test(entry.name) && !/\.(test|spec)\.tsx$/.test(entry.name)) {
+    } else if (
+      /\.tsx$/.test(entry.name) &&
+      !/\.(test|spec)\.tsx$/.test(entry.name)
+    ) {
       files.push(full);
     }
   }
@@ -44,7 +45,10 @@ describe("DataGridProvider & RecordDataGrid regression suite", () => {
             id: "revenue",
             accessorFn: (r) => Number(r.revenue),
             header: "Amount",
-            meta: { headerClassName: "text-right", cellClassName: "text-right" },
+            meta: {
+              headerClassName: "text-right",
+              cellClassName: "text-right",
+            },
             cell: ({ row }) => row.original.revenue,
           },
         ]}
@@ -54,7 +58,9 @@ describe("DataGridProvider & RecordDataGrid regression suite", () => {
     expect(html).toContain("Profit &amp; Loss");
     expect(html).toContain("Report");
     expect(html).toContain("Amount");
-    expect(html).not.toContain("useDataGrid must be used within a DataGridProvider");
+    expect(html).not.toContain(
+      "useDataGrid must be used within a DataGridProvider",
+    );
   });
 
   it("never throws when ReUI DataGridColumnHeader renders outside DataGridProvider", () => {

@@ -14,7 +14,7 @@ export function SetupChecklistCard({ items }: { items: ChecklistItem[] }) {
   return (
     <section className="rounded-lg border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5">
-        <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider">
+        <h2 className="flex items-center gap-1.5 text-xs font-semibold">
           <RocketIcon aria-hidden="true" className="size-3.5" />
           Set up your books
         </h2>

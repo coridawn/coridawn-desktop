@@ -40,6 +40,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import { cn } from "@coridawn/ui/lib/utils";
@@ -237,32 +242,45 @@ export function AlertsPopover({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="tertiary"
-            size="icon"
-            aria-label={
-              counts.unread > 0 ? `Alerts (${counts.unread} unread)` : "Alerts"
-            }
-            className={cn(
-              "relative h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-text-hover focus-visible:ring-2 focus-visible:ring-chrome-ring",
-              triggerClassName,
-            )}
-          />
-        }
-      >
-        <BellIcon aria-hidden="true" />
-        {counts.unread > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute top-1 right-1 flex size-3.5 aspect-square items-center justify-center rounded-full bg-product-activity-light text-3xs font-semibold leading-none text-tooltip-foreground tabular-nums"
-          >
-            {counts.unread > 99 ? "99+" : counts.unread}
-          </span>
-        )}
-      </PopoverTrigger>
+      <Tooltip disabled={open}>
+        <PopoverTrigger
+          render={
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="icon"
+                  aria-label={
+                    counts.unread > 0
+                      ? `Alerts (${counts.unread} unread)`
+                      : "Alerts"
+                  }
+                  className={cn(
+                    "relative h-7.5 w-8 rounded-nav text-shell-text transition-colors duration-fast hover:bg-shell-nav-hover-bg hover:text-shell-text-hover",
+                    triggerClassName,
+                  )}
+                />
+              }
+            />
+          }
+        >
+          <BellIcon aria-hidden="true" />
+          {counts.unread > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1 right-1 flex size-3.5 aspect-square items-center justify-center rounded-full bg-product-activity-light text-3xs font-semibold leading-none text-tooltip-foreground tabular-nums"
+            >
+              {counts.unread > 99 ? "99+" : counts.unread}
+            </span>
+          )}
+        </PopoverTrigger>
+        <TooltipPopup side="bottom" sideOffset={6}>
+          {counts.unread > 0
+            ? `Alerts (${counts.unread} unread)`
+            : "Alerts & approvals"}
+        </TooltipPopup>
+      </Tooltip>
 
       <PopoverContent
         align="end"
@@ -402,19 +420,26 @@ export function AlertsPopover({
                       </span>
                     </Button>
 
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="tertiary"
-                      disabled={isActing}
-                      aria-label={`Archive ${notice.title}`}
-                      onClick={() => void handleArchive(notice.id)}
-                    >
-                      <XIcon
-                        className="size-3.5 text-muted-foreground"
-                        aria-hidden="true"
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="tertiary"
+                            disabled={isActing}
+                            aria-label={`Archive ${notice.title}`}
+                            onClick={() => void handleArchive(notice.id)}
+                          >
+                            <XIcon
+                              className="size-3.5 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        }
                       />
-                    </Button>
+                      <TooltipPopup side="left">Archive alert</TooltipPopup>
+                    </Tooltip>
                   </div>
 
                   {isActionablePo && canWrite && (

@@ -43,13 +43,9 @@ export type PaddingKeyword = SizeKeyword | "none" | "auto";
 export type GapKeyword = SizeKeyword | "none";
 export type BorderSizeKeyword = SizeKeyword | "none";
 export type BoxBorderWidthKeyword =
-  | "small-100"
-  | "small"
-  | "base"
-  | "large"
-  | "large-100"
-  | "none";
-export type BorderStyleKeyword = "none" | "solid" | "dashed" | "dotted" | "auto";
+  "small-100" | "small" | "base" | "large" | "large-100" | "none";
+export type BorderStyleKeyword =
+  "none" | "solid" | "dashed" | "dotted" | "auto";
 export type BoxBorderStyles = "auto" | "none" | "solid" | "dashed";
 
 export type BoxBorderRadii =
@@ -66,15 +62,10 @@ export type SizeUnits = `${number}px` | `${number}%` | "0";
 export type SizeUnitsOrAuto = SizeUnits | "auto";
 export type SizeUnitsOrNone = SizeUnits | "none";
 
-export type MaybeTwoValuesShorthandProperty<T extends string> =
-  | T
-  | `${T} ${T}`;
+export type MaybeTwoValuesShorthandProperty<T extends string> = T | `${T} ${T}`;
 
 export type MaybeAllValuesShorthandProperty<T extends string> =
-  | T
-  | `${T} ${T}`
-  | `${T} ${T} ${T}`
-  | `${T} ${T} ${T} ${T}`;
+  T | `${T} ${T}` | `${T} ${T} ${T}` | `${T} ${T} ${T} ${T}`;
 
 export type MaybeResponsive<T extends string> = T | `@container${string}`;
 
@@ -187,13 +178,9 @@ export function resolveBorderShorthand(border?: BorderShorthand): {
   const parts = border.trim().split(/\s+/);
   const width = parts[0] ? BORDER_WIDTH_MAP[parts[0]] : undefined;
   const color = parts[1]
-    ? BORDER_COLOR_MAP[parts[1] as ColorKeyword] ?? "var(--border)"
+    ? (BORDER_COLOR_MAP[parts[1] as ColorKeyword] ?? "var(--border)")
     : "var(--border)";
-  const style = parts[2]
-    ? parts[2] === "auto"
-      ? "solid"
-      : parts[2]
-    : "solid";
+  const style = parts[2] ? (parts[2] === "auto" ? "solid" : parts[2]) : "solid";
   return {
     borderWidth: width ?? "var(--p-bw-base)",
     borderColor: color,
@@ -270,6 +257,16 @@ export function buildContainerQueryCss(
   }>,
 ): string {
   const chunks: string[] = [];
+  const baseDecls: string[] = [];
+  for (const { cssProp, parsed } of entries) {
+    if (!parsed) continue;
+    if (parsed.fallback !== undefined) {
+      baseDecls.push(`${cssProp}:${parsed.fallback};`);
+    }
+  }
+  if (baseDecls.length > 0) {
+    chunks.push(`[data-p-id="${scopeId}"]{${baseDecls.join("")}}`);
+  }
   for (const { cssProp, parsed } of entries) {
     if (!parsed) continue;
     for (const q of parsed.queries) {

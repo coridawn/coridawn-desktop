@@ -21,6 +21,7 @@ import {
   dueDateFrom,
   emptyLine,
   isBlankFlowLine,
+  isImportPurchaseLedger,
   lineAmount,
   resolveDefaultFlowLedger,
   type EntryFlow,
@@ -77,12 +78,19 @@ import {
 } from "./hooks/useVoucherCalculations";
 import { listChargesAction } from "@/app/(shell)/charges/actions";
 import { getEligibleCounterLedgers } from "@/lib/accounting/ledger-eligibility";
+import {
+  StudioSidebar,
+  type StudioSectionItem,
+  type StudioSidebarTab,
+} from "./components/entry-flow/v3/inspector/StudioSidebar";
+import { CanvasSection } from "./components/entry-flow/v3/paper/CanvasSection";
+import { useStudioHistory } from "./components/entry-flow/v3/useStudioHistory";
+import type { StudioPaperMode } from "./components/entry-flow/v3/bar/ActionBar";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
 import {
   type InventoryMasters,
   type VoucherDetail,
-  quickCreateItemAction,
 } from "@/app/(shell)/vouchers/actions";
 import {
   amendFlowAction,
@@ -104,7 +112,6 @@ import {
   type FixWithIndiResult,
 } from "@/app/(shell)/vouchers/ai-actions";
 import { validateVoucherCandidate } from "@coridawn/validation";
-import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
@@ -125,6 +132,11 @@ import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@coridawn/ui/components/ui/popover";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -139,10 +151,6 @@ import {
   focusErrorTarget,
   type MappedErrorItem,
 } from "./components/entry-flow/v3/errors/error-mapper";
-import {
-  AssistantBar,
-  type ExtendedParsedVoucherResult,
-} from "./components/entry-flow/v3/assistant/AssistantBar";
 import { PostSuccessModal } from "./components/entry-flow/v3/post/PostSuccessModal";
 import { StudioTour } from "./components/entry-flow/v3/tour/StudioTour";
 import { EntryStudio } from "./components/entry-flow/v3/EntryStudio";
@@ -240,7 +248,13 @@ export interface EntryFlowFormProps {
   companyProfile?: CompanyInvoiceProfile;
   initialNextNumber?: string;
   activeSeriesPrefix?: string;
-  mode?: "create" | "edit-draft" | "amend" | "clone" | "credit-note-ref" | "debit-note-ref";
+  mode?:
+    | "create"
+    | "edit-draft"
+    | "amend"
+    | "clone"
+    | "credit-note-ref"
+    | "debit-note-ref";
   initialVoucher?: VoucherDetail;
   onCancelMode?: () => void;
   initialPoId?: string | null;
@@ -493,8 +507,31 @@ export function EntryFlowForm({
     }>;
   } | null>(null);
   const lineTouchedRef = useRef<
-    Record<string, { pc?: boolean; cc?: boolean; godown?: boolean; ledger?: boolean }>
-  >({});
+    Record<
+      string,
+      { pc?: boolean; cc?: boolean; godown?: boolean; ledger?: boolean }
+    >
+  >(
+    hydrated &&
+      (mode === "debit-note-ref" ||
+        mode === "credit-note-ref" ||
+        mode === "edit-draft" ||
+        mode === "amend")
+      ? Object.fromEntries(
+          hydrated.items.map((it) => [
+            it.key,
+            {
+              pc: Boolean(it.profitCentreId),
+              cc: Boolean(
+                it.costCentreAllocations && it.costCentreAllocations.length > 0,
+              ),
+              godown: Boolean(it.godownId),
+              ledger: Boolean(it.accountId),
+            },
+          ]),
+        )
+      : {},
+  );
   const userTouchedGodownRef = useRef(Boolean(hydrated?.selectedGodownId));
   const cloneValidatedRef = useRef(false);
   const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
@@ -550,6 +587,13 @@ export function EntryFlowForm({
         const targetLine = items[idx];
         if (targetLine) {
           const isSales = flow.party === "customer";
+          const rawExpenseAcct = newItem.expenseAccountId
+            ? accountsById.get(newItem.expenseAccountId)
+            : undefined;
+          const safeExpenseAcctId =
+            rawExpenseAcct && !isImportPurchaseLedger(rawExpenseAcct)
+              ? rawExpenseAcct.id
+              : defaultLedger;
           let matchedTaxRateId = targetLine.taxRateId;
           if (newItem.gstRate && taxRates.length > 0) {
             const parsedGst = Number(newItem.gstRate);
@@ -558,7 +602,7 @@ export function EntryFlowForm({
           }
           const lineAccountId = isSales
             ? newItem.incomeAccountId || defaultLedger
-            : newItem.expenseAccountId || defaultLedger;
+            : safeExpenseAcctId;
 
           const updated = items.map((l, i) =>
             i === idx
@@ -635,9 +679,16 @@ export function EntryFlowForm({
       const foundTax = Number.isFinite(parsedGst)
         ? taxRates.find((t) => Number(t.rate) === parsedGst)
         : undefined;
+      const rawExpenseAcct = match.expenseAccountId
+        ? accountsById.get(match.expenseAccountId)
+        : undefined;
+      const safeExpenseAcctId =
+        rawExpenseAcct && !isImportPurchaseLedger(rawExpenseAcct)
+          ? rawExpenseAcct.id
+          : defaultLedger;
       const lineAccountId = isSales
         ? match.incomeAccountId || defaultLedger
-        : match.expenseAccountId || defaultLedger;
+        : safeExpenseAcctId;
 
       setItems((prev) => {
         const existingIdx = prev.findIndex(
@@ -982,12 +1033,12 @@ export function EntryFlowForm({
           (Array.isArray(l.costCentreAllocations) &&
             l.costCentreAllocations.length > 0),
       ) ||
-        hydrated?.journal?.some(
-          (j) =>
-            Boolean(j.profitCentreId) ||
-            (Array.isArray(j.costCentreAllocations) &&
-              j.costCentreAllocations.length > 0),
-        ),
+      hydrated?.journal?.some(
+        (j) =>
+          Boolean(j.profitCentreId) ||
+          (Array.isArray(j.costCentreAllocations) &&
+            j.costCentreAllocations.length > 0),
+      ),
     ),
   );
   const [cpcWarnings, setCpcWarnings] = useState<CpcMistakeWarning[]>([]);
@@ -1099,6 +1150,108 @@ export function EntryFlowForm({
   const [currentPage, setCurrentPage] = useState(1);
   const [styleConfig, setStyleConfig] = useState<InvoiceStyleConfig>(
     DEFAULT_INVOICE_STYLE,
+  );
+  const [studioTab, setStudioTab] = useState<StudioSidebarTab>("sections");
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
+    null,
+  );
+  // Clean Edit mode by default; side panels hidden until Customize is clicked
+  const [inspectMode, setInspectMode] = useState<boolean>(false);
+  const [leftSidebarOpen, setLeftSidebarOpen] = useState<boolean>(false);
+  const [paperMode, setPaperMode] = useState<StudioPaperMode>("a4");
+  const [showNotesBlock, setShowNotesBlock] = useState<boolean>(true);
+  const [showTermsBlock, setShowTermsBlock] = useState<boolean>(true);
+  const studioHistory = useStudioHistory<InvoiceStyleConfig>({
+    onApplySnapshot: (snap) => setStyleConfig(snap),
+  });
+  const updateStyleWithHistory = useCallback(
+    (updater: (prev: InvoiceStyleConfig) => InvoiceStyleConfig) => {
+      setStyleConfig((prev) => {
+        studioHistory.pushSnapshot(prev);
+        return updater(prev);
+      });
+    },
+    [studioHistory],
+  );
+  const studioSections = useMemo<StudioSectionItem[]>(
+    () => [
+      { id: "header", label: "Header & Logo", visible: true, canHide: false },
+      { id: "party", label: "Party & Billing", visible: true, canHide: false },
+      { id: "items", label: "Line Items", visible: true, canHide: false },
+      {
+        id: "tax-totals",
+        label: "Totals & Taxes",
+        visible: true,
+        canHide: false,
+      },
+      {
+        id: "hsn-summary",
+        label: "HSN / SAC Summary",
+        visible: styleConfig.showHsnSummary,
+        canHide: true,
+      },
+      {
+        id: "notes",
+        label: "Notes",
+        visible: showNotesBlock,
+        canHide: true,
+      },
+      {
+        id: "terms",
+        label: "Terms & Conditions",
+        visible: showTermsBlock,
+        canHide: true,
+      },
+      {
+        id: "bank",
+        label: "Bank Details",
+        visible: styleConfig.showBankDetails,
+        canHide: true,
+      },
+      {
+        id: "upi-qr",
+        label: "UPI QR Code",
+        visible: styleConfig.showUpiQr,
+        canHide: true,
+      },
+      {
+        id: "signature",
+        label: "Authorised Signatory",
+        visible: styleConfig.showSignatureBlock,
+        canHide: true,
+      },
+    ],
+    [styleConfig, showNotesBlock, showTermsBlock],
+  );
+  const handleToggleStudioSection = useCallback(
+    (sectionId: string) => {
+      if (sectionId === "notes") {
+        setShowNotesBlock((p) => !p);
+      } else if (sectionId === "terms") {
+        setShowTermsBlock((p) => !p);
+      } else if (sectionId === "hsn-summary") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showHsnSummary: !prev.showHsnSummary,
+        }));
+      } else if (sectionId === "bank") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showBankDetails: !prev.showBankDetails,
+        }));
+      } else if (sectionId === "upi-qr") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showUpiQr: !prev.showUpiQr,
+        }));
+      } else if (sectionId === "signature") {
+        updateStyleWithHistory((prev) => ({
+          ...prev,
+          showSignatureBlock: !prev.showSignatureBlock,
+        }));
+      }
+    },
+    [updateStyleWithHistory],
   );
   const [onlinePayment, setOnlinePayment] = useState<OnlinePaymentConfig>({
     enabled: false,
@@ -1312,16 +1465,16 @@ export function EntryFlowForm({
       if (targetLines.length === 0) return null;
       const hasSignal = Boolean(
         partyAccountId ||
-          defaultCostCentreId ||
-          defaultProfitCentreId ||
-          targetLines.some(
-            (l) =>
-              Boolean(l.stockItemId) ||
-              l.description.trim().length >= 3 ||
-              (l.accountId && l.accountId !== defaultLedger) ||
-              Boolean(l.profitCentreId) ||
-              Boolean(l.costCentreAllocations?.length),
-          ),
+        defaultCostCentreId ||
+        defaultProfitCentreId ||
+        targetLines.some(
+          (l) =>
+            Boolean(l.stockItemId) ||
+            l.description.trim().length >= 3 ||
+            (l.accountId && l.accountId !== defaultLedger) ||
+            Boolean(l.profitCentreId) ||
+            Boolean(l.costCentreAllocations?.length),
+        ),
       );
       if (!hasSignal) return null;
       return {
@@ -1351,15 +1504,15 @@ export function EntryFlowForm({
       const targetRows = journal.slice(0, 50);
       const hasSignal = Boolean(
         defaultCostCentreId ||
-          defaultProfitCentreId ||
-          narration.trim().length >= 3 ||
-          targetRows.some(
-            (r) =>
-              Boolean(r.accountId) ||
-              Boolean(r.narration?.trim()) ||
-              Boolean(r.profitCentreId) ||
-              Boolean(r.costCentreAllocations?.length),
-          ),
+        defaultProfitCentreId ||
+        narration.trim().length >= 3 ||
+        targetRows.some(
+          (r) =>
+            Boolean(r.accountId) ||
+            Boolean(r.narration?.trim()) ||
+            Boolean(r.profitCentreId) ||
+            Boolean(r.costCentreAllocations?.length),
+        ),
       );
       if (!hasSignal) return null;
       return {
@@ -1456,7 +1609,8 @@ export function EntryFlowForm({
 
           const firstBundle =
             json.data.lines.find(
-              (l) => l.costCentre || l.profitCentre || l.recommendedCostCentreNa,
+              (l) =>
+                l.costCentre || l.profitCentre || l.recommendedCostCentreNa,
             ) ?? json.data.lines[0];
 
           if (firstBundle) {
@@ -1518,8 +1672,7 @@ export function EntryFlowForm({
   ]);
 
   const headerCcSuggestedProp = useMemo(() => {
-    const pick =
-      headerCpcSuggestion.costCentre ?? aiIntelSuggestion.costCentre;
+    const pick = headerCpcSuggestion.costCentre ?? aiIntelSuggestion.costCentre;
     return pick
       ? {
           id: pick.id,
@@ -1572,9 +1725,10 @@ export function EntryFlowForm({
   ]);
 
   const cpcContextWithSuggestions = useMemo<
-    (CpcEntryContext & {
-      smartLineBundlesByKey?: Record<string, ExtendedSmartLineBundleResult>;
-    }) | null
+    | (CpcEntryContext & {
+        smartLineBundlesByKey?: Record<string, ExtendedSmartLineBundleResult>;
+      })
+    | null
   >(() => {
     if (!cpcContext) return null;
     const lineSuggestions: Record<string, CpcLineSuggestion> = {};
@@ -1708,7 +1862,8 @@ export function EntryFlowForm({
               line.profitCentreSource ??
               (defaultProfitCentreId ? ("default" as const) : null),
             costCentreAllocations:
-              line.costCentreAllocations && line.costCentreAllocations.length > 0
+              line.costCentreAllocations &&
+              line.costCentreAllocations.length > 0
                 ? line.costCentreAllocations
                 : defaultCostCentreId && !ccBlocked
                   ? [
@@ -1735,9 +1890,9 @@ export function EntryFlowForm({
         );
         const ledgerChanged = Boolean(
           !itemChanged &&
-            prevLine &&
-            line.accountId &&
-            line.accountId !== prevLine.accountId,
+          prevLine &&
+          line.accountId &&
+          line.accountId !== prevLine.accountId,
         );
 
         const touched = lineTouchedRef.current[line.key] ?? {};
@@ -1759,9 +1914,9 @@ export function EntryFlowForm({
 
         const amountInputsChanged = Boolean(
           prevLine &&
-            (line.quantity !== prevLine.quantity ||
-              line.rate !== prevLine.rate ||
-              line.discount !== prevLine.discount),
+          (line.quantity !== prevLine.quantity ||
+            line.rate !== prevLine.rate ||
+            line.discount !== prevLine.discount),
         );
 
         let updatedLine = line;
@@ -2289,7 +2444,9 @@ export function EntryFlowForm({
         if (row) {
           accountId = accountId ?? (row.accountId || null);
           costCentreId =
-            costCentreId ?? row.costCentreAllocations?.[0]?.costCentreId ?? null;
+            costCentreId ??
+            row.costCentreAllocations?.[0]?.costCentreId ??
+            null;
           profitCentreId = profitCentreId ?? row.profitCentreId ?? null;
           descLabel =
             row.narration?.trim() ||
@@ -2533,12 +2690,7 @@ export function EntryFlowForm({
             let changed = false;
             let nextPcId = row.profitCentreId;
             let nextPcSource = row.profitCentreSource;
-            if (
-              trackPc &&
-              !nextPcId &&
-              !touched.pc &&
-              bundle.profitCentre
-            ) {
+            if (trackPc && !nextPcId && !touched.pc && bundle.profitCentre) {
               nextPcId = bundle.profitCentre.id;
               nextPcSource =
                 bundle.profitCentre.source === "rule" ? "rule" : "suggestion";
@@ -2681,7 +2833,8 @@ export function EntryFlowForm({
             if (
               ccDefault &&
               !userTouchedHeaderCcRef.current &&
-              flow.id !== "purchase"
+              flow.id !== "purchase" &&
+              flow.id !== "purchase-return"
             ) {
               resolvedPartyCcId = ccDefault;
               setDefaultCostCentreId(ccDefault);
@@ -2701,6 +2854,22 @@ export function EntryFlowForm({
                   account: acct,
                   stockItem: sItem,
                 });
+                const canUpdatePc =
+                  Boolean(resolvedPartyPcId) &&
+                  !t.pc &&
+                  (!line.profitCentreId ||
+                    line.profitCentreSource === "default" ||
+                    line.profitCentreSource === "suggestion");
+                const canUpdateCc =
+                  Boolean(resolvedPartyCcId) &&
+                  !t.cc &&
+                  !ccBlocked &&
+                  (!line.costCentreAllocations ||
+                    line.costCentreAllocations.length === 0 ||
+                    line.costCentreAllocations.every(
+                      (a) =>
+                        a.source === "default" || a.source === "suggestion",
+                    ));
                 return {
                   ...line,
                   ...(resolvedPartyGodownId &&
@@ -2709,21 +2878,17 @@ export function EntryFlowForm({
                   !line.godownOverridden
                     ? { godownId: resolvedPartyGodownId }
                     : {}),
-                  ...(resolvedPartyPcId && !t.pc && !line.profitCentreId
+                  ...(canUpdatePc
                     ? {
                         profitCentreId: resolvedPartyPcId,
                         profitCentreSource: "default" as const,
                       }
                     : {}),
-                  ...(resolvedPartyCcId &&
-                  !t.cc &&
-                  !ccBlocked &&
-                  (!line.costCentreAllocations ||
-                    line.costCentreAllocations.length === 0)
+                  ...(canUpdateCc
                     ? {
                         costCentreAllocations: [
                           {
-                            costCentreId: resolvedPartyCcId,
+                            costCentreId: resolvedPartyCcId!,
                             shareBasis: "derived" as const,
                             source: "default" as const,
                           },
@@ -2791,8 +2956,9 @@ export function EntryFlowForm({
 
       const acctById = new Map(accounts.map((a) => [a.id, a]));
       const nextMeta: Record<string, LineExtraMeta> = {};
-      const lineOverrides: NonNullable<typeof cpcConflictPrompt>["lineOverrides"] =
-        [];
+      const lineOverrides: NonNullable<
+        typeof cpcConflictPrompt
+      >["lineOverrides"] = [];
       const nextItems: FlowLine[] = payload.lines.map((l, idx) => {
         const lineKey = `imp-${idx + 1}`;
         const extLine = l as typeof l & {
@@ -2813,13 +2979,21 @@ export function EntryFlowForm({
 
         const parsedRate = D(l.gstRate || "0");
         const matchedTax = taxRates.find((r) =>
-          D(r.rate || "0").minus(parsedRate).abs().lt("0.01"),
+          D(r.rate || "0")
+            .minus(parsedRate)
+            .abs()
+            .lt("0.01"),
         );
         const masterItem = l.stockItemId
           ? stockItems.find((s) => s.id === l.stockItemId)
           : undefined;
-        const importedLedgerId =
+        const rawImportedLedgerId =
           masterItem?.expenseAccountId || l.expenseAccountId || defaultLedger;
+        const rawImportedAcct = acctById.get(rawImportedLedgerId);
+        const importedLedgerId =
+          rawImportedAcct && !isImportPurchaseLedger(rawImportedAcct)
+            ? rawImportedAcct.id
+            : defaultLedger;
         const resolvedLineLedgerId =
           prevTouched?.ledger && prevMatch?.accountId
             ? prevMatch.accountId
@@ -2889,7 +3063,9 @@ export function EntryFlowForm({
         const importedPcId = l.profitCentreId ?? payload.profitCentreId ?? null;
         const importedGodownId = l.godownId ?? null;
 
-        const keepManualPc = Boolean(prevTouched?.pc && prevMatch?.profitCentreId);
+        const keepManualPc = Boolean(
+          prevTouched?.pc && prevMatch?.profitCentreId,
+        );
         const keepManualCc = Boolean(
           prevTouched?.cc && prevMatch?.costCentreAllocations?.length,
         );
@@ -2901,9 +3077,13 @@ export function EntryFlowForm({
         );
 
         if (
-          (keepManualPc && importedPcId && importedPcId !== prevMatch?.profitCentreId) ||
+          (keepManualPc &&
+            importedPcId &&
+            importedPcId !== prevMatch?.profitCentreId) ||
           (keepManualCc && guardedAllocs && guardedAllocs.length > 0) ||
-          (keepManualGodown && importedGodownId && importedGodownId !== prevMatch?.godownId) ||
+          (keepManualGodown &&
+            importedGodownId &&
+            importedGodownId !== prevMatch?.godownId) ||
           (keepManualLedger && importedLedgerId !== prevMatch?.accountId)
         ) {
           lineOverrides.push({
@@ -2951,7 +3131,7 @@ export function EntryFlowForm({
           profitCentreId: finalPcId,
           profitCentreSource: finalPcId
             ? keepManualPc
-              ? prevMatch?.profitCentreSource ?? "user"
+              ? (prevMatch?.profitCentreSource ?? "user")
               : "default"
             : null,
           costCentreAllocations: finalAllocs,
@@ -2965,7 +3145,9 @@ export function EntryFlowForm({
       });
 
       const hasExpenseLine = nextItems.some((it) =>
-        Boolean(it.costCentreAllocations && it.costCentreAllocations.length > 0),
+        Boolean(
+          it.costCentreAllocations && it.costCentreAllocations.length > 0,
+        ),
       );
       const srcLabel = payload.sourceLabel || "PO / GRN";
       setCpcProvenanceLabel(`Carried from ${srcLabel}`);
@@ -2988,10 +3170,12 @@ export function EntryFlowForm({
 
       if (conflictCc || conflictPc || lineOverrides.length > 0) {
         const ccName = conflictCc
-          ? cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ?? null
+          ? (cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ??
+            null)
           : null;
         const pcName = conflictPc
-          ? cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ?? null
+          ? (cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ??
+            null)
           : null;
         setCpcConflictPrompt({
           sourceLabel: srcLabel,
@@ -3005,11 +3189,17 @@ export function EntryFlowForm({
         setCpcConflictPrompt(null);
       }
 
-      if (hasExpenseLine && payload.costCentreId && !userTouchedHeaderCcRef.current) {
+      if (
+        hasExpenseLine &&
+        payload.costCentreId &&
+        !userTouchedHeaderCcRef.current
+      ) {
         setDefaultCostCentreId((prev) => prev ?? payload.costCentreId ?? null);
       }
       if (payload.profitCentreId && !userTouchedHeaderPcRef.current) {
-        setDefaultProfitCentreId((prev) => prev ?? payload.profitCentreId ?? null);
+        setDefaultProfitCentreId(
+          (prev) => prev ?? payload.profitCentreId ?? null,
+        );
       }
 
       const hasImportedLineCpc = nextItems.some(
@@ -3107,10 +3297,12 @@ export function EntryFlowForm({
 
       if (conflictCc || conflictPc) {
         const ccName = conflictCc
-          ? cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ?? null
+          ? (cpcContext?.costCentres.find((c) => c.id === conflictCc)?.name ??
+            null)
           : null;
         const pcName = conflictPc
-          ? cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ?? null
+          ? (cpcContext?.profitCentres.find((p) => p.id === conflictPc)?.name ??
+            null)
           : null;
         setCpcConflictPrompt({
           sourceLabel: payload.sourceLabel,
@@ -3156,7 +3348,10 @@ export function EntryFlowForm({
 
         const parsedRate = D(l.gstRate || "0");
         const matchedTax = taxRates.find((r) =>
-          D(r.rate || "0").minus(parsedRate).abs().lt("0.01"),
+          D(r.rate || "0")
+            .minus(parsedRate)
+            .abs()
+            .lt("0.01"),
         );
         const masterItem = l.stockItemId
           ? stockItems.find((s) => s.id === l.stockItemId)
@@ -3212,7 +3407,12 @@ export function EntryFlowForm({
           rawAllocs.length > 0
             ? rawAllocs
             : l.costCentreId
-              ? [{ costCentreId: l.costCentreId, shareBasis: "derived" as const }]
+              ? [
+                  {
+                    costCentreId: l.costCentreId,
+                    shareBasis: "derived" as const,
+                  },
+                ]
               : undefined;
         const ccBlocked = isLineCostCentreNotApplicable({
           flowId: flow.id,
@@ -3227,7 +3427,9 @@ export function EntryFlowForm({
 
         const importedPcId = l.profitCentreId ?? payload.profitCentreId ?? null;
         const importedGodownId = l.godownId ?? null;
-        const keepManualPc = Boolean(prevTouched?.pc && prevMatch?.profitCentreId);
+        const keepManualPc = Boolean(
+          prevTouched?.pc && prevMatch?.profitCentreId,
+        );
         const keepManualCc = Boolean(
           prevTouched?.cc && prevMatch?.costCentreAllocations?.length,
         );
@@ -3239,9 +3441,13 @@ export function EntryFlowForm({
         );
 
         if (
-          (keepManualPc && importedPcId && importedPcId !== prevMatch?.profitCentreId) ||
+          (keepManualPc &&
+            importedPcId &&
+            importedPcId !== prevMatch?.profitCentreId) ||
           (keepManualCc && scaledAllocs && scaledAllocs.length > 0) ||
-          (keepManualGodown && importedGodownId && importedGodownId !== prevMatch?.godownId) ||
+          (keepManualGodown &&
+            importedGodownId &&
+            importedGodownId !== prevMatch?.godownId) ||
           (keepManualLedger && importedLedgerId !== prevMatch?.accountId)
         ) {
           salesLineOverrides.push({
@@ -3284,7 +3490,7 @@ export function EntryFlowForm({
           profitCentreId: finalPcId,
           profitCentreSource: finalPcId
             ? keepManualPc
-              ? prevMatch?.profitCentreSource ?? "user"
+              ? (prevMatch?.profitCentreSource ?? "user")
               : "default"
             : null,
           costCentreAllocations: finalAllocs,
@@ -3533,7 +3739,11 @@ export function EntryFlowForm({
   }, [flow.settlesBills, partyAccountId]);
 
   useEffect(() => {
-    if (!flow.settlesBills || settleMode !== "invoices" || openBills.length === 0) {
+    if (
+      !flow.settlesBills ||
+      settleMode !== "invoices" ||
+      openBills.length === 0
+    ) {
       setSettlementRatios(null);
       return;
     }
@@ -3620,14 +3830,22 @@ export function EntryFlowForm({
     return () => {
       cancelled = true;
     };
-  }, [billRatiosByVoucherId, cpcContext?.enabled, flow.settlesBills, openBills]);
+  }, [
+    billRatiosByVoucherId,
+    cpcContext?.enabled,
+    flow.settlesBills,
+    openBills,
+  ]);
 
   useEffect(() => {
     if (mode !== "clone" || cloneValidatedRef.current || !cpcContext?.enabled) {
       return;
     }
     cloneValidatedRef.current = true;
-    const refs: Array<{ dimension: "cost_centre" | "profit_centre"; id: string }> = [];
+    const refs: Array<{
+      dimension: "cost_centre" | "profit_centre";
+      id: string;
+    }> = [];
     if (defaultCostCentreId) {
       refs.push({ dimension: "cost_centre", id: defaultCostCentreId });
     }
@@ -3674,11 +3892,21 @@ export function EntryFlowForm({
       );
       toastManager.add({
         title: "Expired or locked centres cleared from cloned entry",
-        description: res.data.warnings.map((w) => `${w.centreName}: ${w.reason}`).join("; "),
+        description: res.data.warnings
+          .map((w) => `${w.centreName}: ${w.reason}`)
+          .join("; "),
         type: "warning",
       });
     })();
-  }, [cpcContext?.enabled, date, defaultCostCentreId, defaultProfitCentreId, flow.voucherType, items, mode]);
+  }, [
+    cpcContext?.enabled,
+    date,
+    defaultCostCentreId,
+    defaultProfitCentreId,
+    flow.voucherType,
+    items,
+    mode,
+  ]);
 
   const showSettlement = flow.settlesBills && billsFor === partyAccountId;
 
@@ -3949,8 +4177,8 @@ export function EntryFlowForm({
             ? (cpcContext?.costCentres.find((c) => c.id === nextId)?.name ??
               "Cleared")
             : dimension === "profitCentre"
-              ? (cpcContext?.profitCentres.find((p) => p.id === nextId)
-                  ?.name ?? "Cleared")
+              ? (cpcContext?.profitCentres.find((p) => p.id === nextId)?.name ??
+                "Cleared")
               : (godowns.find((g) => g.id === nextId)?.name ?? "Cleared");
         setPendingHeaderApplyPrompt({
           dimension,
@@ -4034,8 +4262,8 @@ export function EntryFlowForm({
             godownId: sourceLine.godownId ?? line.godownId ?? null,
             godownOverridden: Boolean(
               sourceLine.godownId &&
-                selectedGodownId &&
-                sourceLine.godownId !== selectedGodownId,
+              selectedGodownId &&
+              sourceLine.godownId !== selectedGodownId,
             ),
             itcEligibility:
               sourceLine.itcEligibility ?? line.itcEligibility ?? null,
@@ -4092,18 +4320,29 @@ export function EntryFlowForm({
                 ? lineMeta[line.key]?.discountPercent
                 : null) ??
               null;
+            const enteredUnitSym =
+              lineMeta[line.key]?.unit ??
+              line.unitSymbol ??
+              item?.baseUnit ??
+              null;
+            const enteredQtyStr = new Decimal(line.quantity || "0").toFixed(4);
+            const enteredRateStr = new Decimal(line.rate || "0").toFixed(2);
             return {
               stockItemId: line.stockItemId as string,
               stockItemName: item?.name ?? line.description,
               godownId: lineGodown?.id ?? null,
               godownName: lineGodown?.name ?? null,
-              quantity: new Decimal(line.quantity || "0").toFixed(4),
-              unitSymbol:
-                lineMeta[line.key]?.unit ??
-                line.unitSymbol ??
-                item?.baseUnit ??
-                null,
-              rate: new Decimal(line.rate || "0").toFixed(2),
+              quantity: enteredQtyStr,
+              enteredQty: enteredQtyStr,
+              enteredUnitId: line.uomId ?? lineMeta[line.key]?.unitId ?? null,
+              enteredUnitSymbol: enteredUnitSym,
+              conversionFactor:
+                line.conversionFactor ??
+                lineMeta[line.key]?.conversionFactor ??
+                undefined,
+              ratePerEnteredUnit: enteredRateStr,
+              unitSymbol: enteredUnitSym,
+              rate: enteredRateStr,
               amount: lineAmount(line).toFixed(2),
               direction,
               batchName: line.batchName?.trim() || null,
@@ -4114,8 +4353,7 @@ export function EntryFlowForm({
               accountId: line.accountId || null,
               profitCentreId: resolvedPcId,
               costCentreId: resolvedCcId,
-              internalOrderId:
-                line.internalOrderId ?? internalOrderId ?? null,
+              internalOrderId: line.internalOrderId ?? internalOrderId ?? null,
               itcEligibility: line.itcEligibility ?? null,
               tdsSection: line.tdsSection ?? null,
               tdsRate: line.tdsRate ?? null,
@@ -4165,8 +4403,7 @@ export function EntryFlowForm({
       ...(parsedOrigLinks ? { originalInvoices: parsedOrigLinks } : {}),
       ...(isNoteVoucher && noteReasonCode
         ? {
-            reasonCode:
-              noteReasonCode as FlowSubmission["reasonCode"],
+            reasonCode: noteReasonCode as FlowSubmission["reasonCode"],
           }
         : {}),
       voucherNumber: isCustomVoucherNumber ? voucherNumber : undefined,
@@ -4716,8 +4953,8 @@ export function EntryFlowForm({
         label: flow.hasItems
           ? "Add at least one line item with quantity > 0."
           : "Enter a valid amount > 0.",
-        fieldId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
-        targetId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
+        fieldId: flow.hasItems ? "line-0-desc" : "voucher-amount-input",
+        targetId: flow.hasItems ? "line-0-desc" : "voucher-amount-input",
       });
     }
     if (flow.hasItems && !isServiceVoucher) {
@@ -5166,8 +5403,8 @@ export function EntryFlowForm({
   const cpcSummaryForInspector = useMemo(() => {
     if (!cpcContext?.enabled) return null;
     const headerCostCentreName =
-      cpcContext.costCentres.find((c) => c.id === defaultCostCentreId)
-        ?.name ?? null;
+      cpcContext.costCentres.find((c) => c.id === defaultCostCentreId)?.name ??
+      null;
     const headerProfitCentreName =
       cpcContext.profitCentres.find((p) => p.id === defaultProfitCentreId)
         ?.name ?? null;
@@ -5214,9 +5451,7 @@ export function EntryFlowForm({
     () =>
       cpcWarnings.filter(
         (w) =>
-          !dismissedCpcWarningKeys[
-            `${w.dimension}:${w.code}:${w.suggestedId}`
-          ],
+          !dismissedCpcWarningKeys[`${w.dimension}:${w.code}:${w.suggestedId}`],
       ),
     [cpcWarnings, dismissedCpcWarningKeys],
   );
@@ -5299,10 +5534,20 @@ export function EntryFlowForm({
       )}
       <EntryStudio
         title={studioTitle}
+        onBack={() =>
+          router.push(
+            flow.id === "sale"
+              ? "/sales/invoices"
+              : flow.id === "purchase"
+                ? "/purchases/bills"
+                : "/vouchers",
+          )
+        }
         status={isVoucherPosted ? "posted" : "draft"}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
+        hasAttemptedSubmit={attemptedSubmit}
         onFixWithIndi={handleOpenFixWithIndi}
         fixableCount={fixableCount}
         isPosting={isPosting}
@@ -5320,7 +5565,46 @@ export function EntryFlowForm({
           else handlePost("default");
         }}
         onOpenTemplates={() => setTemplateGalleryOpen(true)}
-        onOpenCustomizePdf={() => setCustomizePdfOpen(true)}
+        onOpenCustomizePdf={() => {
+          setStudioTab("theme");
+          setLeftSidebarOpen(true);
+        }}
+        leftSidebarOpen={leftSidebarOpen}
+        onLeftSidebarOpenChange={setLeftSidebarOpen}
+        paperMode={paperMode}
+        onPaperModeChange={(nextMode) => {
+          setPaperMode(nextMode);
+          if (nextMode === "thermal-80") {
+            updateStyleWithHistory((prev) => ({
+              ...prev,
+              templateId: "thermal-pos-80mm",
+            }));
+          } else if (nextMode === "a5") {
+            updateStyleWithHistory((prev) => ({
+              ...prev,
+              templateId: "minimal-service-proforma",
+            }));
+          } else if (
+            nextMode === "a4" &&
+            (styleConfig.templateId === "thermal-pos-80mm" ||
+              styleConfig.templateId === "minimal-service-proforma")
+          ) {
+            updateStyleWithHistory((prev) => ({
+              ...prev,
+              templateId: "modern-gst-a4",
+            }));
+          }
+          if (nextMode === "preview") {
+            setInspectMode(false);
+            setLeftSidebarOpen(false);
+          }
+        }}
+        canUndo={studioHistory.canUndo}
+        canRedo={studioHistory.canRedo}
+        onUndo={() => studioHistory.undo()}
+        onRedo={() => studioHistory.redo()}
+        inspectMode={inspectMode}
+        onToggleInspectMode={() => setInspectMode((p) => !p)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onReplayTour={handleReplayTour}
         onPrintPreview={() => window.print()}
@@ -5331,313 +5615,374 @@ export function EntryFlowForm({
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}
-        assistantTrigger={
-          flow.hasItems ? (
-            <AssistantBar
-              parties={allParties.map((p) => ({
-                id: p.id,
-                name: p.name,
-                gstin: p.gstin,
-                partyType: p.partyType,
-              }))}
-              stockItems={allStockItems.map((s) => ({
-                id: s.id,
-                name: s.name,
-                baseUnit: s.baseUnit,
-                hsnSac: s.hsnSac,
-                standardRate: s.standardSellingPrice,
-              }))}
-              taxRates={taxRates.map((t) => ({
-                id: t.id,
-                label: t.label,
-                rate: t.rate,
-              }))}
-              onPartyCreated={(newP) => {
-                setCreatedParties((prev) => [
-                  ...prev,
-                  {
-                    id: newP.id,
-                    name: newP.name,
-                    isParty: true,
-                    partyType:
-                      flow.party === "supplier" ? "creditor" : "debtor",
-                    reservedKey: null,
-                    nature: flow.party === "supplier" ? "expense" : "income",
-                    balance: "0.00",
-                    balanceType: flow.party === "supplier" ? "Cr" : "Dr",
-                    creditPeriodDays: 30,
-                    stateCode: null,
-                    gstin: null,
-                  },
-                ]);
-                setPartyAccountId(newP.id);
-              }}
-              onItemCreated={(newItm) => {
-                setCreatedStockItems((prev) => [
-                  ...prev,
-                  {
-                    id: newItm.id,
-                    name: newItm.name,
-                    itemType: "stock",
-                    baseUnit: newItm.baseUnit,
-                    hsnSac: newItm.hsnSac,
-                    gstRate: "18",
-                    standardSellingPrice: null,
-                    standardCost: null,
-                    incomeAccountId: defaultLedger,
-                    expenseAccountId: null,
-                    allowNegativeStock: false,
-                    currentStock: "0",
-                    isActive: true,
-                    reorderLevel: null,
-                  },
-                ]);
-              }}
-              onApplyParsedVoucher={async (
-                parsed: ExtendedParsedVoucherResult,
-              ) => {
-                // Record full undo snapshot
-                setAiUndoSnapshot({
-                  partyAccountId,
-                  date,
-                  dueDate: dueDateOverride,
-                  paymentTermsDays,
-                  items: [...items],
-                  lineMeta: { ...lineMeta },
-                  amount,
-                  pos: placeOfSupplyStateCode,
-                  overallDiscount,
-                  discountMode,
-                });
-                setIsAiSuggested(true);
-                setAiFilledFields({
-                  party: Boolean(parsed.partyName),
-                  pos: Boolean(parsed.placeOfSupplyStateCode),
-                  dates: Boolean(parsed.date || parsed.creditDays),
-                  discount: Boolean(
-                    parsed.discountPercent || parsed.discountAmount,
-                  ),
-                });
-
-                // 1. Resolve or auto-create party
-                if (parsed.partyName) {
-                  const q = parsed.partyName.toLowerCase().trim();
-                  const match = allParties.find(
-                    (a) =>
-                      a.name.toLowerCase() === q ||
-                      a.name.toLowerCase().includes(q) ||
-                      q.includes(a.name.toLowerCase()),
-                  );
-                  if (match) {
-                    setPartyAccountId(match.id);
-                    if (
-                      !parsed.placeOfSupplyStateCode &&
-                      match.gstin &&
-                      match.gstin.length >= 2
-                    ) {
-                      setPlaceOfSupplyStateCode(match.gstin.slice(0, 2));
-                    } else if (
-                      !parsed.placeOfSupplyStateCode &&
-                      match.stateCode
-                    ) {
-                      setPlaceOfSupplyStateCode(match.stateCode);
-                    }
-                    if (
-                      typeof parsed.creditDays !== "number" &&
-                      match.creditPeriodDays
-                    ) {
-                      setPaymentTermsDays(match.creditPeriodDays);
-                    }
-                    setSupplyCategory(match.gstin ? "B2B" : "B2CS");
-                  } else {
-                    try {
-                      const res = await createPartyAction({
-                        name: parsed.partyName,
-                        partyType:
-                          flow.party === "supplier" ? "creditor" : "debtor",
-                        stateCode: parsed.placeOfSupplyStateCode ?? null,
-                      });
-                      if (res.ok && res.data) {
-                        const newParty = res.data;
-                        setCreatedParties((prev) => [
-                          ...prev,
-                          {
-                            id: newParty.id,
-                            name: newParty.name,
-                            isParty: true,
-                            partyType:
-                              flow.party === "supplier" ? "creditor" : "debtor",
-                            reservedKey: null,
-                            nature:
-                              flow.party === "supplier" ? "expense" : "income",
-                            balance: "0.00",
-                            balanceType:
-                              flow.party === "supplier" ? "Cr" : "Dr",
-                            creditPeriodDays: parsed.creditDays ?? 30,
-                            stateCode: parsed.placeOfSupplyStateCode ?? null,
-                            gstin: null,
-                          },
-                        ]);
-                        setPartyAccountId(newParty.id);
-                      }
-                    } catch (err) {
-                      console.error(
-                        "Auto-creating party from AI parse failed:",
-                        err,
-                      );
-                    }
-                  }
-                }
-
-                // 2. Place of supply, dates, terms & document discount
-                if (parsed.placeOfSupplyStateCode) {
-                  setPlaceOfSupplyStateCode(parsed.placeOfSupplyStateCode);
-                }
-                const effDate = parsed.date || date || getTodayIst();
-                if (parsed.date) {
-                  setDate(parsed.date);
-                }
-                const effCreditDays =
-                  typeof parsed.creditDays === "number"
-                    ? parsed.creditDays
-                    : paymentTermsDays;
-                if (typeof parsed.creditDays === "number") {
-                  setPaymentTermsDays(effCreditDays);
-                }
-                setDueDateOverride(
-                  dueDateFrom(effDate, effCreditDays) ?? effDate,
+        fullWidthEdit={flow.id === "sale" && paperMode !== "preview"}
+        fullWidthFooter={
+          flow.id === "sale" && paperMode !== "preview" ? (
+            <div
+              role="region"
+              aria-label="Invoice quick actions"
+              className="sticky bottom-0 z-30 flex w-full items-center justify-between gap-3 border-t border-border-subdued bg-card/95 px-4 py-3 backdrop-blur-sm sm:px-6 voucher-no-print"
+            >
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Grand total
+                </span>
+                <span className="text-base font-semibold text-foreground tabular-nums">
+                  {docCalculated.totals.grandTotal}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  shape="control"
+                  onClick={() => {
+                    setPaperMode("preview");
+                    setInspectMode(false);
+                    setLeftSidebarOpen(false);
+                  }}
+                >
+                  Preview PDF
+                </Button>
+                {mode !== "amend" && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    shape="control"
+                    loading={isSavingDraft}
+                    disabled={isSavingDraft}
+                    onClick={handleSaveDraft}
+                  >
+                    Save draft
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  shape="control"
+                  loading={isPosting}
+                  disabled={isPosting}
+                  onClick={() => handlePost("default")}
+                >
+                  {mode === "amend" ? "Post amendment" : "Post"}
+                </Button>
+              </div>
+            </div>
+          ) : undefined
+        }
+        leftSidebar={
+          <StudioSidebar
+            activeTab={studioTab}
+            onActiveTabChange={setStudioTab}
+            sections={studioSections}
+            selectedSectionId={selectedSectionId}
+            onSelectSection={(id) => {
+              setSelectedSectionId(id);
+              if (
+                id === "header" ||
+                id === "party" ||
+                id === "items" ||
+                id === "tax-totals"
+              ) {
+                handleJumpToSection(id);
+              }
+            }}
+            onToggleSectionVisibility={handleToggleStudioSection}
+            renderSectionInspector={(secId) => {
+              if (secId === "header") {
+                return (
+                  <div className="flex flex-col gap-3 text-xs">
+                    <span className="font-medium text-foreground">
+                      Logo placement
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(["left", "right", "hidden"] as const).map((pos) => (
+                        <Button
+                          key={pos}
+                          type="button"
+                          variant="tertiary"
+                          size="sm"
+                          shape="control"
+                          onClick={() =>
+                            updateStyleWithHistory((prev) => ({
+                              ...prev,
+                              logoPosition: pos,
+                            }))
+                          }
+                          className={
+                            styleConfig.logoPosition === pos
+                              ? "h-7 rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
+                              : "h-7 rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
+                          }
+                        >
+                          {pos}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
                 );
-
-                if (parsed.discountPercent) {
-                  setDiscountMode("percent");
-                  setOverallDiscount(parsed.discountPercent);
-                } else if (parsed.discountAmount) {
-                  setDiscountMode("amount");
-                  setOverallDiscount(parsed.discountAmount);
-                }
-
-                // 3. Resolve or auto-create items
-                if (parsed.items.length > 0) {
-                  const resolvedLines: FlowLine[] = [];
-                  for (const l of parsed.items) {
-                    const q = l.description.toLowerCase().trim();
-                    let matchedStock = allStockItems.find(
-                      (s) =>
-                        s.name.toLowerCase() === q ||
-                        s.name.toLowerCase().includes(q) ||
-                        q.includes(s.name.toLowerCase()),
-                    );
-
-                    // Auto-create item in master catalog if not found
-                    if (!matchedStock) {
-                      try {
-                        const itemRes = await quickCreateItemAction({
-                          name: l.description,
-                          itemType: "stock",
-                          baseUnit: l.unit || "Nos",
-                          sellingPrice: l.rate,
-                          gstRate: String(l.gstPercent ?? 18),
-                          hsnSac: l.hsnSac,
-                        });
-                        if (itemRes.ok && itemRes.data) {
-                          matchedStock = itemRes.data;
-                          setCreatedStockItems((prev) => [
+              }
+              return (
+                <div className="flex flex-col gap-2 text-xs text-muted-foreground">
+                  <p>
+                    Click directly on the canvas to edit this section inline.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    shape="control"
+                    onClick={() => setStudioTab("theme")}
+                  >
+                    Open Theme &amp; Style
+                  </Button>
+                </div>
+              );
+            }}
+            themeContent={
+              <div className="flex flex-col gap-4 text-xs">
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-medium text-foreground">Template</span>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {(
+                      [
+                        { id: "modern-gst-a4", label: "Modern GST A4" },
+                        { id: "classic-tally-gst", label: "Classic Tally GST" },
+                        {
+                          id: "minimal-service-proforma",
+                          label: "Minimal Service",
+                        },
+                        { id: "thermal-pos-80mm", label: "Thermal POS 80mm" },
+                      ] as const
+                    ).map((tpl) => (
+                      <Button
+                        key={tpl.id}
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        shape="control"
+                        inlineSize="fill"
+                        onClick={() =>
+                          updateStyleWithHistory((prev) => ({
                             ...prev,
-                            itemRes.data,
-                          ]);
+                            templateId: tpl.id,
+                          }))
                         }
-                      } catch (err) {
-                        console.error(
-                          "Auto-creating item from AI parse failed:",
-                          err,
-                        );
-                      }
-                    }
-
-                    const gstRateNum = Number(l.gstPercent ?? 18);
-                    const matchedTax =
-                      taxRates.find((t) => Number(t.rate) === gstRateNum) ??
-                      taxRates.find((t) => Number(t.rate) === 18) ??
-                      taxRates[0];
-
-                    const lineAccount =
-                      matchedStock?.incomeAccountId ||
-                      matchedStock?.expenseAccountId ||
-                      defaultLedger;
-
-                    const lineKey = `item-${crypto.randomUUID()}`;
-                    resolvedLines.push({
-                      key: lineKey,
-                      accountId: lineAccount,
-                      description: matchedStock?.name ?? l.description,
-                      quantity:
-                        l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
-                      rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
-                      discount:
-                        parsed.discountPercent || parsed.discountAmount
-                          ? "0.00"
-                          : (l.discount ?? "0.00"),
-                      stockItemId: matchedStock?.id ?? null,
-                      taxRateId: matchedTax?.id ?? null,
-                    });
-
-                    setLineMeta((prev) => ({
-                      ...prev,
-                      [lineKey]: {
-                        hsnSac: matchedStock?.hsnSac ?? l.hsnSac ?? "",
-                        unit: matchedStock?.baseUnit ?? l.unit ?? "Nos",
-                        discountMode: "amount",
-                        discountPercent: "0",
-                      },
-                    }));
-                  }
-
-                  setItems((prev) =>
-                    parsed.partyName ||
-                    (prev.length === 1 && !prev[0]?.description.trim())
-                      ? resolvedLines
-                      : [...prev, ...resolvedLines],
-                  );
+                        className={
+                          styleConfig.templateId === tpl.id
+                            ? "h-8 justify-start rounded-md bg-primary/12 px-2.5 py-2 text-left font-medium text-primary"
+                            : "h-8 justify-start rounded-md bg-surface-secondary px-2.5 py-2 text-left text-foreground hover:bg-surface-hover"
+                        }
+                      >
+                        {tpl.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-medium text-foreground">
+                    Paper density
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(["compact", "default", "spacious"] as const).map((d) => (
+                      <Button
+                        key={d}
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        shape="control"
+                        onClick={() =>
+                          updateStyleWithHistory((prev) => ({
+                            ...prev,
+                            density: d,
+                          }))
+                        }
+                        className={
+                          (styleConfig.density ?? "default") === d
+                            ? "h-7 rounded-md bg-primary/12 px-2 py-1.5 font-medium capitalize text-primary"
+                            : "h-7 rounded-md bg-surface-secondary px-2 py-1.5 capitalize text-muted-foreground hover:text-foreground"
+                        }
+                      >
+                        {d}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            }
+            booksContent={
+              <SettingsRail
+                flow={flow}
+                companyProfile={companyProfile}
+                numberingSeries={resolvedSeriesPrefix}
+                selectedPartyName={party?.name ?? null}
+                styleConfig={styleConfig}
+                onStyleConfigChange={(next) =>
+                  updateStyleWithHistory(() => next)
                 }
-
-                if (parsed.amount) {
-                  setAmount(parsed.amount);
+                onlinePayment={onlinePayment}
+                onOnlinePaymentChange={setOnlinePayment}
+                recurring={recurring}
+                onRecurringChange={setRecurring}
+                reminders={reminders}
+                onRemindersChange={setReminders}
+                lateFee={lateFee}
+                onLateFeeChange={setLateFee}
+                attachPdfToEmails={attachPdfToEmails}
+                onAttachPdfToEmailsChange={setAttachPdfToEmails}
+                attachments={attachments}
+                onAttachmentsChange={setAttachments}
+                attachmentCount={attachments.length}
+                onJumpToSection={handleJumpToSection}
+                preview={preview}
+                previewPending={previewPending}
+                accounts={accounts}
+                savedVoucherId={savedVoucherId ?? null}
+                lastSavedAt={lastSavedAt}
+                voucherNumber={voucherNumber || reference}
+                partyAccountId={partyAccountId}
+                supplyCategory={supplyCategory}
+                onSupplyCategoryChange={(cat) => {
+                  setSupplyCategory(cat as SupplyCategory);
+                  setSaveStatus("dirty");
+                }}
+                copyLabel={copyLabel}
+                onCopyLabelChange={(l) => {
+                  setCopyLabel(l as PrintCopyLabel);
+                  setSaveStatus("dirty");
+                }}
+                reverseCharge={reverseCharge}
+                onReverseChargeChange={(val) => {
+                  setReverseCharge(val);
+                  setSaveStatus("dirty");
+                }}
+                taxInclusive={taxInclusive}
+                onTaxInclusiveChange={(val) => {
+                  setTaxInclusive(val);
+                  setSaveStatus("dirty");
+                }}
+                autoRoundOff={autoRoundOff}
+                onAutoRoundOffChange={(val) => {
+                  setAutoRoundOff(val);
+                  setSaveStatus("dirty");
+                }}
+                godowns={godowns}
+                selectedGodownId={selectedGodownId}
+                onGodownChange={handleGodownChange}
+                onOpenTemplatesGallery={() => setTemplateGalleryOpen(true)}
+                cpcSummary={cpcSummaryForInspector}
+                customizePdfOpen={customizePdfOpen}
+                onCustomizePdfOpenChange={setCustomizePdfOpen}
+                hasPartyOrNotRequired={hasPartyOrNotRequired}
+                hasVoucherNumber={
+                  Boolean(voucherNumber.trim()) && voucherNumberUnique
                 }
-                setSaveStatus("dirty");
-              }}
-              onApplyLines={(parsedLines) => {
-                const newLines: FlowLine[] = parsedLines.map((l) => {
-                  const lineKey = `item-${crypto.randomUUID()}`;
-                  setLineMeta((prev) => ({
-                    ...prev,
-                    [lineKey]: {
-                      hsnSac: l.hsnSac || "",
-                      unit: l.unit || "Nos",
-                      discountMode: "amount",
-                      discountPercent: "0",
-                    },
-                  }));
-                  return {
-                    key: lineKey,
-                    accountId: defaultLedger,
-                    description: l.description,
-                    quantity:
-                      l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
-                    rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
-                    discount: l.discount,
-                    stockItemId: l.stockItemId,
-                    taxRateId: l.taxRateId,
-                  };
-                });
-                setItems((prev) =>
-                  prev.length === 1 && !prev[0]?.description.trim()
-                    ? newLines
-                    : [...prev, ...newLines],
-                );
-                setSaveStatus("dirty");
-              }}
-            />
-          ) : null
+                hasValidLines={hasValidLines}
+                mobileOpen={mobileSettingsOpen}
+                onMobileOpenChange={setMobileSettingsOpen}
+              />
+            }
+          />
+        }
+        importAction={
+          (flow.id === "purchase" || flow.id === "sale") &&
+          mode === "create" ? (
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    shape="pill"
+                    className="whitespace-nowrap"
+                  />
+                }
+              >
+                <span>
+                  {flow.id === "purchase"
+                    ? "Import PO / GRN"
+                    : salesSourceLabel
+                      ? `Linked: ${salesSourceLabel}`
+                      : "Import SO / Challan"}
+                </span>
+              </PopoverTrigger>
+              <PopoverPopup align="start" className="w-96 max-w-[90vw] p-3">
+                {flow.id === "purchase" ? (
+                  <PurchaseBillMatchPanel
+                    supplierAccountId={partyAccountId}
+                    initialPoId={initialPoId}
+                    initialGrnId={initialGrnId}
+                    currentLines={matchPanelCurrentLines}
+                    procurementLink={procurementLink}
+                    overrideReason={overrideReason}
+                    onOverrideReasonChange={setOverrideReason}
+                    onApplyImported={handleApplyImportedProcurement}
+                    onClearLink={() => {
+                      setProcurementLink(null);
+                      setOverrideReason("");
+                      setThreeWayRequiresOverride(false);
+                      setCpcConflictPrompt(null);
+                    }}
+                    onRequiresOverrideChange={setThreeWayRequiresOverride}
+                  />
+                ) : (
+                  <SalesInvoiceMatchPanel
+                    customerAccountId={partyAccountId}
+                    initialSoId={initialSoId}
+                    initialDeliveryNoteId={initialDeliveryNoteId}
+                    linkedLabel={salesSourceLabel}
+                    onApplyImported={handleApplyImportedSalesSources}
+                    onClearLink={() => {
+                      setSalesOrderId(null);
+                      setDeliveryNoteId(null);
+                      setSalesSourceLabel(null);
+                      setCpcConflictPrompt(null);
+                    }}
+                  />
+                )}
+              </PopoverPopup>
+            </Popover>
+          ) : undefined
+        }
+        entryModeControl={
+          flow.hasItems && (flow.id === "sale" || flow.id === "purchase") ? (
+            <div
+              role="group"
+              aria-label="Entry supply type"
+              className="hidden items-center rounded-full bg-surface-secondary p-0.5 sm:inline-flex"
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant={!isServiceVoucher ? "secondary" : "tertiary"}
+                shape="pill"
+                onClick={() => {
+                  setIsServiceVoucher(false);
+                  setSaveStatus("dirty");
+                }}
+                className="h-6 px-2.5 text-xs"
+              >
+                Goods
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={isServiceVoucher ? "secondary" : "tertiary"}
+                shape="pill"
+                onClick={() => {
+                  setIsServiceVoucher(true);
+                  setSaveStatus("dirty");
+                }}
+                className="h-6 px-2.5 text-xs"
+              >
+                Service
+              </Button>
+            </div>
+          ) : undefined
         }
         mobileFormContent={
           <MobileForm
@@ -5747,64 +6092,6 @@ export function EntryFlowForm({
           />
         }
       >
-        {((flow.id === "purchase" || flow.id === "sale") && mode === "create") ||
-        ((flow.id === "sale" || flow.id === "purchase") && !isVoucherPosted) ? (
-          <div
-            data-print-hide=""
-            className="mb-3 flex flex-col gap-2 voucher-no-print print:hidden"
-          >
-            {flow.id === "purchase" && mode === "create" && (
-              <PurchaseBillMatchPanel
-                supplierAccountId={partyAccountId}
-                initialPoId={initialPoId}
-                initialGrnId={initialGrnId}
-                currentLines={matchPanelCurrentLines}
-                procurementLink={procurementLink}
-                overrideReason={overrideReason}
-                onOverrideReasonChange={setOverrideReason}
-                onApplyImported={handleApplyImportedProcurement}
-                onClearLink={() => {
-                  setProcurementLink(null);
-                  setOverrideReason("");
-                  setThreeWayRequiresOverride(false);
-                  setCpcConflictPrompt(null);
-                }}
-                onRequiresOverrideChange={setThreeWayRequiresOverride}
-              />
-            )}
-            {flow.id === "sale" && mode === "create" && (
-              <SalesInvoiceMatchPanel
-                customerAccountId={partyAccountId}
-                initialSoId={initialSoId}
-                initialDeliveryNoteId={initialDeliveryNoteId}
-                linkedLabel={salesSourceLabel}
-                onApplyImported={handleApplyImportedSalesSources}
-                onClearLink={() => {
-                  setSalesOrderId(null);
-                  setDeliveryNoteId(null);
-                  setSalesSourceLabel(null);
-                  setCpcConflictPrompt(null);
-                }}
-              />
-            )}
-            {(flow.id === "sale" || flow.id === "purchase") &&
-              !isVoucherPosted && (
-                <RecommendedFieldsNudge
-                  entityType="voucher"
-                  values={{
-                    reference,
-                    placeOfSupplyStateCode,
-                  }}
-                  context={{
-                    companyStateCode: companyProfile.stateCode ?? null,
-                    partyStateCode: party?.stateCode ?? null,
-                    partyGstin: party?.gstin ?? null,
-                  }}
-                  onApplyPatch={(patch) => applyValidationPatch(patch)}
-                />
-              )}
-          </div>
-        ) : null}
         {isAiSuggested && (
           <div
             data-testid="ai-autofill-banner"
@@ -5902,7 +6189,7 @@ export function EntryFlowForm({
           <div
             data-testid="voucher-header-analysis-bar"
             data-print-hide=""
-            className="voucher-no-print print:hidden mb-3 flex flex-col gap-2 rounded-card bg-card px-4 py-2.5 text-xs shadow-container"
+            className="voucher-no-print print:hidden order-last mt-4 flex w-full max-w-3xl flex-col gap-2 rounded-card bg-card px-4 py-2.5 text-xs shadow-container"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -5921,7 +6208,10 @@ export function EntryFlowForm({
                   <div className="inline-flex flex-wrap items-center gap-1.5 rounded-control bg-muted px-2 py-1 text-xs text-foreground">
                     <span>
                       {cpcConflictPrompt.sourceLabel} specifies{" "}
-                      {[cpcConflictPrompt.costCentreName, cpcConflictPrompt.profitCentreName]
+                      {[
+                        cpcConflictPrompt.costCentreName,
+                        cpcConflictPrompt.profitCentreName,
+                      ]
                         .filter(Boolean)
                         .join(" / ") || "different analysis"}
                     </span>
@@ -5980,7 +6270,9 @@ export function EntryFlowForm({
                             }),
                           );
                         }
-                        setCpcProvenanceLabel(`Applied from ${cpcConflictPrompt.sourceLabel}`);
+                        setCpcProvenanceLabel(
+                          `Applied from ${cpcConflictPrompt.sourceLabel}`,
+                        );
                         setCpcConflictPrompt(null);
                         setSaveStatus("dirty");
                       }}
@@ -5997,16 +6289,19 @@ export function EntryFlowForm({
                     </Button>
                   </div>
                 )}
-                {aiIntelSuggestion.recommendedCostCentreNa && !defaultCostCentreId && (
-                  <Badge
-                    variant="secondary"
-                    title={aiIntelSuggestion.naReason ?? undefined}
-                  >
-                    Cost Centre: N/A (Inventory Stock)
-                  </Badge>
-                )}
+                {aiIntelSuggestion.recommendedCostCentreNa &&
+                  !defaultCostCentreId && (
+                    <Badge
+                      variant="secondary"
+                      title={aiIntelSuggestion.naReason ?? undefined}
+                    >
+                      Cost Centre: N/A (Inventory Stock)
+                    </Badge>
+                  )}
                 {cpcContext?.enabled &&
-                  (aiIntelSuggestion.canSaveAsRule || aiHeaderCc || aiHeaderPc) &&
+                  (aiIntelSuggestion.canSaveAsRule ||
+                    aiHeaderCc ||
+                    aiHeaderPc) &&
                   (defaultCostCentreId || defaultProfitCentreId) &&
                   savedLearnedRuleKey !==
                     `${flow.id}:${partyAccountId ?? ""}:${firstLineAccountId ?? ""}:${defaultCostCentreId ?? ""}:${defaultProfitCentreId ?? ""}` && (
@@ -6066,40 +6361,42 @@ export function EntryFlowForm({
                       />
                     </div>
                   )}
-                {cpcContext?.enabled && cpcContext.settings?.trackCostCentres && (
-                  <div className="w-48">
-                    <CostCentrePicker
-                      costCentres={cpcContext.costCentres}
-                      value={defaultCostCentreId}
-                      aiSuggested={aiHeaderCc}
-                      suggested={headerCcSuggestedProp}
-                      onChange={(id) =>
-                        applyHeaderDefaultChange("costCentre", id)
-                      }
-                      postingDate={date}
-                      allowClear
-                      placeholder="Default cost centre..."
-                      onCreated={cpcContext.onCreateCostCentre}
-                    />
-                  </div>
-                )}
-                {cpcContext?.enabled && cpcContext.settings?.trackProfitCentres && (
-                  <div className="w-48">
-                    <ProfitCentrePicker
-                      profitCentres={cpcContext.profitCentres}
-                      value={defaultProfitCentreId}
-                      aiSuggested={aiHeaderPc}
-                      suggested={headerPcSuggestedProp}
-                      onChange={(id) =>
-                        applyHeaderDefaultChange("profitCentre", id)
-                      }
-                      postingDate={date}
-                      allowClear
-                      placeholder="Default profit centre..."
-                      onCreated={cpcContext.onCreateProfitCentre}
-                    />
-                  </div>
-                )}
+                {cpcContext?.enabled &&
+                  cpcContext.settings?.trackCostCentres && (
+                    <div className="w-48">
+                      <CostCentrePicker
+                        costCentres={cpcContext.costCentres}
+                        value={defaultCostCentreId}
+                        aiSuggested={aiHeaderCc}
+                        suggested={headerCcSuggestedProp}
+                        onChange={(id) =>
+                          applyHeaderDefaultChange("costCentre", id)
+                        }
+                        postingDate={date}
+                        allowClear
+                        placeholder="Default cost centre..."
+                        onCreated={cpcContext.onCreateCostCentre}
+                      />
+                    </div>
+                  )}
+                {cpcContext?.enabled &&
+                  cpcContext.settings?.trackProfitCentres && (
+                    <div className="w-48">
+                      <ProfitCentrePicker
+                        profitCentres={cpcContext.profitCentres}
+                        value={defaultProfitCentreId}
+                        aiSuggested={aiHeaderPc}
+                        suggested={headerPcSuggestedProp}
+                        onChange={(id) =>
+                          applyHeaderDefaultChange("profitCentre", id)
+                        }
+                        postingDate={date}
+                        allowClear
+                        placeholder="Default profit centre..."
+                        onCreated={cpcContext.onCreateProfitCentre}
+                      />
+                    </div>
+                  )}
                 {(flow.id === "sale" ||
                   flow.id === "sale-return" ||
                   Boolean(salesperson)) && (
@@ -6244,77 +6541,70 @@ export function EntryFlowForm({
         )}
 
         {flow.hasItems ? (
-          <div className="flex flex-col pb-16 gap-6">
-            {(flow.id === "sale" || flow.id === "purchase") && (
-              <div className="voucher-no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id="service-voucher-toggle"
-                    checked={isServiceVoucher}
-                    onCheckedChange={(checked) => {
-                      setIsServiceVoucher(checked);
-                      setSaveStatus("dirty");
-                    }}
-                  />
-                  <Label
-                    htmlFor="service-voucher-toggle"
-                    className="text-xs font-medium cursor-pointer"
-                  >
-                    Service entry (SAC, no stock movement)
-                  </Label>
-                  {reverseCharge && (
-                    <Badge variant="warning-light">RCM Liability Active</Badge>
-                  )}
-                </div>
-                {isServiceVoucher && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Label
-                      htmlFor="service-billing-mode"
-                      className="text-xs text-muted-foreground"
-                    >
-                      Billing mode
-                    </Label>
-                    <Select
-                      value={serviceBillingMode}
-                      onValueChange={(v) =>
-                        v &&
-                        setServiceBillingMode(
-                          v as "one_time" | "recurring" | "milestone",
-                        )
-                      }
-                    >
-                      <SelectTrigger
-                        id="service-billing-mode"
-                        size="sm"
-                        className="w-36 text-xs"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="one_time">One-time</SelectItem>
-                        <SelectItem value="recurring">Recurring</SelectItem>
-                        <SelectItem value="milestone">Milestone</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {serviceBillingMode === "milestone" && (
-                      <Input
-                        aria-label="Milestone label"
-                        size="sm"
-                        value={serviceMilestoneLabel}
-                        onChange={(e) =>
-                          setServiceMilestoneLabel(e.target.value)
-                        }
-                        placeholder="e.g. Phase 1 Sign-off"
-                        className="w-44 text-xs"
-                      />
+          <div className="flex flex-col pb-12 gap-6">
+            {(flow.id === "sale" || flow.id === "purchase") &&
+              (isServiceVoucher || reverseCharge) && (
+                <div className="voucher-no-print order-last flex flex-wrap items-center justify-between gap-3 rounded-card bg-card px-4 py-2 text-xs shadow-container">
+                  <div className="flex items-center gap-2">
+                    {isServiceVoucher && (
+                      <Badge variant="info-light">Service entry (SAC)</Badge>
+                    )}
+                    {reverseCharge && (
+                      <Badge variant="warning-light">
+                        RCM Liability Active
+                      </Badge>
                     )}
                   </div>
-                )}
-              </div>
-            )}
+                  {isServiceVoucher && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Label
+                        htmlFor="service-billing-mode"
+                        className="text-xs text-muted-foreground"
+                      >
+                        Billing mode
+                      </Label>
+                      <Select
+                        value={serviceBillingMode}
+                        onValueChange={(v) =>
+                          v &&
+                          setServiceBillingMode(
+                            v as "one_time" | "recurring" | "milestone",
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          id="service-billing-mode"
+                          size="sm"
+                          className="w-36 text-xs"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="one_time">One-time</SelectItem>
+                          <SelectItem value="recurring">Recurring</SelectItem>
+                          <SelectItem value="milestone">Milestone</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {serviceBillingMode === "milestone" && (
+                        <Input
+                          aria-label="Milestone label"
+                          size="sm"
+                          value={serviceMilestoneLabel}
+                          onChange={(e) =>
+                            setServiceMilestoneLabel(e.target.value)
+                          }
+                          placeholder="e.g. Phase 1 Sign-off"
+                          className="w-44 text-xs"
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             {paginated.pages.map((pg) => (
               <Paper
                 key={pg.pageNumber}
+                fullWidth={flow.id === "sale" && paperMode !== "preview"}
                 templateId={styleConfig.templateId}
                 accentColor={styleConfig.accentColor}
                 density={styleConfig.density}
@@ -6340,7 +6630,16 @@ export function EntryFlowForm({
                       </span>
                     </div>
                   ) : (
-                    <div id="section-header">
+                    <CanvasSection
+                      id="header"
+                      label="Header & Logo"
+                      inspectMode={inspectMode}
+                      selected={selectedSectionId === "header"}
+                      onSelect={(secId) => {
+                        setSelectedSectionId(secId);
+                        setStudioTab("sections");
+                      }}
+                    >
                       <PageHeader
                         blueprint={blueprint}
                         companyProfile={companyProfile}
@@ -6359,11 +6658,16 @@ export function EntryFlowForm({
                         }
                         templateId={styleConfig.templateId}
                         accentColor={styleConfig.accentColor}
+                        logoPosition={styleConfig.logoPosition}
                         reverseCharge={reverseCharge}
-                        voucherStatus={initialVoucher?.voucher.status ?? "draft"}
-                        isCancelled={Boolean(initialVoucher?.voucher.isCancelled)}
+                        voucherStatus={
+                          initialVoucher?.voucher.status ?? "draft"
+                        }
+                        isCancelled={Boolean(
+                          initialVoucher?.voucher.isCancelled,
+                        )}
                       />
-                    </div>
+                    </CanvasSection>
                   )
                 }
                 footer={
@@ -6474,6 +6778,12 @@ export function EntryFlowForm({
                         blueprint={blueprint}
                         voucherType={flow.voucherType}
                         templateId={styleConfig.templateId}
+                        showHsnSummary={styleConfig.showHsnSummary}
+                        showBankDetails={styleConfig.showBankDetails}
+                        showUpiQr={styleConfig.showUpiQr}
+                        showSignatureBlock={styleConfig.showSignatureBlock}
+                        showNotes={showNotesBlock}
+                        showTerms={showTermsBlock}
                       />
                     </div>
                   ) : null

@@ -591,13 +591,32 @@ export const ENTITY_TARGET_FIELDS: Record<
       key: "defaultCostCentre",
       label: "Default Cost Centre",
       required: false,
-      aliases: ["defaultcostcentre", "costcentre"],
+      aliases: [
+        "defaultcostcentre",
+        "costcentre",
+        "defaultcostcenter",
+        "costcenter",
+        "costcentrecode",
+        "costcentercode",
+        "cc",
+        "department",
+        "cpc",
+      ],
     },
     {
       key: "defaultProfitCentre",
       label: "Default Profit Centre",
       required: false,
-      aliases: ["defaultprofitcentre", "profitcentre"],
+      aliases: [
+        "defaultprofitcentre",
+        "profitcentre",
+        "defaultprofitcenter",
+        "profitcenter",
+        "profitcentrecode",
+        "profitcentercode",
+        "pc",
+        "branchprofitcentre",
+      ],
     },
     {
       key: "mrp",
@@ -2302,12 +2321,18 @@ export class FieldMappingEngine {
             );
           }
         }
-        const reorderRaw = (values["reorderLevel"] ?? values["reorderMin"] ?? "").trim();
+        const reorderRaw = (
+          values["reorderLevel"] ??
+          values["reorderMin"] ??
+          ""
+        ).trim();
         if (reorderRaw) {
           const reorderCheck = validateImportedReorderLevel({
             reorderLevel: reorderRaw,
             baseUnitSymbol: values["baseUnit"] || values["unit"] || null,
-            altUnitSymbols: [values["altUnit1"], values["altUnit2"]].filter(Boolean),
+            altUnitSymbols: [values["altUnit1"], values["altUnit2"]].filter(
+              Boolean,
+            ),
             trailing12MonthMonthlyUsage: values["trailingMonthlyUsage"] || null,
           });
           if (!reorderCheck.valid && reorderCheck.error) {

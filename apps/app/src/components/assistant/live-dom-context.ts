@@ -5,8 +5,7 @@ import type {
 } from "@coridawn/ai";
 import type { MentionCandidate } from "@coridawn/ui/components/ai-elements";
 
-const UUID_REGEX =
-  /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
+const UUID_REGEX = /\b[0-9a-f]{8}(?:[-\s][0-9a-f]{4}){3}[-\s][0-9a-f]{12}\b/gi;
 const COMPACT_HEX32_REGEX = /\b[0-9a-f]{32}\b/gi;
 const SENSITIVE_FIELD_RE =
   /password|passwd|secret|token|api[-_ ]?key|private[-_ ]?key|passphrase|otp/i;

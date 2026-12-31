@@ -13,6 +13,9 @@ export interface InlineTableColumn<T> {
   key: string;
   header: React.ReactNode;
   align?: "left" | "right";
+  size?: number;
+  minSize?: number;
+  maxSize?: number;
   className?: string;
   renderCell: (row: T, index: number) => React.ReactNode;
 }
@@ -57,40 +60,74 @@ export function InlineTable<T>({
   disabled = false,
   className,
 }: InlineTableProps<T>): React.ReactElement {
+  const getRowKeyRef = React.useRef(getRowKey);
+  getRowKeyRef.current = getRowKey;
+
+  const onRemoveRowRef = React.useRef(onRemoveRow);
+  onRemoveRowRef.current = onRemoveRow;
+  const hasRemoveRow = Boolean(onRemoveRow);
+
   const wrappedRows = React.useMemo<InlineGridRow<T>[]>(
     () =>
       rows.map((row, idx) => ({
-        __key: getRowKey(row, idx),
+        __key: getRowKeyRef.current(row, idx),
         __index: idx,
         __raw: row,
       })),
-    [rows, getRowKey],
+    [rows],
   );
 
-  const gridColumns = React.useMemo<DataGridColumnDef<InlineGridRow<T>>[]>(() => {
-    const mapped: DataGridColumnDef<InlineGridRow<T>>[] = columns.map((col) => ({
-      id: col.key,
-      label: typeof col.header === "string" ? col.header : col.key,
-      header: () => col.header,
-      cell: ({ row }) => col.renderCell(row.original.__raw, row.original.__index),
-      enableSorting: false,
-      resizable: true,
-      meta: {
-        rightAlign: col.align === "right",
-        headerClassName: cn(
-          "text-xs font-medium text-muted-foreground",
-          col.align === "right" && "text-right",
-          col.className,
-        ),
-        cellClassName: cn(
-          "align-middle tabular-nums whitespace-normal",
-          col.align === "right" && "text-right",
-          col.className,
-        ),
-      },
-    }));
+  const stableGetRowId = React.useCallback(
+    (row: InlineGridRow<T>) => row.__key,
+    [],
+  );
 
-    if (onRemoveRow) {
+  // Cell renderers are read through a ref so `gridColumns` keeps a STABLE identity
+  // while the user types. Rebuilding column defs on every keystroke remounted every
+  // input in the grid, which dropped focus after a single character.
+  const columnsRef = React.useRef(columns);
+  columnsRef.current = columns;
+  const columnSignature = columns
+    .map(
+      (c) =>
+        `${c.key}|${c.align ?? ""}|${c.size ?? ""}|${c.minSize ?? ""}|${c.maxSize ?? ""}|${c.className ?? ""}|${typeof c.header === "string" ? c.header : ""}`,
+    )
+    .join(",");
+
+  const gridColumns = React.useMemo<
+    DataGridColumnDef<InlineGridRow<T>>[]
+  >(() => {
+    const mapped: DataGridColumnDef<InlineGridRow<T>>[] = columns.map(
+      (col) => ({
+        id: col.key,
+        label: typeof col.header === "string" ? col.header : col.key,
+        header: () => col.header,
+        ...(col.size !== undefined ? { size: col.size } : {}),
+        ...(col.minSize !== undefined ? { minSize: col.minSize } : {}),
+        ...(col.maxSize !== undefined ? { maxSize: col.maxSize } : {}),
+        cell: ({ row }) => {
+          const live = columnsRef.current.find((c) => c.key === col.key) ?? col;
+          return live.renderCell(row.original.__raw, row.original.__index);
+        },
+        enableSorting: false,
+        resizable: true,
+        meta: {
+          rightAlign: col.align === "right",
+          headerClassName: cn(
+            "text-xs font-medium text-muted-foreground",
+            col.align === "right" && "text-right",
+            col.className,
+          ),
+          cellClassName: cn(
+            "overflow-visible px-2.5 py-2.5 align-middle tabular-nums whitespace-normal",
+            col.align === "right" && "text-right",
+            col.className,
+          ),
+        },
+      }),
+    );
+
+    if (hasRemoveRow) {
       mapped.push({
         id: "__inline_remove",
         label: "Actions",
@@ -115,7 +152,7 @@ export function InlineTable<T>({
             aria-label={`${removeRowLabel} ${row.original.__index + 1}`}
             onClick={(e) => {
               e.stopPropagation();
-              onRemoveRow(row.original.__index);
+              onRemoveRowRef.current?.(row.original.__index);
             }}
           >
             <TrashIcon aria-hidden="true" />
@@ -125,14 +162,15 @@ export function InlineTable<T>({
     }
 
     return mapped;
-  }, [columns, disabled, onRemoveRow, removeRowLabel]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- columns & callbacks tracked via refs + columnSignature
+  }, [columnSignature, disabled, hasRemoveRow, removeRowLabel]);
 
   if (rows.length === 0) {
     return (
       <div
         data-slot="inline-table-empty"
         className={cn(
-          "flex flex-col items-start justify-between gap-3 rounded-xl border-2 border-dashed bg-muted/20 p-4 sm:flex-row sm:items-center",
+          "flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-border bg-surface-subdued/60 p-4 sm:flex-row sm:items-center",
           className,
         )}
       >
@@ -161,11 +199,11 @@ export function InlineTable<T>({
       data-slot="inline-table"
       className={cn("flex min-w-0 flex-col gap-3", className)}
     >
-      <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+      <div className="min-w-0 overflow-x-auto rounded-xl border border-border-subdued bg-card">
         <DataGrid
           data={wrappedRows}
           columns={gridColumns}
-          getRowId={(row) => row.__key}
+          getRowId={stableGetRowId}
           embedded
           showToolbar={false}
           showPagination={false}
@@ -181,7 +219,7 @@ export function InlineTable<T>({
             densityControl: false,
             globalSearch: false,
             columnFilters: false,
-            inlineEdit: true,
+            inlineEdit: false,
             pagination: false,
             contextMenu: false,
             mobileCardView: false,

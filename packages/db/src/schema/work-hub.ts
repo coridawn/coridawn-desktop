@@ -147,10 +147,7 @@ export const taskRoutingRule = pgTable(
       .defaultNow(),
   },
   (t) => [
-    unique("uq_task_routing_rule_company_signal").on(
-      t.companyId,
-      t.signalType,
-    ),
+    unique("uq_task_routing_rule_company_signal").on(t.companyId, t.signalType),
   ],
 );
 

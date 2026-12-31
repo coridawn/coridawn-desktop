@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { company } from "./company";
 
-/** Append-only log whenever a user explicitly acknowledges and saves a soft duplicate warning. */
+/** Append-only log whenever a user explicitly acknowledges and overrides a duplicate or anomaly alert. */
 export const duplicateOverrideLog = pgTable(
   "duplicate_override_log",
   {
@@ -25,6 +25,13 @@ export const duplicateOverrideLog = pgTable(
     matchedIds: text("matched_ids").array().notNull(),
     maxScore: numeric("max_score", { precision: 5, scale: 4 }).notNull(),
     reasons: jsonb("reasons").$type<string[]>().notNull().default([]),
+    overrideType: text("override_type").notNull().default("SOFT_WARNING"),
+    userReason: text("user_reason"),
+    importBatchId: uuid("import_batch_id"),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

@@ -113,7 +113,11 @@ export function InlineTextField({
           ref={inputRef}
           id={id}
           data-testid={dataTestId}
-          aria-label={ariaLabel || placeholder}
+          aria-label={
+            (ariaLabel || placeholder) && (value || placeholder)
+              ? `${ariaLabel || placeholder}: ${value || placeholder}`
+              : ariaLabel || placeholder
+          }
           aria-invalid={hasError}
           type="text"
           value={draft}
@@ -159,7 +163,11 @@ export function InlineTextField({
         type="button"
         variant="tertiary"
         data-testid={dataTestId}
-        aria-label={ariaLabel || placeholder}
+        aria-label={
+          (ariaLabel || placeholder) && (value || placeholder)
+            ? `${ariaLabel || placeholder}: ${value || placeholder}`
+            : ariaLabel || placeholder
+        }
         disabled={readOnly}
         onClick={() => {
           if (!readOnly) setIsEditing(true);

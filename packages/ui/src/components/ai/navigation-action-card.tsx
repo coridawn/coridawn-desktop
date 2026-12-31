@@ -33,12 +33,15 @@ export function NavigationActionCard({
     <Card
       data-slot="navigation-action-card"
       data-testid="assistant-navigation-card"
-      className={cn("gap-3 p-3.5", className)}
+      className={cn(
+        "rounded-xl border border-border bg-card p-3.5 shadow-none",
+        className,
+      )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex flex-col gap-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-sm text-foreground truncate">
+            <span className="truncate text-label font-semibold text-foreground">
               {title}
             </span>
             {moduleLabel && (
@@ -48,7 +51,7 @@ export function NavigationActionCard({
             )}
           </div>
           {description && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-caption leading-relaxed text-muted-foreground">
               {description}
             </p>
           )}
@@ -57,7 +60,8 @@ export function NavigationActionCard({
         <Button
           type="button"
           size="sm"
-          variant="primary"
+          shape="control"
+          variant="secondary"
           onClick={() => onNavigate?.(href)}
           className="shrink-0"
         >

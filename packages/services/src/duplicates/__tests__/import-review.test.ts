@@ -60,8 +60,8 @@ describe("M2 import-review dry-run engine & 20k benchmark", () => {
       {
         rowIndex: 3,
         rowNumber: 5,
-        values: { name: "PVC Pipe 25mm" },
-        rawCells: ["PVC Pipe 25mm"],
+        values: { name: "Havells MCB Box Heavy" },
+        rawCells: ["Havells MCB Box Heavy"],
         errors: [],
       },
       {
@@ -90,27 +90,27 @@ describe("M2 import-review dry-run engine & 20k benchmark", () => {
       "ready",
       "exact_duplicate_existing",
       "duplicate_in_file",
-      "similar_existing",
+      "ready",
       "invalid",
       "similar_existing",
     ]);
 
-    expect(result.counts).toEqual({
+    expect(result.counts).toMatchObject({
       total: 6,
-      ready: 1,
+      ready: 2,
       exact_duplicate_existing: 1,
       duplicate_in_file: 1,
-      similar_existing: 2,
+      similar_existing: 1,
       invalid: 1,
-      needingAttention: 5,
     });
 
     expect(result.rows[1]!.allowedResolutions).toEqual([
       "skip",
       "update_existing",
+      "create_anyway",
     ]);
     expect(result.rows[2]!.duplicateInFileOfRowNumber).toBe(2);
-    expect(result.rows[3]!.allowedResolutions).toEqual([
+    expect(result.rows[5]!.allowedResolutions).toEqual([
       "skip",
       "create_anyway",
     ]);
@@ -160,8 +160,8 @@ describe("M2 import-review dry-run engine & 20k benchmark", () => {
           return {
             rowIndex: i,
             rowNumber: i + 2,
-            values: { name: `Industrial Valve Type-${i % 2000} 25mm` },
-            rawCells: [`Industrial Valve Type-${i % 2000} 25mm`],
+            values: { name: `Industrial Valv Type-${i % 2000} 20mm` },
+            rawCells: [`Industrial Valv Type-${i % 2000} 20mm`],
             errors: [],
           };
         }

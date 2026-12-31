@@ -6,6 +6,11 @@ import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { XIcon } from "@coridawn/ui/components/ui/icons";
 import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { cn } from "@coridawn/ui/lib/utils";
 import type React from "react";
 
@@ -117,15 +122,22 @@ export function DialogPopup({
         >
           {children}
           {showCloseButton && (
-            <DialogPrimitive.Close
-              aria-label="Close"
-              className="absolute top-3.5 end-4 z-10 size-control-sm rounded-full bg-fill-secondary text-muted-foreground transition-colors hover:bg-fill-secondary-hover hover:text-foreground"
-              data-slot="dialog-close"
-              render={<Button size="icon" variant="tertiary" />}
-              {...closeProps}
-            >
-              <XIcon />
-            </DialogPrimitive.Close>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DialogPrimitive.Close
+                    aria-label="Close"
+                    className="absolute top-5 end-5 z-10 size-8 rounded-full bg-surface-secondary text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    data-slot="dialog-close"
+                    render={<Button size="icon" variant="tertiary" />}
+                    {...closeProps}
+                  >
+                    <XIcon className="size-4.5" aria-hidden="true" />
+                  </DialogPrimitive.Close>
+                }
+              />
+              <TooltipPopup side="bottom">Close</TooltipPopup>
+            </Tooltip>
           )}
         </DialogPrimitive.Popup>
       </DialogViewport>
@@ -140,7 +152,7 @@ export function DialogHeader({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col gap-1 border-b border-border-subdued bg-surface-subdued px-card-pad py-4",
+      "flex shrink-0 flex-col gap-1 border-0 bg-transparent px-6 pt-6 pb-2",
       className,
     ),
     "data-slot": "dialog-header",
@@ -197,11 +209,10 @@ export function DialogFooter({
 
   const defaultProps = {
     className: cn(
-      "flex shrink-0 flex-col-reverse gap-2 px-card-pad sm:flex-row sm:items-center sm:justify-end",
-      variant === "default" &&
-        "border-t border-border-subdued bg-surface-subdued py-3",
+      "flex shrink-0 flex-col-reverse gap-2 px-6 pb-6 pt-3 sm:flex-row sm:items-center sm:justify-end",
+      variant === "default" && "border-0 bg-transparent",
       variant === "divided" &&
-        "border-t border-border-subdued bg-surface-secondary py-3",
+        "border-t border-border-subdued bg-surface-secondary py-3.5",
       className,
     ),
     "data-slot": "dialog-footer",
@@ -257,7 +268,7 @@ export function DialogPanel({
   const defaultProps = {
     className: cn(
       "text-body text-foreground",
-      padding === "base" && "px-card-pad py-4",
+      padding === "base" && "flex flex-col gap-5 px-6 py-4",
       className,
     ),
     "data-padding": padding,

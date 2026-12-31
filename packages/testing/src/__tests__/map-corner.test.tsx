@@ -46,8 +46,14 @@ describe("Corner Map vector determinism & /api/integrations/maps/static proxy", 
     vi.clearAllMocks();
     readGateMock.mockResolvedValue({
       ok: true,
-      tenant: { companyId: "11111111-1111-4111-8111-111111111111", userId: "u-1" },
-      scope: { companyId: "11111111-1111-4111-8111-111111111111", userId: "u-1" },
+      tenant: {
+        companyId: "11111111-1111-4111-8111-111111111111",
+        userId: "u-1",
+      },
+      scope: {
+        companyId: "11111111-1111-4111-8111-111111111111",
+        userId: "u-1",
+      },
     });
     isMapsKillSwitchedMock.mockReturnValue(false);
     getGoogleMapsServerKeyMock.mockReturnValue("AIza-server-key");
@@ -80,7 +86,10 @@ describe("Corner Map vector determinism & /api/integrations/maps/static proxy", 
     expect(parseValidCoordinates("999", "72.8")).toBeNull();
 
     const cornerMapSrc = readFileSync(
-      resolve(__dirname, "../../../../apps/app/src/components/integrations/location-mini-map-card.tsx"),
+      resolve(
+        __dirname,
+        "../../../../apps/app/src/components/integrations/location-mini-map-card.tsx",
+      ),
       "utf8",
     );
     expect(cornerMapSrc).not.toContain("DeterministicVectorMap");
@@ -135,7 +144,10 @@ describe("Corner Map vector determinism & /api/integrations/maps/static proxy", 
   });
 
   it("rejects unauthenticated requests to GET /api/integrations/maps/static with 401", async () => {
-    readGateMock.mockResolvedValueOnce({ ok: false, error: "You are signed out." });
+    readGateMock.mockResolvedValueOnce({
+      ok: false,
+      error: "You are signed out.",
+    });
     const { GET } = await import("@/app/api/integrations/maps/static/route");
     const res = await GET(
       new Request(
@@ -229,6 +241,8 @@ describe("Corner Map vector determinism & /api/integrations/maps/static proxy", 
     expect(partiesSrc).toContain('fetch("/api/integrations/maps/geocode"');
     expect(partiesSrc).toContain("Location pinned");
     expect(partiesSrc).toContain("Filled from Google Maps");
-    expect(partiesSrc).not.toContain('aiSuggested={aiAutofill.isAiField("stateCode")}');
+    expect(partiesSrc).not.toContain(
+      'aiSuggested={aiAutofill.isAiField("stateCode")}',
+    );
   });
 });

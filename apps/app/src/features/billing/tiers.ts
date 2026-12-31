@@ -2,11 +2,7 @@ import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoneyDecimal } from "./decimal";
 
 export type LaneABillingTierId =
-  | "launch"
-  | "starter"
-  | "growth"
-  | "scale_erp"
-  | "ca_partner_portal";
+  "launch" | "starter" | "growth" | "scale_erp" | "ca_partner_portal";
 
 export interface BillingTierConfig {
   id: LaneABillingTierId;

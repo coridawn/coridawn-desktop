@@ -2,519 +2,491 @@
 
 import * as React from "react";
 import Link from "next/link";
-import Decimal from "decimal.js";
-import { formatIndianMetric } from "@coridawn/ui/components/analytics";
+import { useRouter } from "next/navigation";
+import {
+  NOTIFICATION_CATEGORY_LABELS,
+  type NotificationCounts,
+  type NotificationFeedItem,
+} from "@coridawn/services/notifications/types";
+import type { NavIconName } from "@/config/nav-manifest";
+import {
+  archiveNotificationAction,
+  getNotificationsFeedAction,
+  markAllNotificationsReadAction,
+  markNotificationReadAction,
+} from "@/app/(shell)/automation/actions";
+import { useOptionalFavorites } from "@/components/shell/favorites-context";
+import { getNavIcon } from "@/components/shell/nav-icons";
+import { useCompanyHref } from "@/lib/company-urls";
+import {
+  publishNotificationPayload,
+  subscribeNotificationsStream,
+} from "@/lib/notifications-stream";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
-import { Input } from "@coridawn/ui/components/ui/input";
-import { Tabs, TabsList, TabsTab } from "@coridawn/ui/components/ui/tabs";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   ArrowRightIcon,
-  CheckCircle2Icon,
-  PlusIcon,
-  SparklesIcon,
+  BellIcon,
+  HistoryIcon,
+  RefreshCwIcon,
+  TickIcon,
+  XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Skeleton } from "@coridawn/ui/components/ui/skeleton";
 import { cn } from "@coridawn/ui/lib/utils";
-import { useCompanyHref } from "@/lib/company-urls";
-import { HomeQuickFixCard } from "@/modules/work/home-quick-fix-card";
 import { BusinessScoreCard } from "@/modules/work/business-score-card";
-import type { HomeQuickFixSummaryDto } from "@coridawn/services/quick-fix";
-import type { WorkTaskDto } from "@coridawn/contracts";
-import type { DashboardData } from "@/lib/dashboard-data";
-import type { CpcDashboardWidgets } from "@coridawn/services/cpc";
-
-export type WorkbenchTab = "my_day" | "quick_fix" | "automations";
 
 export interface HomeDeskWorkbenchProps {
   sectionId?: string;
-  activeTab: WorkbenchTab;
-  onTabChange: (tab: WorkbenchTab) => void;
-  dashboardData: DashboardData;
-  cpcEnabled: boolean;
-  cpcWidgets: CpcDashboardWidgets | null;
-  initialTasks: WorkTaskDto[];
-  initialQuickFixes?: HomeQuickFixSummaryDto;
-  canWriteWorkTasks: boolean;
-  canEdit: boolean;
-  onAskScout: (prompt: string) => void;
-  onToggleTask?: (
-    task: WorkTaskDto,
-    done: boolean,
-  ) => Promise<WorkTaskDto | null>;
-  onCreateTask?: (title: string) => Promise<WorkTaskDto | null>;
 }
 
-const SUGGESTED_AUTOMATIONS = [
+const FALLBACK_QUICK_REOPEN: Array<{
+  targetKey: string;
+  title: string;
+  parentTitle: string;
+  href: string;
+  icon: NavIconName;
+}> = [
   {
-    id: "auto-reminders",
-    title: "Overdue payment reminders",
-    detail: "Auto-draft WhatsApp & email nudges at +3d, +10d, and +21d past due.",
-    prompt:
-      "Set up an automated payment reminder workflow for overdue customer invoices",
-    badge: "Collections",
+    targetKey: "fallback:sales",
+    title: "Sales Invoices",
+    parentTitle: "Sales",
+    href: "/sales/invoices",
+    icon: "sales",
   },
   {
-    id: "auto-bank-match",
-    title: "Bank feed auto-matching",
-    detail: "Match imported NEFT/UPI entries against open sales & purchase bills.",
-    prompt:
-      "Configure smart bank transaction matching rules for my connected bank ledgers",
-    badge: "Banking",
+    targetKey: "fallback:items",
+    title: "Items & Stock",
+    parentTitle: "Inventory",
+    href: "/items",
+    icon: "items",
   },
   {
-    id: "auto-gst-sweep",
-    title: "Pre-filing GST sanity check",
-    detail: "Flag missing GSTINs, HSN gaps, and unposted drafts before the 11th.",
-    prompt:
-      "Run a pre-filing GST readiness sweep across this month's sales and purchases",
-    badge: "Monthly",
+    targetKey: "fallback:parties",
+    title: "Parties",
+    parentTitle: "Masters",
+    href: "/parties",
+    icon: "parties",
+  },
+  {
+    targetKey: "fallback:gst",
+    title: "GST Center",
+    parentTitle: "Taxes",
+    href: "/gst",
+    icon: "gst",
+  },
+  {
+    targetKey: "fallback:banking",
+    title: "Banking",
+    parentTitle: "Cash",
+    href: "/banking",
+    icon: "banking",
   },
 ];
 
+function formatRelativeTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const diffMs = Date.now() - date.getTime();
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function severityDotClass(severity: NotificationFeedItem["severity"]): string {
+  switch (severity) {
+    case "error":
+      return "bg-destructive";
+    case "warning":
+      return "bg-warning";
+    case "success":
+      return "bg-success";
+    default:
+      return "bg-primary";
+  }
+}
+
 export function HomeDeskWorkbench({
   sectionId = "home-workbench",
-  activeTab,
-  onTabChange,
-  dashboardData,
-  cpcEnabled,
-  cpcWidgets,
-  initialTasks,
-  initialQuickFixes,
-  canWriteWorkTasks,
-  canEdit,
-  onAskScout,
-  onToggleTask,
-  onCreateTask,
 }: HomeDeskWorkbenchProps) {
+  const router = useRouter();
   const hrefFor = useCompanyHref();
-  const [tasks, setTasks] = React.useState<WorkTaskDto[]>(initialTasks);
-  const [completedIds, setCompletedIds] = React.useState<Set<string>>(
-    () => new Set(),
-  );
-  const [newTaskTitle, setNewTaskTitle] = React.useState("");
-  const [adding, setAdding] = React.useState(false);
-  const [todayLabel, setTodayLabel] = React.useState("");
+  const fav = useOptionalFavorites();
 
-  React.useEffect(() => {
-    setTasks(initialTasks);
-  }, [initialTasks]);
+  const [filter, setFilter] = React.useState<"all" | "unread">("all");
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [items, setItems] = React.useState<NotificationFeedItem[]>([]);
+  const [counts, setCounts] = React.useState<NotificationCounts>({
+    unread: 0,
+    pendingApprovals: 0,
+    total: 0,
+  });
+  const [isActing, setIsActing] = React.useState(false);
 
-  React.useEffect(() => {
-    setTodayLabel(
-      new Intl.DateTimeFormat("en-IN", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      }).format(new Date()),
-    );
+  const loadNotifications = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await getNotificationsFeedAction({
+        filter: "all",
+        limit: 25,
+      });
+      if (res.ok) {
+        setItems(res.data.items);
+        setCounts(res.data.counts);
+        publishNotificationPayload({
+          items: res.data.items,
+          counts: res.data.counts,
+        });
+      } else {
+        setError(res.error);
+      }
+    } catch {
+      setError("Could not load notifications.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const quickFixCount = initialQuickFixes?.totalRecordsNeedingAttention ?? 0;
-
-  const pulseItems = React.useMemo(() => {
-    const items: Array<{
-      id: string;
-      severity: "critical" | "warning" | "info";
-      title: string;
-      detail: string;
-      ctaLabel: string;
-      href?: string;
-      prompt?: string;
-    }> = [];
-    const m = dashboardData.catchUpMetrics;
-
-    if (m && m.draftVouchersCount > 0) {
-      items.push({
-        id: "drafts",
-        severity: "critical",
-        title: `${m.draftVouchersCount} unposted draft ${m.draftVouchersCount === 1 ? "voucher" : "vouchers"}`,
-        detail: "Verify GST/HSN fields and post so ledgers stay reconciled.",
-        ctaLabel: "Review",
-        prompt: `Review my ${m.draftVouchersCount} unposted draft vouchers, verify GST/HSN fields, and prepare fixes for review.`,
-      });
-    }
-    if (dashboardData.overdue.length > 0) {
-      items.push({
-        id: "overdue",
-        severity: "critical",
-        title: `${dashboardData.overdue.length} overdue customer ${dashboardData.overdue.length === 1 ? "invoice" : "invoices"}`,
-        detail: "Draft polite WhatsApp or email payment reminders.",
-        ctaLabel: "Remind",
-        prompt: "Draft payment reminders for my overdue customer invoices",
-      });
-    }
-    if (m && m.unreconciledBankCount > 0) {
-      items.push({
-        id: "bank",
-        severity: "warning",
-        title: `${m.unreconciledBankCount} unmatched bank ${m.unreconciledBankCount === 1 ? "entry" : "entries"}`,
-        detail: "Reconcile imported bank statement lines with vouchers.",
-        ctaLabel: "Reconcile",
-        href: "/banking",
-      });
-    }
-    const payablesTotal = new Decimal(dashboardData.payablesSummary.total || "0");
-    if (payablesTotal.gt(0)) {
-      items.push({
-        id: "payables",
-        severity: "warning",
-        title: `${formatIndianMetric(payablesTotal.toFixed(2), { compact: false, kind: "money" })} payables due`,
-        detail: "Schedule NEFT/UPI supplier payouts from bill-wise ageing.",
-        ctaLabel: "Payables",
-        href: "/reports/payables",
-      });
-    }
-    if (cpcEnabled && cpcWidgets && cpcWidgets.unallocatedCount > 0) {
-      items.push({
-        id: "cpc",
-        severity: "info",
-        title: `${cpcWidgets.unallocatedCount} unallocated P&L entries`,
-        detail: "Tag cost/profit centres for accurate branch margins.",
-        ctaLabel: "Auto-tag",
-        prompt: `Inspect my ${cpcWidgets.unallocatedCount} unallocated P&L entries and stage Cost/Profit Centre allocations.`,
-      });
-    }
-    return items.slice(0, 4);
-  }, [dashboardData, cpcEnabled, cpcWidgets]);
-
-  const handleToggle = async (task: WorkTaskDto) => {
-    const nextDone = !completedIds.has(task.id);
-    setCompletedIds((prev) => {
-      const next = new Set(prev);
-      if (nextDone) next.add(task.id);
-      else next.delete(task.id);
-      return next;
+  React.useEffect(() => {
+    void loadNotifications();
+    const unsubscribe = subscribeNotificationsStream((payload) => {
+      if (payload.counts) setCounts(payload.counts);
+      if (Array.isArray(payload.items)) setItems(payload.items);
+      setError(null);
+      setLoading(false);
     });
-    if (onToggleTask) {
-      const updated = await onToggleTask(task, nextDone);
-      if (updated) {
-        setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    return unsubscribe;
+  }, [loadNotifications]);
+
+  const visibleItems = React.useMemo(() => {
+    if (filter === "unread") return items.filter((n) => !n.readAt);
+    return items;
+  }, [items, filter]);
+
+  const handleMarkAllRead = async () => {
+    setIsActing(true);
+    try {
+      const res = await markAllNotificationsReadAction();
+      if (res.ok) {
+        const now = new Date().toISOString();
+        setItems((prev) =>
+          prev.map((n) => (n.readAt ? n : { ...n, readAt: now })),
+        );
+        setCounts((c) => ({ ...c, unread: 0 }));
       }
+    } finally {
+      setIsActing(false);
     }
   };
 
-  const handleQuickAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const title = newTaskTitle.trim();
-    if (!title || adding) return;
-    setAdding(true);
+  const handleOpenNotification = (notice: NotificationFeedItem) => {
+    if (!notice.readAt) {
+      void markNotificationReadAction(notice.id).then(() => {
+        setItems((prev) =>
+          prev.map((n) =>
+            n.id === notice.id ? { ...n, readAt: new Date().toISOString() } : n,
+          ),
+        );
+        setCounts((c) => ({ ...c, unread: Math.max(0, c.unread - 1) }));
+      });
+    }
+    router.push(hrefFor(notice.link ?? "/notifications"));
+  };
+
+  const handleArchive = async (noticeId: string) => {
+    setIsActing(true);
     try {
-      if (onCreateTask) {
-        const created = await onCreateTask(title);
-        if (created) setTasks((prev) => [created, ...prev]);
-      } else {
-        onAskScout(`Add a Work Hub task for today: "${title}"`);
+      const res = await archiveNotificationAction(noticeId);
+      if (res.ok) {
+        setItems((prev) => prev.filter((n) => n.id !== noticeId));
+        setCounts((c) => ({
+          ...c,
+          total: Math.max(0, c.total - 1),
+        }));
       }
-      setNewTaskTitle("");
     } finally {
-      setAdding(false);
+      setIsActing(false);
     }
   };
+
+  const liveRecents = React.useMemo(
+    () =>
+      (fav?.recents ?? []).filter(
+        (r) => r.href !== "/" && r.href !== "/dashboard",
+      ),
+    [fav?.recents],
+  );
+  const usingFallback = liveRecents.length === 0;
+  const tabItems = React.useMemo(
+    () =>
+      usingFallback
+        ? FALLBACK_QUICK_REOPEN.map((item) => ({
+            ...item,
+            subtitle: item.parentTitle,
+          }))
+        : liveRecents.map((item) => ({
+            targetKey: item.targetKey,
+            title: item.title,
+            href: item.href,
+            icon: item.icon,
+            subtitle: item.parentTitle ?? "Recently visited",
+          })),
+    [usingFallback, liveRecents],
+  );
 
   return (
     <section
       id={sectionId}
-      aria-label="Daily tasks and business insights"
-      className="grid w-full grid-cols-1 gap-4 lg:grid-cols-12"
+      aria-label="Notifications, recently closed tabs, and Business Score"
+      className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch"
     >
-      {/* LEFT 6 COLS: CORIDAWN WORKSPACE TASKS / QUICK-FIX / AUTOMATIONS */}
-      <div
-        data-testid="home-my-day-card"
-        className="cd-card flex flex-col overflow-hidden lg:col-span-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subdued px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">
-              Today&apos;s queue
-            </h2>
-            {todayLabel && (
-              <span className="text-caption text-muted-foreground">
-                · {todayLabel}
-              </span>
-            )}
-          </div>
-          <Link
-            href={hrefFor("/work")}
-            className="inline-flex items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
-          >
-            Work Hub
-            <ArrowRightIcon className="size-3" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {/* Clean Segmented Filter Pills */}
-        <div className="border-b border-border-subdued bg-surface-subdued/60 px-5 py-2.5">
-          <Tabs
-            value={activeTab}
-            onValueChange={(next) => {
-              if (
-                next === "my_day" ||
-                next === "quick_fix" ||
-                next === "automations"
-              ) {
-                onTabChange(next);
-              }
-            }}
-          >
-            <TabsList size="sm" aria-label="Workspace queue views">
-              <TabsTab value="my_day">My Day ({tasks.length})</TabsTab>
-              <TabsTab value="quick_fix">
-                <span>Quick-Fix</span>
-                {quickFixCount > 0 && (
-                  <span className="rounded-full bg-badge-info px-1.5 py-0 text-xs font-semibold text-badge-info-foreground tabular-nums">
-                    {quickFixCount}
-                  </span>
-                )}
-              </TabsTab>
-              <TabsTab value="automations">Automations</TabsTab>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {/* Queue Body */}
-        <div className="flex flex-1 flex-col justify-between p-5">
-          {activeTab === "my_day" && (
-            <div className="flex h-full flex-col justify-between gap-4">
-              {tasks.length === 0 ? (
-                <div className="flex flex-col items-start gap-2 py-4">
-                  <span className="text-sm font-semibold text-foreground">
-                    Nothing queued for today
-                  </span>
-                  <p className="max-w-md text-caption leading-relaxed text-muted-foreground">
-                    Add billing follow-ups, GST checks, or approvals below—or let
-                    Scout build today&apos;s action list from your ledger.
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      onAskScout(
-                        "Create a concise daily checklist of my most important accounting tasks today",
-                      )
-                    }
-                    className="mt-1"
-                  >
-                    <SparklesIcon
-                      className="size-3.5 text-ai"
-                      aria-hidden="true"
-                    />
-                    Suggest tasks with Scout
-                  </Button>
-                </div>
-              ) : (
-                <ul className="divide-y divide-border-subdued">
-                  {tasks.map((task) => {
-                    const done = completedIds.has(task.id);
-                    return (
-                      <li
-                        key={task.id}
-                        className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0"
-                      >
-                        <Checkbox
-                          checked={done}
-                          disabled={!canWriteWorkTasks}
-                          onCheckedChange={() => void handleToggle(task)}
-                          aria-label={
-                            done
-                              ? `Mark ${task.title} incomplete`
-                              : `Complete ${task.title}`
-                          }
-                          className={cn("mt-0.5", done && "cd-check-pop")}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <span
-                            className={cn(
-                              "block text-sm font-medium leading-snug transition-opacity",
-                              done
-                                ? "line-through text-muted-foreground opacity-60"
-                                : "text-foreground",
-                            )}
-                          >
-                            {task.title}
-                          </span>
-                          {task.dueDate && (
-                            <span className="text-2xs text-muted-foreground tabular-nums">
-                              Due {task.dueDate}
-                            </span>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-
-              {canWriteWorkTasks && (
-                <form
-                  onSubmit={(e) => void handleQuickAdd(e)}
-                  className="mt-auto flex items-center gap-2 rounded-control border border-border bg-surface-subdued px-3 py-2 transition-colors focus-within:border-primary focus-within:bg-card"
-                >
-                  <PlusIcon
-                    className="size-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    type="text"
-                    unstyled
-                    aria-label="Add a task for today"
-                    value={newTaskTitle}
-                    onChange={(e) => setNewTaskTitle(e.target.value)}
-                    placeholder="Add a task for today…"
-                    className="min-w-0 flex-1 text-caption"
-                  />
-                  {newTaskTitle.trim() && (
-                    <Button
-                      type="submit"
-                      size="sm"
-                      variant="primary"
-                      disabled={adding}
-                    >
-                      Add
-                    </Button>
-                  )}
-                </form>
-              )}
-            </div>
-          )}
-
-          {activeTab === "quick_fix" && (
-            <div className="shell-nav-scroll max-h-85 overflow-y-auto pr-1">
-              {initialQuickFixes && quickFixCount > 0 ? (
-                <HomeQuickFixCard
-                  initialSummary={initialQuickFixes}
-                  canWrite={canWriteWorkTasks && canEdit}
+      {/* LEFT 6 COLS: Vertically grouped Notifications (scroll-y) + Jump back in (scroll-x), height-locked to Business Score on desktop */}
+      <div className="relative min-w-0 lg:col-span-6">
+        <div
+          data-testid="home-activity-dock"
+          className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-container lg:absolute lg:inset-0"
+        >
+          {/* Top section: Fixed-height scrollable Notifications */}
+          <div className="flex min-h-0 flex-1 flex-col max-lg:h-72">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subdued px-5 py-3.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <BellIcon
+                  className="size-4.5 shrink-0 text-primary"
+                  aria-hidden="true"
                 />
-              ) : (
-                <div className="flex items-center gap-2.5 py-6 text-caption text-muted-foreground">
-                  <CheckCircle2Icon
-                    className="size-4 text-success"
-                    aria-hidden="true"
-                  />
-                  <span>All master records and draft vouchers are complete.</span>
-                </div>
-              )}
-            </div>
-          )}
+                <h2 className="truncate text-heading-sm font-semibold text-foreground">
+                  Notifications
+                </h2>
+                {counts.unread > 0 && (
+                  <Badge variant="info-light" className="tabular-nums">
+                    {counts.unread} unread
+                  </Badge>
+                )}
+              </div>
 
-          {activeTab === "automations" && (
-            <div className="divide-y divide-border-subdued">
-              {SUGGESTED_AUTOMATIONS.map((auto) => (
-                <div
-                  key={auto.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="tertiary"
+                  aria-pressed={filter === "all"}
+                  onClick={() => setFilter("all")}
+                  className={cn(
+                    "h-7 rounded-full px-2.5 text-xs font-medium",
+                    filter === "all"
+                      ? "bg-primary-subtle text-primary-subtle-foreground"
+                      : "text-muted-foreground",
+                  )}
                 >
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground">
-                        {auto.title}
-                      </span>
-                      <Badge variant="outline">{auto.badge}</Badge>
-                    </div>
-                    <p className="text-caption text-muted-foreground">
-                      {auto.detail}
-                    </p>
-                  </div>
+                  All
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="tertiary"
+                  aria-pressed={filter === "unread"}
+                  onClick={() => setFilter("unread")}
+                  className={cn(
+                    "h-7 rounded-full px-2.5 text-xs font-medium",
+                    filter === "unread"
+                      ? "bg-primary-subtle text-primary-subtle-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  Unread
+                </Button>
+                {counts.unread > 0 && (
                   <Button
                     type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => onAskScout(auto.prompt)}
+                    size="icon"
+                    variant="tertiary"
+                    disabled={isActing}
+                    aria-label="Mark all notifications as read"
+                    onClick={() => void handleMarkAllRead()}
+                    className="size-7 shrink-0"
                   >
-                    Configure
+                    <TickIcon className="size-4" aria-hidden="true" />
                   </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* RIGHT 6 COLS: SCOUT PULSE (COMPACT WHEN CLEAR) + REDESIGNED BUSINESS SCORE */}
-      <div className="flex flex-col gap-4 lg:col-span-6">
-        {pulseItems.length === 0 ? (
-          <div className="cd-card flex items-center justify-between gap-3 px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2Icon
-                className="size-4 shrink-0 text-success"
-                aria-hidden="true"
-              />
-              <span className="text-caption font-medium text-foreground">
-                Scout Pulse: All caught up — no pending drafts, overdue dues, or
-                unmatched bank entries.
-              </span>
-            </div>
-            <Badge variant="success-light" className="shrink-0">
-              Clear
-            </Badge>
-          </div>
-        ) : (
-          <div className="cd-card overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-border-subdued px-5 py-3">
-              <div className="flex items-center gap-2">
-                <SparklesIcon className="size-4 text-ai" aria-hidden="true" />
-                <h2 className="text-sm font-semibold text-foreground">
-                  Needs your attention
-                </h2>
-              </div>
-              <Badge variant="warning-light">{pulseItems.length} open</Badge>
-            </div>
-            <div className="divide-y divide-border-subdued px-5">
-              {pulseItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 py-3"
+                )}
+                <Link
+                  href={hrefFor("/notifications")}
+                  className="ml-1 inline-flex items-center gap-1 text-caption font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground"
                 >
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "size-2 shrink-0 rounded-full",
-                          item.severity === "critical"
-                            ? "bg-critical"
-                            : item.severity === "warning"
-                              ? "bg-warning"
-                              : "bg-info",
-                        )}
-                      />
-                      <span className="truncate text-sm font-medium text-foreground">
-                        {item.title}
-                      </span>
-                    </div>
-                    <p className="truncate text-caption text-muted-foreground">
-                      {item.detail}
-                    </p>
-                  </div>
+                  <span>View all</span>
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
 
-                  {item.prompt ? (
+            {error && (
+              <div className="shrink-0 border-b border-border-subdued p-3">
+                <Alert variant="error">
+                  <AlertDescription>{error}</AlertDescription>
+                  <AlertAction>
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => onAskScout(item.prompt!)}
-                      className="shrink-0"
+                      onClick={() => void loadNotifications()}
                     >
-                      {item.ctaLabel}
+                      <RefreshCwIcon className="size-3.5" aria-hidden="true" />
+                      Retry
                     </Button>
-                  ) : item.href ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      render={<Link href={hrefFor(item.href)} />}
-                      className="shrink-0"
-                    >
-                      {item.ctaLabel}
-                    </Button>
-                  ) : null}
+                  </AlertAction>
+                </Alert>
+              </div>
+            )}
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-5">
+              {loading && items.length === 0 ? (
+                <div className="flex flex-col gap-2.5 py-4" aria-busy="true">
+                  <Skeleton className="h-14 w-full rounded-xl" />
+                  <Skeleton className="h-14 w-full rounded-xl" />
+                  <Skeleton className="h-14 w-full rounded-xl" />
                 </div>
-              ))}
+              ) : visibleItems.length > 0 ? (
+                <div className="divide-y divide-border-subdued">
+                  {visibleItems.map((notice) => (
+                    <div
+                      key={notice.id}
+                      className="flex items-start justify-between gap-2 py-3 transition-colors hover:bg-surface-hover/40 -mx-2 px-2 rounded-xl"
+                    >
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        onClick={() => handleOpenNotification(notice)}
+                        className="h-auto min-w-0 flex-1 justify-start rounded-none p-0 text-left font-normal whitespace-normal hover:bg-transparent [&>span]:flex [&>span]:w-full [&>span]:items-start [&>span]:gap-2.5"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "mt-1.5 size-2 shrink-0 rounded-full",
+                            notice.readAt
+                              ? "bg-transparent"
+                              : severityDotClass(notice.severity),
+                          )}
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>
+                              {NOTIFICATION_CATEGORY_LABELS[notice.category]}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {formatRelativeTime(notice.createdAt)}
+                            </span>
+                          </span>
+                          <span className="truncate text-sm font-semibold text-foreground">
+                            {notice.title}
+                          </span>
+                          {notice.body && (
+                            <span className="truncate text-xs text-muted-foreground">
+                              {notice.body}
+                            </span>
+                          )}
+                        </span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="tertiary"
+                        disabled={isActing}
+                        aria-label={`Archive ${notice.title}`}
+                        onClick={() => void handleArchive(notice.id)}
+                        className="size-7 shrink-0"
+                      >
+                        <XIcon
+                          className="size-3.5 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 py-8 text-center">
+                  <Illustration name="notifications-clear" size="sm" />
+                  <p className="text-sm font-semibold text-foreground">
+                    {filter === "unread"
+                      ? "No unread notifications"
+                      : "All caught up"}
+                  </p>
+                  <p className="max-w-xs text-xs text-muted-foreground">
+                    Approvals, GST reminders, and billing updates appear here
+                    live.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
-        )}
 
-        {/* Redesigned Business Score / Operational Insights Card */}
+          {/* Bottom section: Jump back in / Recently closed tabs (strictly horizontal x-axis scroll) */}
+          <div className="shrink-0 border-t border-border-subdued bg-surface-subdued/60 px-5 py-3.5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <HistoryIcon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-semibold text-foreground">
+                  Jump back in
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  · {usingFallback ? "Quick reopen" : "Recently closed"}
+                </span>
+              </div>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {tabItems.length} tabs
+              </span>
+            </div>
+
+            <div
+              data-home-jump-back="true"
+              className="flex flex-nowrap items-stretch gap-2 overflow-x-auto overflow-y-hidden pb-1"
+            >
+              {tabItems.map((item) => {
+                const Icon = getNavIcon(item.icon);
+                return (
+                  <Link
+                    key={item.targetKey}
+                    href={hrefFor(item.href)}
+                    className="group flex shrink-0 items-center gap-2.5 rounded-xl bg-card px-3 py-2 shadow-100 transition-colors hover:bg-surface-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1"
+                  >
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary/80 text-muted-foreground transition-colors group-hover:text-primary">
+                      <Icon className="size-4 shrink-0" aria-hidden={true} />
+                    </span>
+                    <span className="flex flex-col whitespace-nowrap">
+                      <span className="text-xs font-semibold leading-snug text-foreground">
+                        {item.title}
+                      </span>
+                      <span className="text-xs leading-snug text-muted-foreground">
+                        {item.subtitle}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT 6 COLS: Business Score (dictates row height on desktop) */}
+      <div className="min-w-0 lg:col-span-6">
         <BusinessScoreCard compact />
       </div>
     </section>

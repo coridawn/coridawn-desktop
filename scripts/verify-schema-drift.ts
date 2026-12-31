@@ -11,9 +11,7 @@ export interface SchemaDriftResult {
 }
 
 function stripSqlComments(sql: string): string {
-  return sql
-    .replace(/--[^\n]*/g, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "");
+  return sql.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
 function unquoteIdent(raw: string): string {
@@ -49,14 +47,17 @@ export function extractSqlTables(rootDir: string = process.cwd()): Set<string> {
   return tables;
 }
 
-export function extractDrizzleTsTables(
-  rootDir: string = process.cwd(),
-): { tables: Set<string>; unexportedFiles: string[] } {
+export function extractDrizzleTsTables(rootDir: string = process.cwd()): {
+  tables: Set<string>;
+  unexportedFiles: string[];
+} {
   const schemaDir = resolve(rootDir, "packages/db/src/schema");
   const indexSrc = readFileSync(join(schemaDir, "index.ts"), "utf8");
 
   const exportedModules = new Set<string>();
-  for (const m of indexSrc.matchAll(/export\s+\*\s+from\s+["']\.\/([^"']+)["']/g)) {
+  for (const m of indexSrc.matchAll(
+    /export\s+\*\s+from\s+["']\.\/([^"']+)["']/g,
+  )) {
     exportedModules.add(`${m[1]}.ts`);
   }
 
@@ -81,12 +82,8 @@ export function checkSchemaDrift(
   const sqlTables = extractSqlTables(rootDir);
   const { tables: tsTables, unexportedFiles } = extractDrizzleTsTables(rootDir);
 
-  const sqlOnlyTables = [...sqlTables]
-    .filter((t) => !tsTables.has(t))
-    .sort();
-  const tsOnlyTables = [...tsTables]
-    .filter((t) => !sqlTables.has(t))
-    .sort();
+  const sqlOnlyTables = [...sqlTables].filter((t) => !tsTables.has(t)).sort();
+  const tsOnlyTables = [...tsTables].filter((t) => !sqlTables.has(t)).sort();
 
   return {
     ok:

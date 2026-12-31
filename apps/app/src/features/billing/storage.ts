@@ -64,9 +64,7 @@ export interface BillingWebhookStorageAdapter {
 /**
  * Deterministic in-memory adapter for unit tests and local dry runs.
  */
-export class InMemoryBillingWebhookStorage
-  implements BillingWebhookStorageAdapter
-{
+export class InMemoryBillingWebhookStorage implements BillingWebhookStorageAdapter {
   readonly events = new Map<string, BillingWebhookEventRecord>();
   readonly creditLedger = new Map<string, AiCreditLedgerIntent>();
   readonly subscriptionIntents: SubscriptionSyncIntent[] = [];

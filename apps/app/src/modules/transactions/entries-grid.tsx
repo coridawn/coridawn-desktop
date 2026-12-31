@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { formatVoucherType } from "@coridawn/contracts";
 import { Money } from "@coridawn/ui/components/ui/money";
 import { DateText } from "@coridawn/ui/components/ui/date-text";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -98,45 +99,66 @@ const ENTRIES_TABLE_COLUMNS: ManagedColumnMeta[] = [
     label: "Number",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 128,
+    defaultWidth: 130,
+    minWidth: 116,
   },
-  { id: "date", label: "Date", defaultVisible: true, defaultWidth: 108 },
-  { id: "voucherType", label: "Type", defaultVisible: true, defaultWidth: 108 },
-  { id: "partyName", label: "Party", defaultVisible: true, defaultWidth: 180 },
+  {
+    id: "date",
+    label: "Date",
+    defaultVisible: true,
+    defaultWidth: 102,
+    minWidth: 94,
+  },
+  {
+    id: "voucherType",
+    label: "Type",
+    defaultVisible: true,
+    defaultWidth: 104,
+    minWidth: 94,
+  },
+  {
+    id: "partyName",
+    label: "Party",
+    defaultVisible: true,
+    defaultWidth: 172,
+    minWidth: 136,
+  },
   {
     id: "referenceNo",
     label: "Reference",
     defaultVisible: false,
-    defaultWidth: 130,
+    defaultWidth: 124,
+    minWidth: 104,
   },
-  { id: "narration", label: "Note", defaultVisible: true, defaultWidth: 190 },
+  {
+    id: "narration",
+    label: "Note",
+    defaultVisible: true,
+    defaultWidth: 96,
+    minWidth: 88,
+  },
   {
     id: "totalAmount",
     label: "Amount",
     defaultVisible: true,
-    defaultWidth: 130,
+    defaultWidth: 140,
+    minWidth: 128,
   },
-  { id: "status", label: "Status", defaultVisible: true, defaultWidth: 100 },
+  {
+    id: "status",
+    label: "Status",
+    defaultVisible: true,
+    defaultWidth: 112,
+    minWidth: 104,
+  },
   {
     id: "actions",
     label: "Actions",
     defaultVisible: true,
     canHide: false,
-    defaultWidth: 52,
+    defaultWidth: 44,
   },
 ];
-
-const TYPE_LABELS: Record<string, string> = {
-  sales: "Sale",
-  purchase: "Purchase",
-  purchases: "Purchase",
-  receipt: "Money in",
-  payment: "Money out",
-  journal: "Adjustment",
-  contra: "Bank transfer",
-  credit_note: "Sale return",
-  debit_note: "Purchase return",
-};
 
 export function EntriesGrid({
   rows,
@@ -312,7 +334,7 @@ export function EntriesGrid({
     const dataMatrix = subset.map((r) => [
       r.voucherNumber,
       r.date,
-      TYPE_LABELS[r.voucherType] ?? r.voucherType,
+      formatVoucherType(r.voucherType, "founder"),
       r.partyName ?? "",
       r.narration ?? r.referenceNo ?? "",
       r.totalAmount,
@@ -348,8 +370,8 @@ export function EntriesGrid({
     () => ({
       resourceKey: isSectionScoped ? `vouchers:${navId}` : "vouchers:all",
       tenantKey: companyHandle,
-      staleTimeMs: 10_000,
-      refetchIntervalMs: 30_000,
+      staleTimeMs: 30_000,
+      refetchIntervalMs: 120_000,
       refetchOnWindowFocus: true,
       initialData: initialGridResult,
       fetcher: async () => {
@@ -399,8 +421,8 @@ export function EntriesGrid({
         accessorKey: "voucherNumber",
         label: "Number",
         header: "Number",
-        size: 160,
-        minSize: 136,
+        size: 130,
+        minSize: 116,
         pin: "left",
         reference: {
           entity: "voucher",
@@ -417,7 +439,11 @@ export function EntriesGrid({
             {row.original.voucherNumber}
           </Link>
         ),
-        meta: { headerTitle: "Number", dataType: "text", stickyOnMobile: true },
+        meta: {
+          headerTitle: "Number",
+          dataType: "reference",
+          stickyOnMobile: true,
+        },
       },
       {
         id: "date",
@@ -425,48 +451,87 @@ export function EntriesGrid({
         label: "Date",
         header: "Date",
         cell: ({ row }) => <DateText value={row.original.date} />,
-        size: 112,
-        minSize: 96,
+        size: 102,
+        minSize: 94,
         meta: { headerTitle: "Date", dataType: "date" },
       },
-      {
-        id: "voucherType",
-        accessorFn: (row) => TYPE_LABELS[row.voucherType] ?? row.voucherType,
-        label: "Type",
-        header: "Type",
-        cell: ({ row }) => (
-          <span className="text-sm">
-            {TYPE_LABELS[row.original.voucherType] ?? row.original.voucherType}
-          </span>
-        ),
-        size: 116,
-        minSize: 96,
-        meta: { headerTitle: "Type", dataType: "enum" },
-      },
+      ...(!isSectionScoped
+        ? [
+            {
+              id: "voucherType",
+              accessorFn: (row: EntryRow) =>
+                formatVoucherType(row.voucherType, "founder"),
+              label: "Type",
+              header: "Type",
+              cell: ({ row }: { row: { original: EntryRow } }) => (
+                <span className="text-sm">
+                  {formatVoucherType(row.original.voucherType, "founder")}
+                </span>
+              ),
+              size: 124,
+              minSize: 108,
+              meta: { headerTitle: "Type", dataType: "enum" as const },
+            },
+          ]
+        : []),
       {
         id: "partyName",
         accessorFn: (row) => row.partyName ?? "",
-        label: "Party",
-        header: "Party",
+        label:
+          lockedVoucherType === "purchase"
+            ? "Supplier"
+            : lockedVoucherType === "sales"
+              ? "Customer"
+              : "Party",
+        header:
+          lockedVoucherType === "purchase"
+            ? "Supplier"
+            : lockedVoucherType === "sales"
+              ? "Customer"
+              : "Party",
         reference: {
           entity: "party",
-          getHref: (row) =>
-            row.partyName
-              ? hrefFor(`/parties?q=${encodeURIComponent(row.partyName)}`)
-              : null,
-          columnHref: hrefFor("/parties"),
+          variant: "inline",
+          getHref: (row) => {
+            if (!row.partyName) return null;
+            const sideParam =
+              lockedVoucherType === "purchase" ? "&side=creditor" : "";
+            return hrefFor(
+              `/parties?q=${encodeURIComponent(row.partyName)}${sideParam}`,
+            );
+          },
+          columnHref: hrefFor(
+            lockedVoucherType === "purchase"
+              ? "/purchases/suppliers"
+              : lockedVoucherType === "sales"
+                ? "/sales/customers"
+                : "/parties",
+          ),
           cellLabel: (row) =>
-            row.partyName ? `Find party ${row.partyName}` : "Open party",
-          columnLabel: "Open Parties register",
+            row.partyName ? `Open ${row.partyName}` : "Open party",
+          columnLabel:
+            lockedVoucherType === "purchase"
+              ? "Open Suppliers"
+              : lockedVoucherType === "sales"
+                ? "Open Customers"
+                : "Open Parties register",
         },
         cell: ({ row }) => (
           <span className="truncate block">
             {row.original.partyName ?? "—"}
           </span>
         ),
-        size: 230,
-        minSize: 170,
-        meta: { headerTitle: "Party", dataType: "party" },
+        size: 196,
+        minSize: 148,
+        meta: {
+          headerTitle:
+            lockedVoucherType === "purchase"
+              ? "Supplier"
+              : lockedVoucherType === "sales"
+                ? "Customer"
+                : "Party",
+          dataType: "party",
+        },
       },
       {
         id: "referenceNo",
@@ -476,7 +541,7 @@ export function EntriesGrid({
         hiddenByDefault: true,
         cell: ({ row }) => (
           <span className="text-muted-foreground truncate block">
-            {row.original.referenceNo || "-"}
+            {row.original.referenceNo || "—"}
           </span>
         ),
         size: 130,
@@ -487,14 +552,15 @@ export function EntriesGrid({
         accessorFn: (row) => row.narration ?? row.referenceNo ?? "",
         label: "Note",
         header: "Note",
+        hiddenByDefault: isSectionScoped,
         cell: ({ row }) => (
           <span className="text-muted-foreground truncate block">
             {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
-        size: 210,
-        minSize: 140,
-        meta: { headerTitle: "Note", dataType: "text" },
+        size: 140,
+        minSize: 100,
+        meta: { headerTitle: "Note", dataType: "note" },
       },
       {
         id: "totalAmount",
@@ -502,9 +568,8 @@ export function EntriesGrid({
         label: "Amount",
         header: "Amount",
         cell: ({ row }) => <Money value={row.original.totalAmount} tabular />,
-        size: 144,
-        minSize: 120,
-        pin: "right",
+        size: 140,
+        minSize: 128,
         aggregate: "sum",
         meta: {
           headerTitle: "Amount",
@@ -525,13 +590,15 @@ export function EntriesGrid({
           const statusTitle =
             row.original.status === "posted"
               ? "Posted"
-              : row.original.status === "draft"
-                ? "Draft"
-                : row.original.status === "reversed"
-                  ? "Cancelled"
+              : row.original.status === "reversed" ||
+                  row.original.status === "cancelled"
+                ? "Cancelled"
+                : row.original.status === "amended"
+                  ? "Amended"
                   : "Draft";
           return (
             <Badge
+              className="shrink-0 whitespace-nowrap"
               variant={
                 statusTitle === "Posted"
                   ? "success-light"
@@ -544,8 +611,8 @@ export function EntriesGrid({
             </Badge>
           );
         },
-        size: 108,
-        minSize: 92,
+        size: 112,
+        minSize: 104,
         meta: { headerTitle: "Status", dataType: "status" },
       },
       {
@@ -554,14 +621,14 @@ export function EntriesGrid({
         header: () => null,
         enableSorting: false,
         enableHiding: false,
-        pin: "right",
-        size: 56,
-        minSize: 48,
-        maxSize: 64,
+        size: 44,
+        minSize: 40,
+        maxSize: 48,
         cell: ({ row }) => (
           <Button
             variant="tertiary"
             size="icon"
+            className="opacity-0 pointer-events-none transition-opacity duration-fast group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
             render={<Link href={`${detailBasePath}/${row.original.id}`} />}
             aria-label="View transaction"
             onClick={(e) => e.stopPropagation()}
@@ -578,8 +645,7 @@ export function EntriesGrid({
     [detailBasePath, hrefFor],
   );
 
-  const hasActiveFilters =
-    activeTab !== "all" || Boolean(groupFilterId);
+  const hasActiveFilters = activeTab !== "all" || Boolean(groupFilterId);
 
   const emptyCreateLabel = pageCreateAction?.pageButtonLabel ?? "Add entry";
   const emptyCreateHref = pageCreateAction?.href ?? "/sales/invoices/new";
@@ -639,108 +705,110 @@ export function EntriesGrid({
         </Alert>
       )}
 
-      <div className="flex flex-col gap-3">
-        <SavedViewTabs
-          tabs={tabs}
-          value={activeTab}
-          onValueChange={(nextId) => {
-            setActiveTab(nextId);
-            const applied = colMgr.applyView(nextId);
-            if (applied) {
-              if (applied.groupId !== undefined) {
-                setGroupFilterId(applied.groupId ?? "");
+      <DataGrid
+        headerTabs={
+          <SavedViewTabs
+            tabs={tabs}
+            value={activeTab}
+            onValueChange={(nextId) => {
+              setActiveTab(nextId);
+              const applied = colMgr.applyView(nextId);
+              if (applied) {
+                if (applied.groupId !== undefined) {
+                  setGroupFilterId(applied.groupId ?? "");
+                }
+                if (applied.includeSubgroups !== undefined) {
+                  setIncludeSubgroups(applied.includeSubgroups);
+                }
               }
-              if (applied.includeSubgroups !== undefined) {
-                setIncludeSubgroups(applied.includeSubgroups);
-              }
-            }
-          }}
-          onSaveView={(name) => {
-            const created = colMgr.saveView(name, {
-              groupId: groupFilterId || null,
-              includeSubgroups,
-            });
-            setActiveTab(created.id);
-          }}
-          onRenameView={(id, newName) => colMgr.renameView(id, newName)}
-          onDeleteView={(id) => colMgr.deleteView(id)}
-        />
-
-        <DataGrid
-          cache={cacheConfig}
-          columns={columns}
-          rowFilter={rowFilter}
-          getRowId={(row) => row.id}
-          viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
-          exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
-          density="comfortable"
-          ariaLabel={navMeta.title}
-          onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
-          features={{
-            sorting: true,
-            multiSort: true,
-            columnResizing: true,
-            columnPinning: true,
-            columnReordering: true,
-            columnVisibility: true,
-            stickyHeader: true,
-            densityControl: true,
-            savedViews: false,
-            filterBuilder: true,
-            grouping: true,
-            rowSelection: true,
-            bulkActions: true,
-            footerAggregates: true,
-            export: true,
-            pagination: true,
-            virtualize: "auto",
-            contextMenu: true,
-            mobileCardView: true,
-          }}
-          bulkActions={[
-            {
-              id: "export-selected",
-              label: "Export selected",
-              icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
-              onAction: (selectedRows) => downloadExport(selectedRows),
-            },
-          ]}
-          toolbarExtra={
-            accountGroups.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="w-44">
-                  <AccountGroupCombobox
-                    groups={accountGroups}
-                    value={groupFilterId}
-                    allowAllOption
-                    allOptionLabel="All account groups"
-                    allowCreateGroup={false}
-                    variant="pill"
-                    ariaLabel="Filter transactions by account group"
-                    onValueChange={(id) => setGroupFilterId(id)}
-                  />
-                </div>
-                {groupFilterId && (
-                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                    <Switch
-                      aria-label="Include sub-groups"
-                      checked={includeSubgroups}
-                      onCheckedChange={(checked) =>
-                        setIncludeSubgroups(Boolean(checked))
-                      }
-                    />
-                    <span>Include sub-groups</span>
-                  </label>
-                )}
+            }}
+            onSaveView={(name) => {
+              const created = colMgr.saveView(name, {
+                groupId: groupFilterId || null,
+                includeSubgroups,
+              });
+              setActiveTab(created.id);
+            }}
+            onRenameView={(id, newName) => colMgr.renameView(id, newName)}
+            onDeleteView={(id) => colMgr.deleteView(id)}
+          />
+        }
+        cache={cacheConfig}
+        columns={columns}
+        rowFilter={rowFilter}
+        getRowId={(row) => row.id}
+        viewStorageKey={isSectionScoped ? `entries:${navId}` : "entries"}
+        exportFileName={`transactions-${new Date().toISOString().slice(0, 10)}`}
+        density="comfortable"
+        ariaLabel={navMeta.title}
+        onRowClick={(row) => router.push(`${detailBasePath}/${row.id}`)}
+        features={{
+          sorting: true,
+          multiSort: true,
+          columnResizing: true,
+          columnPinning: true,
+          columnReordering: true,
+          columnVisibility: true,
+          stickyHeader: true,
+          densityControl: true,
+          savedViews: false,
+          filterBuilder: true,
+          grouping: true,
+          rowSelection: true,
+          bulkActions: true,
+          footerAggregates: true,
+          export: true,
+          pagination: true,
+          virtualize: "auto",
+          contextMenu: true,
+          mobileCardView: true,
+        }}
+        bulkActions={[
+          {
+            id: "export-selected",
+            label: "Export selected",
+            icon: <DownloadIcon className="size-3.5" aria-hidden="true" />,
+            onAction: (selectedRows) => downloadExport(selectedRows),
+          },
+        ]}
+        toolbarExtra={
+          accountGroups.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-36">
+                <AccountGroupCombobox
+                  groups={accountGroups}
+                  value={groupFilterId}
+                  size="sm"
+                  allowAllOption
+                  allOptionLabel="All groups"
+                  allowCreateGroup={false}
+                  ariaLabel="Filter transactions by account group"
+                  onValueChange={(id) => setGroupFilterId(id)}
+                />
               </div>
-            ) : undefined
-          }
-          emptyContent={
-            hasActiveFilters ? (
-              <div className="flex flex-col items-center justify-center gap-2">
-                <p className="text-sm font-medium text-foreground">
-                  No transactions match your active view or group filter.
-                </p>
+              {groupFilterId && (
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                  <Switch
+                    aria-label="Include sub-groups"
+                    checked={includeSubgroups}
+                    onCheckedChange={(checked) =>
+                      setIncludeSubgroups(Boolean(checked))
+                    }
+                  />
+                  <span>Include sub-groups</span>
+                </label>
+              )}
+            </div>
+          ) : undefined
+        }
+        emptyContent={
+          hasActiveFilters ? (
+            <EmptyState
+              illustration="system-search-empty"
+              illustrationSize="sm"
+              title="No matching transactions"
+              description="No transactions match your active view or group filter."
+              primaryAction={
                 <Button
                   type="button"
                   size="sm"
@@ -752,26 +820,32 @@ export function EntriesGrid({
                 >
                   Clear view filters
                 </Button>
-              </div>
-            ) : (
-              <EmptyState
-                icon={ReceiptIcon}
-                title="Nothing recorded yet"
-                description={navMeta.description}
-                primaryAction={
-                  <Button
-                    render={<Link href={emptyCreateHref} />}
-                    size="md"
-                    variant="secondary"
-                  >
-                    {emptyCreateLabel}
-                  </Button>
-                }
-              />
-            )
-          }
-        />
-      </div>
+              }
+            />
+          ) : (
+            <EmptyState
+              illustration={
+                lockedVoucherType === "credit_note" ||
+                lockedVoucherType === "debit_note"
+                  ? "debit-credit-notes-empty"
+                  : "sales-invoices-empty"
+              }
+              icon={ReceiptIcon}
+              title="Nothing recorded yet"
+              description={navMeta.description}
+              primaryAction={
+                <Button
+                  render={<Link href={emptyCreateHref} />}
+                  size="md"
+                  variant="secondary"
+                >
+                  {emptyCreateLabel}
+                </Button>
+              }
+            />
+          )
+        }
+      />
     </div>
   );
 }

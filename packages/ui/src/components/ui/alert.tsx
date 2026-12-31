@@ -84,7 +84,7 @@ export function Alert({
       className={cn(alertVariants({ emphasis, variant }), className)}
       data-slot="alert"
       data-variant={variant ?? "default"}
-      role="alert"
+      role={variant === "error" || variant === "warning" ? "alert" : "status"}
       {...props}
     >
       {renderedIcon}

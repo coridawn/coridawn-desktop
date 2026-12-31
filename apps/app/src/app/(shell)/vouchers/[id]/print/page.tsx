@@ -209,7 +209,7 @@ export default async function VoucherPrintPage({
                 </div>
               </div>
               <div className="text-right">
-                <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold">
                   {vm.documentTitle}
                 </div>
                 <div className="mt-2 text-xs">
@@ -239,9 +239,7 @@ export default async function VoucherPrintPage({
           {/* Billed To / Shipped To */}
           <div className="grid grid-cols-2 gap-4 border-b border-stone-300 py-3 text-xs">
             <div className="pr-4">
-              <span className="font-bold uppercase tracking-wider text-stone-500">
-                Billed To
-              </span>
+              <span className="font-bold text-stone-500">Billed To</span>
               <p
                 className="mt-1 font-semibold text-sm text-stone-900"
                 data-testid="print-billed-to-party"
@@ -259,9 +257,7 @@ export default async function VoucherPrintPage({
               <p className="text-stone-600">State: {vm.party.stateLabel}</p>
             </div>
             <div className="border-l border-stone-200 pl-4">
-              <span className="font-bold uppercase tracking-wider text-stone-500">
-                Shipped To
-              </span>
+              <span className="font-bold text-stone-500">Shipped To</span>
               <p className="mt-1 font-semibold text-sm text-stone-900">
                 {vm.party.name}
               </p>
@@ -275,7 +271,7 @@ export default async function VoucherPrintPage({
           {/* Items Table */}
           <div className="py-4">
             <Table className="w-full text-left text-xs">
-              <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold uppercase tracking-wider">
+              <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
                   <TableHead className="py-2 pr-4">
@@ -321,10 +317,27 @@ export default async function VoucherPrintPage({
                       {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
-                      {line.quantity} {line.unit}
+                      <div>
+                        {line.quantity} {line.unit}
+                      </div>
+                      {line.conversionFactor &&
+                        line.baseQty &&
+                        line.baseUnit &&
+                        line.unit.toLowerCase() !==
+                          line.baseUnit.toLowerCase() && (
+                          <div className="text-[11px] text-stone-500">
+                            (= {line.baseQty} {line.baseUnit})
+                          </div>
+                        )}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
                       {formatINR(line.rate, { symbol: false })}
+                      {line.unit ? (
+                        <span className="text-[11px] text-stone-500">
+                          {" "}
+                          / {line.unit}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="py-2 text-right font-medium tabular-nums">
                       {formatINR(line.taxableAmount, { symbol: false })}
@@ -338,7 +351,7 @@ export default async function VoucherPrintPage({
           {/* Tax & Total Summary — driven strictly by unified tax engine / voucher ledgers */}
           <div className="mt-2 grid grid-cols-2 gap-6 border-t-2 border-stone-900 pt-4 text-xs">
             <div>
-              <span className="font-bold uppercase tracking-wider text-stone-500">
+              <span className="font-bold text-stone-500">
                 Amount Chargeable (in words)
               </span>
               <p className="mt-1 font-semibold capitalize text-stone-900">
@@ -558,8 +571,18 @@ export default async function VoucherPrintPage({
                   <div>{line.description}</div>
                   <div className="flex justify-between text-stone-600">
                     <span>
-                      {line.quantity} {line.unit} x{" "}
-                      {formatINR(line.rate, { symbol: false })}
+                      {line.quantity} {line.unit}
+                      {line.conversionFactor &&
+                        line.baseQty &&
+                        line.baseUnit &&
+                        line.unit.toLowerCase() !==
+                          line.baseUnit.toLowerCase() && (
+                          <span>
+                            {" "}
+                            ({line.baseQty} {line.baseUnit})
+                          </span>
+                        )}{" "}
+                      x {formatINR(line.rate, { symbol: false })}
                     </span>
                     <span className="font-semibold text-stone-900">
                       {formatINR(line.taxableAmount, { symbol: false })}
@@ -656,7 +679,7 @@ export default async function VoucherPrintPage({
                 )}
               </div>
               <div className="text-right">
-                <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                <div className="inline-block rounded border border-stone-900 px-3 py-1 text-xs font-bold">
                   Delivery Challan
                 </div>
                 <div className="mt-2 text-xs">
@@ -673,7 +696,7 @@ export default async function VoucherPrintPage({
 
           <div className="grid grid-cols-2 gap-4 border-b border-stone-300 py-3 text-xs">
             <div>
-              <span className="font-bold uppercase tracking-wider text-stone-500">
+              <span className="font-bold text-stone-500">
                 Consignee / Deliver To
               </span>
               <p className="mt-1 font-semibold text-sm text-stone-900">
@@ -684,7 +707,7 @@ export default async function VoucherPrintPage({
               </p>
             </div>
             <div className="border-l border-stone-200 pl-4">
-              <span className="font-bold uppercase tracking-wider text-stone-500">
+              <span className="font-bold text-stone-500">
                 Transport Details
               </span>
               <p className="mt-1 text-stone-700">Mode of Transport: Road</p>
@@ -696,7 +719,7 @@ export default async function VoucherPrintPage({
 
           <div className="py-4">
             <Table className="w-full text-left text-xs">
-              <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold uppercase tracking-wider">
+              <TableHeader className="border-y-2 border-stone-900 bg-stone-50 font-bold">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
                   <TableHead className="py-2 pr-4">
@@ -742,7 +765,18 @@ export default async function VoucherPrintPage({
                       {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 text-right font-semibold tabular-nums">
-                      {line.quantity} {line.unit}
+                      <div>
+                        {line.quantity} {line.unit}
+                      </div>
+                      {line.conversionFactor &&
+                        line.baseQty &&
+                        line.baseUnit &&
+                        line.unit.toLowerCase() !==
+                          line.baseUnit.toLowerCase() && (
+                          <div className="text-[11px] font-normal text-stone-500">
+                            (= {line.baseQty} {line.baseUnit})
+                          </div>
+                        )}
                     </TableCell>
                   </TableRow>
                 ))}

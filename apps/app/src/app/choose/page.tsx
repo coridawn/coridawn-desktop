@@ -89,7 +89,7 @@ export default async function ChooseCompanyPage() {
   );
 
   if (activeRows.length === 0) {
-    redirect(`${ACCOUNTS_URL}/onboarding`);
+    redirect("/welcome");
   }
 
   const fyMap = new Map<string, string>();

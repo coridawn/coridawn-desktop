@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import type { IsoDate } from "@coridawn/contracts";
+import { formatVoucherType, type IsoDate } from "@coridawn/contracts";
 import type {
   CostCategoryRow,
   CostCentreRow,
@@ -18,6 +18,7 @@ import {
 } from "@coridawn/ui/components/ui/alert";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Empty,
@@ -138,6 +139,7 @@ export function NeedsAllocationScreen({
           <FramePanel>
             <Empty>
               <EmptyHeader>
+                <Illustration name="cpc-disabled" size="md" />
                 <EmptyTitle>Cost &amp; profit centres not enabled</EmptyTitle>
                 <EmptyDescription>
                   Turn on cost &amp; profit centres in Settings to review
@@ -427,6 +429,7 @@ export function NeedsAllocationScreen({
             <div className="p-8">
               <Empty>
                 <EmptyHeader>
+                  <Illustration name="accounting-allocations-empty" size="md" />
                   <EmptyTitle>All entries are allocated</EmptyTitle>
                   <EmptyDescription>
                     Every eligible revenue and expense posting in this period
@@ -509,8 +512,8 @@ export function NeedsAllocationScreen({
                           >
                             {item.voucherNumber}
                           </Link>
-                          <span className="text-xs text-muted-foreground capitalize">
-                            {item.voucherType.replace(/_/g, " ")}
+                          <span className="text-xs text-muted-foreground">
+                            {formatVoucherType(item.voucherType, "founder")}
                             {item.partyName ? ` · ${item.partyName}` : ""}
                           </span>
                         </div>

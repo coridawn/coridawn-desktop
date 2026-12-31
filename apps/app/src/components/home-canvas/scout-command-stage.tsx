@@ -4,6 +4,11 @@ import * as React from "react";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   ArrowRightIcon,
   FileTextIcon,
   HistoryIcon,
@@ -69,8 +74,7 @@ interface SpeechRecognitionInstance {
   continuous: boolean;
   interimResults: boolean;
   onresult:
-    | ((event: { results: Array<Array<{ transcript: string }>> }) => void)
-    | null;
+    ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -341,7 +345,7 @@ export function ScoutCommandStage({
   return (
     <div
       ref={stageRef}
-      className="relative z-40 flex w-full max-w-2xl flex-col items-center gap-4"
+      className="relative z-40 flex w-full max-w-2xl flex-col items-center gap-3.5"
     >
       {/* Composer Container (relative anchor for z-50 slash popover) */}
       <div className="relative w-full">
@@ -365,7 +369,7 @@ export function ScoutCommandStage({
 
           <div
             className={cn(
-              "scout-prism-card scout-hero-surface relative rounded-4xl px-4 pt-3.5 pb-2.5",
+              "scout-prism-card scout-hero-surface relative rounded-4xl px-5 pt-4 pb-3.5",
               dragOver && "ring-2 ring-primary",
             )}
           >
@@ -433,23 +437,31 @@ export function ScoutCommandStage({
               className="w-full resize-none bg-transparent text-body leading-relaxed text-foreground placeholder:text-muted-foreground/85 focus:outline-none"
             />
 
-            {/* Clean Shopify Sidekick Footer Row */}
+            {/* Clean Sidekick Footer Row — uniform h-control-sm height and size-4 icons */}
             <div className="mt-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon"
-                  aria-label="Open Scout Assistant"
-                  onClick={() =>
-                    handleSubmit(
-                      value.trim() || "How can you help with my books today?",
-                    )
-                  }
-                  className="bg-ai-surface/80 text-ai hover:bg-ai-surface"
-                >
-                  <SparklesIcon className="size-4" aria-hidden="true" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
+                        aria-label="Open Scout Assistant"
+                        onClick={() =>
+                          handleSubmit(
+                            value.trim() ||
+                              "How can you help with my books today?",
+                          )
+                        }
+                        className="size-control-sm bg-ai-surface/80 text-ai hover:bg-ai-surface"
+                      >
+                        <SparklesIcon className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <TooltipPopup>Open Scout Assistant</TooltipPopup>
+                </Tooltip>
 
                 <Button
                   type="button"
@@ -460,7 +472,7 @@ export function ScoutCommandStage({
                     setSlashOpen((prev) => !prev);
                     textareaRef.current?.focus();
                   }}
-                  className="text-caption text-muted-foreground hover:text-foreground"
+                  className="h-control-sm text-caption text-muted-foreground hover:text-foreground"
                 >
                   <kbd className="rounded-sm bg-surface-secondary px-1.5 py-0.5 text-kbd text-foreground">
                     /
@@ -475,23 +487,33 @@ export function ScoutCommandStage({
                   variant="tertiary"
                   size="sm"
                   onClick={() => handleSubmit("Show my recent Scout questions")}
-                  className="text-caption text-muted-foreground hover:text-foreground"
+                  className="h-control-sm text-caption text-muted-foreground hover:text-foreground"
                 >
-                  <HistoryIcon className="size-3.5" aria-hidden="true" />
+                  <HistoryIcon className="size-4" aria-hidden="true" />
                   <span className="hidden sm:inline">Recents</span>
                 </Button>
 
                 <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
 
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon"
-                  aria-label="Attach bill, receipt, or bank statement"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <PlusIcon className="size-4" aria-hidden="true" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
+                        aria-label="Attach bill, receipt, or bank statement"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="size-control-sm"
+                      >
+                        <PlusIcon className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <TooltipPopup>
+                    Attach bill, receipt, or bank statement
+                  </TooltipPopup>
+                </Tooltip>
 
                 {isListening ? (
                   <Button
@@ -501,6 +523,7 @@ export function ScoutCommandStage({
                     size="sm"
                     onClick={toggleMic}
                     aria-label="Stop voice input"
+                    className="h-control-sm"
                   >
                     <span
                       className="scout-matrix-loader"
@@ -516,27 +539,43 @@ export function ScoutCommandStage({
                     <span>Listening</span>
                   </Button>
                 ) : (
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="icon"
-                    aria-label="Voice input"
-                    onClick={toggleMic}
-                  >
-                    <MicIcon className="size-4" aria-hidden="true" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="tertiary"
+                          size="icon"
+                          aria-label="Voice input"
+                          onClick={toggleMic}
+                          className="size-control-sm"
+                        >
+                          <MicIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>Voice input</TooltipPopup>
+                  </Tooltip>
                 )}
 
                 {value.trim().length > 0 && (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="icon"
-                    aria-label="Send to Scout"
-                    onClick={() => handleSubmit()}
-                  >
-                    <SendIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="icon"
+                          aria-label="Send to Scout"
+                          onClick={() => handleSubmit()}
+                          className="size-control-sm"
+                        >
+                          <SendIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>Send to Scout (Enter)</TooltipPopup>
+                  </Tooltip>
                 )}
               </div>
             </div>
@@ -550,7 +589,7 @@ export function ScoutCommandStage({
             aria-label="Scout slash commands"
             className="absolute right-0 left-0 top-full z-50 mt-2 overflow-hidden rounded-popover border-0 bg-popover p-1.5 shadow-popover"
           >
-            <div className="px-2.5 py-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="px-2.5 py-1 text-caption font-semibold text-muted-foreground">
               Quick Scout commands
             </div>
             {filteredSlash.map((item, idx) => (
@@ -582,7 +621,7 @@ export function ScoutCommandStage({
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className="text-2xs text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     {item.hint}
                   </span>
                   <ArrowRightIcon
@@ -596,8 +635,8 @@ export function ScoutCommandStage({
         )}
       </div>
 
-      {/* Shopify-Style Live-Count Action Pills */}
-      <div className="flex w-full flex-wrap items-center justify-center gap-2">
+      {/* Integrated Quick-Action Bar */}
+      <div className="flex w-full flex-wrap items-center justify-center gap-1.5">
         {actionPills.map((pill) => {
           const Icon = pill.icon;
           return (
@@ -605,9 +644,9 @@ export function ScoutCommandStage({
               key={pill.id}
               type="button"
               variant="secondary"
-              size="md"
+              size="sm"
               onClick={pill.onClick}
-              className="bg-card shadow-100 hover:bg-surface-hover"
+              className="h-8 rounded-full bg-card px-3 text-xs shadow-100 hover:bg-surface-hover hover:shadow-100"
             >
               {Icon && (
                 <Icon
@@ -619,7 +658,7 @@ export function ScoutCommandStage({
               {pill.count !== undefined && (
                 <span
                   className={cn(
-                    "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-2xs font-semibold tabular-nums",
+                    "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-caption font-semibold tabular-nums",
                     pill.tone === "critical"
                       ? "bg-badge-critical text-badge-critical-foreground"
                       : pill.tone === "warning"

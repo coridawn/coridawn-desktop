@@ -189,15 +189,32 @@ export function ComplianceScreen({
           const r = row.original;
           if (r.status === "overdue_disallowed") {
             return (
-              <Badge variant="destructive">
+              <Badge
+                variant="destructive-light"
+                className="shrink-0 whitespace-nowrap"
+              >
                 Overdue {Math.abs(r.daysRemaining)}d · Disallowance Risk
               </Badge>
             );
           }
           if (r.status === "due_soon") {
-            return <Badge variant="warning">Due in {r.daysRemaining}d</Badge>;
+            return (
+              <Badge
+                variant="warning-light"
+                className="shrink-0 whitespace-nowrap"
+              >
+                Due in {r.daysRemaining}d
+              </Badge>
+            );
           }
-          return <Badge variant="success-light">{r.daysRemaining}d left</Badge>;
+          return (
+            <Badge
+              variant="success-light"
+              className="shrink-0 whitespace-nowrap"
+            >
+              {r.daysRemaining}d left
+            </Badge>
+          );
         },
       },
     ],
@@ -365,6 +382,7 @@ export function ComplianceScreen({
             recordCount={initialMsme.rows.length}
             emptyMessage={
               <EmptyState
+                illustration="compliance-msme-clear"
                 icon={CheckCircle2Icon}
                 title="No overdue or unpaid MSME vendor bills"
                 description="Add Udyam registration numbers to Micro/Small suppliers on the Parties screen to monitor 45-day Sec. 43B(h) limits here."
@@ -556,7 +574,7 @@ export function ComplianceScreen({
               </div>
             )}
             {vendorTrack && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-secondary p-3 text-xs">
                 <Badge
                   variant={
                     vendorTrack.itcRiskStatus === "itc_safe"
@@ -656,10 +674,16 @@ export function ComplianceScreen({
                   <Badge variant="success-light">
                     Matched: {reconResult.matchedCount}
                   </Badge>
-                  <Badge variant="warning">
+                  <Badge
+                    variant="warning-light"
+                    className="shrink-0 whitespace-nowrap"
+                  >
                     Mismatch: {reconResult.mismatchCount}
                   </Badge>
-                  <Badge variant="destructive">
+                  <Badge
+                    variant="destructive-light"
+                    className="shrink-0 whitespace-nowrap"
+                  >
                     Missing in Books: {reconResult.missingInBooksCount}
                   </Badge>
                   <Badge variant="outline">
@@ -735,12 +759,13 @@ export function ComplianceScreen({
                         const ln = row.original;
                         return (
                           <Badge
+                            className="shrink-0 whitespace-nowrap"
                             variant={
                               ln.matchStatus === "matched"
                                 ? "success-light"
                                 : ln.matchStatus === "value_mismatch"
-                                  ? "warning"
-                                  : "destructive"
+                                  ? "warning-light"
+                                  : "destructive-light"
                             }
                           >
                             {ln.matchStatus}
@@ -758,7 +783,7 @@ export function ComplianceScreen({
 
           {runs.length > 0 && (
             <FramePanel className="flex flex-col gap-2 p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-xs font-semibold text-muted-foreground">
                 Saved Reconciliation Runs
               </h3>
               <ul className="flex flex-col gap-1.5 text-xs">

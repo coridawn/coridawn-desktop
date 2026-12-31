@@ -40,7 +40,8 @@ describe("Cashfree HMAC-SHA256 webhook verification & idempotency", () => {
   it("verifies exact raw body signature and fails closed on tampering or skew", () => {
     const nowMs = 1_760_000_000_000;
     const ts = String(Math.floor(nowMs / 1000));
-    const rawBody = '{"type":"PAYMENT_SUCCESS_WEBHOOK","data":{"order":{"order_id":"ord_1"}}}';
+    const rawBody =
+      '{"type":"PAYMENT_SUCCESS_WEBHOOK","data":{"order":{"order_id":"ord_1"}}}';
     const sig = signRawBody(rawBody, ts);
 
     expect(
@@ -80,10 +81,7 @@ describe("Cashfree HMAC-SHA256 webhook verification & idempotency", () => {
       verifyCashfreeWebhookSignature({
         rawBody,
         timestamp: String(Math.floor(nowMs / 1000) - 301),
-        signature: signRawBody(
-          rawBody,
-          String(Math.floor(nowMs / 1000) - 301),
-        ),
+        signature: signRawBody(rawBody, String(Math.floor(nowMs / 1000) - 301)),
         secret: TEST_SECRET,
         nowMs,
       }).valid,
@@ -136,9 +134,7 @@ describe("Cashfree HMAC-SHA256 webhook verification & idempotency", () => {
     });
 
     expect(storage.creditLedger.size).toBe(1);
-    const ledgerEntry = [
-      ...storage.creditLedger.values(),
-    ][0]!;
+    const ledgerEntry = [...storage.creditLedger.values()][0]!;
     expect(ledgerEntry.creditsDelta).toBe(5000);
     expect(ledgerEntry.amountInr).toBe("998.00");
 
@@ -161,7 +157,11 @@ describe("Cashfree HMAC-SHA256 webhook verification & idempotency", () => {
     });
 
     const res = await handler(
-      makeSignedRequest('{"type":"TEST"}', String(Math.floor(Date.now() / 1000)), "bad-sig"),
+      makeSignedRequest(
+        '{"type":"TEST"}',
+        String(Math.floor(Date.now() / 1000)),
+        "bad-sig",
+      ),
     );
     expect(res.status).toBe(401);
     expect(storage.events.size).toBe(0);
@@ -190,7 +190,10 @@ describe("Decimal.js billing tiers, turnover guardrails & AI Boosters", () => {
     expect(atCap.requiresUpgrade).toBe(true);
     expect(atCap.recommendedTierId).toBe("starter");
 
-    const starterHigh = evaluateLaunchTurnoverGuardrail("starter", "9900000.00");
+    const starterHigh = evaluateLaunchTurnoverGuardrail(
+      "starter",
+      "9900000.00",
+    );
     expect(starterHigh.allowed).toBe(true);
   });
 

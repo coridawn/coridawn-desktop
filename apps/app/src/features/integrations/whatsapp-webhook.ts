@@ -43,7 +43,9 @@ export function createWhatsAppWebhookPostHandler(
     }
 
     const drafts = parseWhatsAppWebhookPayload(parsedBody);
-    const mediaCount = drafts.filter((d) => Boolean(d.payload.mediaDescriptor)).length;
+    const mediaCount = drafts.filter((d) =>
+      Boolean(d.payload.mediaDescriptor),
+    ).length;
 
     if (!adapter) {
       return NextResponse.json(

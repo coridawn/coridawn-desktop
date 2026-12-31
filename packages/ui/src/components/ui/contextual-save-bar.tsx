@@ -36,6 +36,16 @@ export interface ContextualSaveBarProps {
   savingLabel?: string;
   /** Error summary shown inside/beside the save pill when a save attempt fails */
   saveError?: string | null;
+  /** Optional local draft timestamp string (e.g. "2:14 PM") to surface inside the pill when clean */
+  draftTimestamp?: string | null;
+  /** Restore the saved local draft */
+  onRestoreDraft?: () => void;
+  /** Optional secondary action shown inside the pill while dirty (e.g. "Save & add another") */
+  secondaryAction?: {
+    label: string;
+    onClick: () => void | Promise<unknown>;
+    disabled?: boolean;
+  };
   /** Handler to commit changes */
   onSave: () => void | Promise<unknown>;
   /** Handler to discard unsaved edits */
@@ -65,6 +75,9 @@ export function ContextualSaveBar({
   saveLabel = "Save",
   discardLabel = "Discard",
   saveError,
+  draftTimestamp,
+  onRestoreDraft,
+  secondaryAction,
   onSave,
   onDiscard,
   warnOnUnload = true,
@@ -73,8 +86,11 @@ export function ContextualSaveBar({
   className,
 }: ContextualSaveBarProps): React.ReactElement | null {
   const topBar = useOptionalPageTopBar();
-  const isActive = Boolean(dirty || saving || saveError);
-  const visible = Boolean(dirty || saving || justSaved || saveError);
+  const hasDraftNotice = Boolean(draftTimestamp && !dirty && !saving);
+  const isActive = Boolean(dirty || saving || saveError || hasDraftNotice);
+  const visible = Boolean(
+    dirty || saving || justSaved || saveError || hasDraftNotice,
+  );
 
   useSyncTopBarSaveBar(placement === "top-bar" && isActive);
 
@@ -110,8 +126,8 @@ export function ContextualSaveBar({
       role="region"
       aria-label="Unsaved changes bar"
       className={cn(
-        "pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full bg-invert py-1 pr-1 pl-3 text-invert-foreground shadow-floating-pill",
-        "animate-in fade-in-0 zoom-in-95 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none",
+        "pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-2.5 bg-transparent text-foreground shadow-none",
+        "animate-in fade-in-0 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none",
         className,
       )}
     >
@@ -122,50 +138,79 @@ export function ContextualSaveBar({
               aria-hidden="true"
               className="size-3.5 shrink-0 text-badge-success-solid"
             />
-            <span className="truncate text-invert-foreground">
-              {savedMessage}
-            </span>
+            <span className="truncate text-foreground">{savedMessage}</span>
           </>
         ) : saveError ? (
           <>
             <AlertTriangleIcon
               aria-hidden="true"
-              className="size-3.5 shrink-0 text-badge-critical-solid"
+              className="size-3.5 shrink-0 text-destructive"
             />
             <span
-              className="max-w-44 truncate text-invert-foreground sm:max-w-60"
+              className="max-w-44 truncate text-destructive sm:max-w-60"
               title={saveError}
             >
               {saveError}
             </span>
           </>
+        ) : hasDraftNotice ? (
+          <span className="truncate text-muted-foreground">
+            Draft from {draftTimestamp}
+          </span>
         ) : (
-          <span className="truncate text-invert-foreground">{message}</span>
+          <span className="truncate text-muted-foreground">{message}</span>
         )}
       </div>
 
-      {(dirty || saving || saveError) && (
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            disabled={saving}
-            onClick={onDiscard}
-            className="h-7 rounded-full bg-invert-hover px-3 text-xs font-medium text-invert-foreground hover:bg-chrome-hover hover:text-invert-foreground"
-          >
+      {hasDraftNotice && (
+        <div className="flex shrink-0 items-center gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={onDiscard}>
             {discardLabel}
           </Button>
+          {onRestoreDraft ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onRestoreDraft}
+            >
+              Restore
+            </Button>
+          ) : null}
+        </div>
+      )}
+
+      {(dirty || saving || saveError) && (
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
             variant="secondary"
+            size="sm"
+            disabled={saving}
+            onClick={onDiscard}
+          >
+            {discardLabel}
+          </Button>
+          {secondaryAction ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={saving || secondaryAction.disabled}
+              onClick={() => void secondaryAction.onClick()}
+            >
+              {secondaryAction.label}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="primary"
             size="sm"
             loading={saving}
             disabled={saving || disabled}
             disabledReason={disabledReason}
             onClick={() => void onSave()}
             data-testid="contextual-save-button"
-            className="h-7 rounded-full bg-card px-3.5 text-xs font-semibold text-foreground shadow-button hover:bg-surface-secondary disabled:bg-card/40 disabled:text-invert-muted"
           >
             {saveError ? "Retry" : saveLabel}
           </Button>

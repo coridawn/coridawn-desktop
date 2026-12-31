@@ -27,6 +27,8 @@ export interface PaperProps {
   pageNumber?: number;
   totalPages?: number;
   isPosted?: boolean;
+  /** When true, renders full-width elevated workspace cards instead of a fixed 210mm A4 sheet. */
+  fullWidth?: boolean;
 }
 
 const ACCENT_SURFACE_CLASSES: Record<
@@ -128,6 +130,7 @@ export function Paper({
   pageNumber = 1,
   totalPages = 1,
   isPosted = false,
+  fullWidth = false,
 }: PaperProps) {
   const canonicalTemplate = normalizeTemplateId(templateId);
   const builtInAccent: BuiltInAccentColor = isBuiltInAccentColor(accentColor)
@@ -157,6 +160,37 @@ export function Paper({
         : undefined;
 
   const isThermal = isThermalTemplate(canonicalTemplate);
+
+  if (fullWidth) {
+    return (
+      <article
+        data-testid="voucher-paper"
+        data-layout="workspace"
+        data-template-id={canonicalTemplate}
+        data-accent={customAccent?.color ?? builtInAccent}
+        data-posted={isPosted ? "true" : "false"}
+        style={paperStyle}
+        className={cn(
+          "relative flex w-full max-w-none flex-col gap-5 bg-transparent text-foreground",
+          className,
+        )}
+      >
+        {header && (
+          <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6">
+            {header}
+          </section>
+        )}
+        <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6 overflow-x-auto">
+          {children}
+        </section>
+        {footer && (
+          <section className="rounded-2xl bg-card p-5 shadow-container sm:p-6">
+            {footer}
+          </section>
+        )}
+      </article>
+    );
+  }
 
   return (
     <article
@@ -196,19 +230,22 @@ export function Paper({
 
       <div
         className={cn(
-          "flex-1 flex flex-col print:p-0",
+          "flex-1 flex flex-col print:p-0 print:gap-2",
           frame.bodyClass,
           densityGap,
         )}
       >
         {header && <div className="shrink-0">{header}</div>}
 
-        <div className="flex-1 flex flex-col gap-5">{children}</div>
+        <div className="flex-1 flex flex-col gap-5 print:flex-none print:gap-2">
+          {children}
+        </div>
 
         {footer && (
           <div
+            data-print-keep=""
             className={cn(
-              "mt-auto shrink-0 pt-5",
+              "mt-auto shrink-0 pt-5 print:mt-2 print:pt-2",
               isThermal
                 ? "border-t border-solid border-paper-border"
                 : canonicalTemplate === "classic-tally-gst"

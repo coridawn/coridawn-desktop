@@ -48,7 +48,8 @@ export function validateCreditDebitNoteLinks(input: {
   const links = (input.originalInvoices ?? []).filter(
     (l) => l.invoiceNumber.trim() !== "" || l.invoiceDate.trim() !== "",
   );
-  const code = (input.reasonCode?.trim() || null) as CreditDebitNoteReasonCode | null;
+  const code = (input.reasonCode?.trim() ||
+    null) as CreditDebitNoteReasonCode | null;
   const unlinkedAllowed =
     code === "consolidated_post_sale_discount" || code === "unlinked_legacy";
   const recipientMustReverseItc =

@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { ArrowRightIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface DetailSheetProps {
   open: boolean;
@@ -122,13 +123,14 @@ export function QuickDialog({
               <Button
                 variant="tertiary"
                 size="sm"
-                className="p-0 text-primary text-xs"
+                className="gap-1 p-0 text-primary text-xs"
                 onClick={() => {
                   onOpenChange(false);
                   onMoreDetails();
                 }}
               >
-                Add more details →
+                <span>Add more details</span>
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </Button>
             )}
           </div>

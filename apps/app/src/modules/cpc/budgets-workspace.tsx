@@ -24,6 +24,7 @@ import {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import {
   Dialog,
@@ -319,6 +320,7 @@ export function BudgetsWorkspace({
       <div className="mx-auto max-w-4xl p-6">
         <Empty className="border bg-card">
           <EmptyHeader>
+            <Illustration name="cpc-disabled" size="md" />
             <EmptyTitle>Budgets are inactive</EmptyTitle>
             <EmptyDescription>
               Enable Cost &amp; Profit Centres in Settings to create monthly
@@ -627,6 +629,7 @@ export function BudgetsWorkspace({
           <FramePanel>
             <Empty className="py-12">
               <EmptyHeader>
+                <Illustration name="accounting-budgets-empty" size="md" />
                 <EmptyTitle>No budgets created yet</EmptyTitle>
                 <EmptyDescription>
                   Create an Apr–Mar operating budget for your Cost Centres or
@@ -756,6 +759,7 @@ export function BudgetsWorkspace({
                 {editableLines.length === 0 ? (
                   <Empty className="border bg-muted/20">
                     <EmptyHeader>
+                      <Illustration name="accounting-budgets-empty" size="sm" />
                       <EmptyTitle>No budget lines yet</EmptyTitle>
                       <EmptyDescription>
                         Add a Cost or Profit Centre line and distribute amounts
@@ -1000,6 +1004,7 @@ export function BudgetsWorkspace({
                 ) : !variance || variance.rows.length === 0 ? (
                   <Empty className="border bg-muted/20">
                     <EmptyHeader>
+                      <Illustration name="accounting-budgets-empty" size="sm" />
                       <EmptyTitle>No variance rows</EmptyTitle>
                       <EmptyDescription>
                         Save at least one budget line to track actuals and

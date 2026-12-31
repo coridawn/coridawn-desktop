@@ -24,6 +24,7 @@ export default async function BankPage() {
         <Button
           variant="tertiary"
           size="sm"
+          shape="control"
           render={<Link href="/notifications" />}
         >
           <BellIcon aria-hidden="true" className="size-3.5" />

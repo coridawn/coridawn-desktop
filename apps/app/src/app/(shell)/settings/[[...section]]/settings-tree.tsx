@@ -125,7 +125,7 @@ export function SettingsTree({ active }: { active: string }) {
       aria-label="Settings navigation"
       className="flex w-full shrink-0 flex-col gap-1 overflow-y-auto rounded-card border-0 bg-card p-2 pt-2.5 shadow-container md:hidden"
     >
-      <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="px-3 py-2 text-xs font-semibold text-muted-foreground">
         Settings
       </div>
       {sections.map((item) => {

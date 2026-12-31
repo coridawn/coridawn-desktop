@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  D,
-  ensureMoneyDecimalConfig,
-} from "@coridawn/contracts/money";
+import { D, ensureMoneyDecimalConfig } from "@coridawn/contracts/money";
 import type { FlowAccount } from "@coridawn/services/transactions";
 import type {
   FlowCostCentreAllocationInput,
@@ -13,10 +10,7 @@ import type {
   ItcEligibilityKind,
 } from "@coridawn/services/transactions/flows";
 import type { AllocationTemplateDto } from "@coridawn/services/cpc";
-import {
-  TDS_TCS_RULES,
-  resolveStatutoryRegimeForDate,
-} from "@coridawn/tax";
+import { TDS_TCS_RULES, resolveStatutoryRegimeForDate } from "@coridawn/tax";
 import {
   isExpiryBeforeMfg,
   suggestExpiryFromMfg,
@@ -233,7 +227,8 @@ export function LineAccountingDrawer({
     (source: FlowLine, sourceMeta: LineExtraMeta) => {
       setDraftLine({ ...source });
       setDraftHsnSac(sourceMeta.hsnSac || source.hsnSac || "");
-      const pctFromLine = source.discountPercent ?? sourceMeta.discountPercent ?? "0";
+      const pctFromLine =
+        source.discountPercent ?? sourceMeta.discountPercent ?? "0";
       let hasPct: boolean;
       try {
         hasPct = D(pctFromLine || "0").gt(0);
@@ -246,7 +241,9 @@ export function LineAccountingDrawer({
       setDraftDiscountPct(hasPct ? D(pctFromLine || "0").toString() : "0");
       setSplitError(null);
 
-      const linePaise = decimalToPaise(computeLineNetDecimal(source).toFixed(2));
+      const linePaise = decimalToPaise(
+        computeLineNetDecimal(source).toFixed(2),
+      );
       const allocs = (source.costCentreAllocations ?? []).filter(
         (a) => a.costCentreId,
       );
@@ -296,8 +293,7 @@ export function LineAccountingDrawer({
                 ? String(a.percent)
                 : "",
             amountRupees:
-              a.amount ??
-              (a.amountPaise ? paiseToRupees(a.amountPaise) : ""),
+              a.amount ?? (a.amountPaise ? paiseToRupees(a.amountPaise) : ""),
           })),
         );
       }
@@ -354,7 +350,8 @@ export function LineAccountingDrawer({
         "profit_centre",
         line
           ? {
-              id: cpcContext?.lineSuggestions?.[line.key]?.suggestedProfitCentreId,
+              id: cpcContext?.lineSuggestions?.[line.key]
+                ?.suggestedProfitCentreId,
               reason: cpcContext?.lineSuggestions?.[line.key]?.suggestionLabel,
             }
           : null,
@@ -368,7 +365,8 @@ export function LineAccountingDrawer({
         "cost_centre",
         line
           ? {
-              id: cpcContext?.lineSuggestions?.[line.key]?.suggestedCostCentreId,
+              id: cpcContext?.lineSuggestions?.[line.key]
+                ?.suggestedCostCentreId,
               reason: cpcContext?.lineSuggestions?.[line.key]?.suggestionLabel,
             }
           : null,
@@ -376,9 +374,7 @@ export function LineAccountingDrawer({
     [cpcContext?.lineSuggestions, line, lineBundle],
   );
 
-  const lineNetDec = activeDraft
-    ? computeLineNetDecimal(activeDraft)
-    : D(0);
+  const lineNetDec = activeDraft ? computeLineNetDecimal(activeDraft) : D(0);
   const lineAmountPaise = decimalToPaise(lineNetDec.toFixed(2));
 
   const computedPreviewPaise = React.useMemo(() => {
@@ -432,8 +428,7 @@ export function LineAccountingDrawer({
   if (!activeDraft) return null;
 
   const buildValidatedAllocations = ():
-    | FlowCostCentreAllocationInput[]
-    | null => {
+    FlowCostCentreAllocationInput[] | null => {
     if (effectiveCcNa || !cpcContext?.enabled) return [];
     const valid = splitRows.filter((r) => r.costCentreId);
     if (valid.length === 0) return [];
@@ -570,27 +565,34 @@ export function LineAccountingDrawer({
       above.costCentreAllocations &&
       above.costCentreAllocations.length > 0
         ? lineAmountPaise > 0
-          ? rescaleFlowLineAllocations(above.costCentreAllocations, lineAmountPaise)
+          ? rescaleFlowLineAllocations(
+              above.costCentreAllocations,
+              lineAmountPaise,
+            )
           : above.costCentreAllocations
         : undefined;
 
     const nextDraft: FlowLine = {
       ...activeDraft,
       profitCentreId: above.profitCentreId ?? defaultProfitCentreId ?? null,
-      profitCentreSource: above.profitCentreId ? "user" : activeDraft.profitCentreSource,
+      profitCentreSource: above.profitCentreId
+        ? "user"
+        : activeDraft.profitCentreSource,
       costCentreAllocations: rescaledAllocs,
       postingType: above.postingType ?? activeDraft.postingType ?? null,
-      internalOrderId: above.internalOrderId ?? activeDraft.internalOrderId ?? null,
+      internalOrderId:
+        above.internalOrderId ?? activeDraft.internalOrderId ?? null,
       costCategoryValues: above.costCategoryValues
         ? { ...above.costCategoryValues }
         : activeDraft.costCategoryValues,
       godownId: above.godownId ?? activeDraft.godownId ?? null,
       godownOverridden: Boolean(
         above.godownId &&
-          selectedGodownId &&
-          above.godownId !== selectedGodownId,
+        selectedGodownId &&
+        above.godownId !== selectedGodownId,
       ),
-      itcEligibility: above.itcEligibility ?? activeDraft.itcEligibility ?? null,
+      itcEligibility:
+        above.itcEligibility ?? activeDraft.itcEligibility ?? null,
       tdsSection: above.tdsSection ?? activeDraft.tdsSection ?? null,
       tdsRate: above.tdsRate ?? activeDraft.tdsRate ?? null,
     };
@@ -655,7 +657,8 @@ export function LineAccountingDrawer({
     cpcTier === "enterprise" ||
     statisticalTrackingEnabled ||
     activeDraft.postingType === "STATISTICAL";
-  const allowMultiSplits = cpcContext?.settings?.allowMultiCentreSplits !== false;
+  const allowMultiSplits =
+    cpcContext?.settings?.allowMultiCentreSplits !== false;
   const expiryError = isExpiryBeforeMfg(
     activeDraft.manufacturingDate,
     activeDraft.expiryDate,
@@ -663,8 +666,8 @@ export function LineAccountingDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetPopup side="right" className="max-w-xl">
-        <SheetHeader>
+      <SheetPopup side="right" className="max-w-xl p-0">
+        <SheetHeader className="border-0 bg-transparent px-6 pt-6 pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
             <SheetTitle className="text-base">
               Line {lineIndex + 1} · Accounting &amp; Dimensions
@@ -704,7 +707,7 @@ export function LineAccountingDrawer({
           </div>
         </SheetHeader>
 
-        <SheetPanel className="flex flex-col gap-5">
+        <SheetPanel className="flex flex-col gap-5 px-6 py-4">
           {lineBundle?.warnings && lineBundle.warnings.length > 0 && (
             <div className="flex flex-col gap-2">
               {lineBundle.warnings.map((w) => (
@@ -756,7 +759,9 @@ export function LineAccountingDrawer({
           {lineBundle?.sharedOverheadNote && (
             <Alert variant="info">
               <AlertTitle>Shared overhead</AlertTitle>
-              <AlertDescription>{lineBundle.sharedOverheadNote}</AlertDescription>
+              <AlertDescription>
+                {lineBundle.sharedOverheadNote}
+              </AlertDescription>
             </Alert>
           )}
 
@@ -797,7 +802,7 @@ export function LineAccountingDrawer({
           {cpcContext?.enabled && (
             <section className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="text-xs font-semibold text-muted-foreground">
                   Profit &amp; Cost Centres
                 </h3>
                 <div className="flex items-center gap-1.5">
@@ -829,9 +834,7 @@ export function LineAccountingDrawer({
               {cpcContext.settings?.trackProfitCentres !== false && (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Label className="text-xs font-medium">
-                      Profit Centre
-                    </Label>
+                    <Label className="text-xs font-medium">Profit Centre</Label>
                     {activeDraft.profitCentreId && (
                       <Button
                         type="button"
@@ -1237,7 +1240,9 @@ export function LineAccountingDrawer({
                             size="sm"
                             aria-label={`${cat.name} category value`}
                             placeholder={`Enter ${cat.name.toLowerCase()} tag...`}
-                            value={activeDraft.costCategoryValues?.[cat.id] ?? ""}
+                            value={
+                              activeDraft.costCategoryValues?.[cat.id] ?? ""
+                            }
                             onChange={(e) => {
                               const nextVal = e.target.value;
                               setDraftLine((prev) => {
@@ -1273,7 +1278,7 @@ export function LineAccountingDrawer({
           {/* 2. Warehouse, Batch, Serial & Expiry */}
           {lineItem?.itemType !== "service" && (
             <section className="flex flex-col gap-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-xs font-semibold text-muted-foreground">
                 Warehouse &amp; Tracking
               </h3>
 
@@ -1294,7 +1299,7 @@ export function LineAccountingDrawer({
                               godownId: nextGodownId || null,
                               godownOverridden: Boolean(
                                 nextGodownId &&
-                                  nextGodownId !== selectedGodownId,
+                                nextGodownId !== selectedGodownId,
                               ),
                             }
                           : prev,
@@ -1374,9 +1379,7 @@ export function LineAccountingDrawer({
                     value={activeDraft.expiryDate ?? ""}
                     onChange={(val) =>
                       setDraftLine((prev) =>
-                        prev
-                          ? { ...prev, expiryDate: val || null }
-                          : prev,
+                        prev ? { ...prev, expiryDate: val || null } : prev,
                       )
                     }
                   />
@@ -1397,7 +1400,7 @@ export function LineAccountingDrawer({
 
           {/* 3. Accounting Ledger, GST & Statutory */}
           <section className="flex flex-col gap-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               Accounting &amp; Statutory
             </h3>
 
@@ -1419,7 +1422,9 @@ export function LineAccountingDrawer({
                         ? {
                             ...prev,
                             accountId: nextAccId,
-                            ...(nextNa ? { costCentreAllocations: undefined } : {}),
+                            ...(nextNa
+                              ? { costCentreAllocations: undefined }
+                              : {}),
                           }
                         : prev,
                     );
@@ -1468,7 +1473,10 @@ export function LineAccountingDrawer({
                   onSelectEntry={(entry) => {
                     setDraftHsnSac(entry.code);
                     const matchedTax = taxRates.find((t) =>
-                      D(t.rate || "0").minus(D(entry.gstRate || "0")).abs().lt("0.01"),
+                      D(t.rate || "0")
+                        .minus(D(entry.gstRate || "0"))
+                        .abs()
+                        .lt("0.01"),
                     );
                     if (matchedTax) {
                       setDraftLine((prev) =>
@@ -1603,7 +1611,7 @@ export function LineAccountingDrawer({
 
           {/* 4. Discount & Line Narration */}
           <section className="flex flex-col gap-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               Discount &amp; Narration
             </h3>
 
@@ -1687,11 +1695,12 @@ export function LineAccountingDrawer({
           </section>
         </SheetPanel>
 
-        <SheetFooter>
+        <SheetFooter className="border-0 bg-transparent px-6 pt-3 pb-6">
           <Button
             type="button"
             variant="secondary"
             size="sm"
+            className="rounded-full"
             onClick={() => onOpenChange(false)}
           >
             Cancel
@@ -1700,6 +1709,7 @@ export function LineAccountingDrawer({
             type="button"
             variant="primary"
             size="sm"
+            className="rounded-full"
             onClick={handleApplyAndClose}
           >
             Apply line details

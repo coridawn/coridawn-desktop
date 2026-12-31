@@ -1,5 +1,10 @@
 import Decimal from "decimal.js";
 import type { IsoDate } from "@coridawn/contracts";
+import {
+  resolveItemUnitHierarchy,
+  resolveUnitRate,
+  type UnitConversionInputRow,
+} from "@coridawn/services/inventory/unit-conversion";
 import type {
   BillableProcurementSource,
   ProcurementAllocationEntry,
@@ -22,7 +27,14 @@ export interface SupplierAutofillCandidate {
 export interface ItemAutofillCandidate {
   id: string;
   name: string;
+  unitId?: string | null;
   unitSymbol?: string | null;
+  unitName?: string | null;
+  defaultPurchaseUnitId?: string | null;
+  defaultPurchaseUnit?: string | null;
+  defaultSalesUnitId?: string | null;
+  defaultSalesUnit?: string | null;
+  unitConversions?: UnitConversionInputRow[];
   hsnSac?: string | null;
   gstRate?: string | null;
   buyingPrice?: string | null;
@@ -89,7 +101,9 @@ export interface ItemAutofillResult {
   stockItemId: string;
   itemName: string;
   hsnSac: string;
+  unitId: string | null;
   unitSymbol: string;
+  conversionFactor: string;
   rate: string;
   gstRate: string;
   isBatchWise: boolean;
@@ -113,16 +127,56 @@ export function autofillItemLine(
   const hsnSac = (item.hsnSac ?? "").trim();
   if (hsnSac) autofilledFields.push("hsnSac");
 
-  const unitSymbol = (item.unitSymbol ?? "").trim() || "Nos";
-  if (item.unitSymbol) autofilledFields.push("unitSymbol");
+  const txKind = context === "sale" ? "sale" : "purchase";
+  const hierarchy = resolveItemUnitHierarchy({
+    unitId: item.unitId,
+    unitSymbol: item.unitSymbol,
+    unitName: item.unitName,
+    defaultPurchaseUnitId: item.defaultPurchaseUnitId,
+    defaultSalesUnitId: item.defaultSalesUnitId,
+    buyingPrice: item.buyingPrice,
+    sellingPrice: item.sellingPrice,
+    unitConversions: item.unitConversions,
+  });
+  const preferredUnitId =
+    txKind === "sale"
+      ? hierarchy.defaultSalesUnitId
+      : hierarchy.defaultPurchaseUnitId;
+  const preferredUnitSymbol =
+    txKind === "sale"
+      ? (item.defaultSalesUnit ?? hierarchy.baseUnitSymbol)
+      : (item.defaultPurchaseUnit ?? hierarchy.baseUnitSymbol);
 
-  const preferredRate =
-    context === "sale" ? item.sellingPrice : item.buyingPrice;
+  const resolvedRate = resolveUnitRate({
+    targetUnitId: preferredUnitId,
+    targetUnitSymbol: preferredUnitSymbol,
+    transactionKind: txKind,
+    item: {
+      unitId: item.unitId,
+      unitSymbol: item.unitSymbol,
+      unitName: item.unitName,
+      buyingPrice: item.buyingPrice,
+      sellingPrice: item.sellingPrice,
+      unitConversions: item.unitConversions,
+    },
+    fallbackBaseRate: fallbackRate,
+  });
+
+  const unitSymbol = resolvedRate.unitSymbol || item.unitSymbol || "Nos";
+  if (unitSymbol) autofilledFields.push("unitSymbol");
+
   const rate =
-    preferredRate && preferredRate.trim() !== ""
-      ? new Decimal(preferredRate).toFixed(2)
-      : fallbackRate;
-  if (preferredRate && preferredRate.trim() !== "") {
+    resolvedRate.ratePerEnteredUnit &&
+    resolvedRate.ratePerEnteredUnit !== "0.00"
+      ? resolvedRate.ratePerEnteredUnit
+      : (context === "sale" ? item.sellingPrice : item.buyingPrice)?.trim()
+        ? new Decimal(
+            (
+              (context === "sale" ? item.sellingPrice : item.buyingPrice) ?? "0"
+            ).trim(),
+          ).toFixed(2)
+        : fallbackRate;
+  if (rate && rate !== "0.00") {
     autofilledFields.push("rate");
   }
 
@@ -138,7 +192,9 @@ export function autofillItemLine(
     stockItemId: item.id,
     itemName: item.name,
     hsnSac,
+    unitId: resolvedRate.unitId ?? preferredUnitId ?? item.unitId ?? null,
     unitSymbol,
+    conversionFactor: resolvedRate.conversionFactorToBase,
     rate,
     gstRate,
     isBatchWise: Boolean(item.isBatchWise || item.trackExpiry),
@@ -229,6 +285,8 @@ export interface PrefilledGrnLine {
   stockItemId: string;
   itemName: string;
   unitSymbol: string;
+  enteredUnitId: string | null;
+  conversionFactor: string;
   orderedQty: string;
   pendingQty: string;
   receivedQty: string;
@@ -270,6 +328,8 @@ function toPrefilledGrnLine(args: {
   stockItemId: string | null;
   itemName: string;
   unitSymbol: string | null;
+  enteredUnitId?: string | null;
+  conversionFactor?: string | null;
   orderedQty: string;
   pendingQty: string;
   rate: string;
@@ -297,6 +357,8 @@ function toPrefilledGrnLine(args: {
     stockItemId: args.stockItemId ?? "",
     itemName: args.itemName,
     unitSymbol: args.unitSymbol ?? "Nos",
+    enteredUnitId: args.enteredUnitId ?? null,
+    conversionFactor: args.conversionFactor ?? "1.000000",
     orderedQty: args.orderedQty,
     pendingQty: args.pendingQty,
     receivedQty: args.pendingQty,
@@ -341,10 +403,12 @@ export function buildGrnLinesFromPo(
         purchaseOrderLineId: l.id,
         stockItemId: l.stockItemId,
         itemName: l.itemName,
-        unitSymbol: l.unitSymbol,
+        unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol,
+        enteredUnitId: l.enteredUnitId ?? null,
+        conversionFactor: l.conversionFactor ?? "1.000000",
         orderedQty: l.orderedQty,
         pendingQty: l.pendingReceiveQty,
-        rate: l.rate,
+        rate: l.ratePerEnteredUnit ?? l.rate,
         poGodownId: l.godownId ?? po.deliveryGodownId ?? "",
         poGodownName: po.deliveryGodownName ?? "",
         costCentreId: l.costCentreId ?? po.costCentreId ?? null,
@@ -380,10 +444,12 @@ export function buildGrnLinesFromSources(
           purchaseOrderLineId: l.purchaseOrderLineId ?? "",
           stockItemId: l.stockItemId,
           itemName: l.itemName,
-          unitSymbol: l.unitSymbol,
+          unitSymbol: l.enteredUnitSymbol ?? l.unitSymbol,
+          enteredUnitId: l.enteredUnitId ?? null,
+          conversionFactor: l.conversionFactor ?? "1.000000",
           orderedQty: l.orderedQty,
           pendingQty: l.remainingBillableQty,
-          rate: l.rate,
+          rate: l.ratePerEnteredUnit ?? l.rate,
           poGodownId: l.godownId ?? "",
           poGodownName: l.godownName ?? "",
           costCentreId: l.costCentreId ?? null,

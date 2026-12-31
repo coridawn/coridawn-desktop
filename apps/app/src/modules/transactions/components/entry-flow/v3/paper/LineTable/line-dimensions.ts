@@ -34,9 +34,7 @@ export interface CentrePickerSuggestionItem {
   reason?: string;
 }
 
-export function safeDecimal(
-  val: string | number | null | undefined,
-): Decimal {
+export function safeDecimal(val: string | number | null | undefined): Decimal {
   try {
     if (val === null || val === undefined || val === "") return D(0);
     const d = D(val);
@@ -51,7 +49,11 @@ export const ITC_ELIGIBILITY_OPTIONS: ReadonlyArray<{
   label: string;
   shortLabel: string;
 }> = [
-  { value: "eligible", label: "Eligible (Standard Input)", shortLabel: "Eligible" },
+  {
+    value: "eligible",
+    label: "Eligible (Standard Input)",
+    shortLabel: "Eligible",
+  },
   {
     value: "ineligible_17_5",
     label: "Ineligible u/s 17(5) (Blocked Credit)",
@@ -80,7 +82,9 @@ export function formatItcEligibilityLabel(
 }
 
 /** Converts a decimal rupee string to non-negative integer paise via Decimal.js (ROUND_HALF_UP). */
-export function decimalToPaise(val: string | number | null | undefined): number {
+export function decimalToPaise(
+  val: string | number | null | undefined,
+): number {
   try {
     const d = new Decimal(val || "0");
     if (!d.isFinite() || d.lte(0)) return 0;
@@ -141,9 +145,7 @@ export function computeDiscountPercentFromAmount(
     const gross = D(qty || "0").times(D(rate || "0"));
     const amt = D(amount || "0");
     const safeAmt = amt.lt(0) ? D(0) : amt;
-    const pct = gross.gt(0)
-      ? roundTo(safeAmt.div(gross).times(100), 4)
-      : D(0);
+    const pct = gross.gt(0) ? roundTo(safeAmt.div(gross).times(100), 4) : D(0);
     return {
       discount: formatMoney(safeAmt),
       discountPercent: pct.toString(),
@@ -298,9 +300,7 @@ export function formatLineDimensionPill(params: {
   const pcById = new Map(
     (cpcContext?.profitCentres ?? []).map((p) => [p.id, p]),
   );
-  const ccById = new Map(
-    (cpcContext?.costCentres ?? []).map((c) => [c.id, c]),
-  );
+  const ccById = new Map((cpcContext?.costCentres ?? []).map((c) => [c.id, c]));
   const godownById = new Map(godowns.map((g) => [g.id, g]));
 
   const lineAccount = line.accountId
@@ -320,7 +320,8 @@ export function formatLineDimensionPill(params: {
 
   if (cpcContext?.enabled) {
     if (cpcContext.settings?.trackProfitCentres !== false) {
-      const effectivePcId = line.profitCentreId ?? defaultProfitCentreId ?? null;
+      const effectivePcId =
+        line.profitCentreId ?? defaultProfitCentreId ?? null;
       if (effectivePcId) {
         const pcName = pcById.get(effectivePcId)?.name ?? "Profit Centre";
         const isLineSpecific = Boolean(line.profitCentreId);
@@ -347,8 +348,7 @@ export function formatLineDimensionPill(params: {
         parts.push(`CC: ${ccText}`);
         tooltipLines.push(`Cost Centre: ${ccText}`);
       } else if (defaultCostCentreId) {
-        const ccName =
-          ccById.get(defaultCostCentreId)?.name ?? "Cost Centre";
+        const ccName = ccById.get(defaultCostCentreId)?.name ?? "Cost Centre";
         parts.push(`CC: ${ccName}`);
         tooltipLines.push(`Cost Centre: ${ccName} (Header default)`);
       }
@@ -356,7 +356,11 @@ export function formatLineDimensionPill(params: {
   }
 
   const effectiveGodownId = line.godownId ?? selectedGodownId ?? null;
-  if (effectiveGodownId && godowns.length > 0 && lineItem?.itemType !== "service") {
+  if (
+    effectiveGodownId &&
+    godowns.length > 0 &&
+    lineItem?.itemType !== "service"
+  ) {
     const whName = godownById.get(effectiveGodownId)?.name;
     if (whName) {
       parts.push(`WH: ${whName}`);
@@ -402,12 +406,12 @@ export function formatLineDimensionPill(params: {
 
   const hasAnyExplicit = Boolean(
     line.profitCentreId ||
-      (line.costCentreAllocations && line.costCentreAllocations.length > 0) ||
-      line.godownOverridden ||
-      line.internalOrderId ||
-      line.itcEligibility ||
-      line.tdsSection ||
-      isStatistical,
+    (line.costCentreAllocations && line.costCentreAllocations.length > 0) ||
+    line.godownOverridden ||
+    line.internalOrderId ||
+    line.itcEligibility ||
+    line.tdsSection ||
+    isStatistical,
   );
 
   return {
@@ -565,8 +569,8 @@ export function buildInlineBundleSummary(params: {
 
   const canRemember = Boolean(
     (needsCc && !bundle.recommendedCostCentreNa && bundle.costCentre) ||
-      (needsPc && bundle.profitCentre) ||
-      (needsLedger && bundle.suggestedLedger),
+    (needsPc && bundle.profitCentre) ||
+    (needsLedger && bundle.suggestedLedger),
   );
 
   return {

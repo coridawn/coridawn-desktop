@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { formatVoucherType } from "@coridawn/contracts";
 import type { LiveAnalyticsPulse } from "@coridawn/services";
 import {
   HorizontalRankList,
@@ -178,7 +179,9 @@ export function LiveViewClient({
                       {entry.partyName}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{entry.voucherType}</Badge>
+                      <Badge variant="outline">
+                        {formatVoucherType(entry.voucherType, "founder")}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right text-xs font-semibold tabular-nums text-foreground">
                       {formatIndianMetric(entry.amount, {

@@ -32,6 +32,7 @@ import {
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { StatStrip } from "@coridawn/ui/components/patterns/stat-strip";
 import { Button } from "@coridawn/ui/components/ui/button";
+import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import {
   Menu,
   MenuItem,
@@ -377,12 +378,17 @@ export function CentresWorkspace({
   const [impact, setImpact] = React.useState<CentreImpactPreview | null>(null);
   const [whereUsed, setWhereUsed] =
     React.useState<CentreWhereUsedReport | null>(null);
-  const [auditEntries, setAuditEntries] = React.useState<CentreAuditLogEntry[]>([]);
-  const [timelineEvents, setTimelineEvents] = React.useState<CpcTimelineEventDto[]>([]);
+  const [auditEntries, setAuditEntries] = React.useState<CentreAuditLogEntry[]>(
+    [],
+  );
+  const [timelineEvents, setTimelineEvents] = React.useState<
+    CpcTimelineEventDto[]
+  >([]);
   const [timelineLoading, setTimelineLoading] = React.useState(false);
   const [timelineError, setTimelineError] = React.useState<string | null>(null);
-  const [timelineCategory, setTimelineCategory] =
-    React.useState<CpcTimelineCategory | "all">("all");
+  const [timelineCategory, setTimelineCategory] = React.useState<
+    CpcTimelineCategory | "all"
+  >("all");
   const [editOpen, setEditOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [formCode, setFormCode] = React.useState("");
@@ -1190,7 +1196,7 @@ export function CentresWorkspace({
                 onClick={() => setProMode(true)}
                 className="rounded-full whitespace-nowrap"
               >
-                CA Pro
+                Accountant
               </Button>
             </div>
 
@@ -1551,13 +1557,19 @@ export function CentresWorkspace({
           {rows.length === 0 && !hasFilters ? (
             <Empty className="py-12">
               <EmptyHeader>
-                <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                  {dimension === "cost_centre" ? (
-                    <BuildingIcon className="size-5" aria-hidden="true" />
-                  ) : (
-                    <StoreIcon className="size-5" aria-hidden="true" />
-                  )}
-                </div>
+                <Illustration
+                  name="accounting-cost-centres-empty"
+                  size="md"
+                  fallback={
+                    <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      {dimension === "cost_centre" ? (
+                        <BuildingIcon className="size-5" aria-hidden="true" />
+                      ) : (
+                        <StoreIcon className="size-5" aria-hidden="true" />
+                      )}
+                    </div>
+                  }
+                />
                 <EmptyTitle>
                   Set up your{" "}
                   {dimension === "cost_centre"
@@ -1609,6 +1621,7 @@ export function CentresWorkspace({
           ) : orderedTreeRows.length === 0 ? (
             <Empty>
               <EmptyHeader>
+                <Illustration name="system-search-empty" size="sm" />
                 <EmptyTitle>No matching centres</EmptyTitle>
                 <EmptyDescription>
                   Try adjusting your search or status filter to view all{" "}
@@ -1786,9 +1799,14 @@ export function CentresWorkspace({
                     </div>
                     {whereUsed.linkedVouchers.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1 pt-1">
-                        <span className="text-muted-foreground">Recent vouchers:</span>
+                        <span className="text-muted-foreground">
+                          Recent vouchers:
+                        </span>
                         {whereUsed.linkedVouchers.slice(0, 4).map((v, idx) => (
-                          <Badge key={`${v.voucherNumber}-${idx}`} variant="secondary">
+                          <Badge
+                            key={`${v.voucherNumber}-${idx}`}
+                            variant="secondary"
+                          >
                             {v.voucherNumber}
                           </Badge>
                         ))}
@@ -1806,7 +1824,9 @@ export function CentresWorkspace({
                     )}
                     {whereUsed.linkedStockItems.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-muted-foreground">Stock items:</span>
+                        <span className="text-muted-foreground">
+                          Stock items:
+                        </span>
                         {whereUsed.linkedStockItems.slice(0, 4).map((s) => (
                           <Badge key={s} variant="secondary">
                             {s}
@@ -1843,11 +1863,13 @@ export function CentresWorkspace({
                               {entry.field_name.replace(/_/g, " ")}
                             </span>
                             <span className="tabular-nums text-xs text-muted-foreground">
-                              {entry.effective_date ?? entry.changed_at.slice(0, 10)}
+                              {entry.effective_date ??
+                                entry.changed_at.slice(0, 10)}
                             </span>
                           </div>
                           <div>
-                            {entry.old_display_value} → {entry.new_display_value} · By{" "}
+                            {entry.old_display_value} →{" "}
+                            {entry.new_display_value} · By{" "}
                             {entry.changed_by_name}
                           </div>
                         </div>
@@ -1911,14 +1933,16 @@ export function CentresWorkspace({
                 <Separator />
 
                 <div className="flex flex-col gap-2">
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <div className="text-xs font-medium text-muted-foreground">
                     Activity &amp; Governance Timeline
                   </div>
                   <CpcTimelineFeed
                     events={timelineEvents}
                     loading={timelineLoading}
                     error={timelineError}
-                    onRetry={() => void loadDetailTimeline(detailRow.id, timelineCategory)}
+                    onRetry={() =>
+                      void loadDetailTimeline(detailRow.id, timelineCategory)
+                    }
                     category={timelineCategory}
                     onCategoryChange={(nextCat) => {
                       setTimelineCategory(nextCat);
@@ -2003,7 +2027,7 @@ export function CentresWorkspace({
             <SheetPanel className="flex flex-col gap-5">
               {/* Section 1: Identity */}
               <div className="flex flex-col gap-3">
-                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="text-xs font-medium text-muted-foreground">
                   Identity
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -2086,7 +2110,7 @@ export function CentresWorkspace({
 
               {/* Section 2: Hierarchy & Linkage */}
               <div className="flex flex-col gap-3">
-                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="text-xs font-medium text-muted-foreground">
                   Hierarchy &amp; linkage
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -2136,7 +2160,7 @@ export function CentresWorkspace({
 
               {/* Section 3: Validity & Status */}
               <div className="flex flex-col gap-3">
-                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="text-xs font-medium text-muted-foreground">
                   Validity &amp; status
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -2189,7 +2213,7 @@ export function CentresWorkspace({
 
               {/* Section 4: Budget & Notes */}
               <div className="flex flex-col gap-3">
-                <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <div className="text-xs font-medium text-muted-foreground">
                   Budget &amp; notes
                 </div>
                 {dimension === "cost_centre" && (

@@ -148,9 +148,7 @@ export function TaxDocumentsPanel({
     <section className="rounded-xl bg-card overflow-hidden shadow-(--p-shadow-100) print:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2 p-4 bg-muted/40 border-b">
         <div className="flex items-center gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
-            Tax documents
-          </h2>
+          <h2 className="text-xs font-semibold">Tax documents</h2>
           <Badge variant={chip.variant}>{chip.label}</Badge>
           {(generated || cancelled) && (
             <Badge
@@ -262,9 +260,7 @@ export function TaxDocumentsPanel({
           {ewayApplicable && (
             <div className="border-t pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider">
-                  E-way bill
-                </h3>
+                <h3 className="text-xs font-semibold">E-way bill</h3>
                 <div className="flex items-center gap-2">
                   {ewayRecord && (
                     <Badge variant="outline">

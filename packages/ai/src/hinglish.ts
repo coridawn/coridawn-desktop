@@ -458,8 +458,7 @@ export function transliterateDevanagariToHinglish(input: string): string {
         out += `${base}${DEVA_MATRAS[next]}`;
         i += 1;
       } else {
-        const atWordEnd =
-          !next || /[\s.,!?;:\-()/\u0964]/.test(next);
+        const atWordEnd = !next || /[\s.,!?;:\-()/\u0964]/.test(next);
         out += atWordEnd ? base : `${base}a`;
       }
       continue;
@@ -514,10 +513,7 @@ function stripSpokenFillersAndStutters(input: string): string {
   text = text.replace(/\b([a-zA-Z]{2,})\s+\1\b/gi, "$1");
 
   // Collapse repeated false-start prefix within a clause ("I want to create I want to create an item")
-  text = text.replace(
-    /\b((?:[a-zA-Z0-9']+\s+){2,6})\1+/gi,
-    "$1",
-  );
+  text = text.replace(/\b((?:[a-zA-Z0-9']+\s+){2,6})\1+/gi, "$1");
 
   // If sentence 1 is a truncated false-start question repeated by sentence 2
   const parts = text

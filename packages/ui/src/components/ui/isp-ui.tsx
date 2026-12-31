@@ -1030,6 +1030,23 @@ export function IspDataTable<T extends Record<string, unknown>>({
     );
   }
 
+  if (rows.length === 0) {
+    return (
+      <div
+        data-slot="isp-data-table"
+        className={cn(
+          "flex w-full flex-col items-center justify-center overflow-hidden rounded-card border-0 bg-card px-6 py-12 text-center text-sm text-muted-foreground shadow-container",
+          className,
+        )}
+      >
+        <div className="flex flex-col items-center gap-2">
+          <span>{emptyTitle ?? i18n.emptyTitle}</span>
+          {emptyAction}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       data-slot="isp-data-table"
@@ -1058,42 +1075,28 @@ export function IspDataTable<T extends Record<string, unknown>>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.length === 0 ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={columns.length}
-                className="py-10 text-center text-sm text-muted-foreground"
-              >
-                <div className="flex flex-col items-center gap-2">
-                  <span>{emptyTitle ?? i18n.emptyTitle}</span>
-                  {emptyAction}
-                </div>
-              </TableCell>
+          {rows.map((row, idx) => (
+            <TableRow
+              key={rowKey ? rowKey(row, idx) : String(idx)}
+              className="hover:bg-surface-hover"
+            >
+              {columns.map((col) => (
+                <TableCell
+                  key={col.key}
+                  className={cn(
+                    dense ? "px-3 py-2 text-sm" : "px-4 py-2.5 text-sm",
+                    (col.align === "right" || col.numeric) &&
+                      "text-right tabular-nums",
+                    col.widthClassName,
+                  )}
+                >
+                  {col.render
+                    ? col.render(row, idx)
+                    : String(row[col.key] ?? "—")}
+                </TableCell>
+              ))}
             </TableRow>
-          ) : (
-            rows.map((row, idx) => (
-              <TableRow
-                key={rowKey ? rowKey(row, idx) : String(idx)}
-                className="hover:bg-surface-hover"
-              >
-                {columns.map((col) => (
-                  <TableCell
-                    key={col.key}
-                    className={cn(
-                      dense ? "px-3 py-2 text-sm" : "px-4 py-2.5 text-sm",
-                      (col.align === "right" || col.numeric) &&
-                        "text-right tabular-nums",
-                      col.widthClassName,
-                    )}
-                  >
-                    {col.render
-                      ? col.render(row, idx)
-                      : String(row[col.key] ?? "—")}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          )}
+          ))}
         </TableBody>
       </Table>
     </div>

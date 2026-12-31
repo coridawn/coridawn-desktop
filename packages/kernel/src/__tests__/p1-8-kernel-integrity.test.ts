@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { assertTestDbReachable, createSql, schema, seedCompanyMasters, withTenantTx } from "@coridawn/db";
+import {
+  assertTestDbReachable,
+  createSql,
+  schema,
+  seedCompanyMasters,
+  withTenantTx,
+} from "@coridawn/db";
 import {
   VOUCHER_TYPES,
   amendVoucher,
@@ -101,7 +107,10 @@ describe("P1-8 Kernel Integrity (unit & invariant checks)", () => {
             const raw = JSON.stringify(query);
             return withSerializedLock(() => {
               const composite = `${companyId}:postFlow:${key}`;
-              if (raw.includes("INSERT INTO idempotency_key") && raw.includes("ON CONFLICT")) {
+              if (
+                raw.includes("INSERT INTO idempotency_key") &&
+                raw.includes("ON CONFLICT")
+              ) {
                 if (store.has(composite)) return [];
                 store.set(composite, {
                   status: "pending",
@@ -261,8 +270,16 @@ describe.runIf(dbReachable)(
                 vType === "stock_journal"
                   ? []
                   : [
-                      { accountId: cashAcc.id, debit: "100.00", credit: "0.00" },
-                      { accountId: salesAcc.id, debit: "0.00", credit: "100.00" },
+                      {
+                        accountId: cashAcc.id,
+                        debit: "100.00",
+                        credit: "0.00",
+                      },
+                      {
+                        accountId: salesAcc.id,
+                        debit: "0.00",
+                        credit: "100.00",
+                      },
                     ],
               stockLines:
                 vType === "stock_journal"
@@ -277,7 +294,12 @@ describe.runIf(dbReachable)(
                     ]
                   : [],
             });
-            const posted = await postVoucher(tx, companyId, userId, draft.voucher.id);
+            const posted = await postVoucher(
+              tx,
+              companyId,
+              userId,
+              draft.voucher.id,
+            );
             await reverseVoucher(tx, companyId, userId, posted.id);
           }
 

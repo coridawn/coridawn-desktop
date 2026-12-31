@@ -212,7 +212,11 @@ export async function getProfitCentreUnitEconomics(
 
     // Fallback movement + opening balances if an item has no valuation events
     const [openingRows, allMovTillEnd] = await Promise.all([
-      tx.execute<{ stock_item_id: string; quantity: string; value: string }>(sql`
+      tx.execute<{
+        stock_item_id: string;
+        quantity: string;
+        value: string;
+      }>(sql`
         SELECT stock_item_id::text, COALESCE(SUM(quantity), 0)::text AS quantity,
           COALESCE(SUM(value), 0)::text AS value
         FROM stock_opening
@@ -234,10 +238,7 @@ export async function getProfitCentreUnitEconomics(
       `),
     ]);
 
-    const closingByItem = new Map<
-      string,
-      { qty: Decimal; value: Decimal }
-    >();
+    const closingByItem = new Map<string, { qty: Decimal; value: Decimal }>();
     const itemsWithValEvents = new Set<string>();
     for (const vr of valRows) {
       itemsWithValEvents.add(vr.stock_item_id);
@@ -326,11 +327,19 @@ export async function getProfitCentreUnitEconomics(
     }
 
     // Build item-level cost & fallback qty per voucher from stock_movement
-    const movByVoucherItem = new Map<string, { qty: Decimal; value: Decimal }>();
+    const movByVoucherItem = new Map<
+      string,
+      { qty: Decimal; value: Decimal }
+    >();
     const movVouchersByItem = new Set<string>();
     for (const mv of movementRows) {
       if (!mv.voucher_id) continue;
-      if (mv.voucher_type !== "sales" && mv.voucher_type !== "credit_note" && mv.kind !== "sale" && mv.kind !== "sales_return") {
+      if (
+        mv.voucher_type !== "sales" &&
+        mv.voucher_type !== "credit_note" &&
+        mv.kind !== "sale" &&
+        mv.kind !== "sales_return"
+      ) {
         continue;
       }
       movVouchersByItem.add(mv.voucher_id);
@@ -464,10 +473,10 @@ export async function getProfitCentreUnitEconomics(
         netCogs: D(0),
       };
       b.netQtySold = b.netQtySold.plus(mv.qty);
-      b.netRevenue = b.netRevenue.plus(voucherIncomeById.get(voucherId) ?? D(0));
-      b.netCogs = b.netCogs.plus(
-        cogsByRefVoucherId.get(voucherId) ?? mv.value,
+      b.netRevenue = b.netRevenue.plus(
+        voucherIncomeById.get(voucherId) ?? D(0),
       );
+      b.netCogs = b.netCogs.plus(cogsByRefVoucherId.get(voucherId) ?? mv.value);
       aggs.set(key, b);
     }
 
@@ -537,9 +546,7 @@ export async function getProfitCentreUnitEconomics(
       });
     }
 
-    rows.sort((a, b) =>
-      D(b.grossProfit).minus(D(a.grossProfit)).toNumber(),
-    );
+    rows.sort((a, b) => D(b.grossProfit).minus(D(a.grossProfit)).toNumber());
 
     const totGp = totRev.minus(totCogs);
     const totMarginPct = !totRev.eq(0)

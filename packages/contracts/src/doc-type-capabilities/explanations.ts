@@ -172,7 +172,12 @@ export function generateVoucherEffectExplanation(input: {
       templateId: "inventory.stock_movement",
       title: "Stock-in-Hand Valuation",
       subtitle: `Stock direction: ${caps.stockDirection}`,
-      direction: caps.stockDirection === "in" ? "Dr" : caps.stockDirection === "out" ? "Cr" : "none",
+      direction:
+        caps.stockDirection === "in"
+          ? "Dr"
+          : caps.stockDirection === "out"
+            ? "Cr"
+            : "none",
       effect:
         caps.stockDirection === "in"
           ? "increases"
@@ -189,7 +194,8 @@ export function generateVoucherEffectExplanation(input: {
       voucherType: input.voucherType,
       displayTitle: caps.displayTitle,
       accountingStandardRef,
-      headline: "Memorandum record only — does not alter ledger or Trial Balance totals.",
+      headline:
+        "Memorandum record only — does not alter ledger or Trial Balance totals.",
       cards: [
         {
           role: "other",

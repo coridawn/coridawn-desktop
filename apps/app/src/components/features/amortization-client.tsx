@@ -21,9 +21,7 @@ export function AmortizationClient() {
     try {
       const total = new Decimal(totalAmount || "0");
       const n = Math.max(1, Math.min(36, Math.floor(Number(months) || 1)));
-      const perMonth = total
-        .div(n)
-        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+      const perMonth = total.div(n).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       const rows: Array<{ month: number; amount: string; remaining: string }> =
         [];
       let remaining = total;

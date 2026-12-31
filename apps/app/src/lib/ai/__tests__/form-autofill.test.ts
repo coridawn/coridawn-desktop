@@ -38,6 +38,36 @@ describe("Q8.5 Form Autopilot Engine & Zero-Click GSTIN State Machine", () => {
     );
   });
 
+  it("queues both missing stock_group and missing stock_category for new stock items", () => {
+    const laptopRes = autofillFormDeterministic({
+      formType: "item",
+      values: { name: "Macbook Pro 13'' Laptop", description: "", hsnSac: "" },
+      context: {
+        availableUnits: [
+          { id: "unit-pcs-1", name: "Pieces", symbol: "Pcs", uqc: "PCS" },
+        ],
+        availableStockGroups: [],
+        availableStockCategories: [],
+      },
+    });
+
+    assert.equal(laptopRes.fields.hsnSac, "8471");
+    assert.equal(laptopRes.fields.gstRate, "18");
+    assert.equal(laptopRes.fields.unitId, "unit-pcs-1");
+    assert.ok(
+      laptopRes.missingMasters.some(
+        (m) => m.kind === "stock_group" && m.name === "Electronics & Computers",
+      ),
+      "Expected Electronics & Computers stock group queued",
+    );
+    assert.ok(
+      laptopRes.missingMasters.some(
+        (m) => m.kind === "stock_category" && m.name === "Laptops",
+      ),
+      "Expected Laptops stock category queued",
+    );
+  });
+
   it("matches existing tenant unit & stock group instead of proposing duplicates", () => {
     const res = autofillFormDeterministic({
       formType: "item",

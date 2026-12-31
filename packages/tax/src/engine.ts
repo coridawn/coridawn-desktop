@@ -286,14 +286,18 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
 
       for (const bucketLines of buckets.values()) {
         const sample = bucketLines[0]!;
-        const combinedPct = sample.ratePercent.plus(sample.cessPercent).dividedBy(100);
+        const combinedPct = sample.ratePercent
+          .plus(sample.cessPercent)
+          .dividedBy(100);
         if (doc.isTaxInclusive && !sample.effectiveZero && combinedPct.gt(0)) {
           const divisor = D(1).plus(combinedPct);
           const bucketInclusive = bucketLines.reduce(
             (s, l) => s.plus(l.nominal),
             D(0),
           );
-          const exactBases = bucketLines.map((l) => l.nominal.dividedBy(divisor));
+          const exactBases = bucketLines.map((l) =>
+            l.nominal.dividedBy(divisor),
+          );
           const targetBucketBase = round2(bucketInclusive.dividedBy(divisor));
           // Assign rounded bases to first n-1 lines and deterministic remainder to last line
           let prefixSum = D(0);
@@ -330,7 +334,11 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
           const targetBucketIgst = round2(
             bucketTaxable.times(sample.ratePercent).dividedBy(100),
           );
-          const allocIgst = allocateExactToTarget(exactIgst, targetBucketIgst, 2);
+          const allocIgst = allocateExactToTarget(
+            exactIgst,
+            targetBucketIgst,
+            2,
+          );
           for (let i = 0; i < bucketLines.length; i += 1) {
             bucketLines[i]!.igst = allocIgst[i]!;
           }
@@ -343,7 +351,11 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
           const targetBucketHalf = round2(
             bucketTaxable.times(halfRate).dividedBy(100),
           );
-          const allocHalf = allocateExactToTarget(exactHalf, targetBucketHalf, 2);
+          const allocHalf = allocateExactToTarget(
+            exactHalf,
+            targetBucketHalf,
+            2,
+          );
           for (let i = 0; i < bucketLines.length; i += 1) {
             bucketLines[i]!.cgst = allocHalf[i]!;
             bucketLines[i]!.sgst = allocHalf[i]!;
@@ -352,12 +364,22 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
 
         // For tax-inclusive pricing, absorb any 1-paisa back-calculation residual onto
         // the last line's taxable value so sum(line totals) === inclusive total cleanly.
-        if (doc.isTaxInclusive && !sample.effectiveZero && bucketLines.length > 0) {
+        if (
+          doc.isTaxInclusive &&
+          !sample.effectiveZero &&
+          bucketLines.length > 0
+        ) {
           const targetInclusive = round2(
             bucketLines.reduce((s, l) => s.plus(l.nominal), D(0)),
           );
           const computedBucketTotal = bucketLines.reduce(
-            (s, l) => s.plus(l.taxable).plus(l.cgst).plus(l.sgst).plus(l.igst).plus(l.cess),
+            (s, l) =>
+              s
+                .plus(l.taxable)
+                .plus(l.cgst)
+                .plus(l.sgst)
+                .plus(l.igst)
+                .plus(l.cess),
             D(0),
           );
           const residual = round2(targetInclusive.minus(computedBucketTotal));
@@ -375,7 +397,9 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
         sgst: money(w.sgst),
         igst: money(w.igst),
         cess: money(w.cess),
-        total: money(w.taxable.plus(w.cgst).plus(w.sgst).plus(w.igst).plus(w.cess)),
+        total: money(
+          w.taxable.plus(w.cgst).plus(w.sgst).plus(w.igst).plus(w.cess),
+        ),
         taxRateId: w.taxRateId,
         ratePercent: w.skipTax
           ? w.ratePercent.isZero()

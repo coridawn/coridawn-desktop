@@ -7,6 +7,8 @@ import { z } from "zod";
 
 ensureMoneyDecimalConfig();
 
+export * from "./document-type-compiler";
+
 // Re-export migration types for client components
 export const ENTITY_ORDER = [
   "account_group",

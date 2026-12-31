@@ -15,32 +15,32 @@
 
 ## 2. Transitive App Dependency Graph (Phase S1.2)
 
-| Application | Direct Workspace Deps | Transitive Workspace Deps | Tracked Size / Files | Test / Build Entrypoints |
-|---|---|---|---|---|
-| `apps/app` (`@coridawn/app`) | All 13 workspace packages | All 13 workspace packages | 770 files / 8,292 KB | `pnpm typecheck`, `lint`, `build`, `test:e2e`, `test:e2e:cross-subdomain` |
-| `apps/accounts` (`@coridawn/accounts`) | `auth`, `config`, `db`, `i18n`, `identicon`, `kernel`, `services`, `tax`, `ui` | **12 of 13** (all except `importers`, via `services`) | 90 files / 425 KB | `pnpm typecheck`, `lint`, `build`, `vitest run` (`16` tests) |
-| `apps/web` (`@coridawn/web`) | `config`, `ui` | `config`, `i18n`, `ui` (3 packages) | 18 files / 18.4 KB | `pnpm typecheck`, `lint`, `build` |
-| `apps/tally-bridge` | None (Go module) | None | 9 files / 73.6 KB | `go test ./...` (`go` absent on local machine; checked in CI) |
+| Application                            | Direct Workspace Deps                                                          | Transitive Workspace Deps                             | Tracked Size / Files | Test / Build Entrypoints                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- | -------------------- | ------------------------------------------------------------------------- |
+| `apps/app` (`@coridawn/app`)           | All 13 workspace packages                                                      | All 13 workspace packages                             | 770 files / 8,292 KB | `pnpm typecheck`, `lint`, `build`, `test:e2e`, `test:e2e:cross-subdomain` |
+| `apps/accounts` (`@coridawn/accounts`) | `auth`, `config`, `db`, `i18n`, `identicon`, `kernel`, `services`, `tax`, `ui` | **12 of 13** (all except `importers`, via `services`) | 90 files / 425 KB    | `pnpm typecheck`, `lint`, `build`, `vitest run` (`16` tests)              |
+| `apps/web` (`@coridawn/web`)           | `config`, `ui`                                                                 | `config`, `i18n`, `ui` (3 packages)                   | 18 files / 18.4 KB   | `pnpm typecheck`, `lint`, `build`                                         |
+| `apps/tally-bridge`                    | None (Go module)                                                               | None                                                  | 9 files / 73.6 KB    | `go test ./...` (`go` absent on local machine; checked in CI)             |
 
 ---
 
 ## 3. Package Inventory Table (`packages/*` -> Consumers -> Size -> Churn)
 
-| Package | Direct Consumers (Apps & Packages) | Transitive App Consumers | Files | Size (KB) | Churn / Coupling Role |
-|---|---|---|---|---:|---|
-| `@coridawn/ai` | `app`, `services` | `app`, `accounts` | 49 | 452.0 | High — AI gateway, copilot brain, embeddings |
-| `@coridawn/auth` | `app`, `accounts` | `app`, `accounts` | 22 | 118.6 | Medium — Better Auth config, session/CSRF/entitlements |
-| `@coridawn/config` | All 3 apps + all 12 sibling packages | `app`, `accounts`, `web` | 26 | 84.0 | Medium — `urls.ts`, `env.ts`, `http.ts`, ESLint/tsconfig |
-| `@coridawn/contracts` | `app`, `services`, `tax`, `validation` | `app`, `accounts` | 27 | 245.2 | High — shared API & form DTOs |
-| `@coridawn/db` | `app`, `accounts`, `auth`, `kernel`, `services` | `app`, `accounts` | 147 | 1,143.4 | Very High — Drizzle schema, 73 migrations, tenant RLS helpers |
-| `@coridawn/i18n` | `app`, `accounts`, `ui` | `app`, `accounts`, `web` | 10 | 40.7 | Low — locale dictionaries (`en`, `hi`, etc.) |
-| `@coridawn/identicon` | `app`, `accounts` | `app`, `accounts` | 7 | 15.2 | Low — company SVG avatar generator |
-| `@coridawn/importers` | `app` | `app` | 17 | 291.0 | Medium — Tally/Excel/CSV ingestion |
-| `@coridawn/kernel` | `app`, `accounts`, `importers`, `services` | `app`, `accounts` | 26 | 475.6 | Medium — single-writer double-entry posting engine |
-| `@coridawn/services` | `app`, `accounts`, `importers` | `app`, `accounts` | 297 | 4,067.9 | Very High — onboarding, GST, billing, capture, notifications |
-| `@coridawn/tax` | `app`, `accounts`, `importers`, `kernel`, `services`, `validation` | `app`, `accounts` | 16 | 68.7 | High — GST/TDS/TCS statutory rules & rates |
-| `@coridawn/ui` | `app`, `accounts`, `web` | `app`, `accounts`, `web` | 187 | 1,584.3 | Medium — ReUI/Base UI primitives & `globals.css` |
-| `@coridawn/validation` | `app`, `services` | `app`, `accounts` | 16 | 66.3 | Medium — GSTIN/PAN/HSN/bill validators |
+| Package                | Direct Consumers (Apps & Packages)                                 | Transitive App Consumers | Files | Size (KB) | Churn / Coupling Role                                         |
+| ---------------------- | ------------------------------------------------------------------ | ------------------------ | ----- | --------: | ------------------------------------------------------------- |
+| `@coridawn/ai`         | `app`, `services`                                                  | `app`, `accounts`        | 49    |     452.0 | High — AI gateway, copilot brain, embeddings                  |
+| `@coridawn/auth`       | `app`, `accounts`                                                  | `app`, `accounts`        | 22    |     118.6 | Medium — Better Auth config, session/CSRF/entitlements        |
+| `@coridawn/config`     | All 3 apps + all 12 sibling packages                               | `app`, `accounts`, `web` | 26    |      84.0 | Medium — `urls.ts`, `env.ts`, `http.ts`, ESLint/tsconfig      |
+| `@coridawn/contracts`  | `app`, `services`, `tax`, `validation`                             | `app`, `accounts`        | 27    |     245.2 | High — shared API & form DTOs                                 |
+| `@coridawn/db`         | `app`, `accounts`, `auth`, `kernel`, `services`                    | `app`, `accounts`        | 147   |   1,143.4 | Very High — Drizzle schema, 73 migrations, tenant RLS helpers |
+| `@coridawn/i18n`       | `app`, `accounts`, `ui`                                            | `app`, `accounts`, `web` | 10    |      40.7 | Low — locale dictionaries (`en`, `hi`, etc.)                  |
+| `@coridawn/identicon`  | `app`, `accounts`                                                  | `app`, `accounts`        | 7     |      15.2 | Low — company SVG avatar generator                            |
+| `@coridawn/importers`  | `app`                                                              | `app`                    | 17    |     291.0 | Medium — Tally/Excel/CSV ingestion                            |
+| `@coridawn/kernel`     | `app`, `accounts`, `importers`, `services`                         | `app`, `accounts`        | 26    |     475.6 | Medium — single-writer double-entry posting engine            |
+| `@coridawn/services`   | `app`, `accounts`, `importers`                                     | `app`, `accounts`        | 297   |   4,067.9 | Very High — onboarding, GST, billing, capture, notifications  |
+| `@coridawn/tax`        | `app`, `accounts`, `importers`, `kernel`, `services`, `validation` | `app`, `accounts`        | 16    |      68.7 | High — GST/TDS/TCS statutory rules & rates                    |
+| `@coridawn/ui`         | `app`, `accounts`, `web`                                           | `app`, `accounts`, `web` | 187   |   1,584.3 | Medium — ReUI/Base UI primitives & `globals.css`              |
+| `@coridawn/validation` | `app`, `services`                                                  | `app`, `accounts`        | 16    |      66.3 | Medium — GSTIN/PAN/HSN/bill validators                        |
 
 ---
 

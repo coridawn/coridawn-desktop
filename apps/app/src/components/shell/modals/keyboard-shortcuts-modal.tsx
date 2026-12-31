@@ -35,6 +35,17 @@ const GLOBAL_SHORTCUTS: ReadonlyArray<{
   { keys: ["?"], label: "Open this keyboard shortcuts guide" },
 ];
 
+const A11Y_SHORTCUTS: ReadonlyArray<{
+  keys: readonly string[];
+  label: string;
+}> = [
+  { keys: ["Tab"], label: "Reveal Skip to main content link" },
+  { keys: ["M"], label: "Mute or unmute mic in Voice Call" },
+  { keys: ["Space"], label: "Push-to-talk when enabled in Voice Call" },
+  { keys: ["←", "→"], label: "Resize focused DataGrid column" },
+  { keys: ["Esc"], label: "Close dialogs, popovers, or stop Scout" },
+];
+
 export function KeyboardShortcutsModal(): React.ReactElement | null {
   const {
     preferences,
@@ -83,7 +94,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
           </div>
 
           <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               Workspace &amp; Navigation
             </h3>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -106,7 +117,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-secondary px-3.5 py-2.5">
             <div className="flex flex-col">
               <span className="text-sm font-medium text-foreground">
-                CA Pro mode (Tally F4–F9 shortcuts)
+                Accountant view (Tally F4–F9 shortcuts)
               </span>
               <span className="text-xs text-muted-foreground">
                 Enables F4–F9 voucher shortcuts, Dr/Cr terms, and compact
@@ -114,7 +125,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
               </span>
             </div>
             <Switch
-              aria-label="Enable CA Pro workspace mode"
+              aria-label="Enable Accountant workspace mode"
               checked={workspaceMode === "ca_pro"}
               onCheckedChange={(checked) => {
                 setWorkspaceMode(checked ? "ca_pro" : "founder");
@@ -123,8 +134,8 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
           </div>
 
           <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              CA Pro Tally Shortcuts (F4–F9)
+            <h3 className="text-xs font-semibold text-muted-foreground">
+              Accountant Voucher Shortcuts (F4–F9)
             </h3>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {TALLY_CA_PRO_SHORTCUTS.map((sc) => (
@@ -142,7 +153,28 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
           </div>
 
           <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-xs font-semibold text-muted-foreground">
+              Accessibility &amp; Voice Call
+            </h3>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {A11Y_SHORTCUTS.map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs"
+                >
+                  <span className="text-foreground truncate">{item.label}</span>
+                  <span className="flex items-center gap-1 shrink-0">
+                    {item.keys.map((k) => (
+                      <Kbd key={k}>{k}</Kbd>
+                    ))}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               Go-to Chords
             </h3>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

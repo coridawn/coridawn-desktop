@@ -136,9 +136,9 @@ const TIER_FAILOVER_LADDER: Record<
   ScoutModelTier[]
 > = {
   lite: ["lite", "fast", "fallback"],
-  fast: ["fast", "lite", "smart", "fallback"],
+  fast: ["fast", "smart", "lite", "fallback"],
   smart: ["smart", "fast", "lite", "fallback"],
-  audit: ["audit", "smart", "fast", "fallback"],
+  audit: ["audit", "smart", "fast", "lite", "fallback"],
 };
 
 /**

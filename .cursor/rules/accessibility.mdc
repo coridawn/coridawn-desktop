@@ -1,0 +1,14 @@
+---
+description: Permanent WCAG 2.2 AA/AAA Accessibility & AccessLint standards for Coridawn UI changes
+globs: ["apps/app/src/**/*.tsx", "packages/ui/src/**/*.tsx", "packages/ui/src/styles/**/*.css"]
+alwaysApply: false
+---
+
+# Accessibility & AccessLint Standard
+
+Every UI change in Coridawn must meet WCAG 2.2 AA (and AAA where high-contrast mode is active):
+
+1. **Audit Before Finishing:** Run the `accessibility` MCP (`audit_live` on touched routes/overlays and/or `audit_html` on modified UI components) and fix ALL actionable violations (critical, serious, moderate, minor) before completing the task.
+2. **Semantic Controls & Focus:** Never create clickable `<div>`/`<span>` controls, unlabeled icon buttons, missing form labels, color-only status indicators, or modals/drawers that trap or lose focus on close. Mark decorative icons/SVGs with `aria-hidden="true"` and link inline errors via `aria-describedby` + `aria-invalid="true"`.
+3. **Contrast, Targets & Modes:** Maintain WCAG 2.2 AA contrast (`>= 4.5:1` normal text, `>= 3:1` UI borders/controls/focus rings), `>= 24x24px` clickable target sizes, semantic OKLCH tokens from `packages/ui/src/styles/globals.css`, and full compatibility with `[data-contrast="high"]`, `[data-font-scale="120"]`, `[data-effects-mode="low"]`, and `prefers-reduced-motion: reduce`.
+4. **Tests & Guardrails:** Add or update an accessibility assertion in `packages/testing/src/__tests__/ui-a11y-primitives.test.tsx` or `apps/app/e2e/accessibility.spec.ts` whenever introducing a new UI primitive, modal, or page route.

@@ -1,13 +1,12 @@
 "use client";
 
 import React from "react";
+import { FormField } from "@coridawn/ui/components/ui/field";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@coridawn/ui/components/patterns";
-import { Label } from "@coridawn/ui/components/ui/label";
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@coridawn/ui/components/ui/form-card";
 import {
   Select,
   SelectItem,
@@ -17,41 +16,36 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { useItemEditor } from "../../context/item-context";
 import { ItemControllingCard } from "../item-controlling-card";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@coridawn/ui/components/ui/alert";
 
-const DEFAULT_INCOME_VALUE = "__default__";
+const DEFAULT_LEDGER_VALUE = "__default__";
 
 export function AccountingTab() {
   const { state, dispatch, bundle } = useItemEditor();
   const { data } = state;
 
   const incomeItems = [
-    { value: DEFAULT_INCOME_VALUE, label: "(Default: Sales Accounts)" },
+    { value: DEFAULT_LEDGER_VALUE, label: "(Default: Sales Accounts)" },
     ...bundle.ledgers.income.map((acc) => ({
       value: acc.id,
       label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
     })),
   ];
   const expenseItems = [
-    { value: DEFAULT_INCOME_VALUE, label: "(Default: Purchase / Expense)" },
+    { value: DEFAULT_LEDGER_VALUE, label: "(Default: Purchase / Expense)" },
     ...bundle.ledgers.expense.map((acc) => ({
       value: acc.id,
       label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
     })),
   ];
   const cogsItems = [
-    { value: DEFAULT_INCOME_VALUE, label: "(Default: Cost of Goods Sold)" },
+    { value: DEFAULT_LEDGER_VALUE, label: "(Default: Cost of Goods Sold)" },
     ...bundle.ledgers.expense.map((acc) => ({
       value: acc.id,
       label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
     })),
   ];
   const assetItems = [
-    { value: DEFAULT_INCOME_VALUE, label: "(Default: Stock-in-Hand)" },
+    { value: DEFAULT_LEDGER_VALUE, label: "(Default: Stock-in-Hand)" },
     ...bundle.ledgers.asset.map((acc) => ({
       value: acc.id,
       label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
@@ -59,44 +53,34 @@ export function AccountingTab() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <Alert variant="info">
-        <AlertTitle>Double-Entry Ledger Routing</AlertTitle>
-        <AlertDescription>
-          Vouchers automatically route debits and credits to these designated
-          nominal and real accounts according to Indian Accounting Standards
-          (AS-2 / Ind AS 2 & Schedule III).
-        </AlertDescription>
-      </Alert>
-
-      <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-2">
-        {/* Income / Sales Account */}
-        <Card className="shadow-100">
-          <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Sales / Income Ledger
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="item-income-acc" className="text-xs font-medium">
-                Income account
-              </Label>
+    <div className="flex flex-col gap-5">
+      <FormCard id="card-ledger-mapping">
+        <FormCardHeader
+          title="Ledger Mapping"
+          description="Invoices and stock entries route debits and credits to these accounts (AS-2 / Ind AS 2)."
+        />
+        <FormCardBody className="@container/card">
+          <div className="grid grid-cols-1 gap-4 @[24rem]/card:grid-cols-2">
+            <FormField
+              id="item-income-acc"
+              label="Sales / Income ledger"
+              hint="Credited when sales invoices and credit notes post."
+            >
               <Select
-                value={data.incomeAccountId || DEFAULT_INCOME_VALUE}
+                value={data.incomeAccountId || DEFAULT_LEDGER_VALUE}
                 items={incomeItems}
                 onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "incomeAccountId",
                     value:
-                      !next || next === DEFAULT_INCOME_VALUE
+                      !next || next === DEFAULT_LEDGER_VALUE
                         ? null
                         : String(next),
                   })
                 }
               >
-                <SelectTrigger id="item-income-acc" size="sm">
+                <SelectTrigger id="item-income-acc">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -107,40 +91,28 @@ export function AccountingTab() {
                   ))}
                 </SelectPopup>
               </Select>
-              <span className="text-xs text-muted-foreground">
-                Credited when sales invoices and credit notes are posted.
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+            </FormField>
 
-        {/* Expense / COGS Account */}
-        <Card className="shadow-100">
-          <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Purchase / Expense Ledger
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="item-expense-acc" className="text-xs font-medium">
-                Expense account
-              </Label>
+            <FormField
+              id="item-expense-acc"
+              label="Purchase / Expense ledger"
+              hint="Debited on supplier bills and inventory issues."
+            >
               <Select
-                value={data.expenseAccountId || DEFAULT_INCOME_VALUE}
+                value={data.expenseAccountId || DEFAULT_LEDGER_VALUE}
                 items={expenseItems}
                 onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "expenseAccountId",
                     value:
-                      !next || next === DEFAULT_INCOME_VALUE
+                      !next || next === DEFAULT_LEDGER_VALUE
                         ? null
                         : String(next),
                   })
                 }
               >
-                <SelectTrigger id="item-expense-acc" size="sm">
+                <SelectTrigger id="item-expense-acc">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -151,40 +123,28 @@ export function AccountingTab() {
                   ))}
                 </SelectPopup>
               </Select>
-              <span className="text-xs text-muted-foreground">
-                Debited on vendor purchases and inventory issues.
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+            </FormField>
 
-        {/* COGS Account */}
-        <Card className="shadow-100">
-          <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Cost of Goods Sold (COGS) Ledger
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="item-cogs-acc" className="text-xs font-medium">
-                COGS account
-              </Label>
+            <FormField
+              id="item-cogs-acc"
+              label="Cost of Goods Sold (COGS) ledger"
+              hint="Debited for cost of goods sold under perpetual inventory."
+            >
               <Select
-                value={data.cogsAccountId || DEFAULT_INCOME_VALUE}
+                value={data.cogsAccountId || DEFAULT_LEDGER_VALUE}
                 items={cogsItems}
                 onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "cogsAccountId",
                     value:
-                      !next || next === DEFAULT_INCOME_VALUE
+                      !next || next === DEFAULT_LEDGER_VALUE
                         ? null
                         : String(next),
                   })
                 }
               >
-                <SelectTrigger id="item-cogs-acc" size="sm">
+                <SelectTrigger id="item-cogs-acc">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -195,40 +155,28 @@ export function AccountingTab() {
                   ))}
                 </SelectPopup>
               </Select>
-              <span className="text-xs text-muted-foreground">
-                Debited for product cost of sales under perpetual inventory.
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+            </FormField>
 
-        {/* Inventory / Asset Account */}
-        <Card className="shadow-100">
-          <CardHeader className="p-3.5 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Inventory / Asset Ledger
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="item-asset-acc" className="text-xs font-medium">
-                Stock asset account
-              </Label>
+            <FormField
+              id="item-asset-acc"
+              label="Inventory / Stock asset ledger"
+              hint="Tracks balance-sheet valuation of stock in hand."
+            >
               <Select
-                value={data.assetAccountId || DEFAULT_INCOME_VALUE}
+                value={data.assetAccountId || DEFAULT_LEDGER_VALUE}
                 items={assetItems}
                 onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "assetAccountId",
                     value:
-                      !next || next === DEFAULT_INCOME_VALUE
+                      !next || next === DEFAULT_LEDGER_VALUE
                         ? null
                         : String(next),
                   })
                 }
               >
-                <SelectTrigger id="item-asset-acc" size="sm">
+                <SelectTrigger id="item-asset-acc">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -239,13 +187,10 @@ export function AccountingTab() {
                   ))}
                 </SelectPopup>
               </Select>
-              <span className="text-xs text-muted-foreground">
-                Holds balance-sheet asset valuation of stock in hand.
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </FormField>
+          </div>
+        </FormCardBody>
+      </FormCard>
 
       <ItemControllingCard variant="accounting" />
     </div>

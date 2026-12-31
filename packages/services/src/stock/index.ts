@@ -5,6 +5,8 @@ export * from "./batch-utils";
 export * from "./hsn-suggestions";
 export * from "./import";
 export * from "./hierarchy";
+export * from "../inventory/unit-conversion";
+export * from "./unit-snapshot";
 export {
   findOrphanOpeningAllocations,
   formatImportUnitRoleLabel,

@@ -43,7 +43,7 @@ Please add these tenant-isolated tables with `ENABLE` + `FORCE ROW LEVEL SECURIT
    - `started_at timestamptz not null default now()`, `completed_at timestamptz`
    - Index: `(company_id, connection_id, started_at desc)`
 
-4. **`erp_migration_batch`** *(Wave 2 — P9-02)*
+4. **`erp_migration_batch`** _(Wave 2 — P9-02)_
    - `id uuid primary key default gen_random_uuid()`
    - `company_id uuid not null references company(id) on delete cascade`
    - `source text not null` (`busy` | `vyapaar` | `marg` | `zoho_books` | `tally_prime`)
@@ -54,7 +54,7 @@ Please add these tenant-isolated tables with `ENABLE` + `FORCE ROW LEVEL SECURIT
    - `created_at timestamptz not null default now()`
    - Index: `(company_id, source, created_at desc)`
 
-5. **`connector_approval_callback`** *(Wave 2 — P9-05)*
+5. **`connector_approval_callback`** _(Wave 2 — P9-05)_
    - `id uuid primary key default gen_random_uuid()`
    - `company_id uuid not null references company(id) on delete cascade`
    - `platform text not null` (`slack` | `teams` | `telegram` | `discord`)
@@ -65,7 +65,7 @@ Please add these tenant-isolated tables with `ENABLE` + `FORCE ROW LEVEL SECURIT
    - `received_at timestamptz not null default now()`
    - Index: `(company_id, approval_id)`
 
-6. **`outbound_webhook_subscription` & `outbound_webhook_delivery`** *(Wave 2 — P9-06)*
+6. **`outbound_webhook_subscription` & `outbound_webhook_delivery`** _(Wave 2 — P9-06)_
    - `outbound_webhook_subscription`: `id`, `company_id`, `target_url`, `event_types jsonb`, `secret_ref text` (KMS/secret ref only), `is_active boolean`, `created_at`
    - `outbound_webhook_delivery`: `id`, `company_id`, `subscription_id`, `delivery_id text unique`, `event_type text`, `attempt integer`, `next_retry_at timestamptz`, `http_status integer`, `status text`, `created_at`
    - Indexes: `(company_id, is_active)` and `(company_id, status, next_retry_at)`

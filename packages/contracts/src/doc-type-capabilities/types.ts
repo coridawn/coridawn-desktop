@@ -180,11 +180,7 @@ export interface DocTypeCapabilities {
 }
 
 export type AccountNature =
-  | "asset"
-  | "liability"
-  | "equity"
-  | "income"
-  | "expense";
+  "asset" | "liability" | "equity" | "income" | "expense";
 
 export interface EffectExplanationInputLine {
   accountName: string;

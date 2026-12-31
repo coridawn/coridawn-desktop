@@ -2,6 +2,15 @@ import type { NextConfig } from "next";
 import { buildSecurityHeaders } from "@coridawn/config/http";
 
 const securityHeaders = buildSecurityHeaders("accounts", process.env);
+const lowMemoryBuild =
+  process.env.SKIP_NEXT_TYPECHECK === "1" || process.env.RENDER === "true";
+const parsedBuildCpus = Number(process.env.NEXT_BUILD_CPUS);
+const buildCpus =
+  Number.isFinite(parsedBuildCpus) && parsedBuildCpus > 0
+    ? parsedBuildCpus
+    : lowMemoryBuild
+      ? 2
+      : undefined;
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
@@ -18,6 +27,22 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@coridawn/ui", "@coridawn/i18n"],
   poweredByHeader: false,
   reactStrictMode: true,
+  productionBrowserSourceMaps: false,
+  typescript: {
+    ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === "1",
+  },
+  experimental: {
+    serverSourceMaps: false,
+    preloadEntriesOnStart: false,
+    webpackMemoryOptimizations: true,
+    ...(buildCpus !== undefined
+      ? {
+          cpus: buildCpus,
+          staticGenerationMaxConcurrency: Math.min(buildCpus, 2),
+        }
+      : {}),
+    ...(lowMemoryBuild ? { memoryBasedWorkersCount: false } : {}),
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
