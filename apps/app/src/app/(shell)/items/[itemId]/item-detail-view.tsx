@@ -16,7 +16,6 @@ import {
   BuildingIcon,
   EditIcon,
   FileTextIcon,
-  MoreHorizontalIcon,
   PackageIcon,
   PlusIcon,
   PrinterIcon,
@@ -186,14 +185,6 @@ export function ItemDetailView({
                 className="size-control-sm max-sm:hidden"
               >
                 <PrinterIcon className="size-3.5" aria-hidden="true" />
-              </Button>
-              <Button
-                size="icon"
-                variant="secondary"
-                aria-label="More item options"
-                render={<Link href={`/items/${item.id}?edit=true`} />}
-              >
-                <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
               </Button>
             </>
           }

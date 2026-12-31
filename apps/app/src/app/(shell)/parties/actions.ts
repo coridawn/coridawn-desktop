@@ -153,8 +153,12 @@ export async function savePartyAction(
   input: PartyInput,
 ): Promise<GateResult<PartyRow>> {
   const gate = await writeGate("master:write");
-  const res = await attempt(gate, "save that party", (scope) =>
-    service.updateParty(scope, accountId, { ...input, enforceSoftAck: true }),
+  const res = await attempt(gate, "save that party", (scope, tenant) =>
+    service.updateParty(scope, accountId, {
+      ...input,
+      enforceSoftAck: true,
+      userRole: tenant.role,
+    }),
   );
   if (res.ok) revalidatePartyPaths();
   if (res.ok && gate.ok) {
@@ -190,8 +194,12 @@ export async function createPartyAction(
   input: PartyInput,
 ): Promise<GateResult<PartyRow>> {
   const gate = await writeGate("master:write");
-  const res = await attempt(gate, "create that party", (scope) =>
-    service.createParty(scope, side, { ...input, enforceSoftAck: true }),
+  const res = await attempt(gate, "create that party", (scope, tenant) =>
+    service.createParty(scope, side, {
+      ...input,
+      enforceSoftAck: true,
+      userRole: tenant.role,
+    }),
   );
   if (res.ok) revalidatePartyPaths();
   if (res.ok && gate.ok) {

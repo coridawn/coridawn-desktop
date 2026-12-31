@@ -8,8 +8,8 @@ import {
   ChevronDownIcon,
   ChevronsUpDownIcon,
   ChevronUpIcon,
-  Loader2Icon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import * as React from "react";
 import {
   controlAriaDataProps,
@@ -260,10 +260,7 @@ export function SelectButton({
           {children}
         </span>
         {loading ? (
-          <Loader2Icon
-            aria-hidden="true"
-            className={cn(selectTriggerIconClassName, "animate-spin")}
-          />
+          <Spinner aria-hidden="true" className={selectTriggerIconClassName} />
         ) : (
           iconMode !== "never" && (
             <ChevronsUpDownIcon
@@ -329,10 +326,7 @@ export function SelectTrigger({
       {renderSelectDot(dot)}
       {children}
       {loading ? (
-        <Loader2Icon
-          aria-hidden="true"
-          className={cn(selectTriggerIconClassName, "animate-spin")}
-        />
+        <Spinner aria-hidden="true" className={selectTriggerIconClassName} />
       ) : (
         iconMode !== "never" && (
           <SelectPrimitive.Icon

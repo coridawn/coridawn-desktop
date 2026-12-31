@@ -235,7 +235,7 @@ export function LiveBusinessOverviewStrip({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <h2 className="text-heading-sm font-semibold text-foreground">
-            {isCaPro ? "Financial Snapshot (CA Pro)" : "Financial pulse"}
+            {isCaPro ? "Financial Snapshot (Accountant)" : "Financial pulse"}
           </h2>
           <span className="hidden text-caption text-muted-foreground sm:inline tabular-nums">
             {dashboardData.period.from} to {dashboardData.period.to}

@@ -37,15 +37,15 @@ describe("M1 Duplicate Guard — Pure Normalization & Similarity", () => {
     expect(numericTokens).toEqual(["25mm"]);
   });
 
-  it("assigns size-variant items like PVC Pipe 20mm vs 25mm into lower variant_similar tier", () => {
+  it("suppresses size-variant items like PVC Pipe 20mm vs 25mm via attribute-conflict guardrail", () => {
     const sim = scoreNameSimilarity(
       "Finolex PVC Pipe 20mm",
       "Finolex PVC Pipe 25 mm",
     );
     expect(sim.isVariantOnly).toBe(true);
-    expect(sim.score).toBeGreaterThanOrEqual(0.58);
-    expect(sim.score).toBeLessThan(0.7);
-    expect(sim.reasons[0]).toMatch(/differs only by size 20mm vs 25mm/i);
+    expect(sim.hasAttributeConflict).toBe(true);
+    expect(sim.score).toBeLessThan(0.5);
+    expect(sim.differingFields.length).toBeGreaterThan(0);
 
     const evaluated = evaluateDuplicateRows(
       "stock_item",
@@ -67,8 +67,7 @@ describe("M1 Duplicate Guard — Pure Normalization & Similarity", () => {
       ],
     );
     expect(evaluated.hard).toHaveLength(0);
-    expect(evaluated.soft).toHaveLength(1);
-    expect(evaluated.soft[0]!.tier).toBe("variant_similar");
+    expect(evaluated.soft).toHaveLength(0);
   });
 
   it("treats party GSTIN and PAN as soft warnings for multi-branch parties", () => {

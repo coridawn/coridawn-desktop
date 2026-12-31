@@ -15,6 +15,11 @@ export const missingMasterCandidateSchema = z.discriminatedUnion("kind", [
     parentName: z.string().min(1).max(80).nullable().optional(),
   }),
   z.object({
+    kind: z.literal("stock_category"),
+    name: z.string().min(1).max(80),
+    parentName: z.string().min(1).max(80).nullable().optional(),
+  }),
+  z.object({
     kind: z.literal("godown"),
     name: z.string().min(1).max(80),
   }),
@@ -124,6 +129,61 @@ const UQC_DISPLAY_MAP: Record<
 
 function strVal(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
+}
+
+const ITEM_CATEGORY_KEYWORDS: ReadonlyArray<[RegExp, string]> = [
+  [/\b(laptop|macbook|notebook|ultrabook|chromebook)\b/i, "Laptops"],
+  [/\b(desktop|workstation|imac|all-in-one pc)\b/i, "Desktops"],
+  [/\b(server|rackmount|nas)\b/i, "Servers & Storage"],
+  [/\b(monitor|display|screen)\b/i, "Monitors & Displays"],
+  [/\b(printer|scanner|copier|multifunction)\b/i, "Printers & Scanners"],
+  [/\b(keyboard|mouse|trackpad|webcam)\b/i, "Computer Peripherals"],
+  [
+    /\b(ssd|hdd|hard drive|pendrive|flash drive|memory card|ram)\b/i,
+    "Storage & Memory",
+  ],
+  [/\b(router|switch|modem|access point|ethernet)\b/i, "Networking Gear"],
+  [/\b(phone|smartphone|iphone|mobile|handset)\b/i, "Mobile Phones"],
+  [/\b(tablet|ipad)\b/i, "Tablets"],
+  [/\b(bearing|ball bearing|roller bearing)\b/i, "Bearings"],
+  [/\b(cable|wire|cord|hdmi|usb-c)\b/i, "Cables & Wires"],
+  [/\b(chair|desk|table|cabinet|shelf|rack)\b/i, "Furniture"],
+  [
+    /\b(oil|ghee|butter|milk|cream|flour|rice|sugar|tea|coffee)\b/i,
+    "Food & Groceries",
+  ],
+  [
+    /\b(paper|notebook|pen|pencil|stationery|toner|cartridge)\b/i,
+    "Stationery & Supplies",
+  ],
+  [/\b(medicine|tablet|capsule|syrup|sanitizer|mask)\b/i, "Medical & Pharma"],
+  [
+    /\b(paint|primer|varnish|cement|steel|pipe|bolt|nut|screw)\b/i,
+    "Hardware & Materials",
+  ],
+];
+
+function inferStockCategoryName(
+  title: string,
+  hsnDescription?: string,
+  hsnCategory?: string,
+): string | null {
+  for (const [pattern, catLabel] of ITEM_CATEGORY_KEYWORDS) {
+    if (pattern.test(title)) {
+      return catLabel;
+    }
+  }
+  if (hsnDescription) {
+    const firstClause = hsnDescription.split(/[;,(]/)[0]?.trim() ?? "";
+    if (
+      firstClause.length >= 3 &&
+      firstClause.length <= 42 &&
+      firstClause.toLowerCase() !== (hsnCategory ?? "").toLowerCase()
+    ) {
+      return firstClause.charAt(0).toUpperCase() + firstClause.slice(1);
+    }
+  }
+  return null;
 }
 
 function isFieldEmpty(v: unknown): boolean {
@@ -294,20 +354,26 @@ export function autofillFormDeterministic(
         }
       }
 
-      // Match stockCategoryId against available categories using item name & CBIC category
-      const categories = req.context?.availableStockCategories ?? [];
-      if (categories.length > 0 && !proposed.stockCategoryId) {
+      // Match stockCategoryId against available categories, or queue missing stock_category on save
+      if (proposed.itemType !== "service") {
+        const categories = req.context?.availableStockCategories ?? [];
+        const inferredCatName = inferStockCategoryName(
+          name,
+          top?.description,
+          top?.category,
+        );
         const nameTokens = name
           .toLowerCase()
           .split(/[^a-z0-9]+/)
           .filter((w) => w.length >= 4);
-        const catWords = (top?.category ?? "")
+        const catWords = (inferredCatName ?? top?.category ?? "")
           .toLowerCase()
           .split(/[&,/\s]+/)
           .filter((w) => w.length >= 4);
         const matchedCat = categories.find((c) => {
           const cLower = c.name.toLowerCase();
           return (
+            (inferredCatName && cLower === inferredCatName.toLowerCase()) ||
             nameTokens.some((w) => cLower.includes(w)) ||
             catWords.some((w) => cLower.includes(w))
           );
@@ -315,6 +381,12 @@ export function autofillFormDeterministic(
         if (matchedCat) {
           proposed.stockCategoryId = matchedCat.id;
           reasons.push(`Category matched "${matchedCat.name}"`);
+        } else if (inferredCatName) {
+          missingMasters.push({
+            kind: "stock_category",
+            name: inferredCatName,
+            parentName: null,
+          });
         }
       }
 

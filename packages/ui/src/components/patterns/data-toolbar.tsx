@@ -12,6 +12,11 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   ArrowUpDownIcon,
   CheckIcon,
   ChevronsUpDownIcon,
@@ -671,31 +676,38 @@ export function DataToolbar({
               if (!next) setSortPickerOpen(false);
             }}
           >
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  shape="control"
-                  variant="tertiary"
-                  aria-label="Sort, columns, and export"
-                  className={cn(
-                    "relative size-8 rounded-control transition-colors",
-                    displayOpen || hasActiveControls
-                      ? "bg-surface-secondary text-foreground"
-                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                  )}
-                >
-                  <ColumnsIcon className="size-4" aria-hidden="true" />
-                  {hasActiveControls && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary"
-                    />
-                  )}
-                </Button>
-              }
-            />
+            <Tooltip disabled={displayOpen}>
+              <PopoverTrigger
+                render={
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        shape="control"
+                        variant="tertiary"
+                        aria-label="Sort, columns, and export"
+                        className={cn(
+                          "relative size-8 rounded-control transition-colors",
+                          displayOpen || hasActiveControls
+                            ? "bg-surface-secondary text-foreground"
+                            : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                        )}
+                      >
+                        <ColumnsIcon className="size-4" aria-hidden="true" />
+                        {hasActiveControls && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary"
+                          />
+                        )}
+                      </Button>
+                    }
+                  />
+                }
+              />
+              <TooltipPopup>Sort, columns &amp; export</TooltipPopup>
+            </Tooltip>
             <PopoverPopup
               align="end"
               sideOffset={6}

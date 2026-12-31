@@ -43,7 +43,6 @@ import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   ChevronDownIcon,
-  LoaderIcon,
   PinIcon,
   PlusIcon,
   UnpinIcon,
@@ -2946,9 +2945,9 @@ function DataGridTableBodyRows<TData extends object>({
           className="p-8"
         >
           <div className="flex items-center justify-center">
-            <LoaderIcon
+            <Spinner
               aria-hidden="true"
-              className="text-muted-foreground mr-3 -ml-1 size-5 animate-spin"
+              className="text-muted-foreground mr-3 -ml-1 size-5"
             />
             {props.loadingMessage || i18n.labels.loading}
           </div>

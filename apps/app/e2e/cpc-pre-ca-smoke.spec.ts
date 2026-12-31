@@ -473,9 +473,9 @@ test.describe("CPC Pre-CA Handover Browser Smoke Check", () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // Standard vs CA Pro mode toggle
+    // Standard vs Accountant mode toggle
     currentStep = "cpc-reports-ca-pro";
-    await page.getByRole("button", { name: "CA Pro", exact: true }).click();
+    await page.getByRole("button", { name: "Accountant", exact: true }).click();
     await expect(
       page.getByRole("tab", { name: "PC Balance Sheet & ROCE" }),
     ).toBeVisible();

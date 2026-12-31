@@ -271,9 +271,15 @@ export function RightGuidePanel() {
                 </span>
 
                 {step.isCompleted ? (
-                  <CheckCircle2Icon className="ml-auto size-3.5 shrink-0 text-success" />
+                  <CheckCircle2Icon
+                    aria-hidden="true"
+                    className="ml-auto size-5 shrink-0 text-success"
+                  />
                 ) : (
-                  <CircleDashed2Icon className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
+                  <CircleDashed2Icon
+                    aria-hidden="true"
+                    className="ml-auto size-5 shrink-0 text-muted-foreground"
+                  />
                 )}
               </Button>
             );
@@ -290,7 +296,7 @@ export function RightGuidePanel() {
           className="w-full justify-start px-2 text-caption text-muted-foreground hover:text-foreground"
         >
           {showAllFields
-            ? "Hide accounting & controlling fields"
+            ? "Hide advanced fields"
             : "Show all accounting & controlling fields"}
         </Button>
       )}

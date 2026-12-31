@@ -39,6 +39,7 @@ export type {
   CellFocusState,
   ColumnDataType,
   AggregateFunction,
+  SelectOptionItem,
   PaginationState,
   DataGridState,
   DataGridToolbarConfig,
@@ -72,9 +73,14 @@ export {
   getCellTypeFromDataType,
   registerCellType,
   cellTypeRegistry,
+  stripTrailingZeros,
   type CellTypeDefinition,
   type CellTypeRegistry,
 } from "./cell-types";
+export {
+  computeColumnAggregate,
+  formatIndianDecimal,
+} from "./components/AggregateFooter";
 
 // Hooks
 export {
@@ -101,6 +107,15 @@ export {
 
 // Utils
 export { parseExpression } from "./utils/expressionParser";
+export {
+  computeSmartColumnWidths,
+  getSemanticWidthSpec,
+  estimateTextWidthPx,
+  type AutoFitColumnInput,
+  type ComputeSmartColumnWidthsOptions,
+  type SmartColumnWidthResult,
+  type SemanticWidthSpec,
+} from "./utils/auto-fit";
 export {
   exportToCsv,
   exportToXlsx,

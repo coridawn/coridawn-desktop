@@ -256,6 +256,8 @@ export function GuidedImportWizard({
     React.useState<TransformRowsResult | null>(null);
   const [reviewResult, setReviewResult] =
     React.useState<ImportReviewResult | null>(null);
+  const [canOverrideDuplicates, setCanOverrideDuplicates] =
+    React.useState<boolean>(true);
   const [reviewJobId, setReviewJobId] = React.useState<string>("");
   const [rowResolutions, setRowResolutions] = React.useState<
     Record<number, ImportRowResolutionChoice>
@@ -507,6 +509,7 @@ export function GuidedImportWizard({
       setValidation(valRes.data);
       if (revRes.ok) {
         setReviewResult(revRes.data.review);
+        setCanOverrideDuplicates(revRes.data.canOverrideDuplicates);
         setReviewJobId(revRes.data.importJobId);
         setReconciliationsByRow(revRes.data.reconciliationsByRow ?? {});
         setOrphanOpeningAllocations(revRes.data.orphanAllocations ?? []);
@@ -1742,6 +1745,7 @@ export function GuidedImportWizard({
             targetFields={preview.mapping.targetFields}
             columnMap={columnMap}
             resolutions={rowResolutions}
+            canOverrideDuplicates={canOverrideDuplicates}
             loading={reviewLoading}
             error={reviewError}
             downloadingIssues={downloading === "error-report"}
@@ -1805,9 +1809,15 @@ export function GuidedImportWizard({
               setRowResolutions((prev) => {
                 const next = { ...prev };
                 for (const r of reviewResult.rows) {
-                  if (r.bucket === "similar_existing") {
+                  if (
+                    r.overridable &&
+                    (r.tier === "LIKELY_DUPLICATE" ||
+                      r.tier === "ADVISORY_WARNING" ||
+                      r.bucket === "similar_existing")
+                  ) {
                     next[r.rowNumber] = {
                       action: "create_anyway",
+                      matchedId: r.matches[0]?.id ?? null,
                       acknowledgedMatchIds: r.matches.map((m) => m.id),
                     };
                   }

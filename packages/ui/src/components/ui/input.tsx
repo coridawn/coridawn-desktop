@@ -1,7 +1,8 @@
 "use client";
 
 import { Input as InputPrimitive } from "@base-ui/react/input";
-import { Loader2Icon, XIcon } from "@coridawn/ui/components/ui/icons";
+import { XIcon } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import type * as React from "react";
 import {
   controlAriaDataProps,
@@ -132,9 +133,9 @@ export function Input({
         />
       )}
       {loading && (
-        <Loader2Icon
+        <Spinner
           aria-hidden="true"
-          className="pointer-events-none absolute end-2.5 size-3.5 animate-spin text-muted-foreground"
+          className="pointer-events-none absolute end-2.5 size-3.5 text-muted-foreground"
         />
       )}
       {!loading &&

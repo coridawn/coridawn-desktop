@@ -17,6 +17,11 @@ import {
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   ArrowDownIcon,
   ArrowRightIcon,
   ArrowUpIcon,
@@ -86,7 +91,7 @@ export function CustomizeRailDialog({
     setPinnedModules([...DEFAULT_PINNED_BY_MODE[workspaceMode]]);
   };
 
-  const modeLabel = workspaceMode === "ca_pro" ? "CA Pro" : "Founder";
+  const modeLabel = workspaceMode === "ca_pro" ? "Accountant" : "Business";
   const atPinLimit = pinnedModules.length >= MAX_PINNED_MODULES;
 
   return (
@@ -100,7 +105,7 @@ export function CustomizeRailDialog({
         <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
           <div className="flex items-center gap-2 pr-8">
             <DialogTitle>Customize preferences</DialogTitle>
-            <Badge variant="info-light">{modeLabel} mode</Badge>
+            <Badge variant="info-light">{modeLabel} view</Badge>
           </div>
           <DialogDescription>
             Personalize your Chalkhill Dock apps and saved bookmarks.
@@ -277,34 +282,48 @@ export function CustomizeRailDialog({
                       </div>
 
                       <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                        <Button
-                          type="button"
-                          variant="tertiary"
-                          size="icon"
-                          disabled={index <= 0}
-                          aria-label={`Move ${mod.title} up`}
-                          onClick={() => movePinned(mod.id, -1)}
-                          className="size-7 rounded-lg"
-                        >
-                          <ArrowUpIcon
-                            className="size-3.5"
-                            aria-hidden="true"
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="tertiary"
+                                size="icon"
+                                disabled={index <= 0}
+                                aria-label={`Move ${mod.title} up`}
+                                onClick={() => movePinned(mod.id, -1)}
+                                className="size-7 rounded-lg"
+                              >
+                                <ArrowUpIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            }
                           />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="tertiary"
-                          size="icon"
-                          disabled={index >= pinnedDefs.length - 1}
-                          aria-label={`Move ${mod.title} down`}
-                          onClick={() => movePinned(mod.id, 1)}
-                          className="size-7 rounded-lg"
-                        >
-                          <ArrowDownIcon
-                            className="size-3.5"
-                            aria-hidden="true"
+                          <TooltipPopup>Move up</TooltipPopup>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="tertiary"
+                                size="icon"
+                                disabled={index >= pinnedDefs.length - 1}
+                                aria-label={`Move ${mod.title} down`}
+                                onClick={() => movePinned(mod.id, 1)}
+                                className="size-7 rounded-lg"
+                              >
+                                <ArrowDownIcon
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            }
                           />
-                        </Button>
+                          <TooltipPopup>Move down</TooltipPopup>
+                        </Tooltip>
                       </div>
                     </div>
                   )}

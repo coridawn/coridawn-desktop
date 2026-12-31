@@ -14,13 +14,15 @@ import type { UnifiedTableFeatures } from "../features";
 import type { AggregateFunction, DataGridColumnDef } from "../types";
 
 const AGGREGATE_OPTIONS: Array<{ fn: AggregateFunction; label: string }> = [
+  { fn: "none", label: "None" },
+  { fn: "count", label: "Count" },
   { fn: "sum", label: "Sum" },
   { fn: "average", label: "Average" },
-  { fn: "count", label: "Count" },
   { fn: "min", label: "Min" },
   { fn: "max", label: "Max" },
-  { fn: "distinct", label: "Distinct" },
-  { fn: "none", label: "None" },
+  { fn: "empty", label: "Empty" },
+  { fn: "filled", label: "Filled" },
+  { fn: "unique", label: "Unique" },
 ];
 
 const AGGREGATE_SHORT_LABEL: Record<AggregateFunction, string> = {
@@ -29,7 +31,10 @@ const AGGREGATE_SHORT_LABEL: Record<AggregateFunction, string> = {
   count: "Count",
   min: "Min",
   max: "Max",
-  distinct: "Distinct",
+  distinct: "Unique",
+  unique: "Unique",
+  empty: "Empty",
+  filled: "Filled",
   none: "Calc",
 };
 
@@ -69,6 +74,45 @@ export function formatIndianDecimal(
   return currencySymbol ? `${currencySymbol}${signed}` : signed;
 }
 
+export function computeColumnAggregateRaw(
+  fn: AggregateFunction,
+  values: unknown[],
+): Decimal | null {
+  if (
+    fn === "none" ||
+    fn === "count" ||
+    fn === "distinct" ||
+    fn === "unique" ||
+    fn === "empty" ||
+    fn === "filled"
+  ) {
+    return null;
+  }
+  const decimals = values
+    .map(parseDecimal)
+    .filter((d): d is Decimal => d !== null);
+  if (decimals.length === 0) return null;
+  if (fn === "sum") {
+    return decimals.reduce((acc, d) => acc.plus(d), new Decimal(0));
+  }
+  if (fn === "average") {
+    return decimals
+      .reduce((acc, d) => acc.plus(d), new Decimal(0))
+      .div(decimals.length);
+  }
+  if (fn === "min") {
+    let minVal = decimals[0]!;
+    for (const d of decimals) if (d.lt(minVal)) minVal = d;
+    return minVal;
+  }
+  if (fn === "max") {
+    let maxVal = decimals[0]!;
+    for (const d of decimals) if (d.gt(maxVal)) maxVal = d;
+    return maxVal;
+  }
+  return null;
+}
+
 export function computeColumnAggregate(
   fn: AggregateFunction,
   values: unknown[],
@@ -81,13 +125,30 @@ export function computeColumnAggregate(
     ).length;
     return `${nonEmpty.toLocaleString("en-IN")}`;
   }
-  if (fn === "distinct") {
+  if (fn === "distinct" || fn === "unique") {
     const unique = new Set(
       values
         .filter((v) => v !== null && v !== undefined && v !== "")
         .map(String),
     ).size;
     return `${unique.toLocaleString("en-IN")}`;
+  }
+  if (fn === "empty") {
+    const emptyCount = values.filter(
+      (v) => v === null || v === undefined || String(v).trim() === "",
+    ).length;
+    return `${emptyCount.toLocaleString("en-IN")}`;
+  }
+  if (fn === "filled") {
+    if (values.length === 0) return "0%";
+    const filledCount = values.filter(
+      (v) => v !== null && v !== undefined && String(v).trim() !== "",
+    ).length;
+    const pct = new Decimal(filledCount)
+      .div(values.length)
+      .mul(100)
+      .toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+    return `${pct.toString()}%`;
   }
 
   const decimals = values
@@ -169,7 +230,7 @@ export function AggregateFooter<TData extends object>({
       data-slot="table-footer"
       className="sticky bottom-0 z-20 border-t border-grid-border-strong bg-grid-header-bg font-medium"
     >
-      <tr className="h-8 border-b-0">
+      <tr className="h-10 border-b-0">
         {visibleColumns.map((column, colIdx) => {
           const def = column.columnDef as unknown as DataGridColumnDef<TData>;
           const meta = def.meta;
@@ -195,17 +256,26 @@ export function AggregateFooter<TData extends object>({
             column.id === "actions";
           const isPrimaryDataCol = colIdx === firstDataColIdx;
 
+          const rawColValues =
+            activeFn !== "none"
+              ? rows.map((r, rowIdx) =>
+                  getRowValueAt
+                    ? getRowValueAt(rowIdx, column.id)
+                    : getRowValue(r, column.id),
+                )
+              : [];
+
+          const formatSummaryFn = meta?.formatSummary ?? def.formatSummary;
+          const rawDecimal =
+            activeFn !== "none" && formatSummaryFn
+              ? computeColumnAggregateRaw(activeFn, rawColValues)
+              : null;
+
           const computedText =
             activeFn !== "none"
-              ? computeColumnAggregate(
-                  activeFn,
-                  rows.map((r, rowIdx) =>
-                    getRowValueAt
-                      ? getRowValueAt(rowIdx, column.id)
-                      : getRowValue(r, column.id),
-                  ),
-                  currencySymbol,
-                )
+              ? rawDecimal !== null && formatSummaryFn
+                ? formatSummaryFn(rawDecimal, activeFn, rows)
+                : computeColumnAggregate(activeFn, rawColValues, currencySymbol)
               : null;
 
           return (
@@ -217,7 +287,7 @@ export function AggregateFooter<TData extends object>({
                 ...(pinned.pinnedSide ? { zIndex: 25 } : {}),
               }}
               className={cn(
-                "group/calc h-8 overflow-hidden bg-grid-header-bg px-2.5 py-1.5 text-xs font-medium align-middle whitespace-nowrap",
+                "group/calc h-10 overflow-hidden bg-grid-header-bg px-3.5 py-2 text-xs font-medium align-middle whitespace-nowrap",
                 (meta?.rightAlign || isNumeric) && "text-right",
                 "tabular-nums",
                 isPrimaryDataCol

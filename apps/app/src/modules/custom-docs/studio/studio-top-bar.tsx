@@ -31,12 +31,12 @@ import {
   AlertTriangleIcon,
   ArrowLeftIcon,
   CheckCircle2Icon,
-  Loader2Icon,
   RedoIcon,
   SettingsIcon,
   SparklesIcon,
   UndoIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 
 import { useOptionalShell } from "@/components/shell/shell-context";
 
@@ -295,7 +295,7 @@ export function StudioTopBar({
           disabled={aiRunning || aiPrompt.trim().length < 3}
         >
           {aiRunning ? (
-            <Loader2Icon aria-hidden="true" className="size-3.5 animate-spin" />
+            <Spinner aria-hidden="true" className="size-3.5" />
           ) : (
             <SparklesIcon
               aria-hidden="true"

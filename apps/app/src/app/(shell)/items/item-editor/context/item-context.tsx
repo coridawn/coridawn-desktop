@@ -930,10 +930,13 @@ export function ItemContextProvider({
     [itemAi],
   );
 
-  // Filter out missing masters if the user already chose an existing unit/group or skipped them
+  // Filter out missing masters if the user already chose an existing unit/group/category or skipped them
   const activeMissingMasters = itemAi.missingMasters.filter((m) => {
     if (m.kind === "unit" && state.data.unitId) return false;
     if (m.kind === "stock_group" && state.data.stockGroupId) return false;
+    if (m.kind === "stock_category" && state.data.stockCategoryId) return false;
+    if (m.kind === "stock_group" && state.data.itemType !== "stock")
+      return false;
     return !skippedMissingKeys.has(missingMasterKey(m));
   });
 
@@ -993,8 +996,41 @@ export function ItemContextProvider({
       dispatch({ type: "SET_SAVE_ERROR", error: null });
 
       try {
-        // 1. Zod Validation
-        const result = itemFormSchema.safeParse(state.data);
+        const stockMissingMasters = isNew
+          ? activeMissingMasters.filter(
+              (
+                m,
+              ): m is Extract<
+                MissingMasterCandidate,
+                { kind: "unit" | "stock_group" | "stock_category" | "godown" }
+              > =>
+                m.kind === "unit" ||
+                m.kind === "stock_group" ||
+                m.kind === "stock_category" ||
+                m.kind === "godown",
+            )
+          : [];
+        const hasQueuedStockGroup =
+          !state.data.stockGroupId &&
+          stockMissingMasters.some((m) => m.kind === "stock_group");
+        const hasQueuedUnit =
+          !state.data.unitId &&
+          stockMissingMasters.some((m) => m.kind === "unit");
+
+        // 1. Zod Validation (satisfy stockGroupId/unitId checks when queued for atomic creation on save)
+        const validationInput: ItemFormData =
+          hasQueuedStockGroup || hasQueuedUnit
+            ? {
+                ...state.data,
+                stockGroupId: hasQueuedStockGroup
+                  ? "00000000-0000-0000-0000-000000000000"
+                  : state.data.stockGroupId,
+                unitId: hasQueuedUnit
+                  ? "00000000-0000-0000-0000-000000000000"
+                  : state.data.unitId,
+              }
+            : state.data;
+        const result = itemFormSchema.safeParse(validationInput);
         if (!result.success) {
           const formatted = formatZodItemErrors(result.error);
           dispatch({ type: "SET_ERRORS", errors: formatted.fieldErrors });
@@ -1030,7 +1066,11 @@ export function ItemContextProvider({
         }
 
         // 2. Domain rules: alternate unit conversions, default unit roles, & opening allocations
-        const validData = result.data;
+        const validData: ItemFormData = {
+          ...result.data,
+          stockGroupId: hasQueuedStockGroup ? null : result.data.stockGroupId,
+          unitId: hasQueuedUnit ? null : result.data.unitId,
+        };
         const domainErrors: Record<string, string> = {};
         if (validData.unitConversions.length > 0) {
           try {
@@ -1116,21 +1156,10 @@ export function ItemContextProvider({
         });
         const payload = {
           ...basePayload,
+          overrideReason: duplicateCheck.overrideReason.trim() || null,
           itcEligibility: state.extendedControlling.itcEligibility,
           defaultTdsSection: state.extendedControlling.defaultTdsSection,
         };
-
-        const stockMissingMasters = activeMissingMasters.filter(
-          (
-            m,
-          ): m is Extract<
-            MissingMasterCandidate,
-            { kind: "unit" | "stock_group" | "godown" }
-          > =>
-            m.kind === "unit" ||
-            m.kind === "stock_group" ||
-            m.kind === "godown",
-        );
 
         let savedId: string | null = null;
         let savedRecord: StockItemRow | null = null;

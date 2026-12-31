@@ -27,10 +27,7 @@ export function FormPage({
   return (
     <div
       data-slot="form-page"
-      className={cn(
-        "flex w-full flex-col gap-5 pt-0 pb-8",
-        className,
-      )}
+      className={cn("flex w-full flex-col pt-0 pb-8", className)}
     >
       {children}
     </div>
@@ -209,7 +206,10 @@ export function FormPageGrid({
   return (
     <div
       data-slot="form-page-grid"
-      className={cn("grid grid-cols-1 gap-5 px-4 sm:px-6 lg:grid-cols-12", className)}
+      className={cn(
+        "grid grid-cols-1 gap-5 px-4 sm:px-6 lg:grid-cols-12",
+        className,
+      )}
     >
       {children}
     </div>

@@ -563,7 +563,7 @@ export function LivePreviewPane({
                   setAudience((a) => (a === "ca_pro" ? "founder" : "ca_pro"))
                 }
               >
-                {audience === "ca_pro" ? "CA Pro view" : "Founder view"}
+                {audience === "ca_pro" ? "Accountant view" : "Business view"}
               </Button>
             </>
           )}

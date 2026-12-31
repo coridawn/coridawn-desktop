@@ -298,7 +298,7 @@ export function StatStrip({
   const splitFooterPad = dense ? "px-3 pb-2.5 pt-1" : "px-4 pb-3 pt-1";
 
   return (
-    <TooltipProvider delay={250}>
+    <TooltipProvider>
       <section
         aria-label={ariaLabel}
         data-container=""
@@ -368,19 +368,25 @@ export function StatStrip({
                       <ArrowUpRightIcon aria-hidden="true" className="size-3" />
                     </a>
                     {item.onExplain && (
-                      <Button
-                        aria-label={`Explain ${item.label}`}
-                        size="icon"
-                        variant="tertiary"
-                        onClick={item.onExplain}
-                        className="size-6 text-muted-foreground"
-                        title="Explain this figure"
-                      >
-                        <HelpCircleIcon
-                          className="size-3.5"
-                          aria-hidden="true"
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              aria-label={`Explain ${item.label}`}
+                              size="icon"
+                              variant="tertiary"
+                              onClick={item.onExplain}
+                              className="size-6 text-muted-foreground"
+                            >
+                              <HelpCircleIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            </Button>
+                          }
                         />
-                      </Button>
+                        <TooltipPopup>Explain this figure</TooltipPopup>
+                      </Tooltip>
                     )}
                   </div>
                 </div>
@@ -460,19 +466,25 @@ export function StatStrip({
                     dense={dense}
                   />
                   {item.onExplain && (
-                    <Button
-                      aria-label={`Explain ${item.label}`}
-                      size="icon"
-                      variant="tertiary"
-                      onClick={item.onExplain}
-                      className="size-6 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                      title="Explain this figure"
-                    >
-                      <HelpCircleIcon
-                        aria-hidden="true"
-                        className="size-3.5 text-muted-foreground"
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            aria-label={`Explain ${item.label}`}
+                            size="icon"
+                            variant="tertiary"
+                            onClick={item.onExplain}
+                            className="size-6 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                          >
+                            <HelpCircleIcon
+                              aria-hidden="true"
+                              className="size-3.5 text-muted-foreground"
+                            />
+                          </Button>
+                        }
                       />
-                    </Button>
+                      <TooltipPopup>Explain this figure</TooltipPopup>
+                    </Tooltip>
                   )}
                 </div>
                 {hasHref && (

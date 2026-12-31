@@ -934,7 +934,7 @@ export function CpcReportsSuite({
                   }}
                   className="rounded-full whitespace-nowrap"
                 >
-                  CA Pro
+                  Accountant
                 </Button>
               </div>
 

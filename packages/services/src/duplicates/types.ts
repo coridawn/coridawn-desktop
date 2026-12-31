@@ -10,6 +10,7 @@ export const duplicateEntitySchema = z.enum([
   "ledger",
   "cost_centre",
   "profit_centre",
+  "voucher",
 ]);
 
 export type DuplicateEntityType = z.infer<typeof duplicateEntitySchema>;
@@ -24,6 +25,20 @@ export const duplicateCandidateSchema = z.object({
   gstin: z.string().optional().nullable(),
   pan: z.string().optional().nullable(),
   parentId: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+  email: z.string().optional().nullable(),
+  city: z.string().optional().nullable(),
+  stateCode: z.string().optional().nullable(),
+  hsnSac: z.string().optional().nullable(),
+  category: z.string().optional().nullable(),
+  partyId: z.string().optional().nullable(),
+  voucherType: z.string().optional().nullable(),
+  voucherNumber: z.string().optional().nullable(),
+  voucherSeries: z.string().optional().nullable(),
+  supplierBillNo: z.string().optional().nullable(),
+  financialYear: z.string().optional().nullable(),
+  voucherDate: z.string().optional().nullable(),
+  totalAmount: z.union([z.string(), z.number()]).optional().nullable(),
 });
 
 export type DuplicateCandidate = z.infer<typeof duplicateCandidateSchema>;
@@ -35,6 +50,10 @@ export const duplicateCheckRequestSchema = z.object({
 });
 
 export type DuplicateSeverity = "hard" | "soft";
+export type DuplicateTierClass =
+  "HARD_BLOCK" | "LIKELY_DUPLICATE" | "ADVISORY_WARNING";
+export type DuplicateOverrideType =
+  "LIKELY_DUPLICATE" | "ANOMALY" | "SOFT_WARNING";
 export type DuplicateMatchTier =
   "exact" | "compact" | "high_similarity" | "variant_similar";
 
@@ -46,8 +65,13 @@ export interface DuplicateMatch {
   field: string;
   severity: DuplicateSeverity;
   tier: DuplicateMatchTier;
+  tierClass?: DuplicateTierClass;
+  overridable?: boolean;
   score: number;
   reasons: string[];
+  matchedFields?: string[];
+  differingFields?: string[];
+  isMultiBranch?: boolean;
   href: string;
   isArchivedOrInactive?: boolean;
 }
@@ -60,17 +84,45 @@ export interface DuplicateCheckResult {
   latencyMs: number;
 }
 
+export interface DuplicateOverridePolicyInput {
+  allowDuplicate: boolean;
+  acknowledgedMatchIds?: string[];
+  reason?: string | null;
+  overrideType?: DuplicateOverrideType;
+  importBatchId?: string | null;
+}
+
 export interface EnforceDuplicateOptions {
   excludeId?: string | null;
   createdRecordId?: string | null;
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
   /**
-   * When true (interactive UI / API creates & edits), unacknowledged soft matches throw
-   * `DUPLICATE_SOFT_ACK_REQUIRED`. Hard matches are ALWAYS blocked regardless of flags.
+   * When true (interactive UI / API creates & edits), unacknowledged soft/likely matches throw
+   * `DUPLICATE_SOFT_ACK_REQUIRED`. Hard blocks are ALWAYS blocked regardless of flags.
    */
   enforceSoftAck?: boolean;
   companyHandle?: string | null;
+  /** Explicit server-validated override policy for LIKELY_DUPLICATE / ADVISORY_WARNING records. */
+  overridePolicy?: DuplicateOverridePolicyInput;
+  /** Optional caller role used for server-side RBAC enforcement on duplicate overrides. */
+  userRole?: string | null;
+  /** Set true only when RBAC has already been verified upstream (e.g. batch import committer). */
+  bypassRbacCheck?: boolean;
+  overrideReason?: string | null;
+  importBatchId?: string | null;
+}
+
+export class DuplicateOverrideForbiddenError extends Error {
+  readonly code = "ROLE_FORBIDDEN" as const;
+  readonly status = 403 as const;
+
+  constructor(
+    message = "You don't have permission to override duplicate alerts. Ask a workspace admin or choose Skip / Update existing.",
+  ) {
+    super(message);
+    this.name = "DuplicateOverrideForbiddenError";
+  }
 }
 
 export class DuplicateGuardError extends Error {

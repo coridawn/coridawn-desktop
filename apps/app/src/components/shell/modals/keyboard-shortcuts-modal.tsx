@@ -117,7 +117,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface-secondary px-3.5 py-2.5">
             <div className="flex flex-col">
               <span className="text-sm font-medium text-foreground">
-                CA Pro mode (Tally F4–F9 shortcuts)
+                Accountant view (Tally F4–F9 shortcuts)
               </span>
               <span className="text-xs text-muted-foreground">
                 Enables F4–F9 voucher shortcuts, Dr/Cr terms, and compact
@@ -125,7 +125,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
               </span>
             </div>
             <Switch
-              aria-label="Enable CA Pro workspace mode"
+              aria-label="Enable Accountant workspace mode"
               checked={workspaceMode === "ca_pro"}
               onCheckedChange={(checked) => {
                 setWorkspaceMode(checked ? "ca_pro" : "founder");
@@ -135,7 +135,7 @@ export function KeyboardShortcutsModal(): React.ReactElement | null {
 
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold text-muted-foreground">
-              CA Pro Tally Shortcuts (F4–F9)
+              Accountant Voucher Shortcuts (F4–F9)
             </h3>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {TALLY_CA_PRO_SHORTCUTS.map((sc) => (

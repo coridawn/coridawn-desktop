@@ -193,12 +193,16 @@ export async function saveItemAction(
   itemId?: string,
 ): Promise<GateResult<StockItemRow>> {
   const gate = await writeGate();
-  const withAck: ItemInput = { ...input, enforceSoftAck: true };
-  const res = await attempt(gate, "save that item", (scope) =>
-    itemId
+  const res = await attempt(gate, "save that item", (scope, tenant) => {
+    const withAck: ItemInput = {
+      ...input,
+      enforceSoftAck: true,
+      userRole: tenant.role,
+    };
+    return itemId
       ? masters.updateItem(scope, itemId, withAck)
-      : masters.createItem(scope, withAck),
-  );
+      : masters.createItem(scope, withAck);
+  });
   if (res.ok && gate.ok) {
     revalidateInventoryPaths();
     const token = extractPrimaryItemToken(res.data.name);

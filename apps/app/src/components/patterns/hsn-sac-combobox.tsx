@@ -26,6 +26,7 @@ export interface HsnSacComboboxProps {
   value: string;
   onChange: (code: string) => void;
   onSelectEntry?: (entry: HsnDirectoryEntry) => void;
+  suggestedCodes?: readonly string[];
   contextHint?: HsnContextHints & {
     title?: string | null;
     description?: string | null;
@@ -44,6 +45,7 @@ export function HsnSacCombobox({
   value,
   onChange,
   onSelectEntry,
+  suggestedCodes,
   contextHint,
   placeholder = "Search HSN / SAC (e.g. 4802, copier paper)",
   size = "default",
@@ -77,38 +79,57 @@ export function HsnSacCombobox({
     };
   }, [value]);
 
+  const suggestedCodeSet = React.useMemo(
+    () => new Set(suggestedCodes ?? []),
+    [suggestedCodes],
+  );
+
   const filteredItems = React.useMemo(() => {
     const q = draftText.trim();
     const numericOnly = /^\d+$/.test(q);
+    let list: HsnDirectoryEntry[];
     if (numericOnly) {
-      return HSN_DIRECTORY.filter((entry) => entry.code.startsWith(q));
+      list = HSN_DIRECTORY.filter((entry) => entry.code.startsWith(q));
+    } else {
+      const hasContext = Boolean(
+        contextHint?.title?.trim() ||
+        contextHint?.description?.trim() ||
+        contextHint?.categoryHint ||
+        contextHint?.groupHint ||
+        contextHint?.unitHint ||
+        contextHint?.supplyTypeHint,
+      );
+
+      list =
+        !q && !hasContext
+          ? [...HSN_DIRECTORY]
+          : suggestHsnMatches({
+              searchQuery: q || undefined,
+              title: contextHint?.title,
+              description: contextHint?.description,
+              categoryHint: contextHint?.categoryHint,
+              groupHint: contextHint?.groupHint,
+              unitHint: contextHint?.unitHint,
+              supplyTypeHint: contextHint?.supplyTypeHint,
+              limit: q ? 20 : 25,
+            });
     }
 
-    const hasContext = Boolean(
-      contextHint?.title?.trim() ||
-      contextHint?.description?.trim() ||
-      contextHint?.categoryHint ||
-      contextHint?.groupHint ||
-      contextHint?.unitHint ||
-      contextHint?.supplyTypeHint,
-    );
+    if (suggestedCodeSet.size === 0) return list;
 
-    if (!q && !hasContext) {
-      return [...HSN_DIRECTORY];
+    // Ensure suggested entries appear right at the top when opening the picker.
+    const suggestedEntries: HsnDirectoryEntry[] = [];
+    for (const code of suggestedCodes ?? []) {
+      const found =
+        list.find((entry) => entry.code === code) ?? findHsnEntry(code);
+      if (found) suggestedEntries.push(found);
     }
-
-    return suggestHsnMatches({
-      searchQuery: q || undefined,
-      title: contextHint?.title,
-      description: contextHint?.description,
-      categoryHint: contextHint?.categoryHint,
-      groupHint: contextHint?.groupHint,
-      unitHint: contextHint?.unitHint,
-      supplyTypeHint: contextHint?.supplyTypeHint,
-      limit: q ? 20 : 25,
-    });
+    const rest = list.filter((entry) => !suggestedCodeSet.has(entry.code));
+    return [...suggestedEntries, ...rest];
   }, [
     draftText,
+    suggestedCodes,
+    suggestedCodeSet,
     contextHint?.title,
     contextHint?.description,
     contextHint?.categoryHint,
@@ -210,28 +231,38 @@ export function HsnSacCombobox({
         <ComboboxEmpty>
           <span className="text-xs text-muted-foreground">
             {draftText.trim()
-              ? `Using custom code "${draftText.replace(/\s+/g, "").slice(0, 12)}". Press Enter or pick a GST rate.`
+              ? `Using custom code "${draftText.replace(/\s+/g, "").slice(0, 12)}". Press Enter to keep it.`
               : "Type an HSN/SAC code or keyword to search CBIC directory."}
           </span>
         </ComboboxEmpty>
         <ComboboxList>
-          {(entry: HsnDirectoryEntry) => (
-            <ComboboxItem
-              key={entry.code}
-              value={entry}
-              description={entry.description}
-            >
-              <div className="flex w-full items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-medium tabular-nums">{entry.code}</span>
-                  <Badge variant={entry.isService ? "ai-light" : "outline"}>
-                    {entry.isService ? "SAC" : "HSN"}
-                  </Badge>
+          {(entry: HsnDirectoryEntry) => {
+            const isSuggested = suggestedCodeSet.has(entry.code);
+            return (
+              <ComboboxItem
+                key={entry.code}
+                value={entry}
+                description={entry.description}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium tabular-nums">
+                      {entry.code}
+                    </span>
+                    <Badge variant={entry.isService ? "ai-light" : "outline"}>
+                      {entry.isService ? "SAC" : "HSN"}
+                    </Badge>
+                    {isSuggested && (
+                      <Badge variant="ai-light" size="xs">
+                        Suggested
+                      </Badge>
+                    )}
+                  </div>
+                  <Badge variant="info-light">{entry.gstRate}% GST</Badge>
                 </div>
-                <Badge variant="info-light">{entry.gstRate}% GST</Badge>
-              </div>
-            </ComboboxItem>
-          )}
+              </ComboboxItem>
+            );
+          }}
         </ComboboxList>
       </ComboboxPopup>
     </Combobox>

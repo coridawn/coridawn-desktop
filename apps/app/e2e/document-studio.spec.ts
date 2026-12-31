@@ -110,17 +110,17 @@ test.describe("Document Studio Redesign — Catalog, Split-Screen Studio, @xyflo
     // 4. Switch to Visual Accounting & Logic Board (@xyflow/react)
     await page.getByRole("tab", { name: /Accounting & Logic Board/i }).click();
     await expect(
-      page.getByRole("button", { name: "CA Pro Board" }),
+      page.getByRole("button", { name: "Accountant Board" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "CA Pro Board" }).click();
+    await page.getByRole("button", { name: "Accountant Board" }).click();
     await expect(page.locator(".react-flow")).toBeVisible({ timeout: 10_000 });
 
     await page.screenshot({
       path: "../../docs/workhub/screens/doc-studio/studio-node-board-1440.png",
     });
 
-    // 5. Switch to Founder Mode & test 1-click Auto-Wire preset
-    await page.getByRole("button", { name: "Founder Mode" }).click();
+    // 5. Switch to Business View & test 1-click Auto-Wire preset
+    await page.getByRole("button", { name: "Business View" }).click();
     await expect(
       page.getByText(/One-Click Auto-Wire Accounting/i),
     ).toBeVisible();

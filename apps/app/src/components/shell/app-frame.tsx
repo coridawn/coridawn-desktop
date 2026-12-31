@@ -529,7 +529,7 @@ function AppFrameContent({
                                   aria-hidden="true"
                                 />
                                 <span>
-                                  Subscription locked — read-only mode. Creating
+                                  Subscription locked: read-only mode. Creating
                                   or editing vouchers is disabled until renewed,
                                   while all reports and exports remain
                                   accessible.
@@ -576,8 +576,8 @@ function AppFrameContent({
                                     aria-hidden="true"
                                   />
                                   <span>
-                                    Payment past due — 7-day grace window
-                                    active. Update your payment method to avoid
+                                    Payment past due: 7-day grace window active.
+                                    Update your payment method to avoid
                                     read-only lock.
                                   </span>
                                 </div>

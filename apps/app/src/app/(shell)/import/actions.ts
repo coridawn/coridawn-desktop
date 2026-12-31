@@ -61,6 +61,7 @@ import {
   setLedgerOpeningBalance,
 } from "@coridawn/services/accounts";
 import { createPartyService } from "@coridawn/services/parties";
+import { authorize } from "@coridawn/services/security";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 
 const dbSql = createSql();
@@ -858,6 +859,7 @@ export async function reviewUniversalImportAction(input: {
   ActionResult<{
     importJobId: string;
     review: ImportReviewResult;
+    canOverrideDuplicates: boolean;
     reconciliationsByRow: Record<number, OpeningReconciliationResult>;
     orphanAllocations: WorkbookOpeningAllocationRow[];
   }>
@@ -934,6 +936,10 @@ export async function reviewUniversalImportAction(input: {
       data: {
         importJobId: crypto.randomUUID(),
         review,
+        canOverrideDuplicates: authorize(
+          gate.tenant.role,
+          "imports.override_duplicates",
+        ).allowed,
         reconciliationsByRow: validationRes.reconciliationsByRow,
         orphanAllocations: validationRes.orphanAllocations,
       },
@@ -1291,6 +1297,21 @@ export async function commitUniversalImportAction(input: {
   const gate = await writeGate("master:write");
   if (!gate.ok) return { ok: false, error: gate.error };
 
+  const duplicateModeCheck = input.duplicateMode ?? "skip";
+  const hasCreateAnywayResolution = Object.values(
+    input.rowResolutions ?? {},
+  ).some((r) => r.action === "create_anyway");
+  if (hasCreateAnywayResolution || duplicateModeCheck === "create") {
+    const authz = authorize(gate.tenant.role, "imports.override_duplicates");
+    if (!authz.allowed) {
+      return {
+        ok: false,
+        error:
+          "You don't have permission to override duplicate alerts. Ask a workspace admin or choose Skip / Update existing.",
+      };
+    }
+  }
+
   try {
     let rawHeaders: string[] = input.headers ?? [];
     let rawRows: string[][] = input.rows ?? [];
@@ -1515,6 +1536,9 @@ export async function commitUniversalImportAction(input: {
               enforceSoftAck: policy.enforceSoftAck,
               acknowledgeSimilar: policy.acknowledgeSimilar,
               acknowledgedMatchIds: policy.acknowledgedMatchIds,
+              overrideReason: policy.overrideReason,
+              userRole: gate.tenant.role,
+              importBatchId: jobId,
             });
             updated += 1;
             continue;
@@ -1538,6 +1562,9 @@ export async function commitUniversalImportAction(input: {
               enforceSoftAck: policy.enforceSoftAck,
               acknowledgeSimilar: policy.acknowledgeSimilar,
               acknowledgedMatchIds: policy.acknowledgedMatchIds,
+              overrideReason: policy.overrideReason,
+              userRole: gate.tenant.role,
+              importBatchId: jobId,
             },
           );
           createdAccountIds.push(createdParty.accountId);
@@ -1742,6 +1769,7 @@ export async function commitUniversalImportAction(input: {
         validRows: transformed.validRows,
         duplicateMode,
         jobId,
+        userRole: gate.tenant.role,
         rowResolutions,
         rawRowsByNumber,
         unitConversions: input.unitConversions,

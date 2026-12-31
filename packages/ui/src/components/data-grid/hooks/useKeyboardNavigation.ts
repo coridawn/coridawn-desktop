@@ -30,8 +30,12 @@ export interface KeyboardNavigationOptions {
   editable: boolean;
   /** Whether we're currently editing a cell */
   isEditing: boolean;
-  /** Start editing a cell */
-  startEdit: (rowId: string, columnId: string) => void;
+  /** Start editing a cell (optional initialChar for type-to-edit) */
+  startEdit: (rowId: string, columnId: string, initialChar?: string) => void;
+  /** Optional handler for Space key to open Side-Peek / record detail */
+  onSpacePeek?: (rowId: string) => void;
+  /** Optional handler for Shift+Space key to expand focused cell */
+  onShiftSpaceExpand?: (rowId: string, columnId: string) => void;
   /** Commit current edit */
   commitEdit: () => void;
   /** Cancel current edit */
@@ -163,6 +167,8 @@ export function useKeyboardNavigation({
   showShortcutsOverlay,
   setCellValue,
   isCellEditable,
+  onSpacePeek,
+  onShiftSpaceExpand,
 }: KeyboardNavigationOptions): KeyboardNavigationResult {
   const [shortcuts] = useState<KeyboardShortcut[]>(DEFAULT_KEYBOARD_SHORTCUTS);
   const isSelectingRef = useRef(false);
@@ -480,8 +486,17 @@ export function useKeyboardNavigation({
           }
           return;
 
+        case " ":
+          e.preventDefault();
+          if (isShift) {
+            onShiftSpaceExpand?.(rowId, columnId);
+          } else {
+            onSpacePeek?.(rowId);
+          }
+          return;
+
         default:
-          // Typing in a cell starts editing
+          // Typing a printable character starts editing seeded with that character
           if (
             editable &&
             !isEditing &&
@@ -490,8 +505,8 @@ export function useKeyboardNavigation({
             !isAlt
           ) {
             if (isCellEditable(rowId, columnId)) {
-              startEdit(rowId, columnId);
-              // The editor will handle the character input
+              e.preventDefault();
+              startEdit(rowId, columnId, e.key);
             }
           }
       }
@@ -518,6 +533,8 @@ export function useKeyboardNavigation({
       selectAll,
       showShortcutsOverlay,
       setCellValue,
+      onSpacePeek,
+      onShiftSpaceExpand,
     ],
   );
 

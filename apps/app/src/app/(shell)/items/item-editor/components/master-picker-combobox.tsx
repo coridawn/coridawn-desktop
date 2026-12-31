@@ -62,8 +62,15 @@ export interface MasterPickerComboboxProps {
   size?: "sm" | "md";
   variant?: "pill" | "input";
   ai?: boolean;
+  pendingAutoCreate?: {
+    name: string;
+    active: boolean;
+    onDeactivate?: () => void;
+  };
   className?: string;
 }
+
+const AUTO_CREATE_OPTION_VALUE = "__pending_auto_create__";
 
 /**
  * Master record picker delegating dropdown UI to canonical `@coridawn/ui` UnifiedCombobox,
@@ -87,6 +94,7 @@ export function MasterPickerCombobox({
   size = "md",
   variant = "input",
   ai = false,
+  pendingAutoCreate,
   className,
 }: MasterPickerComboboxProps) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -97,11 +105,39 @@ export function MasterPickerCombobox({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [dialogError, setDialogError] = React.useState<string | null>(null);
 
+  const usingAutoCreate = Boolean(
+    !value && pendingAutoCreate?.active && pendingAutoCreate.name.trim(),
+  );
+  const resolvedDisplayText = React.useMemo(() => {
+    if (usingAutoCreate && pendingAutoCreate?.name.trim()) {
+      return pendingAutoCreate.name.trim();
+    }
+    if (value) {
+      const matched = options.find((o) => o.id === value);
+      if (matched) return matched.name.trim();
+    }
+    return placeholder;
+  }, [usingAutoCreate, pendingAutoCreate, value, options, placeholder]);
+  const computedAriaLabel = label
+    ? `${resolvedDisplayText}, ${label}`
+    : resolvedDisplayText;
+
   const unifiedOptions = React.useMemo<
     UnifiedComboboxOption<MasterOption>[]
   >(() => {
     const seen = new Set<string>();
     const list: UnifiedComboboxOption<MasterOption>[] = [];
+    if (pendingAutoCreate?.active && pendingAutoCreate.name.trim()) {
+      const pendingName = pendingAutoCreate.name.trim();
+      list.push({
+        value: AUTO_CREATE_OPTION_VALUE,
+        label: pendingName,
+        badge: "Auto-create",
+        group: "Suggested (creates on save)",
+        keywords: [pendingName, "new", "auto"],
+        meta: { id: AUTO_CREATE_OPTION_VALUE, name: pendingName },
+      });
+    }
     for (const opt of options) {
       if (seen.has(opt.id)) continue;
       seen.add(opt.id);
@@ -117,12 +153,13 @@ export function MasterPickerCombobox({
             ? trimmedName
             : `${trimmedName}${appendSymbol ? ` (${trimmedSymbol})` : ""}`,
         badge: opt.meta ?? undefined,
+        group: pendingAutoCreate?.active ? "Existing" : undefined,
         keywords: [trimmedName, trimmedSymbol, opt.meta ?? ""].filter(Boolean),
         meta: opt,
       });
     }
     return list;
-  }, [options, variant]);
+  }, [options, variant, pendingAutoCreate]);
 
   const openCreateDialog = (initialName: string = "") => {
     setCreateName(initialName);
@@ -172,15 +209,26 @@ export function MasterPickerCombobox({
     <>
       <UnifiedCombobox<MasterOption>
         id={id}
-        ariaLabel={label ?? placeholder}
+        ariaLabel={computedAriaLabel}
         options={unifiedOptions}
-        value={value ?? null}
+        value={usingAutoCreate ? AUTO_CREATE_OPTION_VALUE : (value ?? null)}
         onValueChange={(nextId) => {
-          onSelect(typeof nextId === "string" && nextId ? nextId : null);
+          if (nextId === AUTO_CREATE_OPTION_VALUE) {
+            onSelect(null);
+            return;
+          }
+          if (typeof nextId === "string" && nextId) {
+            onSelect(nextId);
+          } else {
+            if (usingAutoCreate) {
+              pendingAutoCreate?.onDeactivate?.();
+            }
+            onSelect(null);
+          }
         }}
         placeholder={placeholder}
         searchPlaceholder={searchPlaceholder}
-        clearable={!required}
+        clearable={!required || usingAutoCreate}
         emptyOption={
           !required
             ? {
@@ -197,7 +245,7 @@ export function MasterPickerCombobox({
         size={size}
         variant={variant === "pill" ? "soft" : "default"}
         invalid={Boolean(error)}
-        ai={ai}
+        ai={ai || usingAutoCreate}
         disabled={disabled}
         className={className}
       />

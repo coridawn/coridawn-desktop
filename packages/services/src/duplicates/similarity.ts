@@ -1,15 +1,21 @@
 import {
-  extractSizeVariantTokens,
   normalizeCompactKey,
   normalizeDuplicateText,
   normalizeMasterNameKey,
+  normalizePartyComparisonKey,
+  parseItemSignature,
+  phoneticSkeleton,
   tokenizeNormalized,
+  type ItemSignature,
 } from "./normalize";
+import type { DuplicateEntityType } from "./types";
 
 export interface NameSimilarityResult {
   score: number;
   isVariantOnly: boolean;
+  hasAttributeConflict: boolean;
   reasons: string[];
+  differingFields: string[];
 }
 
 /**
@@ -64,6 +70,21 @@ export function tokenSetJaccard(tokensA: string[], tokensB: string[]): number {
 }
 
 /**
+ * Symmetric Dice coefficient over token sets (handles token reordering gently).
+ */
+export function tokenSetDice(tokensA: string[], tokensB: string[]): number {
+  if (tokensA.length === 0 && tokensB.length === 0) return 1;
+  if (tokensA.length === 0 || tokensB.length === 0) return 0;
+  const setA = new Set(tokensA);
+  const setB = new Set(tokensB);
+  let intersection = 0;
+  for (const t of setA) {
+    if (setB.has(t)) intersection++;
+  }
+  return (2 * intersection) / (setA.size + setB.size);
+}
+
+/**
  * Computes symmetric abbreviation/initialism heuristic (e.g. `Tata Consultancy` <-> `TCS`).
  */
 export function abbreviationHeuristicScore(
@@ -99,20 +120,101 @@ export function commonPrefixScore(normA: string, normB: string): number {
   return common / maxLen;
 }
 
+function listsDiffer(a: string[], b: string[]): boolean {
+  if (a.length === 0 || b.length === 0) return false;
+  if (a.length !== b.length) return true;
+  return a.some((val, i) => val !== b[i]);
+}
+
+function pairDiffLabel(a: string[], b: string[]): [string, string] {
+  const sA = a.join(" ");
+  const sB = b.join(" ");
+  return sA.localeCompare(sB) <= 0 ? [sA, sB] : [sB, sA];
+}
+
+function stripCanonPrefix(val: string): string {
+  const idx = val.indexOf(":");
+  return idx >= 0 ? val.slice(idx + 1) : val;
+}
+
+/**
+ * Hard guardrail detecting legitimate SKU variants that differ by capacity, weight,
+ * dimension, apparel size, grade, color, pack multiplier, or model number.
+ */
+export function detectVariantAttributeConflict(
+  sigA: ItemSignature,
+  sigB: ItemSignature,
+): { conflict: boolean; differingFields: string[] } {
+  const differingFields: string[] = [];
+
+  if (listsDiffer(sigA.numericCanonicalKeys, sigB.numericCanonicalKeys)) {
+    const [lo, hi] = pairDiffLabel(
+      sigA.numericCanonicalKeys.map(stripCanonPrefix),
+      sigB.numericCanonicalKeys.map(stripCanonPrefix),
+    );
+    differingFields.push(`Spec: ${lo} vs ${hi}`);
+  }
+  if (listsDiffer(sigA.apparelSizes, sigB.apparelSizes)) {
+    const [lo, hi] = pairDiffLabel(
+      sigA.apparelSizes.map((s) => s.toUpperCase()),
+      sigB.apparelSizes.map((s) => s.toUpperCase()),
+    );
+    differingFields.push(`Size: ${lo} vs ${hi}`);
+  }
+  if (listsDiffer(sigA.grades, sigB.grades)) {
+    const [lo, hi] = pairDiffLabel(sigA.grades, sigB.grades);
+    differingFields.push(`Grade/tier: ${lo} vs ${hi}`);
+  }
+  if (listsDiffer(sigA.colors, sigB.colors)) {
+    const [lo, hi] = pairDiffLabel(sigA.colors, sigB.colors);
+    differingFields.push(`Color: ${lo} vs ${hi}`);
+  }
+  if (listsDiffer(sigA.modelNumbers, sigB.modelNumbers)) {
+    const [lo, hi] = pairDiffLabel(sigA.modelNumbers, sigB.modelNumbers);
+    differingFields.push(`Model: ${lo} vs ${hi}`);
+  }
+  if (listsDiffer(sigA.packMultipliers, sigB.packMultipliers)) {
+    const [lo, hi] = pairDiffLabel(
+      sigA.packMultipliers.map(stripCanonPrefix),
+      sigB.packMultipliers.map(stripCanonPrefix),
+    );
+    differingFields.push(`Pack: ${lo} vs ${hi}`);
+  }
+
+  return {
+    conflict: differingFields.length > 0,
+    differingFields,
+  };
+}
+
 /**
  * Pure deterministic, symmetric duplicate similarity evaluator.
- * Handles exact normalized matches, punctuation/space-insensitive compact matches,
- * typos (Damerau-Levenshtein), token reorderings (Jaccard), and numeric/size variants
- * (`PVC Pipe 20mm` vs `PVC Pipe 25mm` sorted into a lower distinct-variant tier).
+ * - Short-string guardrail (`< 4` alphanumeric chars never fuzzy-match, e.g. `"Pen"` vs `"Pan"`).
+ * - Attribute-conflict guardrail suppresses item variants (`256GB` vs `512GB`, `M` vs `L`, `20mm` vs `25mm`)
+ *   with a `-0.45` penalty so legitimate SKU variants pass silently with zero false alerts.
+ * - Hybrid token-order-invariant + typo-resilient + Indian phonetic similarity.
  */
 export function scoreNameSimilarity(
   rawA: string,
   rawB: string,
+  opts?: { entity?: DuplicateEntityType },
 ): NameSimilarityResult {
-  const masterA = normalizeMasterNameKey(rawA);
-  const masterB = normalizeMasterNameKey(rawB);
+  const isParty = opts?.entity === "party" || opts?.entity === "ledger";
+  const masterA = isParty
+    ? normalizePartyComparisonKey(rawA)
+    : normalizeMasterNameKey(rawA);
+  const masterB = isParty
+    ? normalizePartyComparisonKey(rawB)
+    : normalizeMasterNameKey(rawB);
+
   if (!masterA || !masterB) {
-    return { score: 0, isVariantOnly: false, reasons: [] };
+    return {
+      score: 0,
+      isVariantOnly: false,
+      hasAttributeConflict: false,
+      reasons: [],
+      differingFields: [],
+    };
   }
 
   if (masterA === masterB) {
@@ -121,84 +223,162 @@ export function scoreNameSimilarity(
     return {
       score: 1,
       isVariantOnly: false,
+      hasAttributeConflict: false,
       reasons: [
         identicalRaw
           ? "exact name match"
-          : "same name ignoring case, punctuation, or spacing",
+          : isParty
+            ? "same business name ignoring honorifics, transliteration, or legal suffix"
+            : "same name ignoring case, punctuation, or spacing",
       ],
+      differingFields: [],
     };
   }
 
-  const compactA = normalizeCompactKey(rawA);
-  const compactB = normalizeCompactKey(rawB);
+  const compactA = normalizeCompactKey(isParty ? masterA : rawA);
+  const compactB = normalizeCompactKey(isParty ? masterB : rawB);
+
+  // Short-string guardrail: strings shorter than 4 alphanumeric chars only match on exact identity
+  if (compactA.length < 4 || compactB.length < 4) {
+    if (compactA && compactA === compactB) {
+      return {
+        score: 0.98,
+        isVariantOnly: false,
+        hasAttributeConflict: false,
+        reasons: ["exact compact match"],
+        differingFields: [],
+      };
+    }
+    return {
+      score: 0,
+      isVariantOnly: false,
+      hasAttributeConflict: false,
+      reasons: [],
+      differingFields: [],
+    };
+  }
+
   if (compactA && compactA === compactB) {
     return {
       score: 0.98,
       isVariantOnly: false,
+      hasAttributeConflict: false,
       reasons: ["same name ignoring spaces and formatting"],
+      differingFields: [],
     };
   }
 
-  const normA = normalizeDuplicateText(rawA);
-  const normB = normalizeDuplicateText(rawB);
+  const normA = normalizeDuplicateText(isParty ? masterA : rawA);
+  const normB = normalizeDuplicateText(isParty ? masterB : rawB);
   if (normA === normB) {
     return {
       score: 0.96,
       isVariantOnly: false,
+      hasAttributeConflict: false,
       reasons: ["same name using equivalent unit labels"],
+      differingFields: [],
     };
   }
 
-  const tokensA = tokenizeNormalized(rawA);
-  const tokensB = tokenizeNormalized(rawB);
-  const splitA = extractSizeVariantTokens(tokensA);
-  const splitB = extractSizeVariantTokens(tokensB);
+  const isItemLike =
+    !opts?.entity ||
+    opts.entity === "stock_item" ||
+    opts.entity === "unit" ||
+    opts.entity === "godown";
 
-  // Size / dimension / variant difference check:
-  // If both sides have numeric/size tokens, non-numeric base words are essentially identical,
-  // and their numeric/size tokens differ (e.g. `PVC Pipe 20mm` vs `PVC Pipe 25mm`),
-  // avoid false high-confidence duplicate alert; cap score into lower "variant_similar" tier.
-  const baseJaccard = tokenSetJaccard(splitA.baseTokens, splitB.baseTokens);
-  const numA = [...splitA.numericTokens].sort();
-  const numB = [...splitB.numericTokens].sort();
-  const numbersDiffer =
-    numA.length > 0 &&
-    numB.length > 0 &&
-    (numA.length !== numB.length || numA.some((v, idx) => v !== numB[idx]));
+  if (isItemLike) {
+    const sigA = parseItemSignature(rawA);
+    const sigB = parseItemSignature(rawB);
+    const attrCheck = detectVariantAttributeConflict(sigA, sigB);
 
-  if (splitA.baseTokens.length > 0 && baseJaccard >= 0.85 && numbersDiffer) {
-    // Symmetric deterministic ordering in message so scoreSimilarity(a,b).score === scoreSimilarity(b,a).score
-    const firstSpec = numA.join(" ");
-    const secondSpec = numB.join(" ");
-    const [lo, hi] =
-      firstSpec.localeCompare(secondSpec) <= 0
-        ? [firstSpec, secondSpec]
-        : [secondSpec, firstSpec];
-    return {
-      score: 0.64,
-      isVariantOnly: true,
-      reasons: [
-        `differs only by size ${lo} vs ${hi} — likely a different item`,
-      ],
-    };
+    // Canonical spec equivalence with identical base words (e.g. `Sugar 1kg` vs `Sugar 1000g`)
+    const baseDice = tokenSetDice(sigA.baseTokens, sigB.baseTokens);
+    const sameCanonicalSpecs =
+      sigA.numericCanonicalKeys.length > 0 &&
+      sigA.numericCanonicalKeys.length === sigB.numericCanonicalKeys.length &&
+      sigA.numericCanonicalKeys.every(
+        (k, i) => k === sigB.numericCanonicalKeys[i],
+      );
+
+    if (!attrCheck.conflict && baseDice >= 0.9 && sameCanonicalSpecs) {
+      return {
+        score: 0.94,
+        isVariantOnly: false,
+        hasAttributeConflict: false,
+        reasons: ["equivalent item name and unit measurement"],
+        differingFields: [],
+      };
+    }
+
+    if (attrCheck.conflict) {
+      const tokensA = tokenizeNormalized(rawA);
+      const tokensB = tokenizeNormalized(rawB);
+      const rawWeighted =
+        0.45 * tokenSetJaccard(tokensA, tokensB) +
+        0.42 * damerauLevenshteinRatio(normA, normB) +
+        0.13 * commonPrefixScore(normA, normB);
+      // Hard -0.45 attribute conflict suppression so variants NEVER trigger false duplicate alerts
+      const suppressedScore = Number(
+        Math.max(0, Math.min(0.48, rawWeighted - 0.45)).toFixed(4),
+      );
+      return {
+        score: suppressedScore,
+        isVariantOnly: true,
+        hasAttributeConflict: true,
+        reasons: [
+          `Distinct SKU variant (${attrCheck.differingFields.join(", ")})`,
+        ],
+        differingFields: attrCheck.differingFields,
+      };
+    }
   }
 
-  // Symmetric composite similarity
+  const tokensA = tokenizeNormalized(isParty ? masterA : rawA);
+  const tokensB = tokenizeNormalized(isParty ? masterB : rawB);
+
   const jaccard = tokenSetJaccard(tokensA, tokensB);
+  const dice = tokenSetDice(tokensA, tokensB);
   const edit = damerauLevenshteinRatio(normA, normB);
+  const sortedA = [...tokensA].sort().join(" ");
+  const sortedB = [...tokensB].sort().join(" ");
+  const sortedEdit = damerauLevenshteinRatio(sortedA, sortedB);
   const prefix = commonPrefixScore(normA, normB);
   const abbrev = abbreviationHeuristicScore(tokensA, tokensB);
 
+  const skelA = isParty ? phoneticSkeleton(rawA) : "";
+  const skelB = isParty ? phoneticSkeleton(rawB) : "";
+  const phoneticEdit =
+    isParty && skelA && skelB ? damerauLevenshteinRatio(skelA, skelB) : 0;
+
+  // Token-order invariant + typo-resilient hybrid
+  const orderInvariantScore =
+    tokensA.length >= 2 && tokensB.length >= 2
+      ? 0.52 * Math.max(jaccard, dice * 0.96) + 0.48 * sortedEdit
+      : 0;
+  const sequentialScore = 0.45 * jaccard + 0.42 * edit + 0.13 * prefix;
+  const highEditBonus =
+    edit >= 0.88 && tokensA.length === tokensB.length
+      ? Math.min(0.95, edit * 0.96)
+      : 0;
+  const phoneticWeighted =
+    isParty && phoneticEdit >= 0.88 ? 0.5 * dice + 0.5 * phoneticEdit : 0;
+
   const weighted = Math.max(
     abbrev,
-    0.45 * jaccard + 0.42 * edit + 0.13 * prefix,
+    orderInvariantScore,
+    sequentialScore,
+    highEditBonus,
+    phoneticWeighted,
   );
   const score = Number(Math.max(0, Math.min(0.95, weighted)).toFixed(4));
 
   const reasons: string[] = [];
   if (abbrev >= 0.68) reasons.push("possible abbreviation match");
-  if (jaccard >= 0.7) reasons.push("same words in a different order");
-  if (edit >= 0.78) reasons.push("very close spelling");
+  if (jaccard >= 0.7 || (dice >= 0.85 && sortedEdit >= 0.9)) {
+    reasons.push("same words in a different order");
+  }
+  if (edit >= 0.78 || sortedEdit >= 0.82) reasons.push("very close spelling");
+  if (phoneticWeighted >= 0.82) reasons.push("phonetic transliteration match");
   if (prefix >= 0.72 && edit < 0.78) reasons.push("matching name prefix");
   if (reasons.length === 0 && score >= 0.55) {
     reasons.push("similar name");
@@ -207,6 +387,8 @@ export function scoreNameSimilarity(
   return {
     score,
     isVariantOnly: false,
+    hasAttributeConflict: false,
     reasons,
+    differingFields: [],
   };
 }

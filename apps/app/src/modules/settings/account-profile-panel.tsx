@@ -216,7 +216,7 @@ export function AccountProfilePanel({
               <span className="flex w-full items-start justify-between gap-2 whitespace-normal">
                 <span className="flex flex-col gap-0.5 text-left">
                   <span className="text-sm font-semibold text-foreground">
-                    Founder mode
+                    Business view
                   </span>
                   <span className="text-xs font-normal text-muted-foreground">
                     Plain-English invoicing, cashflow, and quick GST filing.
@@ -246,7 +246,7 @@ export function AccountProfilePanel({
               <span className="flex w-full items-start justify-between gap-2 whitespace-normal">
                 <span className="flex flex-col gap-0.5 text-left">
                   <span className="text-sm font-semibold text-foreground">
-                    CA Pro mode
+                    Accountant view
                   </span>
                   <span className="text-xs font-normal text-muted-foreground">
                     Full debit/credit journals, trial balance, and audit trails.

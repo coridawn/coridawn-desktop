@@ -613,19 +613,26 @@ export function PrimarySidebar({
               <SlidersIcon className="size-4 shrink-0" aria-hidden="true" />
               <span>Customize</span>
             </Button>
-            <Button
-              variant="tertiary"
-              size="icon"
-              aria-label="Settings"
-              render={
-                <Link
-                  href={hrefFor("/settings")}
-                  onClick={() => setMobileDrawerOpen(false)}
-                />
-              }
-            >
-              <SettingsIcon className="size-4" aria-hidden="true" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="tertiary"
+                    size="icon"
+                    aria-label="Settings"
+                    render={
+                      <Link
+                        href={hrefFor("/settings")}
+                        onClick={() => setMobileDrawerOpen(false)}
+                      />
+                    }
+                  >
+                    <SettingsIcon className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup side="top">Settings</TooltipPopup>
+            </Tooltip>
             <AlertsPopover side="top" />
           </div>
           <UserMenuPopover />

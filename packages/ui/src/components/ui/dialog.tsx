@@ -6,6 +6,11 @@ import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { XIcon } from "@coridawn/ui/components/ui/icons";
 import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { cn } from "@coridawn/ui/lib/utils";
 import type React from "react";
 
@@ -117,15 +122,22 @@ export function DialogPopup({
         >
           {children}
           {showCloseButton && (
-            <DialogPrimitive.Close
-              aria-label="Close"
-              className="absolute top-5 end-5 z-10 size-8 rounded-full bg-surface-secondary text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-              data-slot="dialog-close"
-              render={<Button size="icon" variant="tertiary" />}
-              {...closeProps}
-            >
-              <XIcon className="size-4.5" aria-hidden="true" />
-            </DialogPrimitive.Close>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DialogPrimitive.Close
+                    aria-label="Close"
+                    className="absolute top-5 end-5 z-10 size-8 rounded-full bg-surface-secondary text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    data-slot="dialog-close"
+                    render={<Button size="icon" variant="tertiary" />}
+                    {...closeProps}
+                  >
+                    <XIcon className="size-4.5" aria-hidden="true" />
+                  </DialogPrimitive.Close>
+                }
+              />
+              <TooltipPopup side="bottom">Close</TooltipPopup>
+            </Tooltip>
           )}
         </DialogPrimitive.Popup>
       </DialogViewport>
