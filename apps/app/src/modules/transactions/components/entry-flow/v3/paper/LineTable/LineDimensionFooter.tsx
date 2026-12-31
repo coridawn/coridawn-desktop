@@ -17,13 +17,10 @@ import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import type { CpcEntryContext } from "@/components/patterns/allocation-editor-popover";
 import type { GodownOption } from "@/components/patterns/godown-picker";
 import { Badge } from "@coridawn/ui/components/reui/badge";
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@coridawn/ui/components/ui/frame";
+import { Button } from "@coridawn/ui/components/ui/button";
+import { ChevronDownIcon } from "@coridawn/ui/components/ui/icons";
+import { cn } from "@coridawn/ui/lib/utils";
+import { useOptionalShell } from "@/components/shell/shell-context";
 import { formatInr } from "../../../indian-states";
 import {
   computeLineNetDecimal,
@@ -232,6 +229,10 @@ export function LineDimensionFooter({
     stockItems,
   ]);
 
+  const shell = useOptionalShell();
+  const defaultExpanded = shell ? shell.workspaceMode !== "founder" : false;
+  const [expanded, setExpanded] = React.useState(defaultExpanded);
+
   if (!breakdown) return null;
 
   const hasAnySection =
@@ -242,28 +243,65 @@ export function LineDimensionFooter({
 
   if (!hasAnySection) return null;
 
+  const primaryPc = breakdown.pcRows[0]?.label;
+  const primaryWh = breakdown.whRows[0]?.label;
+  const hasUnallocatedCc = breakdown.ccExpenseRows.some(
+    (r) => r.key === "__unallocated_cc__",
+  );
+
   return (
-    <Frame
+    <section
       data-testid="line-dimension-footer"
       data-print-hide=""
-      className={className}
+      className={cn(
+        "rounded-2xl bg-card px-4 py-2.5 shadow-container",
+        className,
+      )}
     >
-      <FramePanel className="flex flex-col gap-3">
-        <FrameHeader className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <FrameTitle>Pre-Post Dimension Summary</FrameTitle>
-            <Badge variant="secondary" className="tabular-nums">
-              {breakdown.lineCount}{" "}
-              {breakdown.lineCount === 1 ? "line" : "lines"}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-foreground">
+            Accounting allocation
+          </span>
+          <Badge variant="secondary" className="tabular-nums">
+            {breakdown.lineCount} {breakdown.lineCount === 1 ? "line" : "lines"}
+          </Badge>
+          {primaryPc && (
+            <Badge variant="secondary" className="max-w-44 truncate">
+              PC: {primaryPc}
             </Badge>
-          </div>
-          <FrameDescription className="text-xs">
-            Live allocation breakdown across Profit Centres, Cost Centres, and
-            Warehouses before posting.
-          </FrameDescription>
-        </FrameHeader>
+          )}
+          {primaryWh && (
+            <Badge variant="secondary" className="max-w-44 truncate">
+              WH: {primaryWh}
+            </Badge>
+          )}
+          {hasUnallocatedCc && (
+            <Badge variant="warning-light">CC: Unallocated</Badge>
+          )}
+        </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Button
+          type="button"
+          variant="tertiary"
+          size="sm"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <span>{expanded ? "Hide breakdown" : "Show breakdown"}</span>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={cn(
+              "size-3.5 transition-transform duration-150 motion-reduce:transition-none",
+              expanded && "rotate-180",
+            )}
+          />
+        </Button>
+      </div>
+
+      {expanded && (
+        <div className="mt-3 grid grid-cols-1 gap-4 border-t border-border pt-3 md:grid-cols-3">
           {breakdown.pcRows.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">
@@ -352,7 +390,7 @@ export function LineDimensionFooter({
             </div>
           )}
         </div>
-      </FramePanel>
-    </Frame>
+      )}
+    </section>
   );
 }

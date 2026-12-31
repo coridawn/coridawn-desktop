@@ -72,6 +72,8 @@ export function EntryStudio({
   showSaveDraft,
   disableSaveDraft,
   showPostOptions,
+  hideCommitActions,
+  voucherNumberBadge,
   primaryActionLabel,
   primaryPendingLabel,
   postTooltip,
@@ -205,6 +207,8 @@ export function EntryStudio({
         showSaveDraft={showSaveDraft}
         disableSaveDraft={disableSaveDraft}
         showPostOptions={showPostOptions}
+        hideCommitActions={hideCommitActions}
+        voucherNumberBadge={voucherNumberBadge}
         primaryActionLabel={primaryActionLabel}
         primaryPendingLabel={primaryPendingLabel}
         postTooltip={postTooltip}
@@ -249,9 +253,9 @@ export function EntryStudio({
               </div>
             </div>
           ) : fullWidthEdit ? (
-            <div className="flex h-full w-full flex-col overflow-hidden bg-page-bg">
+            <div className="flex h-full w-full flex-col overflow-hidden bg-surface-secondary/75 dark:bg-background">
               <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 pb-20 sm:px-6">
+                <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 py-5 pb-24 sm:px-6">
                   {children}
                 </div>
               </div>

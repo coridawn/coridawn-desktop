@@ -119,10 +119,10 @@ import {
   TabsTab,
 } from "@coridawn/ui/components/ui/tabs";
 import { Textarea } from "@coridawn/ui/components/ui/textarea";
+import { VoucherStickyCommitBar } from "@/modules/transactions/components/entry-flow/v3/bar/VoucherStickyCommitBar";
 import {
   ArrowLeftIcon,
   BookOpenIcon,
-  CheckIcon,
   CopyIcon,
   PlusIcon,
   TrashIcon,
@@ -1004,8 +1004,13 @@ export function PurchaseBillEditor({
     cpcContext?.enabled && cpcContext.costCentres.length > 0,
   );
 
+  const validLineCount = useMemo(
+    () => lines.filter((l) => l.stockItemId || l.itemName.trim() !== "").length,
+    [lines],
+  );
+
   return (
-    <div className="flex flex-col gap-4 pb-20">
+    <div className="flex flex-col gap-4">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -1043,25 +1048,6 @@ export function PurchaseBillEditor({
           >
             <BookOpenIcon className="size-4" aria-hidden="true" />
             Books &amp; Journal
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={isPending}
-            onClick={() => handleSaveOrPost("draft")}
-          >
-            Save draft
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="primary"
-            disabled={isPending}
-            onClick={() => handleSaveOrPost("post")}
-          >
-            <CheckIcon className="size-4" aria-hidden="true" />
-            {mode === "amend" ? "Post amendment" : "Post bill"}
           </Button>
         </div>
       </div>
@@ -2052,6 +2038,23 @@ export function PurchaseBillEditor({
           </div>
         </SheetContent>
       </Sheet>
+
+      <div className="-mx-4 mt-2 sm:-mx-6 print:hidden">
+        <VoucherStickyCommitBar
+          itemCount={validLineCount}
+          taxableAmount={totals.taxableTotal}
+          taxAmount={totals.taxTotal}
+          grandTotal={totals.netPayable}
+          isSavingDraft={isPending}
+          isPosting={isPending}
+          showPostOptions={false}
+          canPost={!isPending}
+          primaryActionLabel={mode === "amend" ? "Post amendment" : "Post bill"}
+          postTooltip="Post purchase bill to books"
+          onSaveDraft={() => handleSaveOrPost("draft")}
+          onPost={() => handleSaveOrPost("post")}
+        />
+      </div>
     </div>
   );
 }

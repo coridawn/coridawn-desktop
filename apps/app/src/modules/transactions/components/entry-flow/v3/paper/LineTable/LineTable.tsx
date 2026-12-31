@@ -48,6 +48,7 @@ import {
   CopyIcon,
   FileTextIcon,
   PackageIcon,
+  PlusIcon,
   SlidersIcon,
   SparklesIcon,
   TrashIcon,
@@ -195,7 +196,18 @@ export interface LineTableProps {
     bundle: ExtendedSmartLineBundleResult,
   ) => void;
   onDismissLineSuggestion?: (lineKey: string) => void;
+  /** Optional extra controls rendered in the Line items header bar (e.g. Defaults popover). */
+  headerActions?: React.ReactNode;
+  /** Whether line item rates are tax-inclusive (shown as quiet helper caption). */
+  taxInclusive?: boolean;
   className?: string;
+}
+
+function shortWarehouseName(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length <= 22) return trimmed;
+  const withoutParen = trimmed.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return withoutParen || trimmed;
 }
 
 interface HsnAiSuggestion {
@@ -273,6 +285,8 @@ export function LineTable({
   onAcceptLineSuggestion,
   onAcceptAndRememberLineRule,
   onDismissLineSuggestion,
+  headerActions,
+  taxInclusive = false,
   className,
 }: LineTableProps) {
   const [drawerLineIndex, setDrawerLineIndex] = React.useState<number | null>(
@@ -419,12 +433,15 @@ export function LineTable({
 
   const taxOptions: InlineSelectOption[] = React.useMemo(
     () =>
-      taxRates.map((tr) => ({
-        value: tr.id,
-        label: tr.label || `${tr.rate}%`,
-        displayLabel: `${tr.rate}%`,
-        hint: Number(tr.rate) === 0 ? "Exempt / Nil" : `GST ${tr.rate}%`,
-      })),
+      taxRates.map((tr) => {
+        const cleanRate = D(tr.rate || "0").toString();
+        return {
+          value: tr.id,
+          label: tr.label || `${cleanRate}%`,
+          displayLabel: `${cleanRate}%`,
+          hint: Number(tr.rate) === 0 ? "Exempt / Nil" : `GST ${cleanRate}%`,
+        };
+      }),
     [taxRates],
   );
   const itemOptions: InlineSelectOption[] = React.useMemo(
@@ -842,97 +859,124 @@ export function LineTable({
       data-template-lines={canonicalTemplate}
       className={cn("flex flex-col gap-3 w-full", className)}
     >
-      <div className="flex items-center justify-end gap-2 voucher-no-print">
-        {cpcContext?.enabled && onSmartFillUnassigned && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            loading={smartFillLoading}
-            disabled={smartFillLoading}
-            onClick={onSmartFillUnassigned}
-            data-testid="smart-fill-unassigned-btn"
-          >
-            <SparklesIcon className="size-3.5" aria-hidden="true" />
-            <span>
-              {smartFillLoading ? "Smart filling…" : "Smart Fill Unassigned"}
-            </span>
-          </Button>
-        )}
-        {showAdvancedLineControls && (
-          <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  aria-label="Customize line columns"
-                >
-                  <ColumnsIcon className="size-3.5" aria-hidden="true" />
-                  <span>Columns</span>
-                  {visibleOptionalCols.length > 0 && (
-                    <Badge variant="secondary" className="tabular-nums">
-                      {visibleOptionalCols.length}
-                    </Badge>
-                  )}
-                </Button>
-              }
-            />
-            <PopoverPopup align="end" className="w-60 p-3">
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">
-                    Optional Line Columns
-                  </span>
-                  {visibleOptionalCols.length > 0 && (
-                    <Button
-                      type="button"
-                      variant="tertiary"
-                      size="sm"
-                      onClick={() => {
-                        setVisibleOptionalCols([]);
-                        try {
-                          window.localStorage.removeItem(LINE_COLS_STORAGE_KEY);
-                        } catch {
-                          // ignore storage errors
-                        }
-                        void saveTablePreferenceAction({
-                          tableKey: LINE_COLS_PREF_KEY,
-                          config: {
-                            visibleColumns: [],
-                            columnOrder: OPTIONAL_LINE_COLUMNS.map((c) => c.id),
-                            columnWidths: {},
-                            pinFirstColumn: false,
-                          },
-                        });
-                      }}
-                    >
-                      Reset
-                    </Button>
-                  )}
-                </div>
-                <div className="flex flex-col gap-2">
-                  {OPTIONAL_LINE_COLUMNS.map((col) => {
-                    const checked = visibleOptionalCols.includes(col.id);
-                    return (
-                      <label
-                        key={col.id}
-                        className="flex items-center gap-2 text-xs text-foreground cursor-pointer"
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5 voucher-no-print">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-foreground">Line items</h2>
+          <Badge variant="secondary" className="tabular-nums">
+            {lines.length}
+          </Badge>
+          <span className="hidden text-xs text-muted-foreground sm:inline">
+            {taxInclusive
+              ? "Rates are tax-inclusive"
+              : "Rates are tax-exclusive"}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {headerActions}
+          {cpcContext?.enabled && onSmartFillUnassigned && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    shape="control"
+                    loading={smartFillLoading}
+                    disabled={smartFillLoading}
+                    onClick={onSmartFillUnassigned}
+                    data-testid="smart-fill-unassigned-btn"
+                  >
+                    <SparklesIcon className="size-3.5" aria-hidden="true" />
+                    <span>{smartFillLoading ? "Filling…" : "Auto-fill"}</span>
+                  </Button>
+                }
+              />
+              <TooltipPopup>
+                Auto-assign unassigned batches, godowns, and cost centres
+              </TooltipPopup>
+            </Tooltip>
+          )}
+          {showAdvancedLineControls && (
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    shape="control"
+                    aria-label="Customize line columns"
+                  >
+                    <ColumnsIcon className="size-3.5" aria-hidden="true" />
+                    <span>Columns</span>
+                    {visibleOptionalCols.length > 0 && (
+                      <Badge variant="secondary" className="tabular-nums">
+                        {visibleOptionalCols.length}
+                      </Badge>
+                    )}
+                  </Button>
+                }
+              />
+              <PopoverPopup align="end" className="w-60 p-3">
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">
+                      Optional Line Columns
+                    </span>
+                    {visibleOptionalCols.length > 0 && (
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        onClick={() => {
+                          setVisibleOptionalCols([]);
+                          try {
+                            window.localStorage.removeItem(
+                              LINE_COLS_STORAGE_KEY,
+                            );
+                          } catch {
+                            // ignore storage errors
+                          }
+                          void saveTablePreferenceAction({
+                            tableKey: LINE_COLS_PREF_KEY,
+                            config: {
+                              visibleColumns: [],
+                              columnOrder: OPTIONAL_LINE_COLUMNS.map(
+                                (c) => c.id,
+                              ),
+                              columnWidths: {},
+                              pinFirstColumn: false,
+                            },
+                          });
+                        }}
                       >
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={() => toggleOptionalColumn(col.id)}
-                        />
-                        <span>{col.label}</span>
-                      </label>
-                    );
-                  })}
+                        Reset
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {OPTIONAL_LINE_COLUMNS.map((col) => {
+                      const checked = visibleOptionalCols.includes(col.id);
+                      return (
+                        <label
+                          key={col.id}
+                          className="flex items-center gap-2 text-xs text-foreground cursor-pointer"
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={() => toggleOptionalColumn(col.id)}
+                          />
+                          <span>{col.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            </PopoverPopup>
-          </Popover>
-        )}
+              </PopoverPopup>
+            </Popover>
+          )}
+        </div>
       </div>
 
       <div
@@ -940,7 +984,7 @@ export function LineTable({
           "overflow-x-auto",
           isClassic
             ? "border border-paper-foreground"
-            : "border-t-2 border-paper-label/30",
+            : "border-t border-border/80",
         )}
       >
         <Table
@@ -948,17 +992,17 @@ export function LineTable({
           fixedLayout
           data-testid="line-items-table-element"
           data-print-table="lines"
-          className="w-full border-collapse"
+          className="w-full min-w-4xl border-collapse"
         >
           <colgroup>
-            <col className="w-8" />
-            <col />
-            {!isMinimal && <col className="w-20" />}
-            <col className="w-16" />
-            <col className="w-20" />
-            {showColDiscountPct && <col className="w-16 voucher-no-print" />}
-            <col className="w-18 print:w-20" />
-            <col className="w-24" />
+            <col className="w-9" />
+            <col className="min-w-60" />
+            {!isMinimal && <col className="w-28" />}
+            <col className="w-32" />
+            <col className="w-36" />
+            {showColDiscountPct && <col className="w-20 voucher-no-print" />}
+            <col className="w-24 print:w-20" />
+            <col className="w-32" />
             {showColLedger && <col className="min-w-44 voucher-no-print" />}
             {showColGodown && <col className="min-w-40 voucher-no-print" />}
             {showColPc && <col className="min-w-40 voucher-no-print" />}
@@ -974,35 +1018,35 @@ export function LineTable({
                 "hover:bg-transparent",
                 isClassic
                   ? "border-b border-paper-foreground bg-paper-accent/70 divide-x divide-paper-foreground"
-                  : "border-b border-paper-border",
+                  : "border-b border-border/80 bg-surface-subdued/60",
               )}
             >
-              <TableHead className="w-8 whitespace-nowrap px-1 text-center text-th text-paper-label">
+              <TableHead className="w-9 whitespace-nowrap px-2 text-left text-th text-paper-label">
                 #
               </TableHead>
-              <TableHead className="whitespace-nowrap px-1.5 text-left text-th text-paper-label">
+              <TableHead className="min-w-60 whitespace-nowrap px-2 text-left text-th text-paper-label">
                 {isMinimal ? "Deliverable & Scope" : "Item & Description"}
               </TableHead>
               {!isMinimal && (
-                <TableHead className="w-20 whitespace-nowrap px-1 text-left text-th text-paper-label">
+                <TableHead className="w-28 whitespace-nowrap px-2 text-left text-th text-paper-label">
                   HSN / SAC
                 </TableHead>
               )}
-              <TableHead className="w-16 whitespace-nowrap px-1 text-right text-th text-paper-label">
+              <TableHead className="w-32 whitespace-nowrap px-2 text-right text-th text-paper-label">
                 {isMinimal ? "Qty / Hrs" : "Qty"}
               </TableHead>
-              <TableHead className="w-20 whitespace-nowrap px-1 text-right text-th text-paper-label">
+              <TableHead className="w-36 whitespace-nowrap px-2 text-right text-th text-paper-label">
                 Rate
               </TableHead>
               {showColDiscountPct && (
-                <TableHead className="w-16 whitespace-nowrap px-1 text-right text-th text-paper-label voucher-no-print">
+                <TableHead className="w-20 whitespace-nowrap px-2 text-right text-th text-paper-label voucher-no-print">
                   Disc %
                 </TableHead>
               )}
-              <TableHead className="w-18 whitespace-nowrap px-1 text-center text-th text-paper-label">
+              <TableHead className="w-24 whitespace-nowrap px-2 text-right text-th text-paper-label">
                 GST %
               </TableHead>
-              <TableHead className="w-24 whitespace-nowrap px-1.5 text-right text-th text-paper-label">
+              <TableHead className="w-32 whitespace-nowrap px-2 text-right text-th text-paper-label">
                 Amount
               </TableHead>
               {showColLedger && (
@@ -1316,16 +1360,16 @@ export function LineTable({
                   )}
                 >
                   {/* 1. Row Index */}
-                  <TableCell className="align-top py-3 text-center text-table tabular-nums text-paper-muted">
+                  <TableCell className="align-top py-3.5 px-2 text-left text-table tabular-nums text-paper-muted">
                     {idx + 1}
                   </TableCell>
 
                   {/* 2. Item & Description */}
-                  <TableCell className="align-top py-2.5 min-w-44">
-                    <div className="flex flex-col gap-1">
+                  <TableCell className="align-top py-2.5 px-2 min-w-60">
+                    <div className="flex flex-col gap-1.5">
                       <div
                         className={cn(
-                          "flex items-start gap-1 min-w-0",
+                          "flex h-9 items-center gap-1 min-w-0 rounded-lg bg-card px-2 shadow-input focus-within:shadow-input-focus",
                           !line.stockItemId &&
                             !line.description?.trim() &&
                             "print:hidden",
@@ -1356,7 +1400,7 @@ export function LineTable({
                               : undefined
                           }
                           aiFilled={aiFilledLines && Boolean(line.description)}
-                          className="w-full min-w-0 -translate-x-2 justify-start"
+                          className="w-full min-w-0 justify-start"
                         />
                         {selectedItem && (
                           <Button
@@ -1371,33 +1415,389 @@ export function LineTable({
                           </Button>
                         )}
                       </div>
-                      {selectedItem && (
-                        <div className="flex flex-col gap-0.5 text-caption text-paper-muted voucher-no-print">
-                          <div className="flex items-center gap-1.5">
-                            {selectedItem.itemType === "stock" ? (
-                              <>
-                                <PackageIcon className="size-4 shrink-0 text-success-foreground" />
-                                <span className="voucher-no-print tabular-nums">
-                                  {(() => {
-                                    const f = formatMultiUnitStock({
-                                      baseQty: selectedItem.currentStock,
-                                      baseUnitSymbol:
-                                        selectedItem.baseUnit || "Nos",
-                                      conversions: selectedItem.unitConversions,
-                                    });
-                                    return f.compoundDisplay !== f.baseDisplay
-                                      ? `${f.compoundDisplay} (${f.baseDisplay}) in stock`
-                                      : `${f.baseDisplay} in stock`;
-                                  })()}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <FileTextIcon className="size-4 shrink-0 text-info-foreground" />
-                                <span>Service Item</span>
-                              </>
+                      {/* Compact 1-line metadata pill strip (replaces stacked vertical batch/godown/CPC inputs) */}
+                      {(selectedItem ||
+                        showSubStrip ||
+                        Boolean(trackingExpandedKeys[line.key])) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs voucher-no-print">
+                          {/* Stock & Godown Popover Pill */}
+                          {selectedItem &&
+                            (selectedItem.itemType === "stock" ||
+                              !selectedItem.itemType) &&
+                            (() => {
+                              const f = formatMultiUnitStock({
+                                baseQty: selectedItem.currentStock,
+                                baseUnitSymbol: selectedItem.baseUnit || "Nos",
+                                conversions: selectedItem.unitConversions,
+                              });
+                              const stockText =
+                                f.compoundDisplay !== f.baseDisplay
+                                  ? `${f.compoundDisplay} (${f.baseDisplay})`
+                                  : f.baseDisplay;
+                              const effectiveGodownId =
+                                line.godownId ?? selectedGodownId ?? "";
+                              const activeGodownName = effectiveGodownId
+                                ? godownsById.get(effectiveGodownId)?.name
+                                : null;
+                              const fullTitle = activeGodownName
+                                ? `${activeGodownName} · ${stockText}`
+                                : `${stockText} in stock`;
+                              const displayGodownName = activeGodownName
+                                ? shortWarehouseName(activeGodownName)
+                                : null;
+                              const pillContent = (
+                                <>
+                                  <PackageIcon
+                                    className="size-3 shrink-0 text-success-foreground"
+                                    aria-hidden="true"
+                                  />
+                                  <span
+                                    title={fullTitle}
+                                    className="truncate max-w-52 tabular-nums"
+                                  >
+                                    {displayGodownName
+                                      ? `${displayGodownName} · ${stockText}`
+                                      : `${stockText} in stock`}
+                                  </span>
+                                </>
+                              );
+                              if (!showLineGodown) {
+                                return (
+                                  <span className="inline-flex h-6 items-center gap-1 rounded-md bg-surface-secondary px-2 text-xs text-muted-foreground">
+                                    {pillContent}
+                                  </span>
+                                );
+                              }
+                              return (
+                                <Popover>
+                                  <PopoverTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="tertiary"
+                                        size="sm"
+                                        id={`line-${idx}-godown`}
+                                        aria-label={`Change godown for line ${idx + 1}`}
+                                        className="h-6 gap-1 rounded-md bg-surface-secondary px-2 text-xs font-normal text-foreground hover:bg-surface-hover"
+                                      >
+                                        {pillContent}
+                                      </Button>
+                                    }
+                                  />
+                                  <PopoverPopup
+                                    align="start"
+                                    className="w-72 p-3"
+                                  >
+                                    <div className="flex flex-col gap-2">
+                                      <span className="text-xs font-semibold text-foreground">
+                                        Godown / Warehouse
+                                      </span>
+                                      <GodownPicker
+                                        godowns={godowns}
+                                        value={effectiveGodownId}
+                                        onValueChange={(nextGodownId) =>
+                                          handleUpdateLine(idx, {
+                                            godownId: nextGodownId || null,
+                                            godownOverridden: Boolean(
+                                              nextGodownId &&
+                                              nextGodownId !== selectedGodownId,
+                                            ),
+                                          })
+                                        }
+                                        placeholder={m.selectGodown}
+                                        size="xs"
+                                      />
+                                      <p className="text-xs tabular-nums text-muted-foreground">
+                                        {stockText} in stock
+                                      </p>
+                                    </div>
+                                  </PopoverPopup>
+                                </Popover>
+                              );
+                            })()}
+
+                          {selectedItem &&
+                            selectedItem.itemType === "service" && (
+                              <span className="inline-flex h-6 items-center gap-1 rounded-md bg-info-soft px-2 text-xs text-info-foreground">
+                                <FileTextIcon
+                                  className="size-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>Service</span>
+                              </span>
                             )}
-                          </div>
+
+                          {/* Batch / FEFO / Mfg / Exp Popover Pill */}
+                          {selectedItem &&
+                            (selectedItem.isBatchWise ||
+                              selectedItem.trackExpiry ||
+                              Boolean(line.batchName) ||
+                              Boolean(line.manufacturingDate) ||
+                              Boolean(line.expiryDate) ||
+                              Boolean(trackingExpandedKeys[line.key])) && (
+                              <Popover>
+                                <PopoverTrigger
+                                  render={
+                                    <Button
+                                      type="button"
+                                      variant="tertiary"
+                                      size="sm"
+                                      aria-label={`Edit batch and expiry for line ${idx + 1}`}
+                                      className={cn(
+                                        "h-6 gap-1 rounded-md px-2 text-xs font-normal",
+                                        isExpiryBeforeMfg(
+                                          line.manufacturingDate,
+                                          line.expiryDate,
+                                        )
+                                          ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
+                                          : "bg-surface-secondary text-foreground hover:bg-surface-hover",
+                                      )}
+                                    >
+                                      <span className="truncate tabular-nums">
+                                        Batch: {line.batchName || "Auto (FEFO)"}
+                                        {line.expiryDate
+                                          ? ` · Exp ${line.expiryDate}`
+                                          : ""}
+                                      </span>
+                                    </Button>
+                                  }
+                                />
+                                <PopoverPopup
+                                  align="start"
+                                  className="w-80 p-3"
+                                >
+                                  <div className="flex flex-col gap-2.5">
+                                    <span className="text-xs font-semibold text-foreground">
+                                      Batch &amp; Expiry
+                                    </span>
+                                    {isOutboundFlow && selectedItem?.id && (
+                                      <FefoBatchPicker
+                                        stockItemId={selectedItem.id}
+                                        godownId={
+                                          line.godownId ?? selectedGodownId
+                                        }
+                                        selectedBatchName={line.batchName}
+                                        onSelectBatch={(batch) => {
+                                          const pickedGodownId =
+                                            batch.godownId ?? null;
+                                          handleUpdateLine(idx, {
+                                            batchName: batch.batchName ?? null,
+                                            manufacturingDate:
+                                              batch.manufacturingDate ?? null,
+                                            expiryDate:
+                                              batch.expiryDate ?? null,
+                                            ...(pickedGodownId
+                                              ? {
+                                                  godownId: pickedGodownId,
+                                                  godownOverridden: Boolean(
+                                                    selectedGodownId &&
+                                                    pickedGodownId !==
+                                                      selectedGodownId,
+                                                  ),
+                                                }
+                                              : {}),
+                                          });
+                                        }}
+                                      />
+                                    )}
+                                    <div className="flex flex-col gap-1">
+                                      <span className="text-xs text-muted-foreground">
+                                        {m.batchNoLabel}
+                                      </span>
+                                      <Input
+                                        size="sm"
+                                        aria-label={`Line ${idx + 1} batch number`}
+                                        placeholder={m.batchNoLabel}
+                                        value={line.batchName ?? ""}
+                                        onChange={(e) =>
+                                          handleUpdateLine(idx, {
+                                            batchName: e.target.value || null,
+                                          })
+                                        }
+                                        className="h-8 text-xs tabular-nums"
+                                      />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <div className="flex flex-col gap-1">
+                                        <span className="text-xs text-muted-foreground">
+                                          Mfg date
+                                        </span>
+                                        <DateField
+                                          ariaLabel={`Line ${idx + 1} manufacturing date`}
+                                          placeholder={m.mfgDateLabel}
+                                          value={line.manufacturingDate ?? ""}
+                                          onChange={(val) => {
+                                            const nextMfg = val || null;
+                                            const suggestedExp =
+                                              !line.expiryDate &&
+                                              selectedItem?.shelfLifeDays
+                                                ? suggestExpiryFromMfg(
+                                                    nextMfg,
+                                                    selectedItem.shelfLifeDays,
+                                                  )
+                                                : undefined;
+                                            handleUpdateLine(idx, {
+                                              manufacturingDate: nextMfg,
+                                              ...(suggestedExp !== undefined
+                                                ? { expiryDate: suggestedExp }
+                                                : {}),
+                                            });
+                                          }}
+                                          className="h-8 text-xs tabular-nums"
+                                        />
+                                      </div>
+                                      <div className="flex flex-col gap-1">
+                                        <span className="text-xs text-muted-foreground">
+                                          Exp date
+                                        </span>
+                                        <DateField
+                                          ariaLabel={`Line ${idx + 1} expiry date`}
+                                          placeholder={m.expiryDateLabel}
+                                          value={line.expiryDate ?? ""}
+                                          onChange={(val) =>
+                                            handleUpdateLine(idx, {
+                                              expiryDate: val || null,
+                                            })
+                                          }
+                                          className="h-8 text-xs tabular-nums"
+                                        />
+                                      </div>
+                                    </div>
+                                    {isExpiryBeforeMfg(
+                                      line.manufacturingDate,
+                                      line.expiryDate,
+                                    ) && (
+                                      <p
+                                        role="alert"
+                                        className="text-xs font-medium text-destructive"
+                                      >
+                                        {m.expiryBeforeMfgError}
+                                      </p>
+                                    )}
+                                  </div>
+                                </PopoverPopup>
+                              </Popover>
+                            )}
+
+                          {/* Optional + Batch trigger for non-batch-tracked stock items */}
+                          {selectedItem &&
+                            (!selectedItem.itemType ||
+                              selectedItem.itemType === "stock") &&
+                            !selectedItem.isBatchWise &&
+                            !selectedItem.trackExpiry &&
+                            !line.batchName &&
+                            !line.manufacturingDate &&
+                            !line.expiryDate &&
+                            !trackingExpandedKeys[line.key] && (
+                              <Button
+                                type="button"
+                                variant="tertiary"
+                                size="sm"
+                                onClick={() =>
+                                  setTrackingExpandedKeys((prev) => ({
+                                    ...prev,
+                                    [line.key]: true,
+                                  }))
+                                }
+                                className="h-6 rounded-md px-2 text-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                              >
+                                {m.addBatchTracking}
+                              </Button>
+                            )}
+
+                          {/* Profit Centre & Cost Centre Popover Pill (replaces stacked pickers + duplicate summary chip) */}
+                          {showSubStrip &&
+                            (() => {
+                              const pcName = line.profitCentreId
+                                ? profitCentresById.get(line.profitCentreId)
+                                    ?.name
+                                : defaultPcLabel;
+                              const ccLabel = isMultiSplit
+                                ? `Split (${lineAllocs.length} CCs)`
+                                : lineAllocs[0]?.costCentreId
+                                  ? costCentresById.get(
+                                      lineAllocs[0].costCentreId,
+                                    )?.name
+                                  : effectiveCcNa
+                                    ? "N/A"
+                                    : defaultCcLabel;
+                              const parts = [
+                                !showColPc && trackProfitCentres && pcName
+                                  ? `PC: ${pcName}`
+                                  : null,
+                                !showColCc && trackCostCentres && ccLabel
+                                  ? `CC: ${ccLabel}`
+                                  : null,
+                              ].filter(Boolean);
+                              const chipText =
+                                parts.length > 0
+                                  ? parts.join(" · ")
+                                  : "Cost / Profit centre";
+                              return (
+                                <Popover>
+                                  <PopoverTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="tertiary"
+                                        size="sm"
+                                        data-testid={`line-${idx}-dimension-pill`}
+                                        aria-label={`Edit profit and cost centre for line ${idx + 1}`}
+                                        className="h-6 gap-1 rounded-md bg-surface-secondary px-2 text-xs font-normal text-foreground hover:bg-surface-hover"
+                                      >
+                                        <SlidersIcon
+                                          className="size-3 shrink-0 text-muted-foreground"
+                                          aria-hidden="true"
+                                        />
+                                        <span className="truncate max-w-44">
+                                          {chipText}
+                                        </span>
+                                      </Button>
+                                    }
+                                  />
+                                  <PopoverPopup
+                                    align="start"
+                                    className="w-80 p-3"
+                                  >
+                                    <div className="flex flex-col gap-2.5">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-xs font-semibold text-foreground">
+                                          Allocation &amp; Dimensions
+                                        </span>
+                                        <Button
+                                          type="button"
+                                          variant="tertiary"
+                                          size="sm"
+                                          onClick={() =>
+                                            setDrawerLineIndex(idx)
+                                          }
+                                          className="h-6 px-2 text-xs text-primary"
+                                        >
+                                          Full details
+                                        </Button>
+                                      </div>
+                                      {!showColPc && inlinePcControl && (
+                                        <div className="flex flex-col gap-1">
+                                          <span className="text-xs text-muted-foreground">
+                                            Profit centre
+                                          </span>
+                                          {inlinePcControl}
+                                        </div>
+                                      )}
+                                      {!showColCc && inlineCcControl && (
+                                        <div className="flex flex-col gap-1">
+                                          <span className="text-xs text-muted-foreground">
+                                            Cost centre
+                                          </span>
+                                          {inlineCcControl}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </PopoverPopup>
+                                </Popover>
+                              );
+                            })()}
+
                           <LineMultiUnitHint
                             item={selectedItem}
                             enteredQty={line.quantity}
@@ -1407,185 +1807,6 @@ export function LineTable({
                               line.conversionFactor ?? meta.conversionFactor
                             }
                           />
-                        </div>
-                      )}
-
-                      {(selectedItem?.isBatchWise ||
-                        selectedItem?.trackExpiry ||
-                        Boolean(line.batchName) ||
-                        Boolean(line.manufacturingDate) ||
-                        Boolean(line.expiryDate) ||
-                        Boolean(trackingExpandedKeys[line.key])) && (
-                        <div className="mt-1 flex flex-col gap-1.5 voucher-no-print">
-                          {isOutboundFlow && selectedItem?.id && (
-                            <FefoBatchPicker
-                              stockItemId={selectedItem.id}
-                              godownId={line.godownId ?? selectedGodownId}
-                              selectedBatchName={line.batchName}
-                              onSelectBatch={(batch) => {
-                                const pickedGodownId = batch.godownId ?? null;
-                                handleUpdateLine(idx, {
-                                  batchName: batch.batchName ?? null,
-                                  manufacturingDate:
-                                    batch.manufacturingDate ?? null,
-                                  expiryDate: batch.expiryDate ?? null,
-                                  ...(pickedGodownId
-                                    ? {
-                                        godownId: pickedGodownId,
-                                        godownOverridden: Boolean(
-                                          selectedGodownId &&
-                                          pickedGodownId !== selectedGodownId,
-                                        ),
-                                      }
-                                    : {}),
-                                });
-                              }}
-                            />
-                          )}
-                          <div className="flex flex-col gap-1.5">
-                            <div className="grid grid-cols-1 gap-1.5">
-                              <Input
-                                size="sm"
-                                aria-label={`Line ${idx + 1} batch number`}
-                                placeholder={m.batchNoLabel}
-                                value={line.batchName ?? ""}
-                                onChange={(e) =>
-                                  handleUpdateLine(idx, {
-                                    batchName: e.target.value || null,
-                                  })
-                                }
-                                className="h-7 text-xs tabular-nums"
-                              />
-                              <div className="flex items-center gap-1.5">
-                                <span className="w-7 shrink-0 text-xs text-muted-foreground">
-                                  Mfg
-                                </span>
-                                <DateField
-                                  ariaLabel={`Line ${idx + 1} manufacturing date`}
-                                  placeholder={m.mfgDateLabel}
-                                  value={line.manufacturingDate ?? ""}
-                                  onChange={(val) => {
-                                    const nextMfg = val || null;
-                                    const suggestedExp =
-                                      !line.expiryDate &&
-                                      selectedItem?.shelfLifeDays
-                                        ? suggestExpiryFromMfg(
-                                            nextMfg,
-                                            selectedItem.shelfLifeDays,
-                                          )
-                                        : undefined;
-                                    handleUpdateLine(idx, {
-                                      manufacturingDate: nextMfg,
-                                      ...(suggestedExp !== undefined
-                                        ? { expiryDate: suggestedExp }
-                                        : {}),
-                                    });
-                                  }}
-                                  className="h-7 flex-1 text-xs tabular-nums"
-                                />
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="w-7 shrink-0 text-xs text-muted-foreground">
-                                  Exp
-                                </span>
-                                <DateField
-                                  ariaLabel={`Line ${idx + 1} expiry date`}
-                                  placeholder={m.expiryDateLabel}
-                                  value={line.expiryDate ?? ""}
-                                  onChange={(val) =>
-                                    handleUpdateLine(idx, {
-                                      expiryDate: val || null,
-                                    })
-                                  }
-                                  className="h-7 flex-1 text-xs tabular-nums"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                          {isExpiryBeforeMfg(
-                            line.manufacturingDate,
-                            line.expiryDate,
-                          ) && (
-                            <p
-                              role="alert"
-                              className="text-xs font-medium text-destructive"
-                            >
-                              {m.expiryBeforeMfgError}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {selectedItem &&
-                        (!selectedItem.itemType ||
-                          selectedItem.itemType === "stock") &&
-                        (showLineGodown ||
-                          (!selectedItem.isBatchWise &&
-                            !selectedItem.trackExpiry &&
-                            !line.batchName &&
-                            !line.manufacturingDate &&
-                            !line.expiryDate &&
-                            !trackingExpandedKeys[line.key])) && (
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 voucher-no-print">
-                            {showLineGodown && (
-                              <div className="min-w-36 max-w-52">
-                                <GodownPicker
-                                  id={`line-${idx}-godown`}
-                                  godowns={godowns}
-                                  value={
-                                    line.godownId ?? selectedGodownId ?? ""
-                                  }
-                                  onValueChange={(nextGodownId) =>
-                                    handleUpdateLine(idx, {
-                                      godownId: nextGodownId || null,
-                                      godownOverridden: Boolean(
-                                        nextGodownId &&
-                                        nextGodownId !== selectedGodownId,
-                                      ),
-                                    })
-                                  }
-                                  placeholder={m.selectGodown}
-                                  size="xs"
-                                />
-                              </div>
-                            )}
-                            {!selectedItem.isBatchWise &&
-                              !selectedItem.trackExpiry &&
-                              !line.batchName &&
-                              !line.manufacturingDate &&
-                              !line.expiryDate &&
-                              !trackingExpandedKeys[line.key] && (
-                                <Button
-                                  type="button"
-                                  variant="tertiary"
-                                  size="sm"
-                                  onClick={() =>
-                                    setTrackingExpandedKeys((prev) => ({
-                                      ...prev,
-                                      [line.key]: true,
-                                    }))
-                                  }
-                                  className="text-xs text-muted-foreground"
-                                >
-                                  {m.addBatchTracking}
-                                </Button>
-                              )}
-                          </div>
-                        )}
-
-                      {/* Inline Profit Centre & Cost Centre Sub-Strip (when not toggled as standalone columns) */}
-                      {showSubStrip && (
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 voucher-no-print">
-                          {!showColPc && inlinePcControl && (
-                            <div className="min-w-36 max-w-44 flex-1">
-                              {inlinePcControl}
-                            </div>
-                          )}
-                          {!showColCc && inlineCcControl && (
-                            <div className="min-w-40 max-w-52 flex-1">
-                              {inlineCcControl}
-                            </div>
-                          )}
                         </div>
                       )}
 
@@ -1720,8 +1941,9 @@ export function LineTable({
                           </div>
                         )}
 
-                      {/* Compact Inline Dimension Summary Pill + Drawer Trigger (hidden by default in Founder mode unless CPC enabled) */}
+                      {/* Compact Inline Dimension Summary Pill (skipped when already rendered in the 1-line metadata strip) */}
                       {showAdvancedLineControls &&
+                        !showSubStrip &&
                         (() => {
                           const pill = formatLineDimensionPill({
                             line,
@@ -1807,15 +2029,16 @@ export function LineTable({
                     </div>
                   </TableCell>
 
-                  {/* 3. HSN / SAC */}
+                  {/* 3. HSN / SAC (single clean bordered input, no double border or crowding ×) */}
                   {!isMinimal && (
-                    <TableCell className="align-top py-2.5 px-1">
+                    <TableCell className="align-top py-2.5 px-2">
                       <div className="voucher-no-print">
                         <HsnSacCombobox
                           aria-label={`Line ${idx + 1} HSN or SAC code`}
                           value={meta.hsnSac || ""}
                           placeholder="HSN"
-                          size="xs"
+                          size="sm"
+                          showClear={false}
                           contextHint={{
                             title: line.description,
                             unitHint: meta.unit || selectedItem?.baseUnit,
@@ -1830,7 +2053,7 @@ export function LineTable({
                           onSelectEntry={(entry) =>
                             handleSelectHsnEntry(idx, line, entry)
                           }
-                          className="w-full min-w-0 px-1 text-caption text-paper-muted"
+                          className="h-9 w-full min-w-0 text-sm tabular-nums text-foreground"
                         />
                       </div>
                       <span className="hidden print:inline text-caption tabular-nums text-paper-foreground">
@@ -1839,9 +2062,9 @@ export function LineTable({
                     </TableCell>
                   )}
 
-                  {/* 4. Quantity + Unit */}
-                  <TableCell className="align-top py-2.5 px-1 text-right">
-                    <div className="flex items-center justify-end gap-1">
+                  {/* 4. Quantity + Unit (unified compound box) */}
+                  <TableCell className="align-top py-2.5 px-2 text-right">
+                    <div className="flex h-9 w-full items-center rounded-lg bg-card shadow-input focus-within:shadow-input-focus">
                       <InlineNumberInput
                         id={`line-${idx}-qty`}
                         ariaLabel={`Line ${idx + 1} quantity`}
@@ -1850,9 +2073,14 @@ export function LineTable({
                           handleUpdateLine(idx, { quantity: val })
                         }
                         align="right"
-                        fullWidth={false}
-                        valueClassName="text-table w-16 font-medium tabular-nums"
+                        fullWidth
+                        className="min-w-0 flex-1"
+                        valueClassName="text-table font-medium tabular-nums"
                         aiFilled={aiFilledLines}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="h-4 w-px shrink-0 bg-border voucher-no-print"
                       />
                       <ItemUnitSelect
                         item={selectedItem}
@@ -1903,52 +2131,54 @@ export function LineTable({
                           });
                         }}
                         ariaLabel={`Line ${idx + 1} unit`}
-                        className="voucher-no-print"
+                        className="h-full min-w-0 shrink-0 rounded-none rounded-e-lg border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 voucher-no-print"
                       />
-                      <span className="hidden print:inline text-caption text-paper-muted">
+                      <span className="hidden print:inline pr-2 text-caption text-paper-muted">
                         {meta.unit || (isMinimal ? "Hrs" : "Nos")}
                       </span>
                     </div>
                   </TableCell>
 
-                  {/* 5. Rate */}
-                  <TableCell className="align-top py-2.5 px-1 text-right">
-                    <InlineCurrencyInput
-                      id={`line-${idx}-rate`}
-                      ariaLabel={`Line ${idx + 1} unit rate`}
-                      value={line.rate}
-                      onChange={(val) => {
-                        const nextPct =
-                          line.discountPercent ?? meta.discountPercent;
-                        if (
-                          nextPct &&
-                          D(nextPct || "0").gt(0) &&
-                          (meta.discountMode === "percent" ||
-                            Boolean(line.discountPercent))
-                        ) {
-                          const disc = computeDiscountFromPercent(
-                            line.quantity,
-                            val,
-                            nextPct,
-                          );
-                          handleUpdateLine(idx, {
-                            rate: val,
-                            discount: disc.discount,
-                            discountPercent: disc.discountPercent,
-                          });
-                        } else {
-                          handleUpdateLine(idx, { rate: val });
-                        }
-                      }}
-                      align="right"
-                      fullWidth
-                      valueClassName="text-table font-medium tabular-nums"
-                      aiFilled={aiFilledLines}
-                    />
+                  {/* 5. Rate (generous width, zero clipping) */}
+                  <TableCell className="align-top py-2.5 px-2 text-right">
+                    <div className="flex h-9 w-full items-center justify-end rounded-lg bg-card shadow-input focus-within:shadow-input-focus">
+                      <InlineCurrencyInput
+                        id={`line-${idx}-rate`}
+                        ariaLabel={`Line ${idx + 1} unit rate`}
+                        value={line.rate}
+                        onChange={(val) => {
+                          const nextPct =
+                            line.discountPercent ?? meta.discountPercent;
+                          if (
+                            nextPct &&
+                            D(nextPct || "0").gt(0) &&
+                            (meta.discountMode === "percent" ||
+                              Boolean(line.discountPercent))
+                          ) {
+                            const disc = computeDiscountFromPercent(
+                              line.quantity,
+                              val,
+                              nextPct,
+                            );
+                            handleUpdateLine(idx, {
+                              rate: val,
+                              discount: disc.discount,
+                              discountPercent: disc.discountPercent,
+                            });
+                          } else {
+                            handleUpdateLine(idx, { rate: val });
+                          }
+                        }}
+                        align="right"
+                        fullWidth
+                        valueClassName="text-table font-medium tabular-nums"
+                        aiFilled={aiFilledLines}
+                      />
+                    </div>
                   </TableCell>
 
                   {showColDiscountPct && (
-                    <TableCell className="align-top py-2.5 text-right voucher-no-print">
+                    <TableCell className="align-top py-2.5 px-2 text-right voucher-no-print">
                       <Input
                         size="sm"
                         aria-label={`Line ${idx + 1} discount percent`}
@@ -1973,14 +2203,19 @@ export function LineTable({
                             discountPercent: disc.discountPercent,
                           });
                         }}
-                        className="w-full min-w-20 text-right text-xs tabular-nums"
+                        className="h-9 w-full min-w-0 text-right text-sm tabular-nums"
                       />
                     </TableCell>
                   )}
 
                   {/* 6. Tax % */}
-                  <TableCell className="align-top py-2.5 px-1 text-center">
-                    <div className={cn(!line.taxRateId && "print:hidden")}>
+                  <TableCell className="align-top py-2.5 px-2 text-right">
+                    <div
+                      className={cn(
+                        "flex h-9 w-full items-center justify-end rounded-lg bg-card px-1 shadow-input focus-within:shadow-input-focus",
+                        !line.taxRateId && "print:hidden",
+                      )}
+                    >
                       <InlineSelect
                         id={`line-${idx}-tax`}
                         ariaLabel={`Line ${idx + 1} GST rate`}
@@ -1992,7 +2227,7 @@ export function LineTable({
                         onChange={(val: string) =>
                           handleUpdateLine(idx, { taxRateId: val || null })
                         }
-                        valueClassName="text-table font-medium tabular-nums justify-center print:translate-x-0"
+                        valueClassName="text-table font-medium tabular-nums justify-end print:translate-x-0"
                         popoverWidthClass="w-64"
                       />
                     </div>
@@ -2004,7 +2239,7 @@ export function LineTable({
                   </TableCell>
 
                   {/* 7. Computed Line Total */}
-                  <TableCell className="align-top py-3 px-1.5 text-right">
+                  <TableCell className="align-top py-3.5 px-2 text-right">
                     <span
                       data-testid={`line-${idx}-amount`}
                       className="text-table font-semibold tabular-nums text-paper-foreground"
@@ -2197,9 +2432,9 @@ export function LineTable({
                     </TableCell>
                   )}
 
-                  {/* 8. Hover-Revealed Row Actions (compact 24x24px WCAG AA targets to fit 706px A4 sheet) */}
+                  {/* 8. Hover-Revealed Row Actions (always visible on touch devices) */}
                   <TableCell className="align-top py-2.5 px-1 text-right voucher-no-print">
-                    <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+                    <div className="flex items-center justify-end gap-0.5 opacity-100 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
                       <Button
                         type="button"
                         variant="tertiary"
@@ -2268,12 +2503,31 @@ export function LineTable({
         </Table>
       </div>
 
-      {/* FreshBooks Dashed Full-Width Add Line Button */}
-      <DocumentDashedAddButton
-        id="add-line-button"
-        label="Add a Line"
-        onClick={handleAddLine}
-      />
+      {/* Add Line Bar */}
+      {isClassic || isThermal ? (
+        <DocumentDashedAddButton
+          id="add-line-button"
+          label="Add a Line"
+          onClick={handleAddLine}
+        />
+      ) : (
+        <div className="flex h-10 items-center justify-between gap-3 rounded-b-xl border-t border-border bg-surface-subdued/50 px-3 voucher-no-print">
+          <Button
+            type="button"
+            id="add-line-button"
+            variant="tertiary"
+            size="sm"
+            onClick={handleAddLine}
+            className="h-7 gap-1.5 rounded-lg px-2 text-xs font-medium text-foreground hover:bg-surface-hover"
+          >
+            <PlusIcon className="size-3.5" aria-hidden="true" />
+            <span>Add a Line</span>
+          </Button>
+          <span className="hidden text-xs text-muted-foreground sm:inline">
+            Tab from last cell
+          </span>
+        </div>
+      )}
 
       <LineAccountingDrawer
         open={drawerLineIndex !== null}

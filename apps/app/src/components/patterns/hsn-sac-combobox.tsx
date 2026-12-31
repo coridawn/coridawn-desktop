@@ -33,6 +33,8 @@ export interface HsnSacComboboxProps {
   };
   placeholder?: string;
   size?: "xs" | "sm" | "default";
+  /** Whether to show the inline clear (`×`) button when a value is present. */
+  showClear?: boolean;
   className?: string;
   disabled?: boolean;
   ai?: boolean;
@@ -49,6 +51,7 @@ export function HsnSacCombobox({
   contextHint,
   placeholder = "Search HSN / SAC (e.g. 4802, copier paper)",
   size = "default",
+  showClear = true,
   className,
   disabled,
   ai = false,
@@ -203,7 +206,7 @@ export function HsnSacCombobox({
         name={name}
         size={size}
         ai={ai}
-        showClear={Boolean(draftText)}
+        showClear={showClear && Boolean(draftText)}
         aria-label={ariaLabel}
         placeholder={placeholder}
         onKeyDown={(e) => {

@@ -8,6 +8,7 @@ import {
   parseVoucherPrompt,
   type ParsedVoucherResult,
 } from "@coridawn/ai";
+import { evaluateVoucherAnomalies } from "@/modules/transactions/lib/voucher-anomalies";
 import {
   buildScoutDraftFixPlan,
   validateVoucherCandidate,
@@ -359,6 +360,7 @@ export async function suggestNextLineGhostAction(input: {
 export async function checkVoucherAnomaliesAction(input: {
   flowId: string;
   supplyCategory: string;
+  partyId?: string | null;
   partyGstin: string | null;
   grandTotal: string;
   hasUnverifiedRates: boolean;
@@ -373,69 +375,7 @@ export async function checkVoucherAnomaliesAction(input: {
   const gate = await readGate();
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
 
-  const warnings: AiAnomalyItem[] = [];
-
-  if (input.supplyCategory === "B2B" && !input.partyGstin) {
-    warnings.push({
-      id: "anom-b2b-no-gstin",
-      severity: "warning",
-      message:
-        "Supply category is set to B2B Regular, but the selected party does not have a GSTIN on record.",
-      field: "party",
-      source: "rule",
-    });
-  }
-
-  try {
-    const totalDec = new Decimal(input.grandTotal || "0");
-    if (
-      (input.flowId === "sale" || input.flowId === "purchase") &&
-      totalDec.gte(new Decimal("50000"))
-    ) {
-      warnings.push({
-        id: "anom-eway-threshold",
-        severity: "info",
-        message:
-          "Invoice value is ₹50,000 or more. An e-Way Bill may be required for movement of goods (check with your accountant).",
-        field: "tax-totals",
-        source: "rule",
-      });
-    }
-  } catch {
-    // ignore invalid decimal
-  }
-
-  if (input.hasUnverifiedRates) {
-    warnings.push({
-      id: "anom-unverified-rate",
-      severity: "warning",
-      message:
-        "One or more line items use an unverified tax rate placeholder. Verify HSN/SAC rate before GSTR-1 filing.",
-      field: "items",
-      source: "rule",
-    });
-  }
-
-  input.lines.forEach((line, idx) => {
-    try {
-      const qty = new Decimal(line.quantity || "0");
-      const rate = new Decimal(line.rate || "0");
-      const disc = new Decimal(line.discount || "0");
-      const gross = qty.times(rate);
-      if (gross.gt(0) && disc.dividedBy(gross).gt(new Decimal("0.40"))) {
-        warnings.push({
-          id: `anom-high-disc-${idx}`,
-          severity: "warning",
-          message: `Row #${idx + 1} (${line.description || "Untitled"}) has a discount exceeding 40% of gross line value.`,
-          field: "items",
-          source: "rule",
-        });
-      }
-    } catch {
-      // ignore
-    }
-  });
-
+  const warnings = evaluateVoucherAnomalies(input);
   return { ok: true, data: warnings };
 }
 

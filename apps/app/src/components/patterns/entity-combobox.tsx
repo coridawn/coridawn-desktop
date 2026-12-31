@@ -124,7 +124,7 @@ export function EntityCombobox<TMeta = unknown>({
       onCreate={onCreateNew ? (query) => onCreateNew(query) : undefined}
       clearable={allowClear}
       emptyOption={
-        allowClear
+        allowClear && Boolean(value)
           ? {
               label: clearLabel,
               value: "",
