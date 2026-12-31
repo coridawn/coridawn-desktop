@@ -180,6 +180,33 @@ export function PurchaseOrdersGrid({
   >(
     () => [
       {
+        id: "__row_number",
+        accessorFn: (_row, idx) => idx + 1,
+        header: () => (
+          <span className="block w-full text-center text-xs text-muted-foreground/75">
+            #
+          </span>
+        ),
+        size: 44,
+        minSize: 40,
+        maxSize: 52,
+        enableSorting: false,
+        enableHiding: false,
+        enableResizing: false,
+        meta: {
+          headerClassName: "w-11 text-center",
+          cellClassName:
+            "w-11 text-center text-xs text-muted-foreground/80 tabular-nums",
+        },
+        cell: ({ row, table }) => {
+          const p = table.getState().pagination;
+          const idx = (p?.pageIndex ?? 0) * (p?.pageSize ?? 0) + row.index + 1;
+          return (
+            <span className="block w-full text-center tabular-nums">{idx}</span>
+          );
+        },
+      },
+      {
         accessorKey: "poDate",
         header: ({ column }) => (
           <DataGridColumnHeader column={column} title="PO Date" />
