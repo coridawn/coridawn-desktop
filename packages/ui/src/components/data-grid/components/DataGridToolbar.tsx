@@ -799,10 +799,7 @@ export function UnifiedDataGridToolbar({
                     onClick={onAutoFitAll}
                     className="size-8 rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                   >
-                    <AutoFitColumnsIcon
-                      className="size-4"
-                      aria-hidden="true"
-                    />
+                    <AutoFitColumnsIcon className="size-4" aria-hidden="true" />
                   </Button>
                 }
               />

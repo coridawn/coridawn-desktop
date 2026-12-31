@@ -58,11 +58,7 @@ import {
 } from "@coridawn/ui/components/ui/icons";
 
 export type ReviewTierFilter =
-  | "all"
-  | "ready"
-  | "likely_duplicates"
-  | "warnings"
-  | "blocked";
+  "all" | "ready" | "likely_duplicates" | "warnings" | "blocked";
 
 export type ReviewBucketFilter = "all" | ImportReviewBucket;
 
@@ -662,7 +658,8 @@ export function ImportReviewGrid({
               label: field.label,
               header: field.label,
               size: 185,
-              accessorFn: (r) => r.rawCells[colIdx] ?? r.values[field.key] ?? "",
+              accessorFn: (r) =>
+                r.rawCells[colIdx] ?? r.values[field.key] ?? "",
               editable: true,
               meta: {
                 headerTitle: field.label,
@@ -815,7 +812,9 @@ export function ImportReviewGrid({
           <span className="text-muted-foreground">·</span>
           <span>{tierStats.willOverride} overridden</span>
           <span className="text-muted-foreground">·</span>
-          <span className={tierStats.blocked > 0 ? "text-destructive" : undefined}>
+          <span
+            className={tierStats.blocked > 0 ? "text-destructive" : undefined}
+          >
             {tierStats.blocked} blocked
           </span>
         </div>

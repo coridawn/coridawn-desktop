@@ -262,8 +262,8 @@ export function DuplicateHint({
                 <div className="flex items-center gap-1.5 rounded-md bg-surface-secondary px-2.5 py-1.5 text-xs text-muted-foreground">
                   <LockIcon aria-hidden="true" className="size-3.5 shrink-0" />
                   <span>
-                    Requires Admin or Accountant duplicate override permission to
-                    create anyway.
+                    Requires Admin or Accountant duplicate override permission
+                    to create anyway.
                   </span>
                 </div>
               ) : (

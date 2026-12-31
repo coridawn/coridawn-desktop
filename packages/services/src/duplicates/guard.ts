@@ -530,7 +530,10 @@ function buildFieldDiff(
   };
 }
 
-function daysBetweenIsoDates(a?: string | null, b?: string | null): number | null {
+function daysBetweenIsoDates(
+  a?: string | null,
+  b?: string | null,
+): number | null {
   if (!a || !b) return null;
   const da = new Date(`${a.slice(0, 10)}T00:00:00Z`);
   const db = new Date(`${b.slice(0, 10)}T00:00:00Z`);
@@ -548,7 +551,8 @@ export function evaluateDuplicateRows(
   const hardById = new Map<string, DuplicateMatch>();
   const softById = new Map<string, DuplicateMatch>();
   const candidateParent = candidate.parentId ?? null;
-  const candGstin = entity === "party" ? normalizeGstinInfo(candidate.gstin) : null;
+  const candGstin =
+    entity === "party" ? normalizeGstinInfo(candidate.gstin) : null;
 
   for (const row of rows) {
     const rowParent = row.parent_id ?? null;
@@ -599,8 +603,10 @@ export function evaluateDuplicateRows(
       const candParty = normalizePartyLegalNameKey(candidate.name);
       const rowParty = normalizePartyLegalNameKey(row.name);
       const sameParty = Boolean(
-        (candidate.partyId && row.party_id && candidate.partyId === row.party_id) ||
-          (candParty && rowParty && candParty === rowParty),
+        (candidate.partyId &&
+          row.party_id &&
+          candidate.partyId === row.party_id) ||
+        (candParty && rowParty && candParty === rowParty),
       );
       const candBill = normalizeVoucherBillKey(candidate.supplierBillNo);
       const rowBill = normalizeVoucherBillKey(row.reference_no);
@@ -620,7 +626,10 @@ export function evaluateDuplicateRows(
           reasons: [
             `Supplier bill #${row.reference_no ?? candBill} already recorded for this party`,
           ],
-          matchedFields: [`Party: ${row.name}`, `Bill #: ${row.reference_no ?? candBill}`],
+          matchedFields: [
+            `Party: ${row.name}`,
+            `Bill #: ${row.reference_no ?? candBill}`,
+          ],
           differingFields: [],
           href,
         });
@@ -663,7 +672,10 @@ export function evaluateDuplicateRows(
               reasons: [
                 `Possible double entry: identical ₹${amtB.toFixed(2)} bill for this party within ${dayDiff ?? 3} days`,
               ],
-              matchedFields: [`Party: ${row.name}`, `Amount: ₹${amtB.toFixed(2)}`],
+              matchedFields: [
+                `Party: ${row.name}`,
+                `Amount: ₹${amtB.toFixed(2)}`,
+              ],
               differingFields:
                 candBill && rowBill && candBill !== rowBill
                   ? [`Bill #: ${candBill} vs ${rowBill}`]
@@ -681,9 +693,9 @@ export function evaluateDuplicateRows(
     const rowGstin = entity === "party" ? normalizeGstinInfo(row.gstin) : null;
     const isDistinctValidBranchGstin = Boolean(
       entity === "party" &&
-        candGstin?.valid &&
-        rowGstin?.valid &&
-        candGstin.gstin !== rowGstin.gstin,
+      candGstin?.valid &&
+      rowGstin?.valid &&
+      candGstin.gstin !== rowGstin.gstin,
     );
 
     for (const hk of policy.hardKeys) {
@@ -885,7 +897,11 @@ export function evaluateDuplicateRows(
       }
 
       const sim = scoreNameSimilarity(candidate.name, row.name, { entity });
-      if (!sim.hasAttributeConflict && !sim.isVariantOnly && sim.score >= policy.softNameThreshold) {
+      if (
+        !sim.hasAttributeConflict &&
+        !sim.isVariantOnly &&
+        sim.score >= policy.softNameThreshold
+      ) {
         const finalScore = isDistinctValidBranchGstin
           ? Math.min(sim.score, 0.78)
           : sim.score;
@@ -1050,9 +1066,10 @@ export async function enforceDuplicatesInTx(
     !opts?.bypassRbacCheck &&
     opts?.userRole !== undefined
   ) {
-    const perm = opts.overridePolicy?.importBatchId || opts.importBatchId
-      ? "imports.override_duplicates"
-      : "duplicates.override";
+    const perm =
+      opts.overridePolicy?.importBatchId || opts.importBatchId
+        ? "imports.override_duplicates"
+        : "duplicates.override";
     const decision = authorize(opts.userRole, perm);
     if (!decision.allowed) {
       throw new DuplicateOverrideForbiddenError();

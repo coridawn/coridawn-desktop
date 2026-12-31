@@ -318,9 +318,7 @@ export function normalizePartyCoreNameKey(
 ): string {
   const comp = normalizePartyComparisonKey(raw);
   if (!comp) return "";
-  const core = comp
-    .split(" ")
-    .filter((t) => !PARTY_TRADE_NOISE_TOKENS.has(t));
+  const core = comp.split(" ").filter((t) => !PARTY_TRADE_NOISE_TOKENS.has(t));
   return (core.length > 0 ? core : comp.split(" ")).join(" ");
 }
 
@@ -362,7 +360,9 @@ export function normalizeMasterNameKey(raw: string | null | undefined): string {
     }
     text = text.replace(COMBINED_UNIT_RE, (full, num: string, u: string) => {
       const k = u.toLowerCase();
-      const canon = Object.hasOwn(UNIT_INLINE_MAP, k) ? UNIT_INLINE_MAP[k] : undefined;
+      const canon = Object.hasOwn(UNIT_INLINE_MAP, k)
+        ? UNIT_INLINE_MAP[k]
+        : undefined;
       return canon ? `${num}${canon}` : full;
     });
   }
@@ -421,7 +421,8 @@ export function normalizeGstinInfo(
   return {
     gstin: cleaned,
     valid: check.valid,
-    stateCode: check.stateCode ?? (cleaned.length >= 2 ? cleaned.slice(0, 2) : null),
+    stateCode:
+      check.stateCode ?? (cleaned.length >= 2 ? cleaned.slice(0, 2) : null),
     pan: check.pan ?? derivePanFromGstin(cleaned),
     reason: check.reason,
   };
@@ -430,7 +431,9 @@ export function normalizeGstinInfo(
 /**
  * Strips `+91`, `0091`, leading `0`, spaces, hyphens, parens to canonical 10-digit Indian phone key.
  */
-export function normalizePhoneKey(raw: string | null | undefined): string | null {
+export function normalizePhoneKey(
+  raw: string | null | undefined,
+): string | null {
   if (!raw) return null;
   let digits = foldUnicodeAndDigits(raw).replace(/\D/g, "");
   if (digits.startsWith("0091") && digits.length >= 12) {
@@ -447,7 +450,9 @@ export function normalizePhoneKey(raw: string | null | undefined): string | null
 /**
  * Canonical lowercase email normalizer; returns null for blank or malformed strings.
  */
-export function normalizeEmailKey(raw: string | null | undefined): string | null {
+export function normalizeEmailKey(
+  raw: string | null | undefined,
+): string | null {
   if (!raw) return null;
   const cleaned = foldUnicodeAndDigits(raw).trim().toLowerCase();
   if (!cleaned || !EMAIL_SIMPLE_RE.test(cleaned)) return null;
@@ -466,9 +471,7 @@ export function normalizeVoucherBillKey(
 /**
  * Canonical trimmed uppercase unit symbol key (`Nos` === `NOS`).
  */
-export function normalizeUnitSymbolKey(
-  raw: string | null | undefined,
-): string {
+export function normalizeUnitSymbolKey(raw: string | null | undefined): string {
   if (!raw) return "";
   return foldUnicodeAndDigits(raw).trim().toUpperCase();
 }
@@ -505,20 +508,27 @@ function canonicalSpecKey(rawToken: string): string | null {
   const qty = new Decimal(match[1]!);
   const unit = (match[2] ?? "").toLowerCase();
 
-  if (unit === "kg") return `mass:${qty.times(1000).toDecimalPlaces(4).toString()}g`;
+  if (unit === "kg")
+    return `mass:${qty.times(1000).toDecimalPlaces(4).toString()}g`;
   if (unit === "g") return `mass:${qty.toDecimalPlaces(4).toString()}g`;
-  if (unit === "mg") return `mass:${qty.div(1000).toDecimalPlaces(6).toString()}g`;
+  if (unit === "mg")
+    return `mass:${qty.div(1000).toDecimalPlaces(6).toString()}g`;
 
-  if (unit === "l") return `vol:${qty.times(1000).toDecimalPlaces(4).toString()}ml`;
+  if (unit === "l")
+    return `vol:${qty.times(1000).toDecimalPlaces(4).toString()}ml`;
   if (unit === "ml") return `vol:${qty.toDecimalPlaces(4).toString()}ml`;
 
-  if (unit === "m") return `len:${qty.times(1000).toDecimalPlaces(4).toString()}mm`;
-  if (unit === "cm") return `len:${qty.times(10).toDecimalPlaces(4).toString()}mm`;
+  if (unit === "m")
+    return `len:${qty.times(1000).toDecimalPlaces(4).toString()}mm`;
+  if (unit === "cm")
+    return `len:${qty.times(10).toDecimalPlaces(4).toString()}mm`;
   if (unit === "mm") return `len:${qty.toDecimalPlaces(4).toString()}mm`;
 
-  if (unit === "tb") return `stor:${qty.times(1024).toDecimalPlaces(4).toString()}gb`;
+  if (unit === "tb")
+    return `stor:${qty.times(1024).toDecimalPlaces(4).toString()}gb`;
   if (unit === "gb") return `stor:${qty.toDecimalPlaces(4).toString()}gb`;
-  if (unit === "mb") return `stor:${qty.div(1024).toDecimalPlaces(6).toString()}gb`;
+  if (unit === "mb")
+    return `stor:${qty.div(1024).toDecimalPlaces(6).toString()}gb`;
 
   if (unit === "in") return `dim_in:${qty.toDecimalPlaces(4).toString()}in`;
   if (unit === "ft") return `dim_ft:${qty.toDecimalPlaces(4).toString()}ft`;
@@ -545,7 +555,9 @@ export interface ItemSignature {
  * Extracts differentiating SKU attributes (numeric specs with canonical unit conversion,
  * pack multipliers, apparel sizes, grades/tiers, colors, and model numbers) BEFORE base-name matching.
  */
-export function parseItemSignature(raw: string | null | undefined): ItemSignature {
+export function parseItemSignature(
+  raw: string | null | undefined,
+): ItemSignature {
   const empty: ItemSignature = {
     baseTokens: [],
     rawSpecTokens: [],

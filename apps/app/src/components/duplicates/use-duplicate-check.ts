@@ -62,7 +62,8 @@ export function useDuplicateCheck({
   const [checking, setChecking] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [acknowledged, setAcknowledged] = React.useState(false);
-  const [canOverrideDuplicates, setCanOverrideDuplicates] = React.useState(true);
+  const [canOverrideDuplicates, setCanOverrideDuplicates] =
+    React.useState(true);
   const [overrideReason, setOverrideReason] = React.useState("");
   const softSigRef = React.useRef("");
 
@@ -194,9 +195,7 @@ export function useDuplicateCheck({
 
   const requiresOverridePerm = React.useMemo(
     () =>
-      soft.some(
-        (m) => m.tierClass === "LIKELY_DUPLICATE" || m.score >= 0.88,
-      ),
+      soft.some((m) => m.tierClass === "LIKELY_DUPLICATE" || m.score >= 0.88),
     [soft],
   );
 

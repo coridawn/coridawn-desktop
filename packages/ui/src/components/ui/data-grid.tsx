@@ -522,7 +522,10 @@ function GridContextMenu({
                 onClose();
               }}
             >
-              <ExpandCellIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <ExpandCellIcon
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>Open {entityLabel}</span>
             </Button>
           )}
@@ -538,7 +541,10 @@ function GridContextMenu({
                 onClose();
               }}
             >
-              <ArrowUpRightIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <ArrowUpRightIcon
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>Open in new tab</span>
             </Button>
           )}
@@ -554,7 +560,10 @@ function GridContextMenu({
                 onClose();
               }}
             >
-              <CopyIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <CopyIcon
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>Copy cell value</span>
             </Button>
           )}
@@ -570,7 +579,10 @@ function GridContextMenu({
                 onClose();
               }}
             >
-              <LinkIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <LinkIcon
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>Copy {entityLabel} link</span>
             </Button>
           )}
@@ -589,7 +601,10 @@ function GridContextMenu({
                     onClose();
                   }}
                 >
-                  <EditIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <EditIcon
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <span>Edit cell</span>
                 </Button>
               )}
@@ -605,7 +620,10 @@ function GridContextMenu({
                     onClose();
                   }}
                 >
-                  <CopyIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <CopyIcon
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <span>Duplicate {entityLabel}</span>
                 </Button>
               )}
@@ -626,7 +644,10 @@ function GridContextMenu({
                     onClose();
                   }}
                 >
-                  <EyeIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <EyeIcon
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <span>Toggle active status</span>
                 </Button>
               )}
@@ -716,21 +737,23 @@ function GridContextMenu({
                 Filter by this column
               </Button>
             )}
-            {features.grouping && menu.canGroup !== false && onGroupByColumn && (
-              <Button
-                type="button"
-                role="menuitem"
-                size="sm"
-                variant="tertiary"
-                className="w-full justify-start"
-                onClick={() => {
-                  onGroupByColumn(colId);
-                  onClose();
-                }}
-              >
-                Group by this column
-              </Button>
-            )}
+            {features.grouping &&
+              menu.canGroup !== false &&
+              onGroupByColumn && (
+                <Button
+                  type="button"
+                  role="menuitem"
+                  size="sm"
+                  variant="tertiary"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    onGroupByColumn(colId);
+                    onClose();
+                  }}
+                >
+                  Group by this column
+                </Button>
+              )}
             {features.columnPinning && (
               <>
                 <div role="separator" className="my-0.5 h-px bg-grid-border" />
@@ -1014,7 +1037,11 @@ function GhostAddRow({
   const handleCommit = async () => {
     const trimmed = draftName.trim();
     if (!trimmed) {
-      if (requiredFields.length > 0 && primaryCol && requiredFields.includes(primaryCol.id)) {
+      if (
+        requiredFields.length > 0 &&
+        primaryCol &&
+        requiredFields.includes(primaryCol.id)
+      ) {
         setErrorMsg(`Enter a ${entityLabel} name`);
         return;
       }
@@ -1032,7 +1059,9 @@ function GhostAddRow({
       setDraftName("");
       setIsActive(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : `Could not add ${entityLabel}`);
+      setErrorMsg(
+        err instanceof Error ? err.message : `Could not add ${entityLabel}`,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -2689,8 +2718,7 @@ const DataGridImpl = forwardRef<
       onShiftSpaceExpand: (rId, cId) => {
         const col = table.getColumn(cId);
         const def = col?.columnDef as unknown as
-          | DataGridColumnDef<Record<string, unknown>>
-          | undefined;
+          DataGridColumnDef<Record<string, unknown>> | undefined;
         const rawVal = getCellValue(rId, cId);
         setExpandedCell({
           rowId: rId,
@@ -3285,7 +3313,8 @@ const DataGridImpl = forwardRef<
                     setRowSelection(next);
                   }}
                 >
-                  Select all {filteredInputRows.length.toLocaleString("en-IN")} records
+                  Select all {filteredInputRows.length.toLocaleString("en-IN")}{" "}
+                  records
                 </Button>
                 <Button
                   type="button"
@@ -3336,9 +3365,7 @@ const DataGridImpl = forwardRef<
                   <span>{action.label}</span>
                 </button>
               ))}
-              {renderBulkActions?.(selectedRowsData, () =>
-                setRowSelection({}),
-              )}
+              {renderBulkActions?.(selectedRowsData, () => setRowSelection({}))}
             </div>
           </div>
 
@@ -4238,11 +4265,11 @@ const DataGridImpl = forwardRef<
                                       aria-hidden="true"
                                     />
                                   ) : (
-                                  <ChevronRightIcon
-                                    className="size-4 text-muted-foreground"
-                                    aria-hidden="true"
-                                  />
-                                )}
+                                    <ChevronRightIcon
+                                      className="size-4 text-muted-foreground"
+                                      aria-hidden="true"
+                                    />
+                                  )}
                                   <span
                                     aria-hidden="true"
                                     className="cd-grid-status-dot bg-primary"
@@ -4784,138 +4811,146 @@ const DataGridImpl = forwardRef<
         )}
 
       {/* Context Menu */}
-      {features.contextMenu && contextMenu && (() => {
-        const ctxRow = contextMenu.rowId
-          ? leafRows.find((r) => String(r.id) === contextMenu.rowId)?.original
-          : undefined;
-        const ctxHref = ctxRow ? getRowHref?.(ctxRow) : undefined;
-        return (
-          <GridContextMenu
-            menu={contextMenu}
-            onClose={() => setContextMenu(null)}
-            features={features}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            columnPinned={
-              contextMenu.columnId
-                ? (table.getColumn(contextMenu.columnId)?.getIsPinned() ??
-                  false)
-                : false
-            }
-            showGridlines={showGridlines}
-            showZebra={showZebra}
-            entityLabel={entityLabel}
-            hasOpenAction={Boolean(ctxRow && (onOpenPeek || onRowClick || ctxHref))}
-            hasRowHref={Boolean(ctxHref)}
-            hasDuplicateAction={Boolean(ctxRow && onDuplicateRow)}
-            hasArchiveAction={Boolean(ctxRow && onArchiveRow)}
-            hasDeleteAction={Boolean(ctxRow && onDeleteRow)}
-            onSortAsc={(colId) => table.getColumn(colId)?.toggleSorting(false)}
-            onSortDesc={(colId) => table.getColumn(colId)?.toggleSorting(true)}
-            onClearSort={(colId) => table.getColumn(colId)?.clearSorting()}
-            onFilterColumn={(colId) => {
-              setFilterClauses([
-                ...filterClauses,
-                { id: colId, operator: "isNotEmpty", value: null },
-              ]);
-            }}
-            onGroupByColumn={(colId) => setGroupBy([colId])}
-            onPinLeft={(colId) => handlePinColumn(colId, "left")}
-            onPinRight={(colId) => handlePinColumn(colId, "right")}
-            onUnpin={(colId) => handlePinColumn(colId, false)}
-            onAutoSize={(colId) => autoFitColumn(colId)}
-            onAutoFitAll={() =>
-              autoFitAllColumns({ notify: true, unlockManual: true })
-            }
-            onHideColumn={(colId) =>
-              setColumnVisibility((prev) => ({ ...prev, [colId]: false }))
-            }
-            onOpenRow={
-              ctxRow
-                ? () => {
-                    if (onOpenPeek) onOpenPeek(ctxRow);
-                    else if (onRowClick) onRowClick(ctxRow);
-                    else if (ctxHref && typeof window !== "undefined") {
-                      window.location.assign(ctxHref);
+      {features.contextMenu &&
+        contextMenu &&
+        (() => {
+          const ctxRow = contextMenu.rowId
+            ? leafRows.find((r) => String(r.id) === contextMenu.rowId)?.original
+            : undefined;
+          const ctxHref = ctxRow ? getRowHref?.(ctxRow) : undefined;
+          return (
+            <GridContextMenu
+              menu={contextMenu}
+              onClose={() => setContextMenu(null)}
+              features={features}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              columnPinned={
+                contextMenu.columnId
+                  ? (table.getColumn(contextMenu.columnId)?.getIsPinned() ??
+                    false)
+                  : false
+              }
+              showGridlines={showGridlines}
+              showZebra={showZebra}
+              entityLabel={entityLabel}
+              hasOpenAction={Boolean(
+                ctxRow && (onOpenPeek || onRowClick || ctxHref),
+              )}
+              hasRowHref={Boolean(ctxHref)}
+              hasDuplicateAction={Boolean(ctxRow && onDuplicateRow)}
+              hasArchiveAction={Boolean(ctxRow && onArchiveRow)}
+              hasDeleteAction={Boolean(ctxRow && onDeleteRow)}
+              onSortAsc={(colId) =>
+                table.getColumn(colId)?.toggleSorting(false)
+              }
+              onSortDesc={(colId) =>
+                table.getColumn(colId)?.toggleSorting(true)
+              }
+              onClearSort={(colId) => table.getColumn(colId)?.clearSorting()}
+              onFilterColumn={(colId) => {
+                setFilterClauses([
+                  ...filterClauses,
+                  { id: colId, operator: "isNotEmpty", value: null },
+                ]);
+              }}
+              onGroupByColumn={(colId) => setGroupBy([colId])}
+              onPinLeft={(colId) => handlePinColumn(colId, "left")}
+              onPinRight={(colId) => handlePinColumn(colId, "right")}
+              onUnpin={(colId) => handlePinColumn(colId, false)}
+              onAutoSize={(colId) => autoFitColumn(colId)}
+              onAutoFitAll={() =>
+                autoFitAllColumns({ notify: true, unlockManual: true })
+              }
+              onHideColumn={(colId) =>
+                setColumnVisibility((prev) => ({ ...prev, [colId]: false }))
+              }
+              onOpenRow={
+                ctxRow
+                  ? () => {
+                      if (onOpenPeek) onOpenPeek(ctxRow);
+                      else if (onRowClick) onRowClick(ctxRow);
+                      else if (ctxHref && typeof window !== "undefined") {
+                        window.location.assign(ctxHref);
+                      }
                     }
-                  }
-                : undefined
-            }
-            onOpenRowNewTab={
-              ctxHref
-                ? () => window.open(ctxHref, "_blank", "noopener,noreferrer")
-                : undefined
-            }
-            onCopyCellValue={
-              contextMenu.rowId && contextMenu.columnId
-                ? () => {
-                    const raw = getCellValue(
-                      contextMenu.rowId!,
-                      contextMenu.columnId!,
-                    );
-                    const text =
-                      raw === null || raw === undefined ? "" : String(raw);
-                    void navigator.clipboard?.writeText(text);
-                    toastManager.add({
-                      type: "success",
-                      title: text ? `Copied "${text}"` : "Copied empty value",
-                    });
-                  }
-                : undefined
-            }
-            onCopyRowLink={
-              ctxHref
-                ? () => {
-                    const full =
-                      typeof window !== "undefined"
-                        ? new URL(ctxHref, window.location.origin).toString()
-                        : ctxHref;
-                    void navigator.clipboard?.writeText(full);
-                    toastManager.add({
-                      type: "success",
-                      title: `Copied ${entityLabel} link`,
-                    });
-                  }
-                : undefined
-            }
-            onEditCell={
-              contextMenu.rowId && contextMenu.columnId
-                ? () =>
-                    handleStartEdit(contextMenu.rowId!, contextMenu.columnId!)
-                : undefined
-            }
-            onDuplicateRow={
-              ctxRow && onDuplicateRow
-                ? () => void onDuplicateRow(ctxRow)
-                : undefined
-            }
-            onArchiveRow={
-              ctxRow && onArchiveRow
-                ? () => void onArchiveRow(ctxRow)
-                : undefined
-            }
-            onDeleteRow={
-              ctxRow && onDeleteRow
-                ? () => void onDeleteRow(ctxRow)
-                : undefined
-            }
-            onCopy={() => void handleCopyTsv()}
-            onPaste={() => void handlePasteTsv()}
-            onFillDown={handleFillDown}
-            onFillRight={handleFillRight}
-            onUndo={() => {
-              const act = undoAction();
-              if (act) applyUndoRedoAction(act, false);
-            }}
-            onRedo={() => {
-              const act = redoAction();
-              if (act) applyUndoRedoAction(act, true);
-            }}
-            onToggleGridlines={setShowGridlines}
-            onToggleZebra={setShowZebra}
-          />
-        );
-      })()}
+                  : undefined
+              }
+              onOpenRowNewTab={
+                ctxHref
+                  ? () => window.open(ctxHref, "_blank", "noopener,noreferrer")
+                  : undefined
+              }
+              onCopyCellValue={
+                contextMenu.rowId && contextMenu.columnId
+                  ? () => {
+                      const raw = getCellValue(
+                        contextMenu.rowId!,
+                        contextMenu.columnId!,
+                      );
+                      const text =
+                        raw === null || raw === undefined ? "" : String(raw);
+                      void navigator.clipboard?.writeText(text);
+                      toastManager.add({
+                        type: "success",
+                        title: text ? `Copied "${text}"` : "Copied empty value",
+                      });
+                    }
+                  : undefined
+              }
+              onCopyRowLink={
+                ctxHref
+                  ? () => {
+                      const full =
+                        typeof window !== "undefined"
+                          ? new URL(ctxHref, window.location.origin).toString()
+                          : ctxHref;
+                      void navigator.clipboard?.writeText(full);
+                      toastManager.add({
+                        type: "success",
+                        title: `Copied ${entityLabel} link`,
+                      });
+                    }
+                  : undefined
+              }
+              onEditCell={
+                contextMenu.rowId && contextMenu.columnId
+                  ? () =>
+                      handleStartEdit(contextMenu.rowId!, contextMenu.columnId!)
+                  : undefined
+              }
+              onDuplicateRow={
+                ctxRow && onDuplicateRow
+                  ? () => void onDuplicateRow(ctxRow)
+                  : undefined
+              }
+              onArchiveRow={
+                ctxRow && onArchiveRow
+                  ? () => void onArchiveRow(ctxRow)
+                  : undefined
+              }
+              onDeleteRow={
+                ctxRow && onDeleteRow
+                  ? () => void onDeleteRow(ctxRow)
+                  : undefined
+              }
+              onCopy={() => void handleCopyTsv()}
+              onPaste={() => void handlePasteTsv()}
+              onFillDown={handleFillDown}
+              onFillRight={handleFillRight}
+              onUndo={() => {
+                const act = undoAction();
+                if (act) applyUndoRedoAction(act, false);
+              }}
+              onRedo={() => {
+                const act = redoAction();
+                if (act) applyUndoRedoAction(act, true);
+              }}
+              onToggleGridlines={setShowGridlines}
+              onToggleZebra={setShowZebra}
+            />
+          );
+        })()}
 
       {/* Expand Cell Dialog (Shift+Space) */}
       <Dialog

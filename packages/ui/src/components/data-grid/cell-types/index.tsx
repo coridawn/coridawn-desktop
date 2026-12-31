@@ -207,7 +207,9 @@ const renderers: Record<
     <span className="tabular-nums text-right">{formatPercent(value)}</span>
   ),
 
-  date: ({ value }) => <span className="text-left tabular-nums">{formatDate(value)}</span>,
+  date: ({ value }) => (
+    <span className="text-left tabular-nums">{formatDate(value)}</span>
+  ),
 
   dateTime: ({ value }) => (
     <span className="text-left tabular-nums">{formatDateTime(value)}</span>

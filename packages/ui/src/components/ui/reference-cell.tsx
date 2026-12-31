@@ -53,10 +53,7 @@ export function ReferenceCell({
       <div
         data-slot="reference-cell"
         data-variant={variant}
-        className={cn(
-          "min-w-0 truncate text-sm text-foreground",
-          className,
-        )}
+        className={cn("min-w-0 truncate text-sm text-foreground", className)}
       >
         {children}
       </div>

@@ -275,11 +275,7 @@ export function AggregateFooter<TData extends object>({
             activeFn !== "none"
               ? rawDecimal !== null && formatSummaryFn
                 ? formatSummaryFn(rawDecimal, activeFn, rows)
-                : computeColumnAggregate(
-                    activeFn,
-                    rawColValues,
-                    currencySymbol,
-                  )
+                : computeColumnAggregate(activeFn, rawColValues, currencySymbol)
               : null;
 
           return (

@@ -274,13 +274,21 @@ describe("Dedupe V2 — False-Positive Guardrails, Near-Duplicates, Anomalies, R
         entityKind: "party",
         values: { gstin: invalidMhGstin, state: "Maharashtra" },
       });
-      expect(badChecksum.some((a) => a.code === "INVALID_GSTIN_CHECKSUM" && !a.overridable)).toBe(true);
+      expect(
+        badChecksum.some(
+          (a) => a.code === "INVALID_GSTIN_CHECKSUM" && !a.overridable,
+        ),
+      ).toBe(true);
 
       const mismatch = detectRowAnomalies({
         entityKind: "party",
         values: { gstin: validMhGstin, state: "Delhi" },
       });
-      expect(mismatch.some((a) => a.code === "GSTIN_STATE_MISMATCH" && a.overridable)).toBe(true);
+      expect(
+        mismatch.some(
+          (a) => a.code === "GSTIN_STATE_MISMATCH" && a.overridable,
+        ),
+      ).toBe(true);
     });
 
     it("flags 15x rate outlier when >= 5 samples exist, but stays silent on 2-row datasets", () => {
@@ -291,10 +299,16 @@ describe("Dedupe V2 — False-Positive Guardrails, Near-Duplicates, Anomalies, R
       expect(smallStats.globalMedian).toBeNull();
       const smallOutlier = detectRowAnomalies({
         entityKind: "stock_item",
-        values: { stockGroup: "Hardware", hsnSac: "7318", sellingPrice: "1500" },
+        values: {
+          stockGroup: "Hardware",
+          hsnSac: "7318",
+          sellingPrice: "1500",
+        },
         medianStats: smallStats,
       });
-      expect(smallOutlier.some((a) => a.code === "RATE_OUTLIER_HIGH")).toBe(false);
+      expect(smallOutlier.some((a) => a.code === "RATE_OUTLIER_HIGH")).toBe(
+        false,
+      );
 
       const richStats = buildPriceMedianStats([
         { category: "Hardware", price: "100" },
@@ -305,7 +319,11 @@ describe("Dedupe V2 — False-Positive Guardrails, Near-Duplicates, Anomalies, R
       ]);
       const flagged = detectRowAnomalies({
         entityKind: "stock_item",
-        values: { stockGroup: "Hardware", hsnSac: "7318", sellingPrice: "1650" },
+        values: {
+          stockGroup: "Hardware",
+          hsnSac: "7318",
+          sellingPrice: "1650",
+        },
         medianStats: richStats,
       });
       expect(flagged.some((a) => a.code === "RATE_OUTLIER_HIGH")).toBe(true);
@@ -325,12 +343,20 @@ describe("Dedupe V2 — False-Positive Guardrails, Near-Duplicates, Anomalies, R
   describe("RBAC permissions & audit logging enforcement", () => {
     it("grants duplicates.override & imports.override_duplicates only to owner/accountant/admin", () => {
       expect(authorize("owner", "duplicates.override").allowed).toBe(true);
-      expect(authorize("admin", "imports.override_duplicates").allowed).toBe(true);
-      expect(authorize("accountant", "imports.override_duplicates").allowed).toBe(true);
+      expect(authorize("admin", "imports.override_duplicates").allowed).toBe(
+        true,
+      );
+      expect(
+        authorize("accountant", "imports.override_duplicates").allowed,
+      ).toBe(true);
       expect(authorize("staff", "duplicates.override").allowed).toBe(false);
-      expect(authorize("staff", "imports.override_duplicates").allowed).toBe(false);
+      expect(authorize("staff", "imports.override_duplicates").allowed).toBe(
+        false,
+      );
       expect(authorize("viewer", "duplicates.override").allowed).toBe(false);
-      expect(authorize("ca_auditor", "duplicates.override").allowed).toBe(false);
+      expect(authorize("ca_auditor", "duplicates.override").allowed).toBe(
+        false,
+      );
     });
 
     it("throws DuplicateOverrideForbiddenError (403) when staff tries to override a soft match, succeeds & writes audit log when accountant overrides", async () => {
@@ -341,7 +367,10 @@ describe("Dedupe V2 — False-Positive Guardrails, Near-Duplicates, Anomalies, R
           if (text.includes("pg_extension")) return [{ ok: 1 }];
           if (text.includes("FROM stock_item")) {
             return [
-              rawRec("22222222-2222-4222-8222-222222222222", "Samsung Galaxy S24"),
+              rawRec(
+                "22222222-2222-4222-8222-222222222222",
+                "Samsung Galaxy S24",
+              ),
             ];
           }
           if (text.includes("INSERT INTO duplicate_override_log")) {
@@ -361,7 +390,10 @@ describe("Dedupe V2 — False-Positive Guardrails, Near-Duplicates, Anomalies, R
       await expect(
         enforceDuplicatesInTx(
           mockTx as unknown as Parameters<typeof enforceDuplicatesInTx>[0],
-          { companyId: "11111111-1111-4111-8111-111111111111", userId: "staff-1" },
+          {
+            companyId: "11111111-1111-4111-8111-111111111111",
+            userId: "staff-1",
+          },
           "stock_item",
           { name: "Samung Galaxy S24" },
           {

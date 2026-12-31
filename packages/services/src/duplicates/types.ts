@@ -51,18 +51,11 @@ export const duplicateCheckRequestSchema = z.object({
 
 export type DuplicateSeverity = "hard" | "soft";
 export type DuplicateTierClass =
-  | "HARD_BLOCK"
-  | "LIKELY_DUPLICATE"
-  | "ADVISORY_WARNING";
+  "HARD_BLOCK" | "LIKELY_DUPLICATE" | "ADVISORY_WARNING";
 export type DuplicateOverrideType =
-  | "LIKELY_DUPLICATE"
-  | "ANOMALY"
-  | "SOFT_WARNING";
+  "LIKELY_DUPLICATE" | "ANOMALY" | "SOFT_WARNING";
 export type DuplicateMatchTier =
-  | "exact"
-  | "compact"
-  | "high_similarity"
-  | "variant_similar";
+  "exact" | "compact" | "high_similarity" | "variant_similar";
 
 export interface DuplicateMatch {
   id: string;

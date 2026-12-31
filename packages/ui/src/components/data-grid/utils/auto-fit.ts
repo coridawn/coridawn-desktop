@@ -46,7 +46,10 @@ export interface SmartColumnWidthResult {
 const DEFAULT_HEADER_TEXT_PX_PER_CHAR = 7.4;
 const DEFAULT_CELL_TEXT_PX_PER_CHAR = 7.6;
 
-export function estimateTextWidthPx(text: string, perChar = DEFAULT_CELL_TEXT_PX_PER_CHAR): number {
+export function estimateTextWidthPx(
+  text: string,
+  perChar = DEFAULT_CELL_TEXT_PX_PER_CHAR,
+): number {
   if (!text) return 0;
   return Math.ceil(text.length * perChar);
 }
@@ -174,7 +177,10 @@ export function computeSmartColumnWidths({
   }
 
   const calcs: ColumnCalc[] = columns.map((col, index) => {
-    const spec = getSemanticWidthSpec(col.dataType, col.isPrimary ?? index === 0);
+    const spec = getSemanticWidthSpec(
+      col.dataType,
+      col.isPrimary ?? index === 0,
+    );
 
     // Pass 1: header minimum + sampled content + footer
     const headerOverhead =
@@ -218,7 +224,10 @@ export function computeSmartColumnWidths({
       ? Math.max(col.explicitMaxSize, spec.max)
       : spec.max;
     const effectiveMax = Math.max(effectiveMin, baseMax);
-    const ideal = Math.max(effectiveMin, Math.min(effectiveMax, Math.ceil(rawIdeal)));
+    const ideal = Math.max(
+      effectiveMin,
+      Math.min(effectiveMax, Math.ceil(rawIdeal)),
+    );
 
     return {
       id: col.id,

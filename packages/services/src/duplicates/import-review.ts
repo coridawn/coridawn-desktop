@@ -178,7 +178,8 @@ export function extractCandidateFromMappedValues(
   const symbol = (values["symbol"] ?? "").trim() || null;
   const code = (values["code"] ?? "").trim() || null;
   const gstin =
-    (values["gstin"] ?? values["partyGstin"] ?? "").trim().toUpperCase() || null;
+    (values["gstin"] ?? values["partyGstin"] ?? "").trim().toUpperCase() ||
+    null;
   const pan = (values["pan"] ?? "").trim().toUpperCase() || null;
   const phone = (values["phone"] ?? values["mobile"] ?? "").trim() || null;
   const email = (values["email"] ?? "").trim() || null;
@@ -242,12 +243,18 @@ function buildShortGrams(str: string): string[] {
   return grams;
 }
 
-function roundedAmountBucket(raw: string | number | null | undefined): string | null {
+function roundedAmountBucket(
+  raw: string | number | null | undefined,
+): string | null {
   if (raw === null || raw === undefined) return null;
-  const cleaned = String(raw).replace(/[₹,\s]/g, "").trim();
+  const cleaned = String(raw)
+    .replace(/[₹,\s]/g, "")
+    .trim();
   if (!cleaned) return null;
   try {
-    return new Decimal(cleaned).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toString();
+    return new Decimal(cleaned)
+      .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+      .toString();
   } catch {
     return null;
   }
@@ -517,7 +524,10 @@ function anomalyEntityKind(
   return "other";
 }
 
-function daysBetweenIsoDates(a?: string | null, b?: string | null): number | null {
+function daysBetweenIsoDates(
+  a?: string | null,
+  b?: string | null,
+): number | null {
   if (!a || !b) return null;
   const da = new Date(`${a.slice(0, 10)}T00:00:00Z`);
   const db = new Date(`${b.slice(0, 10)}T00:00:00Z`);
@@ -576,7 +586,9 @@ function classifySingleCandidate(
   });
 
   const blockingAnomalies = anomalies.filter((a) => a.tier === "HARD_BLOCK");
-  const warningAnomalies = anomalies.filter((a) => a.tier === "ADVISORY_WARNING");
+  const warningAnomalies = anomalies.filter(
+    (a) => a.tier === "ADVISORY_WARNING",
+  );
   const warningMessages = [
     ...warnings,
     ...warningAnomalies.map((a) => a.message),
@@ -635,7 +647,8 @@ function classifySingleCandidate(
     values,
   );
   const scopePart = policy.scope === "parent" ? parentScopeLabel : "company";
-  const candGstin = entity === "party" ? normalizeGstinInfo(candidate.gstin) : null;
+  const candGstin =
+    entity === "party" ? normalizeGstinInfo(candidate.gstin) : null;
 
   // Special Voucher Handling (FY+Type+Number hard block; vendor bill & double-entry overridable LIKELY_DUPLICATE)
   if (entity === "voucher") {
@@ -658,11 +671,15 @@ function classifySingleCandidate(
               tierClass: "HARD_BLOCK",
               overridable: false,
               score: 1,
-              reasons: [`Voucher #${dbHit.voucherNumber ?? normVNo} already exists in FY`],
+              reasons: [
+                `Voucher #${dbHit.voucherNumber ?? normVNo} already exists in FY`,
+              ],
               matchedFields: [`Voucher #: ${normVNo}`],
             }),
           ],
-          reasons: [`Voucher #${dbHit.voucherNumber ?? normVNo} already exists in FY`],
+          reasons: [
+            `Voucher #${dbHit.voucherNumber ?? normVNo} already exists in FY`,
+          ],
           matchedFields: [`Voucher #: ${normVNo}`],
           differingFields: [],
           duplicateInFileOfRowNumber: null,
@@ -679,7 +696,9 @@ function classifySingleCandidate(
           overridable: false,
           anomalies,
           matches: [],
-          reasons: [`Duplicate voucher number with row ${priorV.firstRowNumber} in this file`],
+          reasons: [
+            `Duplicate voucher number with row ${priorV.firstRowNumber} in this file`,
+          ],
           matchedFields: [`Voucher #: ${normVNo}`],
           differingFields: [],
           duplicateInFileOfRowNumber: priorV.firstRowNumber,
@@ -695,7 +714,8 @@ function classifySingleCandidate(
       }
     }
 
-    const partyKey = candidate.partyId || normalizePartyLegalNameKey(candidate.name);
+    const partyKey =
+      candidate.partyId || normalizePartyLegalNameKey(candidate.name);
     const normBill = normalizeVoucherBillKey(candidate.supplierBillNo);
     if (partyKey && normBill) {
       const billKey = `${partyKey}::${normBill}::${fy}`;
@@ -712,7 +732,10 @@ function classifySingleCandidate(
             `Supplier bill #${existingBill.supplierBillNo ?? normBill} already recorded for this party`,
             ...warningMessages,
           ],
-          matchedFields: [`Party: ${candidate.name ?? partyKey}`, `Bill #: ${normBill}`],
+          matchedFields: [
+            `Party: ${candidate.name ?? partyKey}`,
+            `Bill #: ${normBill}`,
+          ],
         });
         return {
           bucket: "exact_duplicate_existing",
@@ -741,7 +764,10 @@ function classifySingleCandidate(
             `Duplicate supplier bill #${normBill} with row ${priorBill.firstRowNumber} for this party`,
             ...warningMessages,
           ],
-          matchedFields: [`Party: ${candidate.name ?? partyKey}`, `Bill #: ${normBill}`],
+          matchedFields: [
+            `Party: ${candidate.name ?? partyKey}`,
+            `Bill #: ${normBill}`,
+          ],
           differingFields: [],
           duplicateInFileOfRowNumber: priorBill.firstRowNumber,
           defaultResolution: "skip",
@@ -760,10 +786,17 @@ function classifySingleCandidate(
     if (partyKey && amtBucket && candidate.totalAmount) {
       const hits = index.partyAmountMap.get(`${partyKey}::${amtBucket}`) ?? [];
       for (const h of hits) {
-        const dayDiff = daysBetweenIsoDates(candidate.voucherDate, h.voucherDate);
+        const dayDiff = daysBetweenIsoDates(
+          candidate.voucherDate,
+          h.voucherDate,
+        );
         if (dayDiff === null || dayDiff <= 3) {
-          const amtA = new Decimal(String(candidate.totalAmount).replace(/[₹,\s]/g, ""));
-          const amtB = new Decimal(String(h.totalAmount ?? "0").replace(/[₹,\s]/g, ""));
+          const amtA = new Decimal(
+            String(candidate.totalAmount).replace(/[₹,\s]/g, ""),
+          );
+          const amtB = new Decimal(
+            String(h.totalAmount ?? "0").replace(/[₹,\s]/g, ""),
+          );
           if (amtA.minus(amtB).abs().lte(new Decimal("1.00"))) {
             const m = toDuplicateMatch(entity, h, index.companyHandle, {
               field: "totalAmount",
@@ -776,7 +809,10 @@ function classifySingleCandidate(
                 `Possible double entry: identical ₹${amtB.toFixed(2)} bill for this party within ${dayDiff ?? 3} days`,
                 ...warningMessages,
               ],
-              matchedFields: [`Party: ${h.name}`, `Amount: ₹${amtB.toFixed(2)}`],
+              matchedFields: [
+                `Party: ${h.name}`,
+                `Amount: ₹${amtB.toFixed(2)}`,
+              ],
             });
             return {
               bucket: "similar_existing",
@@ -847,10 +883,10 @@ function classifySingleCandidate(
         entity === "party" ? normalizeGstinInfo(existing.gstin) : null;
       const isMultiBranch = Boolean(
         entity === "party" &&
-          ck.field === "name" &&
-          candGstin?.valid &&
-          existingGstin?.valid &&
-          candGstin.gstin !== existingGstin.gstin,
+        ck.field === "name" &&
+        candGstin?.valid &&
+        existingGstin?.valid &&
+        candGstin.gstin !== existingGstin.gstin,
       );
 
       if (isMultiBranch) {
@@ -860,17 +896,25 @@ function classifySingleCandidate(
           [`Legal name: ${existing.name}`],
           [`GSTIN: ${candGstin!.gstin} vs ${existingGstin!.gstin}`],
         );
-        const branchMatch = toDuplicateMatch(entity, existing, index.companyHandle, {
-          field: "gstin",
-          severity: "soft",
-          tier: "high_similarity",
-          tierClass: "ADVISORY_WARNING",
-          overridable: true,
-          isMultiBranch: true,
-          score: 0.78,
-          reasons: ["Same legal entity — different GST branch", ...warningMessages],
-          ...diff,
-        });
+        const branchMatch = toDuplicateMatch(
+          entity,
+          existing,
+          index.companyHandle,
+          {
+            field: "gstin",
+            severity: "soft",
+            tier: "high_similarity",
+            tierClass: "ADVISORY_WARNING",
+            overridable: true,
+            isMultiBranch: true,
+            score: 0.78,
+            reasons: [
+              "Same legal entity — different GST branch",
+              ...warningMessages,
+            ],
+            ...diff,
+          },
+        );
         return {
           bucket: "similar_existing",
           tier: "ADVISORY_WARNING",
@@ -893,16 +937,21 @@ function classifySingleCandidate(
         [`${ck.field}: ${existing.name}`],
         [],
       );
-      const exactMatch = toDuplicateMatch(entity, existing, index.companyHandle, {
-        field: ck.field,
-        severity: systemKey ? "hard" : "soft",
-        tier: "exact",
-        tierClass: systemKey ? "HARD_BLOCK" : "LIKELY_DUPLICATE",
-        overridable: !systemKey,
-        score: 1,
-        reasons: [`Matches existing ${ck.field} "${existing.name}"`],
-        ...diff,
-      });
+      const exactMatch = toDuplicateMatch(
+        entity,
+        existing,
+        index.companyHandle,
+        {
+          field: ck.field,
+          severity: systemKey ? "hard" : "soft",
+          tier: "exact",
+          tierClass: systemKey ? "HARD_BLOCK" : "LIKELY_DUPLICATE",
+          overridable: !systemKey,
+          score: 1,
+          reasons: [`Matches existing ${ck.field} "${existing.name}"`],
+          ...diff,
+        },
+      );
 
       return {
         bucket: "exact_duplicate_existing",
@@ -910,7 +959,10 @@ function classifySingleCandidate(
         overridable: !systemKey,
         anomalies,
         matches: [exactMatch],
-        reasons: [`Matches existing ${ck.field} "${existing.name}"`, ...warningMessages],
+        reasons: [
+          `Matches existing ${ck.field} "${existing.name}"`,
+          ...warningMessages,
+        ],
         matchedFields: diff.matchedFields,
         differingFields: diff.differingFields,
         duplicateInFileOfRowNumber: null,
@@ -978,15 +1030,17 @@ function classifySingleCandidate(
         entity === "party" ? normalizeGstinInfo(existing.gstin) : null;
       const isMultiBranch = Boolean(
         entity === "party" &&
-          candGstin?.valid &&
-          existingGstin?.valid &&
-          candGstin.gstin !== existingGstin.gstin,
+        candGstin?.valid &&
+        existingGstin?.valid &&
+        candGstin.gstin !== existingGstin.gstin,
       );
       const diff = buildImportRowDiff(
         candidate,
         existing,
         [`${sk.label}: ${norm}`],
-        isMultiBranch ? [`GSTIN: ${candGstin!.gstin} vs ${existingGstin!.gstin}`] : [],
+        isMultiBranch
+          ? [`GSTIN: ${candGstin!.gstin} vs ${existingGstin!.gstin}`]
+          : [],
       );
       softMatches.push(
         toDuplicateMatch(entity, existing, index.companyHandle, {
@@ -999,7 +1053,9 @@ function classifySingleCandidate(
           score: isMultiBranch ? 0.78 : 0.94,
           reasons: isMultiBranch
             ? ["Same legal entity — different GST branch"]
-            : [`Shares ${String(sk.field).toUpperCase()} with existing ${existing.name}`],
+            : [
+                `Shares ${String(sk.field).toUpperCase()} with existing ${existing.name}`,
+              ],
           ...diff,
         }),
       );
@@ -1036,7 +1092,9 @@ function classifySingleCandidate(
     }
 
     // Phonetic bucket for Indian transliteration & near-spellings
-    const skelTokens = phoneticSkeleton(candName).split(" ").filter((s) => s.length >= 2);
+    const skelTokens = phoneticSkeleton(candName)
+      .split(" ")
+      .filter((s) => s.length >= 2);
     for (const st of skelTokens.slice(0, 4)) {
       const pDocs = index.phoneticPosting.get(st);
       if (!pDocs || pDocs.length > index.maxTokenDocFreq) continue;
@@ -1082,7 +1140,12 @@ function classifySingleCandidate(
           candCompact === recCompact &&
           policy.scope === "company"
         ) {
-          const diff = buildImportRowDiff(candidate, rec, [`Name: ${rec.name}`], []);
+          const diff = buildImportRowDiff(
+            candidate,
+            rec,
+            [`Name: ${rec.name}`],
+            [],
+          );
           return {
             bucket: "exact_duplicate_existing",
             tier: "LIKELY_DUPLICATE",
@@ -1115,17 +1178,23 @@ function classifySingleCandidate(
         }
 
         const sim = scoreNameSimilarity(candName, rec.name, { entity });
-        if (!sim.hasAttributeConflict && !sim.isVariantOnly && sim.score >= policy.softNameThreshold) {
+        if (
+          !sim.hasAttributeConflict &&
+          !sim.isVariantOnly &&
+          sim.score >= policy.softNameThreshold
+        ) {
           seenSoftIds.add(rec.id);
           const recGstin =
             entity === "party" ? normalizeGstinInfo(rec.gstin) : null;
           const isMultiBranch = Boolean(
             entity === "party" &&
-              candGstin?.valid &&
-              recGstin?.valid &&
-              candGstin.gstin !== recGstin.gstin,
+            candGstin?.valid &&
+            recGstin?.valid &&
+            candGstin.gstin !== recGstin.gstin,
           );
-          const finalScore = isMultiBranch ? Math.min(sim.score, 0.78) : sim.score;
+          const finalScore = isMultiBranch
+            ? Math.min(sim.score, 0.78)
+            : sim.score;
           const tierClass: DuplicateTierClass = isMultiBranch
             ? "ADVISORY_WARNING"
             : finalScore >= 0.88

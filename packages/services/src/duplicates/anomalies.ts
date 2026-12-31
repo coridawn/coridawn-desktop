@@ -15,9 +15,13 @@ const ONE = new Decimal(1);
 const TEN = new Decimal(10);
 const TENTH = new Decimal("0.1");
 
-function parseSafeDecimal(raw: string | number | null | undefined): Decimal | null {
+function parseSafeDecimal(
+  raw: string | number | null | undefined,
+): Decimal | null {
   if (raw === null || raw === undefined) return null;
-  const cleaned = String(raw).replace(/[₹,\s]/g, "").trim();
+  const cleaned = String(raw)
+    .replace(/[₹,\s]/g, "")
+    .trim();
   if (!cleaned) return null;
   try {
     const val = new Decimal(cleaned);
@@ -135,7 +139,8 @@ export function detectRowAnomalies(
         gstCheck.stateCode &&
         declaredState !== gstCheck.stateCode
       ) {
-        const gstStateName = GST_STATE_MAP.get(gstCheck.stateCode) ?? gstCheck.stateCode;
+        const gstStateName =
+          GST_STATE_MAP.get(gstCheck.stateCode) ?? gstCheck.stateCode;
         const decStateName = GST_STATE_MAP.get(declaredState) ?? declaredState;
         anomalies.push({
           code: "GSTIN_STATE_MISMATCH",
@@ -187,19 +192,32 @@ export function detectRowAnomalies(
     const purchase = parseSafeDecimal(
       values.purchasePrice ?? values.standardCost ?? values.costPrice,
     );
-    const openingQty = parseSafeDecimal(values.openingQty ?? values.openingQuantity);
+    const openingQty = parseSafeDecimal(
+      values.openingQty ?? values.openingQuantity,
+    );
 
-    if (openingQty && openingQty.lt(ZERO) && input.allowNegativeStock === false) {
+    if (
+      openingQty &&
+      openingQty.lt(ZERO) &&
+      input.allowNegativeStock === false
+    ) {
       anomalies.push({
         code: "NEGATIVE_OPENING_STOCK",
         tier: "HARD_BLOCK",
         overridable: false,
         field: "openingQty",
-        message: "Negative opening quantity is not allowed under strict stock policy.",
+        message:
+          "Negative opening quantity is not allowed under strict stock policy.",
       });
     }
 
-    if (selling && purchase && selling.gt(ZERO) && purchase.gt(ZERO) && selling.lt(purchase)) {
+    if (
+      selling &&
+      purchase &&
+      selling.gt(ZERO) &&
+      purchase.gt(ZERO) &&
+      selling.lt(purchase)
+    ) {
       anomalies.push({
         code: "NEGATIVE_MARGIN",
         tier: "ADVISORY_WARNING",
@@ -211,10 +229,11 @@ export function detectRowAnomalies(
 
     const activeRate = selling ?? purchase;
     if (activeRate && activeRate.gt(ZERO) && input.medianStats) {
-      const cat = (values.stockGroup ?? values.category ?? "").trim().toLowerCase();
+      const cat = (values.stockGroup ?? values.category ?? "")
+        .trim()
+        .toLowerCase();
       const catStat = cat ? input.medianStats.byCategory.get(cat) : undefined;
-      const median =
-        catStat?.median ?? input.medianStats.globalMedian;
+      const median = catStat?.median ?? input.medianStats.globalMedian;
       if (median && median.gt(ZERO)) {
         if (activeRate.gte(median.times(TEN))) {
           const factor = activeRate.div(median).toDecimalPlaces(1).toString();
