@@ -9,6 +9,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@coridawn/ui/components/ui/menu";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { toastManager } from "@coridawn/ui/components/ui/toast";
 import {
   ArrowDownIcon,
@@ -83,27 +88,34 @@ export function SidebarRowMenu({
 
   return (
     <Menu open={open} onOpenChange={onOpenChange}>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="tertiary"
-            size="icon"
-            aria-label={`More actions for ${label}`}
-            data-row-menu-trigger={targetKey}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            className={cn(
-              "size-5 shrink-0 rounded-md text-shell-text-muted transition-colors duration-fast hover:bg-chrome-hover hover:text-chrome-fg",
-              className,
-            )}
-          />
-        }
-      >
-        <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
-      </MenuTrigger>
+      <Tooltip disabled={open}>
+        <MenuTrigger
+          render={
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="icon"
+                  aria-label={`More actions for ${label}`}
+                  data-row-menu-trigger={targetKey}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  className={cn(
+                    "size-5 shrink-0 rounded-md text-shell-text-muted transition-colors duration-fast hover:bg-chrome-hover hover:text-chrome-fg",
+                    className,
+                  )}
+                />
+              }
+            />
+          }
+        >
+          <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
+        </MenuTrigger>
+        <TooltipPopup side="right">More actions</TooltipPopup>
+      </Tooltip>
 
       <MenuPopup side="right" align="start" sideOffset={8} className="w-48">
         {fav.favoritesEnabled && (

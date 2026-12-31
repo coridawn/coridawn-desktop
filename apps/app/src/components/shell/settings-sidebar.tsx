@@ -24,6 +24,11 @@ import {
   InputGroupInput,
 } from "@coridawn/ui/components/ui/input-group";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   ChevronLeftIcon,
   SearchIcon,
   XIcon,
@@ -161,16 +166,23 @@ export function SettingsSidebar({
             />
             {query && (
               <InputGroupAddon align="inline-end">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon-sm"
-                  onClick={() => setQuery("")}
-                  aria-label="Clear search"
-                  className="size-5 rounded-full text-shell-text-muted hover:bg-transparent hover:text-chrome-fg active:bg-transparent data-pressed:bg-transparent"
-                >
-                  <XIcon className="size-3" aria-hidden="true" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon-sm"
+                        onClick={() => setQuery("")}
+                        aria-label="Clear search"
+                        className="size-5 rounded-full text-shell-text-muted hover:bg-transparent hover:text-chrome-fg active:bg-transparent data-pressed:bg-transparent"
+                      >
+                        <XIcon className="size-3" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <TooltipPopup side="top">Clear search</TooltipPopup>
+                </Tooltip>
               </InputGroupAddon>
             )}
           </InputGroup>

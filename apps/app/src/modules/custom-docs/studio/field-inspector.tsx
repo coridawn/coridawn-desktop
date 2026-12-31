@@ -165,10 +165,10 @@ export function FieldInspector({
             {STUDIO_AUDIENCES.map((aud) => (
               <SelectItem key={aud} value={aud}>
                 {aud === "both"
-                  ? "Both Founder & CA Pro"
+                  ? "Both Business & Accountant"
                   : aud === "founder"
-                    ? "Founder only"
-                    : "CA Pro only"}
+                    ? "Business only"
+                    : "Accountant only"}
               </SelectItem>
             ))}
           </SelectPopup>

@@ -32,6 +32,11 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   BookOpenIcon,
   BuildingIcon,
   CalculatorIcon,
@@ -1087,34 +1092,50 @@ export function CommandPalette({
             className="flex-1 text-sm"
           />
           {query && (
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon-sm"
-              aria-label="Clear search"
-              onClick={() => {
-                setQuery("");
-                inputRef.current?.focus();
-              }}
-              className="size-7 rounded-full text-muted-foreground hover:text-foreground"
-            >
-              <XIcon className="size-4" aria-hidden="true" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="icon-sm"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setQuery("");
+                      inputRef.current?.focus();
+                    }}
+                    className="size-7 rounded-full text-muted-foreground hover:text-foreground"
+                  >
+                    <XIcon className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>Clear search</TooltipPopup>
+            </Tooltip>
           )}
           <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant={hiddenCategories.size > 0 ? "secondary" : "tertiary"}
-                  size="icon-sm"
-                  aria-label="Filter result types"
-                  className="size-7 rounded-full text-muted-foreground hover:text-foreground"
-                />
-              }
-            >
-              <FilterIcon className="size-4" aria-hidden="true" />
-            </PopoverTrigger>
+            <Tooltip>
+              <PopoverTrigger
+                render={
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant={
+                          hiddenCategories.size > 0 ? "secondary" : "tertiary"
+                        }
+                        size="icon-sm"
+                        aria-label="Filter result types"
+                        className="size-7 rounded-full text-muted-foreground hover:text-foreground"
+                      />
+                    }
+                  />
+                }
+              >
+                <FilterIcon className="size-4" aria-hidden="true" />
+              </PopoverTrigger>
+              <TooltipPopup>Filter result types</TooltipPopup>
+            </Tooltip>
             <PopoverContent
               align="end"
               sideOffset={6}
@@ -1348,10 +1369,7 @@ export function CommandPalette({
                   </span>
                   <Kbd className="inline-flex items-center gap-1">
                     <span>Ctrl</span>
-                    <CornerDownLeftIcon
-                      className="size-3"
-                      aria-hidden="true"
-                    />
+                    <CornerDownLeftIcon className="size-3" aria-hidden="true" />
                   </Kbd>
                 </Button>
               </div>

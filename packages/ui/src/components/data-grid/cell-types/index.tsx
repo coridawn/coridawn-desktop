@@ -6,22 +6,15 @@
  */
 
 import React, { useState, useRef, useEffect } from "react";
+import Decimal from "decimal.js";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@coridawn/ui/components/ui/select";
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
 } from "@coridawn/ui/components/ui/popover";
 import { Input } from "@coridawn/ui/components/ui/input";
-import { Textarea } from "@coridawn/ui/components/ui/textarea";
 import { Calendar } from "@coridawn/ui/components/ui/calendar";
 import { cn } from "@coridawn/ui/lib/utils";
 import {
@@ -31,15 +24,46 @@ import {
   PaperclipIcon,
   StarIcon,
   TrendingUpIcon,
+  CheckIcon,
+  SearchIcon,
+  ExpandCellIcon,
 } from "@coridawn/ui/components/ui/icons";
 import type {
+  BadgeStatusVariant,
   CellRendererProps,
   CellEditorProps,
   CellType,
   CellTypeConfig,
   ColumnDataType,
+  SelectOptionItem,
 } from "../types";
 import { parseExpression } from "../utils/expressionParser";
+
+/**
+ * Strips insignificant trailing zeros from Postgres numeric strings using decimal.js.
+ * E.g. "72000.000000" -> "72000", "72000.500000" -> "72000.50", "0.000000" -> "0".
+ */
+export function stripTrailingZeros(raw: unknown): string {
+  if (raw === null || raw === undefined) return "";
+  const str = String(raw).replace(/,/g, "").replace(/[₹\s]/g, "").trim();
+  if (!str) return "";
+  try {
+    const dec = new Decimal(str);
+    if (!dec.isFinite()) return str;
+    if (dec.isZero()) return "0";
+    // Preserve up to 2 decimals when a non-integer has tenths (e.g. 72000.5 -> 72000.50),
+    // otherwise trim trailing zeros past the decimal point.
+    const normalized = dec.toFixed();
+    if (!normalized.includes(".")) return normalized;
+    const trimmed = normalized.replace(/\.?0+$/, "");
+    const [intPart = "0", fracPart] = trimmed.split(".");
+    if (!fracPart) return intPart;
+    if (fracPart.length === 1) return `${intPart}.${fracPart}0`;
+    return `${intPart}.${fracPart}`;
+  } catch {
+    return str;
+  }
+}
 
 // ============================================================================
 // Type definitions
@@ -183,14 +207,16 @@ const renderers: Record<
     <span className="tabular-nums text-right">{formatPercent(value)}</span>
   ),
 
-  date: ({ value }) => <span className="text-center">{formatDate(value)}</span>,
+  date: ({ value }) => (
+    <span className="text-left tabular-nums">{formatDate(value)}</span>
+  ),
 
   dateTime: ({ value }) => (
-    <span className="text-center">{formatDateTime(value)}</span>
+    <span className="text-left tabular-nums">{formatDateTime(value)}</span>
   ),
 
   boolean: ({ value }) => (
-    <div className="flex items-center justify-center">
+    <div className="flex items-center justify-start">
       <Checkbox
         checked={value === true || value === "true" || value === 1}
         disabled
@@ -430,38 +456,54 @@ function TextEditor({
   onChange,
   onCommit,
   onCancel,
-  row: _row,
-  column: _column,
+  row,
+  column,
   isFocused: _isFocused,
 }: CellEditorProps) {
   const ref = useRef<HTMLInputElement>(null);
+  const [localValue, setLocalValue] = useState(() => {
+    if (column?.meta?.formatEditValue) {
+      return column.meta.formatEditValue(value, row);
+    }
+    if (column?.formatEditValue) {
+      return column.formatEditValue(value, row);
+    }
+    return String(value ?? "");
+  });
 
   useEffect(() => {
     ref.current?.focus();
-    ref.current?.select();
+    const len = ref.current?.value.length ?? 0;
+    if (len > 1) {
+      ref.current?.select();
+    } else {
+      ref.current?.setSelectionRange(len, len);
+    }
   }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      onCommit();
+    if (e.key === "Enter" || e.key === "Tab") {
+      return;
     } else if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       onCancel();
-    } else if (e.key === "Tab") {
-      e.preventDefault();
-      onCommit();
     }
   };
 
   return (
-    <Input
+    <input
       ref={ref}
-      value={String(value ?? "")}
-      onChange={(e) => onChange(e.target.value)}
+      type="text"
+      aria-label={column?.label ?? column?.meta?.label ?? "Edit cell"}
+      value={localValue}
+      onChange={(e) => {
+        setLocalValue(e.target.value);
+        onChange(e.target.value);
+      }}
       onKeyDown={handleKeyDown}
       onBlur={onCommit}
-      className="w-full h-full bg-transparent border-0 focus:ring-0 text-sm"
+      className="cd-grid-cell-editor-flush text-left"
     />
   );
 }
@@ -472,37 +514,85 @@ function LongTextEditor({
   onCommit,
   onCancel,
   row: _row,
-  column: _column,
+  column,
   isFocused: _isFocused,
 }: CellEditorProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     ref.current?.focus();
+    const len = ref.current?.value.length ?? 0;
+    ref.current?.setSelectionRange(len, len);
   }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       onCancel();
     } else if (e.key === "Tab") {
       e.preventDefault();
       onCommit();
     }
-    // Enter creates new line in textarea
   };
 
   return (
-    <Textarea
-      ref={ref}
-      value={String(value ?? "")}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={handleKeyDown}
-      onBlur={onCommit}
-      className="w-full h-full bg-transparent border-0 focus:ring-0 text-sm resize-none"
-      rows={3}
-    />
+    <div
+      className="cd-grid-cell-popout"
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between border-b border-grid-border px-2.5 py-1.5">
+        <span className="text-xs font-medium text-muted-foreground">
+          {column?.label ?? column?.meta?.label ?? "Notes"}
+        </span>
+        <span
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+          title="Press Esc to cancel or click outside to save"
+        >
+          <ExpandCellIcon className="size-3" aria-hidden="true" />
+          <span>Shift+Space</span>
+        </span>
+      </div>
+      <textarea
+        ref={ref}
+        aria-label={column?.label ?? column?.meta?.label ?? "Edit cell"}
+        value={String(value ?? "")}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={handleKeyDown}
+        onBlur={onCommit}
+        className="min-h-24 w-full flex-1 resize-y border-0 bg-transparent p-2.5 text-sm leading-relaxed text-foreground outline-none"
+        rows={4}
+      />
+    </div>
   );
+}
+
+function resolveNumericEditValue(
+  rawInput: string,
+  decimals: number,
+  parseFn?: (input: string) => unknown,
+): string {
+  const cleaned = rawInput.replace(/,/g, "").replace(/[₹\s]/g, "").trim();
+  if (!cleaned) return "";
+  if (parseFn) {
+    const parsed = parseFn(cleaned);
+    return parsed === null || parsed === undefined ? "" : String(parsed);
+  }
+  const exprResult = parseExpression(cleaned);
+  if (exprResult.success) {
+    try {
+      return new Decimal(exprResult.value).toFixed(decimals);
+    } catch {
+      return cleaned;
+    }
+  }
+  try {
+    const dec = new Decimal(cleaned);
+    return dec.isFinite() ? dec.toFixed(decimals) : cleaned;
+  } catch {
+    return cleaned;
+  }
 }
 
 function NumberEditor({
@@ -510,48 +600,47 @@ function NumberEditor({
   onChange,
   onCommit,
   onCancel,
-  row: _row,
+  row,
   column,
   isFocused: _isFocused,
-}: CellEditorProps) {
+  currencyPrefix,
+}: CellEditorProps & { currencyPrefix?: string }) {
   const ref = useRef<HTMLInputElement>(null);
-  const [localValue, setLocalValue] = useState(String(value ?? ""));
+  const formatFn = column?.meta?.formatEditValue ?? column?.formatEditValue;
+  const parseFn = column?.meta?.parseEditValue ?? column?.parseEditValue;
+  const [localValue, setLocalValue] = useState(() =>
+    formatFn ? formatFn(value, row) : stripTrailingZeros(value),
+  );
   const decimals = column?.cellTypeConfig?.decimalPlaces ?? 2;
 
   useEffect(() => {
     ref.current?.focus();
-    ref.current?.select();
+    const len = ref.current?.value.length ?? 0;
+    if (len > 1) {
+      ref.current?.select();
+    } else {
+      ref.current?.setSelectionRange(len, len);
+    }
   }, []);
 
+  const syncParsed = (raw: string) => {
+    const resolved = resolveNumericEditValue(
+      raw,
+      decimals,
+      parseFn ? (inp) => parseFn(inp, row) : undefined,
+    );
+    onChange(resolved);
+    return resolved;
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      // Try to parse as expression first
-      const result = parseExpression(localValue);
-      if (result.success) {
-        onChange(result.value.toFixed(decimals));
-      } else {
-        const num = parseFloat(localValue);
-        if (!isNaN(num)) {
-          onChange(num.toFixed(decimals));
-        }
-      }
-      onCommit();
+    if (e.key === "Enter" || e.key === "Tab") {
+      syncParsed(localValue);
+      return;
     } else if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       onCancel();
-    } else if (e.key === "Tab") {
-      e.preventDefault();
-      const result = parseExpression(localValue);
-      if (result.success) {
-        onChange(result.value.toFixed(decimals));
-      } else {
-        const num = parseFloat(localValue);
-        if (!isNaN(num)) {
-          onChange(num.toFixed(decimals));
-        }
-      }
-      onCommit();
     }
   };
 
@@ -560,26 +649,49 @@ function NumberEditor({
     onChange(e.target.value);
   };
 
+  if (currencyPrefix) {
+    return (
+      <div className="flex h-full w-full items-center bg-transparent">
+        <span
+          aria-hidden="true"
+          className="select-none ps-3 text-label text-muted-foreground"
+        >
+          {currencyPrefix}
+        </span>
+        <input
+          ref={ref}
+          type="text"
+          inputMode="decimal"
+          aria-label={column?.label ?? column?.meta?.label ?? "Edit amount"}
+          value={localValue}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          onBlur={() => {
+            syncParsed(localValue);
+            onCommit();
+          }}
+          className="cd-grid-cell-editor-flush min-w-0 flex-1 ps-1 text-right tabular-nums"
+          placeholder="0"
+        />
+      </div>
+    );
+  }
+
   return (
-    <Input
+    <input
       ref={ref}
+      type="text"
+      inputMode="decimal"
+      aria-label={column?.label ?? column?.meta?.label ?? "Edit number"}
       value={localValue}
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       onBlur={() => {
-        const result = parseExpression(localValue);
-        if (result.success) {
-          onChange(result.value.toFixed(decimals));
-        } else {
-          const num = parseFloat(localValue);
-          if (!isNaN(num)) {
-            onChange(num.toFixed(decimals));
-          }
-        }
+        syncParsed(localValue);
         onCommit();
       }}
-      className="w-full h-full bg-transparent border-0 focus:ring-0 text-sm text-right tabular-nums"
-      placeholder="0.00"
+      className="cd-grid-cell-editor-flush text-right tabular-nums"
+      placeholder="0"
     />
   );
 }
@@ -593,7 +705,10 @@ function MoneyEditor({
   column,
   isFocused,
 }: CellEditorProps) {
-  // Similar to NumberEditor but with currency symbol
+  const symbol =
+    column?.meta?.currencySymbol ??
+    column?.currencySymbol ??
+    (column?.cellTypeConfig?.currency === "USD" ? "$" : "₹");
   return (
     <NumberEditor
       value={value}
@@ -603,6 +718,7 @@ function MoneyEditor({
       row={row}
       column={column}
       isFocused={isFocused}
+      currencyPrefix={symbol}
     />
   );
 }
@@ -814,42 +930,165 @@ function StatusEditor({
   column,
   isFocused: _isFocused,
 }: CellEditorProps) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const variants = column?.statusVariants ?? {};
-  const options = Object.entries(variants).map(([key]) => key);
+  const [open, setOpen] = useState(true);
+  const [query, setQuery] = useState("");
+  const [activeIdx, setActiveIdx] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const options: SelectOptionItem[] = React.useMemo(() => {
+    const explicit = column?.meta?.selectOptions ?? column?.selectOptions;
+    if (explicit && explicit.length > 0) return explicit;
+    const enumVals = column?.meta?.enumValues ?? column?.enumValues;
+    if (enumVals && enumVals.length > 0) {
+      return enumVals.map((ev) => ({
+        value: ev.value,
+        label: ev.label,
+        variant: (column?.meta?.statusVariants?.[ev.value] ??
+          column?.statusVariants?.[ev.value] ??
+          "secondary") as BadgeStatusVariant,
+      }));
+    }
+    const variants =
+      column?.meta?.statusVariants ?? column?.statusVariants ?? {};
+    return Object.entries(variants).map(([key, variant]) => ({
+      value: key,
+      label: key.charAt(0).toUpperCase() + key.slice(1),
+      variant: variant as BadgeStatusVariant,
+    }));
+  }, [column]);
+
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        opt.value.toLowerCase().includes(q),
+    );
+  }, [options, query]);
+
+  const currentStr = String(value ?? "");
 
   useEffect(() => {
-    ref.current?.focus();
+    const t = window.setTimeout(() => searchRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
   }, []);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onCancel();
-    } else if (e.key === "Tab") {
-      e.preventDefault();
-      onCommit();
-    }
+  const selectOption = (opt: SelectOptionItem) => {
+    onChange(opt.value);
+    setOpen(false);
+    // Defer commit slightly so React state & inlineEdit ref receive opt.value first
+    window.setTimeout(() => onCommit(), 0);
   };
 
   return (
-    <Select value={String(value ?? "")} onValueChange={onChange}>
-      <SelectTrigger
-        ref={ref}
-        onKeyDown={handleKeyDown}
-        onBlur={onCommit}
-        className="w-full h-full"
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) onCancel();
+      }}
+    >
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="flex h-full w-full items-center justify-between gap-2 px-3 text-left text-label text-foreground outline-none"
+          >
+            <span className="truncate">
+              {options.find((o) => o.value === currentStr)?.label ??
+                (currentStr || "Select…")}
+            </span>
+          </button>
+        }
+      />
+      <PopoverContent
+        align="start"
+        sideOffset={2}
+        className="w-56 p-1.5"
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
       >
-        <SelectValue placeholder="Select status" />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((opt) => (
-          <SelectItem key={opt} value={opt}>
-            {opt.charAt(0).toUpperCase() + opt.slice(1)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        <div className="mb-1 flex items-center gap-1.5 border-b border-grid-border px-2 pb-1.5">
+          <SearchIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            ref={searchRef}
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIdx(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActiveIdx((i) => Math.min(filtered.length - 1, i + 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActiveIdx((i) => Math.max(0, i - 1));
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                const picked = filtered[activeIdx];
+                if (picked) selectOption(picked);
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpen(false);
+                onCancel();
+              }
+            }}
+            placeholder="Find an option..."
+            aria-label="Filter options"
+            className="w-full border-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+          />
+        </div>
+        <div
+          role="listbox"
+          aria-label={column?.label ?? "Options"}
+          className="flex max-h-56 flex-col gap-0.5 overflow-y-auto"
+        >
+          {filtered.length === 0 ? (
+            <div className="px-2 py-2 text-xs text-muted-foreground">
+              No matching options
+            </div>
+          ) : (
+            filtered.map((opt, idx) => {
+              const isSelected =
+                opt.value === currentStr || opt.label === currentStr;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => selectOption(opt)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left text-xs transition-colors",
+                    idx === activeIdx
+                      ? "bg-surface-hover"
+                      : "hover:bg-surface-hover",
+                  )}
+                >
+                  <Badge variant={opt.variant ?? "secondary"}>
+                    {opt.label}
+                  </Badge>
+                  {isSelected && (
+                    <CheckIcon
+                      className="size-3.5 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

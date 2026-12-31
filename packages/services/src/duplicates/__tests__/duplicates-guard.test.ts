@@ -134,32 +134,46 @@ describe("Duplicate Guard DB integration, concurrency, RLS & latency", () => {
     ).rejects.toMatchObject({ code: "DUPLICATE_HARD_BLOCK" });
   });
 
-  it("enforces soft acknowledgement when enforceSoftAck=true and logs override in DB", async () => {
+  it("suppresses size-variant false positives and logs soft-duplicate overrides in DB", async () => {
     await stockMasters.createItem(scopeA, {
       name: `PVC Pipe 20mm Heavy ${stamp}`,
       unitId: unitNosId,
     });
 
+    // Variant difference (20mm vs 25mm) passes silently without false duplicate alerts
+    const variantItem = await stockMasters.createItem(scopeA, {
+      name: `PVC Pipe 25mm Heavy ${stamp}`,
+      unitId: unitNosId,
+      enforceSoftAck: true,
+    });
+    expect(variantItem.id).toBeTruthy();
+
+    await stockMasters.createItem(scopeA, {
+      name: `Samsung Galaxy S24 Ultra ${stamp}`,
+      unitId: unitNosId,
+    });
+
     await expect(
       stockMasters.createItem(scopeA, {
-        name: `PVC Pipe 25mm Heavy ${stamp}`,
+        name: `Samung Galaxy S24 Ultra ${stamp}`,
         unitId: unitNosId,
         enforceSoftAck: true,
       }),
     ).rejects.toMatchObject({ code: "DUPLICATE_SOFT_ACK_REQUIRED" });
 
     const preCheck = await checkDuplicates(scopeA, "stock_item", {
-      name: `PVC Pipe 25mm Heavy ${stamp}`,
+      name: `Samung Galaxy S24 Ultra ${stamp}`,
     });
     expect(preCheck.hard).toHaveLength(0);
     expect(preCheck.soft.length).toBeGreaterThan(0);
 
     const created = await stockMasters.createItem(scopeA, {
-      name: `PVC Pipe 25mm Heavy ${stamp}`,
+      name: `Samung Galaxy S24 Ultra ${stamp}`,
       unitId: unitNosId,
       enforceSoftAck: true,
       acknowledgeSimilar: true,
       acknowledgedMatchIds: preCheck.soft.map((m) => m.id),
+      userRole: "accountant",
     });
     expect(created.id).toBeTruthy();
 

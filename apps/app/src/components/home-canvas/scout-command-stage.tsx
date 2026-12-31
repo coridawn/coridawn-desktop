@@ -4,6 +4,11 @@ import * as React from "react";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   ArrowRightIcon,
   FileTextIcon,
   HistoryIcon,
@@ -435,20 +440,28 @@ export function ScoutCommandStage({
             {/* Clean Sidekick Footer Row — uniform h-control-sm height and size-4 icons */}
             <div className="mt-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon"
-                  aria-label="Open Scout Assistant"
-                  onClick={() =>
-                    handleSubmit(
-                      value.trim() || "How can you help with my books today?",
-                    )
-                  }
-                  className="size-control-sm bg-ai-surface/80 text-ai hover:bg-ai-surface"
-                >
-                  <SparklesIcon className="size-4" aria-hidden="true" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
+                        aria-label="Open Scout Assistant"
+                        onClick={() =>
+                          handleSubmit(
+                            value.trim() ||
+                              "How can you help with my books today?",
+                          )
+                        }
+                        className="size-control-sm bg-ai-surface/80 text-ai hover:bg-ai-surface"
+                      >
+                        <SparklesIcon className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <TooltipPopup>Open Scout Assistant</TooltipPopup>
+                </Tooltip>
 
                 <Button
                   type="button"
@@ -482,16 +495,25 @@ export function ScoutCommandStage({
 
                 <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
 
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  size="icon"
-                  aria-label="Attach bill, receipt, or bank statement"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="size-control-sm"
-                >
-                  <PlusIcon className="size-4" aria-hidden="true" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="icon"
+                        aria-label="Attach bill, receipt, or bank statement"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="size-control-sm"
+                      >
+                        <PlusIcon className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <TooltipPopup>
+                    Attach bill, receipt, or bank statement
+                  </TooltipPopup>
+                </Tooltip>
 
                 {isListening ? (
                   <Button
@@ -517,29 +539,43 @@ export function ScoutCommandStage({
                     <span>Listening</span>
                   </Button>
                 ) : (
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="icon"
-                    aria-label="Voice input"
-                    onClick={toggleMic}
-                    className="size-control-sm"
-                  >
-                    <MicIcon className="size-4" aria-hidden="true" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="tertiary"
+                          size="icon"
+                          aria-label="Voice input"
+                          onClick={toggleMic}
+                          className="size-control-sm"
+                        >
+                          <MicIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>Voice input</TooltipPopup>
+                  </Tooltip>
                 )}
 
                 {value.trim().length > 0 && (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="icon"
-                    aria-label="Send to Scout"
-                    onClick={() => handleSubmit()}
-                    className="size-control-sm"
-                  >
-                    <SendIcon className="size-4" aria-hidden="true" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="icon"
+                          aria-label="Send to Scout"
+                          onClick={() => handleSubmit()}
+                          className="size-control-sm"
+                        >
+                          <SendIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>Send to Scout (Enter)</TooltipPopup>
+                  </Tooltip>
                 )}
               </div>
             </div>

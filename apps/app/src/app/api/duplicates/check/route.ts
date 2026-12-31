@@ -3,6 +3,7 @@ import {
   checkDuplicates,
   duplicateCheckRequestSchema,
 } from "@coridawn/services/duplicates";
+import { authorize } from "@coridawn/services/security";
 import { isTrustedAppOrigin } from "@/lib/request-security";
 import { reportScope, resolveTenant } from "@/lib/tenant-context";
 
@@ -105,8 +106,15 @@ export async function POST(req: Request) {
     },
   );
 
-  return NextResponse.json(result, {
-    status: 200,
-    headers: { "Cache-Control": "no-store" },
-  });
+  return NextResponse.json(
+    {
+      ...result,
+      canOverrideDuplicates: authorize(tenant.role, "duplicates.override")
+        .allowed,
+    },
+    {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
 }

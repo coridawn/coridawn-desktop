@@ -1122,6 +1122,7 @@ export function resolveImportRowPolicy(params: {
   enforceSoftAck: boolean;
   acknowledgeSimilar: boolean;
   acknowledgedMatchIds?: string[];
+  overrideReason?: string | null;
   autoRename: boolean;
 } {
   const { resolution, existingId, duplicateMode } = params;
@@ -1151,6 +1152,7 @@ export function resolveImportRowPolicy(params: {
       enforceSoftAck: true,
       acknowledgeSimilar: resolution.action === "create_anyway",
       acknowledgedMatchIds: resolution.acknowledgedMatchIds,
+      overrideReason: resolution.reason ?? null,
       autoRename: false,
     };
   }
@@ -1198,6 +1200,7 @@ export async function commitExtendedMasterRows(params: {
   validRows: TransformRowsResult["validRows"];
   duplicateMode: "skip" | "update" | "create";
   jobId: string;
+  userRole?: string | null;
   rowResolutions?: Record<number, ImportRowResolutionChoice>;
   rawRowsByNumber?: Map<number, string[]>;
   unitConversions?: WorkbookUnitConversionRow[];
@@ -2212,6 +2215,9 @@ export async function commitExtendedMasterRows(params: {
         enforceSoftAck: policy.enforceSoftAck,
         acknowledgeSimilar: policy.acknowledgeSimilar,
         acknowledgedMatchIds: policy.acknowledgedMatchIds,
+        overrideReason: policy.overrideReason,
+        userRole: params.userRole,
+        importBatchId: jobId,
       };
 
       try {

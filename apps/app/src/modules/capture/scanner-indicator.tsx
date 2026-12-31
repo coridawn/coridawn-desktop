@@ -18,6 +18,11 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import { Switch } from "@coridawn/ui/components/ui/switch";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { clampInterKeyMs } from "./burst-detector";
 import { useOptionalCaptureContext } from "./capture-provider";
 
@@ -31,6 +36,7 @@ const INTER_KEY_PRESETS = [
 export function ScannerIndicator({ className }: { className?: string } = {}) {
   const capture = useOptionalCaptureContext();
   const [pulseActive, setPulseActive] = React.useState(false);
+  const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!capture?.lastCapturedAt) return;
@@ -78,31 +84,43 @@ export function ScannerIndicator({ className }: { className?: string } = {}) {
             : "Scanner idle";
 
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            aria-label={`${pillLabel} — hardware scanner settings`}
-            className={
-              className
-                ? `gap-1.5 whitespace-nowrap ${className}`
-                : "gap-1.5 whitespace-nowrap"
-            }
-            data-testid="scanner-indicator"
-            size="sm"
-            variant="tertiary"
-          >
-            {phoneLive ? (
-              <PhoneIcon aria-hidden="true" className="size-3.5 text-primary" />
-            ) : (
-              <QrCodeIcon aria-hidden="true" className="size-3.5" />
-            )}
-            <Badge size="xs" variant={pillBadgeVariant}>
-              {pillLabel}
-            </Badge>
-          </Button>
-        }
-      />
+    <Popover open={open} onOpenChange={setOpen}>
+      <Tooltip disabled={open}>
+        <PopoverTrigger
+          render={
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label={`${pillLabel}: hardware scanner settings`}
+                  className={
+                    className
+                      ? `gap-1.5 whitespace-nowrap ${className}`
+                      : "gap-1.5 whitespace-nowrap"
+                  }
+                  data-testid="scanner-indicator"
+                  size="sm"
+                  variant="tertiary"
+                >
+                  {phoneLive ? (
+                    <PhoneIcon
+                      aria-hidden="true"
+                      className="size-3.5 text-primary"
+                    />
+                  ) : (
+                    <QrCodeIcon aria-hidden="true" className="size-3.5" />
+                  )}
+                  <Badge size="xs" variant={pillBadgeVariant}>
+                    {pillLabel}
+                  </Badge>
+                </Button>
+              }
+            />
+          }
+        />
+        <TooltipPopup side="bottom" sideOffset={6}>
+          {pillLabel}: Hardware &amp; phone scanner settings
+        </TooltipPopup>
+      </Tooltip>
 
       <PopoverContent align="end" className="w-80">
         <PopoverHeader>

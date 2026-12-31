@@ -18,11 +18,8 @@ import {
 } from "@coridawn/ui/components/ui/hierarchical-combobox";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
-import {
-  Loader2Icon,
-  ListTreeIcon,
-  PlusIcon,
-} from "@coridawn/ui/components/ui/icons";
+import { ListTreeIcon, PlusIcon } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import type {
   ControlSize,
   ControlVariant,
@@ -355,9 +352,9 @@ export function AccountGroupCombobox({
         invalid={invalid}
         leadingIcon={
           loading ? (
-            <Loader2Icon
+            <Spinner
               aria-hidden="true"
-              className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none"
+              className="size-4 text-muted-foreground"
             />
           ) : (
             <ListTreeIcon

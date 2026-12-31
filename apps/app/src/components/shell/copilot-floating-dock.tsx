@@ -4,6 +4,11 @@ import * as React from "react";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { Input } from "@coridawn/ui/components/ui/input";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   MicIcon,
   PanelLeftIcon,
   PlusIcon,
@@ -81,16 +86,27 @@ export function CopilotFloatingDock({
       >
         <div className="scout-prism-halo" aria-hidden="true" />
         <div className="scout-prism-rim" aria-hidden="true" />
-        <Button
-          type="button"
-          size="icon"
-          variant="tertiary"
-          aria-label="Open Coridawn Scout"
-          onClick={dockToPanel}
-          className="relative z-10 size-control-sm shrink-0 rounded-full bg-ai/10 text-ai hover:bg-ai/15"
-        >
-          <SparklesIcon className="size-4" weight="fill" aria-hidden="true" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                size="icon"
+                variant="tertiary"
+                aria-label="Open Coridawn Scout"
+                onClick={dockToPanel}
+                className="relative z-10 size-control-sm shrink-0 rounded-full bg-ai/10 text-ai hover:bg-ai/15"
+              >
+                <SparklesIcon
+                  className="size-4"
+                  weight="fill"
+                  aria-hidden="true"
+                />
+              </Button>
+            }
+          />
+          <TooltipPopup>Open Coridawn Scout</TooltipPopup>
+        </Tooltip>
 
         <Input
           value={draft}
@@ -105,39 +121,60 @@ export function CopilotFloatingDock({
         />
 
         <div className="relative z-10 flex shrink-0 items-center gap-0.5">
-          <Button
-            type="button"
-            size="icon"
-            variant="tertiary"
-            aria-label="New Scout task or attach"
-            onClick={dockToPanel}
-            className="size-control-sm"
-          >
-            <PlusIcon className="size-4" aria-hidden="true" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label="New Scout task or attach"
+                  onClick={dockToPanel}
+                  className="size-control-sm"
+                >
+                  <PlusIcon className="size-4" aria-hidden="true" />
+                </Button>
+              }
+            />
+            <TooltipPopup>New task or attach</TooltipPopup>
+          </Tooltip>
           <span className="h-4 w-px bg-border" aria-hidden="true" />
-          <Button
-            type="button"
-            size="icon"
-            variant="tertiary"
-            aria-label="Open Scout voice mode"
-            onClick={dockToPanel}
-            className="size-control-sm"
-          >
-            <MicIcon className="size-4" aria-hidden="true" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label="Open Scout voice mode"
+                  onClick={dockToPanel}
+                  className="size-control-sm"
+                >
+                  <MicIcon className="size-4" aria-hidden="true" />
+                </Button>
+              }
+            />
+            <TooltipPopup>Voice mode</TooltipPopup>
+          </Tooltip>
           <span className="h-4 w-px bg-border" aria-hidden="true" />
-          <Button
-            type="button"
-            size="icon"
-            variant="tertiary"
-            aria-label="Dock Scout side panel"
-            data-testid="copilot-dock-open-btn"
-            onClick={dockToPanel}
-            className="size-control-sm"
-          >
-            <PanelLeftIcon className="size-4" aria-hidden="true" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="tertiary"
+                  aria-label="Dock Scout side panel"
+                  data-testid="copilot-dock-open-btn"
+                  onClick={dockToPanel}
+                  className="size-control-sm"
+                >
+                  <PanelLeftIcon className="size-4" aria-hidden="true" />
+                </Button>
+              }
+            />
+            <TooltipPopup>Dock Scout panel (Ctrl+J)</TooltipPopup>
+          </Tooltip>
         </div>
       </form>
     </div>

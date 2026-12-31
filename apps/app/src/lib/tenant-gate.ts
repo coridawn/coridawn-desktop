@@ -14,6 +14,7 @@ import {
 } from "@coridawn/services";
 import {
   DuplicateGuardError,
+  DuplicateOverrideForbiddenError,
   type DuplicateMatch,
 } from "@coridawn/services/duplicates";
 import { sanitizeActionError } from "./safe-error";
@@ -143,6 +144,13 @@ export async function attempt<T>(
   try {
     return { ok: true, data: await work(gate.scope, gate.tenant) };
   } catch (err) {
+    if (err instanceof DuplicateOverrideForbiddenError) {
+      return {
+        ok: false,
+        error: err.message,
+        code: "ROLE_FORBIDDEN",
+      };
+    }
     if (err instanceof DuplicateGuardError) {
       return {
         ok: false,

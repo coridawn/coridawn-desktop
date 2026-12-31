@@ -20,7 +20,7 @@ export function InspectorRail({
     <aside
       data-slot="inspector-rail"
       className={cn(
-        "relative flex flex-col gap-5 pt-1 @[60rem]:sticky @[60rem]:top-20 @[60rem]:self-start @[60rem]:border-l @[60rem]:border-border-subdued @[60rem]:pl-6",
+        "relative flex flex-col gap-4 @[60rem]:sticky @[60rem]:top-18 @[60rem]:self-start @[60rem]:border-l @[60rem]:border-border-subdued @[60rem]:py-4 @[60rem]:px-6 cd-inspector-rail-sticky",
         className,
       )}
     >
@@ -58,9 +58,9 @@ export function InspectorSection({
       {title || action ? (
         <div className="flex items-center justify-between gap-2">
           {title ? (
-            <h3 className="text-label font-medium text-muted-foreground">
+            <h2 className="text-label font-medium text-muted-foreground">
               {title}
-            </h3>
+            </h2>
           ) : (
             <span />
           )}

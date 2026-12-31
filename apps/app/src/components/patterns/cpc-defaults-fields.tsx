@@ -384,9 +384,8 @@ export function CpcAnalysisDefaultsSection({
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            For shared expenses like Rent, Electricity, or Salaries —
-            auto-splits across cost centres immediately when selected on a
-            voucher.
+            For shared expenses like Rent, Electricity, or Salaries, splits
+            automatically across cost centres when selected on a voucher.
           </p>
         </div>
       )}

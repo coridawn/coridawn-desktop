@@ -235,7 +235,22 @@ export type FilterOperator =
  * Aggregate functions for footer/group totals.
  */
 export type AggregateFunction =
-  "sum" | "average" | "count" | "min" | "max" | "distinct" | "none";
+  | "sum"
+  | "average"
+  | "count"
+  | "min"
+  | "max"
+  | "distinct"
+  | "unique"
+  | "empty"
+  | "filled"
+  | "none";
+
+export interface SelectOptionItem {
+  value: string;
+  label: string;
+  variant?: BadgeStatusVariant;
+}
 
 /**
  * Group configuration.
@@ -318,6 +333,12 @@ export interface UnifiedColumnMeta<
   validateEdit?: (value: unknown, row: TData) => string | null;
   /** Aggregate function for footer */
   aggregate?: AggregateFunction;
+  /** Optional custom formatter for footer summary cells (e.g. "0 Pcs") */
+  formatSummary?: (
+    value: unknown,
+    fn: AggregateFunction,
+    rows: TData[],
+  ) => string;
   /** Optional raw numeric extractor for footer aggregates on custom-rendered columns */
   aggregateValue?: (row: TData) => number | string | null | undefined;
   /** Grouping configuration */
@@ -328,6 +349,14 @@ export interface UnifiedColumnMeta<
   filterOperators?: FilterOperator[];
   /** Enum options for filtering / editing */
   enumValues?: Array<{ value: string; label: string }>;
+  /** Options for searchable inline Combobox editor */
+  selectOptions?: SelectOptionItem[];
+  /** Plain-English helper tooltip shown beside column header */
+  helperText?: string;
+  /** Formats raw DB values (e.g. "72000.000000") into clean edit input text ("72000") */
+  formatEditValue?: (value: unknown, row: TData) => string;
+  /** Parses user input back before commit */
+  parseEditValue?: (input: string, row: TData) => unknown;
   /** Skeleton placeholder for loading rows */
   skeleton?: React.ReactNode;
   /** Allow absorbing extra horizontal container space */
@@ -363,6 +392,10 @@ export type DataGridColumnDef<TData extends RowData = Record<string, unknown>> =
     filterOperators?: FilterOperator[];
     reference?: ColumnReferenceConfig<TData>;
     enumValues?: Array<{ value: string; label: string }>;
+    selectOptions?: SelectOptionItem[];
+    helperText?: string;
+    formatEditValue?: (value: unknown, row: TData) => string;
+    parseEditValue?: (input: string, row: TData) => unknown;
     statusVariants?: Record<string, BadgeStatusVariant>;
     currencySymbol?: string;
     stickyOnMobile?: boolean;
@@ -375,6 +408,11 @@ export type DataGridColumnDef<TData extends RowData = Record<string, unknown>> =
     editable?: boolean | ((row: TData) => boolean);
     validateEdit?: (value: unknown, row: TData) => string | null;
     aggregate?: AggregateFunction;
+    formatSummary?: (
+      value: unknown,
+      fn: AggregateFunction,
+      rows: TData[],
+    ) => string;
     aggregateValue?: (row: TData) => number | string | null | undefined;
     group?: GroupConfig;
     meta?: UnifiedColumnMeta<TData>;
@@ -580,6 +618,22 @@ export interface DataGridProps<
   getRowId?: (row: TData, index: number) => string;
   /** Row click handler */
   onRowClick?: (row: TData) => void;
+  /** Opens a non-destructive Side-Peek inspector drawer for a row */
+  onOpenPeek?: (row: TData) => void;
+  /** Returns canonical detail URL for a row (supports Ctrl/Cmd+Click in new tab) */
+  getRowHref?: (row: TData) => string | undefined;
+  /** Duplicate row handler for context menu */
+  onDuplicateRow?: (row: TData) => void | Promise<void>;
+  /** Archive/deactivate row handler for context menu */
+  onArchiveRow?: (row: TData) => void | Promise<void>;
+  /** Delete row handler for context menu */
+  onDeleteRow?: (row: TData) => void | Promise<void>;
+  /** Singular human-readable entity label (e.g. "item") */
+  entityLabel?: string;
+  /** Plural human-readable entity label (e.g. "items") */
+  entityPluralLabel?: string;
+  /** Optional count badge shown beside the sub-row expansion toggle */
+  getSubRowCount?: (row: TData) => number;
   /** Saved views strip configuration */
   savedViews?: SavedGridView[];
   /** Optional ReactNode rendered as a unified view-tab header strip inside `.cd-grid-shell` above the toolbar */

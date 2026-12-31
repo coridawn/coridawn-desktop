@@ -1408,6 +1408,10 @@ export async function createLedger(
     acknowledgeSimilar?: boolean;
     acknowledgedMatchIds?: string[];
     enforceSoftAck?: boolean;
+    overrideReason?: string | null;
+    userRole?: string | null;
+    importBatchId?: string | null;
+    bypassRbacCheck?: boolean;
   },
 ): Promise<{ id: string }> {
   const input = createLedgerInputSchema.parse(rawInput);
@@ -1505,6 +1509,10 @@ export async function createLedger(
           acknowledgeSimilar: rawInput.acknowledgeSimilar,
           acknowledgedMatchIds: rawInput.acknowledgedMatchIds,
           enforceSoftAck: rawInput.enforceSoftAck,
+          overrideReason: rawInput.overrideReason,
+          userRole: rawInput.userRole,
+          importBatchId: rawInput.importBatchId,
+          bypassRbacCheck: rawInput.bypassRbacCheck,
         },
       );
       const caps = await getCpcSchemaCapsInTx(tx);
@@ -1594,6 +1602,10 @@ export async function updateLedger(
     acknowledgeSimilar?: boolean;
     acknowledgedMatchIds?: string[];
     enforceSoftAck?: boolean;
+    overrideReason?: string | null;
+    userRole?: string | null;
+    importBatchId?: string | null;
+    bypassRbacCheck?: boolean;
   },
 ): Promise<void> {
   assertUuid(input.id, "account");
@@ -1663,6 +1675,10 @@ export async function updateLedger(
         acknowledgeSimilar: input.acknowledgeSimilar,
         acknowledgedMatchIds: input.acknowledgedMatchIds,
         enforceSoftAck: input.enforceSoftAck,
+        overrideReason: input.overrideReason,
+        userRole: input.userRole,
+        importBatchId: input.importBatchId,
+        bypassRbacCheck: input.bypassRbacCheck,
       },
     );
     const caps = await getCpcSchemaCapsInTx(tx);

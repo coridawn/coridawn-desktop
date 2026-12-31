@@ -17,6 +17,11 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   BuildingIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -369,7 +374,16 @@ export function CompanySwitcherPopover({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={triggerNode} />
+      {mode === "rail" ? (
+        <Tooltip disabled={open}>
+          <PopoverTrigger render={<TooltipTrigger render={triggerNode} />} />
+          <TooltipPopup side="right">
+            {current ? `Switch company (${current.name})` : "Switch company"}
+          </TooltipPopup>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger render={triggerNode} />
+      )}
       <PopoverContent
         align="start"
         side={mode === "rail" ? "right" : "bottom"}

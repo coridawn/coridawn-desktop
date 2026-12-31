@@ -9,6 +9,11 @@ import {
   PopoverPopup,
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { PlusIcon, XIcon, EditIcon } from "@coridawn/ui/components/ui/icons";
 
 export interface SavedViewTabItem {
@@ -140,14 +145,14 @@ export function SavedViewTabs({
     <div
       data-slot="saved-view-tabs"
       className={cn(
-        "flex flex-wrap items-center justify-start gap-1.5 border-b border-border pb-2",
+        "flex w-full items-center justify-start gap-0 overflow-x-auto scrollbar-none border-b border-grid-border px-0",
         className,
       )}
     >
       <div
         role="tablist"
         aria-label="Saved views"
-        className="flex flex-wrap items-center gap-1.5"
+        className="flex items-center gap-0"
       >
         {allTabs.map((tab) => {
           const isActive = tab.id === value;
@@ -162,7 +167,7 @@ export function SavedViewTabs({
                   e.preventDefault();
                   handleRenameSubmit(tab.id);
                 }}
-                className="inline-flex items-center gap-1"
+                className="inline-flex items-center gap-1 py-1"
               >
                 <Input
                   size="sm"
@@ -181,19 +186,17 @@ export function SavedViewTabs({
 
           return (
             <React.Fragment key={tab.id}>
-              <Button
+              <button
                 type="button"
                 role="tab"
                 aria-selected={isActive}
                 data-active={isActive ? "" : undefined}
-                size="sm"
-                variant={isActive ? "secondary" : "tertiary"}
                 onClick={() => onValueChange(tab.id)}
                 className={cn(
-                  "font-medium transition-colors",
+                  "inline-flex h-10 shrink-0 items-center gap-1.5 px-3 text-label font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "font-semibold text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-fill-tertiary",
+                    ? "cd-view-tab-active font-semibold text-foreground"
+                    : "rounded-none text-muted-foreground hover:bg-surface-hover/70 hover:text-foreground",
                 )}
               >
                 <span>{tab.label}</span>
@@ -201,39 +204,53 @@ export function SavedViewTabs({
                   <span
                     data-qty=""
                     className={cn(
-                      "ml-1 inline-flex items-center justify-center rounded-full px-1.5 text-badge font-semibold tabular-nums",
+                      "inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-badge font-medium leading-none tabular-nums",
                       isActive
-                        ? "bg-surface text-foreground"
-                        : "bg-fill-secondary text-fill-secondary-foreground",
+                        ? "bg-primary/10 text-primary"
+                        : "bg-surface-secondary text-muted-foreground",
                     )}
                   >
                     {tab.count}
                   </span>
                 )}
-              </Button>
+              </button>
               {isCustom && isActive && (
                 <span role="none" className="inline-flex items-center gap-0.5">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="tertiary"
-                    aria-label={`Rename view ${tab.label}`}
-                    onClick={() => {
-                      setRenamingId(tab.id);
-                      setRenameText(tab.label);
-                    }}
-                  >
-                    <EditIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="tertiary"
-                    aria-label={`Delete view ${tab.label}`}
-                    onClick={(e) => handleDelete(tab.id, e)}
-                  >
-                    <XIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="tertiary"
+                          aria-label={`Rename view ${tab.label}`}
+                          onClick={() => {
+                            setRenamingId(tab.id);
+                            setRenameText(tab.label);
+                          }}
+                        >
+                          <EditIcon className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>Rename view</TooltipPopup>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="tertiary"
+                          aria-label={`Delete view ${tab.label}`}
+                          onClick={(e) => handleDelete(tab.id, e)}
+                        >
+                          <XIcon className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <TooltipPopup>Delete view</TooltipPopup>
+                  </Tooltip>
                 </span>
               )}
             </React.Fragment>
@@ -242,21 +259,26 @@ export function SavedViewTabs({
       </div>
 
       <Popover open={saveOpen} onOpenChange={setSaveOpen}>
-        <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              size="sm"
-              variant="tertiary"
-              aria-label="Save view"
-              title="Save current filters as a view"
-              className="px-2.5 text-muted-foreground hover:text-foreground"
-            >
-              <PlusIcon className="size-3.5" aria-hidden="true" />
-              <span>Save view</span>
-            </Button>
-          }
-        />
+        <Tooltip disabled={saveOpen}>
+          <PopoverTrigger
+            render={
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="tertiary"
+                    aria-label="New saved view"
+                    className="ms-1 size-7 shrink-0 rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <PlusIcon className="size-3.5" aria-hidden="true" />
+                  </Button>
+                }
+              />
+            }
+          />
+          <TooltipPopup>New saved view</TooltipPopup>
+        </Tooltip>
         <PopoverPopup align="start" className="w-64 p-3">
           <form onSubmit={handleCreateView} className="flex flex-col gap-2">
             <div className="text-xs font-semibold text-foreground">

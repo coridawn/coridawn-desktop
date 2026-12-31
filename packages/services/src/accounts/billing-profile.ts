@@ -194,7 +194,7 @@ export async function upsertAccountBillingProfile(
 ): Promise<AccountBillingProfileData> {
   const parsed = updateBillingProfileSchema.parse(raw);
 
-  let gstin = parsed.gstin?.trim().toUpperCase() || null;
+  const gstin = parsed.gstin?.trim().toUpperCase() || null;
   let stateCode = parsed.stateCode?.trim() || null;
 
   if (gstin) {
@@ -281,8 +281,6 @@ export async function getAccountUsageMetrics(
     let maxCompanies = realCompleted.length === 0 ? 1 : 0;
     let maxUsers = 0;
     let freeCaSeats = 0;
-    let teamMembers = 0;
-    let externalCaSeats = 0;
     let vouchersThisMonth = 0;
     const invoices: BillingInvoiceRecord[] = [];
     const seenUsers = new Set<string>();
@@ -409,8 +407,8 @@ export async function getAccountUsageMetrics(
       }
     }
 
-    teamMembers = seenUsers.size;
-    externalCaSeats = seenCaUsers.size;
+    const teamMembers = seenUsers.size;
+    const externalCaSeats = seenCaUsers.size;
     const fallback = getPlanCatalogEntry(bestPlanId);
 
     invoices.sort(

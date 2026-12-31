@@ -30,7 +30,9 @@ export type Permission =
   | "budget.manage"
   | "budget.approve"
   | "budget.override"
-  | "analysis.report.view";
+  | "analysis.report.view"
+  | "duplicates.override"
+  | "imports.override_duplicates";
 
 export interface RoleDefinition {
   role: "owner" | "admin" | "staff" | "ca_auditor" | "viewer";
@@ -67,6 +69,8 @@ export const ROLE_MATRIX: RoleDefinition[] = [
       "budget.approve",
       "budget.override",
       "analysis.report.view",
+      "duplicates.override",
+      "imports.override_duplicates",
     ],
   },
   {
@@ -94,6 +98,8 @@ export const ROLE_MATRIX: RoleDefinition[] = [
       "budget.approve",
       "budget.override",
       "analysis.report.view",
+      "duplicates.override",
+      "imports.override_duplicates",
     ],
   },
   {

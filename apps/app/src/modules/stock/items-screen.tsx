@@ -600,43 +600,82 @@ export function ItemsScreen({
 
   const handleCellEdit = useCallback(
     async (rowId: string, columnId: string, rawValue: unknown) => {
-      if (columnId !== "selling" && columnId !== "reorderLevel") {
-        return { success: false, error: "Field is read-only inline" };
-      }
       const target = bundle.items.find((i) => i.id === rowId);
       if (!target) {
         return { success: false, error: "Item not found" };
       }
-      const str = String(rawValue ?? "").trim();
-      let normalized: string | null = null;
-      if (str) {
-        try {
-          const dec = new Decimal(str);
-          if (dec.isNegative()) {
-            return { success: false, error: "Value cannot be negative" };
-          }
-          normalized = dec.toFixed(2);
-        } catch {
-          return { success: false, error: "Enter a valid number" };
-        }
+
+      if (columnId === "status") {
+        const nextActive = String(rawValue ?? "").toLowerCase() === "active";
+        if (nextActive === target.isActive) return { success: true };
+        const res = await setItemActiveAction(target.id, nextActive);
+        if (!res.ok) return { success: false, error: res.error };
+        invalidateGridResource("items");
+        router.refresh();
+        return { success: true };
       }
+
+      const str = String(rawValue ?? "").trim();
+      let nextName = target.name;
+      let nextHsn = target.hsnSac;
+      let nextSelling = target.sellingPrice;
+      let nextReorder = target.reorderLevel;
+      let nextGodown = target.defaultGodownId;
+      let nextType: "stock" | "service" | "non-stock" =
+        isServiceItem(target)
+          ? "service"
+          : isNonStockItem(target)
+            ? "non-stock"
+            : "stock";
+
+      if (columnId === "name") {
+        if (!str) return { success: false, error: "Item name is required" };
+        nextName = str;
+      } else if (columnId === "hsn") {
+        nextHsn = str || null;
+      } else if (columnId === "warehouseName") {
+        nextGodown = str || null;
+      } else if (columnId === "type") {
+        const normalizedType = str.toLowerCase();
+        if (normalizedType === "service") nextType = "service";
+        else if (normalizedType === "non-stock") nextType = "non-stock";
+        else nextType = "stock";
+      } else if (columnId === "selling" || columnId === "reorderLevel") {
+        let normalized: string | null = null;
+        if (str) {
+          try {
+            const dec = new Decimal(str.replace(/,/g, "").replace(/[₹\s]/g, ""));
+            if (dec.isNegative()) {
+              return { success: false, error: "Value cannot be negative" };
+            }
+            normalized = dec.toFixed(2);
+          } catch {
+            return { success: false, error: "Enter a valid number" };
+          }
+        }
+        if (columnId === "selling") nextSelling = normalized;
+        else nextReorder = normalized;
+      } else {
+        return { success: false, error: "Field is read-only inline" };
+      }
+
       const input: ItemInput = {
-        name: target.name,
+        itemType: nextType,
+        name: nextName,
         alias: target.alias,
         description: target.description,
         stockGroupId: target.stockGroupId,
         unitId: target.unitId,
-        hsnSac: target.hsnSac,
-        sellingPrice: columnId === "selling" ? normalized : target.sellingPrice,
+        hsnSac: nextHsn,
+        sellingPrice: nextSelling,
         buyingPrice: target.buyingPrice,
         mrp: target.mrp,
-        reorderLevel:
-          columnId === "reorderLevel" ? normalized : target.reorderLevel,
+        reorderLevel: nextReorder,
         openingQuantity: target.openingQuantity ?? "0",
         openingRate: target.openingRate ?? "0",
         openingDate: target.openingDate ?? undefined,
-        godownId: target.defaultGodownId,
-        defaultGodownId: target.defaultGodownId,
+        godownId: nextGodown,
+        defaultGodownId: nextGodown,
         defaultCostCentreId: target.defaultCostCentreId ?? null,
         defaultProfitCentreId: target.defaultProfitCentreId ?? null,
       };
@@ -729,20 +768,6 @@ export function ItemsScreen({
                 }}
               />
               <Button
-                variant="secondary"
-                size="md"
-                render={<Link href={hrefFor("/items/new?type=service")} />}
-              >
-                New Service
-              </Button>
-              <Button
-                variant="secondary"
-                size="md"
-                render={<Link href={hrefFor("/items/new?type=non-stock")} />}
-              >
-                New Non-Stock
-              </Button>
-              <Button
                 variant="primary"
                 size="md"
                 render={<Link href={hrefFor("/items/new?type=stock")} />}
@@ -779,30 +804,46 @@ export function ItemsScreen({
           />
         }
         toolbarExtra={
-          <div
-            role="group"
-            aria-label="Display stock in"
-            className="inline-flex items-center gap-1"
-          >
+          <div className="inline-flex h-8 shrink-0 items-center gap-1.5">
             <span className="hidden text-xs text-muted-foreground sm:inline">
-              Display stock in:
+              Stock:
             </span>
-            <Button
-              type="button"
-              size="sm"
-              variant={stockDisplayMode === "base" ? "primary" : "secondary"}
-              onClick={() => setStockDisplayMode("base")}
+            <div
+              role="group"
+              aria-label="Stock display unit"
+              className="inline-flex h-8 items-center rounded-control border border-grid-border bg-surface-secondary p-0.5"
             >
-              Base unit
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={stockDisplayMode === "pack" ? "primary" : "secondary"}
-              onClick={() => setStockDisplayMode("pack")}
-            >
-              Pack breakdown
-            </Button>
+              <Button
+                type="button"
+                size="sm"
+                shape="control"
+                variant="tertiary"
+                aria-pressed={stockDisplayMode === "base"}
+                onClick={() => setStockDisplayMode("base")}
+                className={
+                  stockDisplayMode === "base"
+                    ? "h-7 rounded-sm bg-card px-2.5 text-xs font-medium text-foreground shadow-100 hover:bg-card"
+                    : "h-7 rounded-sm px-2.5 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+                }
+              >
+                Base unit
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                shape="control"
+                variant="tertiary"
+                aria-pressed={stockDisplayMode === "pack"}
+                onClick={() => setStockDisplayMode("pack")}
+                className={
+                  stockDisplayMode === "pack"
+                    ? "h-7 rounded-sm bg-card px-2.5 text-xs font-medium text-foreground shadow-100 hover:bg-card"
+                    : "h-7 rounded-sm px-2.5 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+                }
+              >
+                Pack view
+              </Button>
+            </div>
           </div>
         }
         cache={cacheConfig}
@@ -813,8 +854,12 @@ export function ItemsScreen({
         exportFileName={`items-${new Date().toISOString().slice(0, 10)}`}
         density="comfortable"
         ariaLabel="Items table"
-        onRowClick={(item) => router.push(hrefFor(`/items/${item.id}`))}
+        entityLabel="item"
+        entityPluralLabel="items"
+        getRowHref={(item) => hrefFor(`/items/${item.id}`)}
         onCellEdit={canWrite ? handleCellEdit : undefined}
+        onArchiveRow={canWrite ? (item) => toggleActive(item) : undefined}
+        onDeleteRow={canWrite ? (item) => setConfirm(item) : undefined}
         emptyContent={emptyMessage}
         features={{
           sorting: true,
@@ -825,12 +870,15 @@ export function ItemsScreen({
           columnVisibility: true,
           stickyHeader: true,
           densityControl: true,
+          fullscreen: false,
+          shortcutsOverlay: false,
           savedViews: false,
           filterBuilder: true,
           grouping: true,
           rowSelection: true,
           bulkActions: true,
           inlineEdit: canWrite,
+          spreadsheetNav: true,
           footerAggregates: true,
           export: true,
           pagination: true,
