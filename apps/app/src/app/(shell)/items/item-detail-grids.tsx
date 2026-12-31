@@ -67,8 +67,9 @@ export function GodownStockGrid({
         sortValue: (row) => row.quantity,
         cell: (row) =>
           conversions.length > 0 || displayMode === "pack" ? (
-            <div className="flex justify-end text-right">
+            <div className="flex w-full justify-end text-right">
               <ItemUnitDisplay
+                align="right"
                 baseQuantity={row.quantity}
                 baseUnitSymbol={unitSymbol ?? row.unitSymbol}
                 baseDecimalPlaces={decimalPlaces}

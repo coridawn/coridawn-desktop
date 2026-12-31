@@ -11,6 +11,7 @@ import {
   stripTrailingZeros,
 } from "@coridawn/ui/components/data-grid";
 import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
 import { DataTable } from "@coridawn/ui/components/ui/data-table";
 import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { ModuleBadgeIcon } from "@coridawn/ui/components/ui/module-badge-icon";
@@ -558,5 +559,38 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     );
     expect(disabledHtml).not.toContain(">#<");
     expect(disabledHtml).not.toContain(">1<");
+  });
+
+  it("renders ItemUnitDisplay multi-unit values in divided rows with precedence sizing", () => {
+    const baseHtml = renderToStaticMarkup(
+      <ItemUnitDisplay
+        align="right"
+        baseQuantity="680"
+        baseUnitSymbol="Pcs"
+        conversions={[{ altUnitSymbol: "Box", factor: "10" }]}
+        displayMode="base"
+      />,
+    );
+    expect(baseHtml).toContain("680 Pcs");
+    expect(baseHtml).toContain("68 Box");
+    expect(baseHtml).toContain("border-t");
+    expect(baseHtml).toContain("text-sm font-semibold");
+    expect(baseHtml).toContain("text-xs");
+    expect(baseHtml.indexOf("680 Pcs")).toBeLessThan(
+      baseHtml.indexOf("68 Box"),
+    );
+
+    const packHtml = renderToStaticMarkup(
+      <ItemUnitDisplay
+        align="right"
+        baseQuantity="680"
+        baseUnitSymbol="Pcs"
+        conversions={[{ altUnitSymbol: "Box", factor: "10" }]}
+        displayMode="pack"
+      />,
+    );
+    expect(packHtml.indexOf("68 Box")).toBeLessThan(
+      packHtml.indexOf("680 Pcs"),
+    );
   });
 });

@@ -3009,6 +3009,7 @@ const DataGridImpl = forwardRef<
   const renderCellContent = (
     row: Row<UnifiedTableFeatures, Record<string, unknown>>,
     col: Column<UnifiedTableFeatures, Record<string, unknown>, unknown>,
+    allowInlineEditor = true,
   ) => {
     const def = col.columnDef as unknown as DataGridColumnDef<
       Record<string, unknown>
@@ -3017,7 +3018,7 @@ const DataGridImpl = forwardRef<
     const value = cell ? cell.getValue() : row.original[col.id];
     const rowId = String(row.id);
     const cellId = `${rowId}:${col.id}`;
-    const isCellEditing = inlineEditingCellId === cellId;
+    const isCellEditing = allowInlineEditor && inlineEditingCellId === cellId;
     const editState = cellEdits[cellId];
     const cellType: CellType =
       def.meta?.cellType ??
@@ -3562,7 +3563,7 @@ const DataGridImpl = forwardRef<
                     {firstCol && (
                       <div className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
                         <div className="min-w-0 flex-1">
-                          {renderCellContent(row, firstCol)}
+                          {renderCellContent(row, firstCol, false)}
                         </div>
                         {renderRowActions && (
                           <div onClick={(e) => e.stopPropagation()}>
@@ -3583,7 +3584,7 @@ const DataGridImpl = forwardRef<
                               {def.meta?.label ?? col.id}
                             </span>
                             <div className="text-xs text-foreground">
-                              {renderCellContent(row, col)}
+                              {renderCellContent(row, col, false)}
                             </div>
                           </div>
                         );

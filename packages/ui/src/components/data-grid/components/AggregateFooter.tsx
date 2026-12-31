@@ -228,9 +228,9 @@ export function AggregateFooter<TData extends object>({
   return (
     <tfoot
       data-slot="table-footer"
-      className="sticky bottom-0 z-20 border-t border-grid-border-strong bg-grid-header-bg font-medium"
+      className="sticky bottom-0 z-20 bg-grid-header-bg font-medium"
     >
-      <tr className="h-10 border-b-0">
+      <tr className="h-10 border-b-0 bg-grid-header-bg">
         {visibleColumns.map((column, colIdx) => {
           const def = column.columnDef as unknown as DataGridColumnDef<TData>;
           const meta = def.meta;
@@ -284,10 +284,10 @@ export function AggregateFooter<TData extends object>({
               data-pinned={pinned.pinnedSide || undefined}
               style={{
                 ...pinned.style,
-                ...(pinned.pinnedSide ? { zIndex: 25 } : {}),
+                ...(pinned.pinnedSide ? { zIndex: 30 } : {}),
               }}
               className={cn(
-                "group/calc h-10 overflow-hidden bg-grid-header-bg px-3.5 py-2 text-xs font-medium align-middle whitespace-nowrap",
+                "group/calc h-10 overflow-hidden border-t border-grid-border-strong bg-grid-header-bg px-3.5 py-2 text-xs font-medium align-middle whitespace-nowrap",
                 (meta?.rightAlign || isNumeric) && "text-right",
                 "tabular-nums",
                 isPrimaryDataCol

@@ -74,9 +74,19 @@ export const ITEM_COLUMN_CONFIG: readonly ItemColumnConfig[] = [
   {
     id: "stock",
     label: "In stock",
-    size: 212,
-    minSize: 184,
-    maxSize: 280,
+    size: 168,
+    minSize: 136,
+    maxSize: 236,
+    align: "right",
+    sortable: true,
+    hideable: true,
+  },
+  {
+    id: "stockStatus",
+    label: "Stock status",
+    size: 132,
+    minSize: 112,
+    maxSize: 156,
     sortable: true,
     hideable: true,
   },
@@ -459,13 +469,12 @@ export function buildItemColumns({
       cell: ({ row }) => {
         const item = row.original;
         if (!tracksInventory(item)) {
-          return <span className="text-text-secondary text-xs">—</span>;
+          return (
+            <div className="text-right">
+              <span className="text-text-secondary text-xs">—</span>
+            </div>
+          );
         }
-        if (!item.isActive) {
-          return <span className="text-xs text-text-secondary">Inactive</span>;
-        }
-        const isLow = isLowStock(item);
-        const isOut = isOutOfStock(item);
         const displayQty = item.currentStock ?? item.openingQuantity ?? "0";
         const conversions = item.unitConversions?.length
           ? item.unitConversions
@@ -480,46 +489,23 @@ export function buildItemColumns({
             : [];
 
         return (
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <ItemUnitDisplay
-              className="min-w-0"
-              baseQuantity={displayQty}
-              baseUnitSymbol={
-                item.unitSymbol ?? item.unitName ?? item.baseUnit ?? "Nos"
-              }
-              baseDecimalPlaces={item.decimalPlaces}
-              conversions={conversions}
-              displayMode={stockDisplayMode}
-              interactiveBreakdown
-            />
-            {isOut ? (
-              <Badge
-                variant="destructive-light"
-                className="shrink-0 whitespace-nowrap"
-              >
-                Out of stock
-              </Badge>
-            ) : isLow ? (
-              <Badge
-                variant="warning-light"
-                className="shrink-0 whitespace-nowrap"
-              >
-                Low stock
-              </Badge>
-            ) : (
-              <Badge
-                variant="success-light"
-                className="shrink-0 whitespace-nowrap"
-              >
-                In stock
-              </Badge>
-            )}
-          </div>
+          <ItemUnitDisplay
+            className="min-w-0"
+            align="right"
+            baseQuantity={displayQty}
+            baseUnitSymbol={
+              item.unitSymbol ?? item.unitName ?? item.baseUnit ?? "Nos"
+            }
+            baseDecimalPlaces={item.decimalPlaces}
+            conversions={conversions}
+            displayMode={stockDisplayMode}
+            interactiveBreakdown
+          />
         );
       },
-      size: 212,
-      minSize: 184,
-      maxSize: 280,
+      size: 168,
+      minSize: 136,
+      maxSize: 236,
       aggregate: "sum",
       formatSummary: (rawValue, fn, rows) => {
         if (!(rawValue instanceof Decimal)) return String(rawValue ?? "0");
@@ -533,14 +519,16 @@ export function buildItemColumns({
             .map((r) => r.unitSymbol ?? r.unitName ?? r.baseUnit ?? "Nos")
             .filter(Boolean),
         );
-        const unitSuffix =
-          unitSet.size === 1 ? Array.from(unitSet)[0]! : "Pcs";
+        const unitSuffix = unitSet.size === 1 ? Array.from(unitSet)[0]! : "Pcs";
         return `${formattedQty} ${unitSuffix}`;
       },
       meta: {
         headerTitle: "In stock",
         dataType: "stock",
+        rightAlign: true,
         tabularNums: true,
+        headerClassName: "justify-end text-right tabular-nums",
+        cellClassName: "text-right tabular-nums py-1.5",
         aggregate: "sum",
         formatSummary: (rawValue, fn, rows) => {
           if (!(rawValue instanceof Decimal)) return String(rawValue ?? "0");
@@ -558,14 +546,68 @@ export function buildItemColumns({
             unitSet.size === 1 ? Array.from(unitSet)[0]! : "Pcs";
           return `${formattedQty} ${unitSuffix}`;
         },
-        helperText:
-          "Current on-hand stock quantity across tracked warehouses",
+        helperText: "Current on-hand stock quantity across tracked warehouses",
         skeleton: (
-          <div className="flex items-center gap-2">
+          <div className="flex justify-end">
             <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-5 w-16 rounded-full" />
           </div>
         ),
+      },
+    },
+    {
+      id: "stockStatus",
+      accessorFn: (item) => {
+        if (!tracksInventory(item)) return "Not tracked";
+        if (!item.isActive) return "Inactive";
+        if (isOutOfStock(item)) return "Out of stock";
+        if (isLowStock(item)) return "Low stock";
+        return "In stock";
+      },
+      label: "Stock status",
+      header: "Stock status",
+      cell: ({ row }) => {
+        const item = row.original;
+        if (!tracksInventory(item)) {
+          return <span className="text-text-secondary text-xs">—</span>;
+        }
+        if (!item.isActive) {
+          return <Badge variant="outline">Inactive</Badge>;
+        }
+        if (isOutOfStock(item)) {
+          return (
+            <Badge
+              variant="destructive-light"
+              className="shrink-0 whitespace-nowrap"
+            >
+              Out of stock
+            </Badge>
+          );
+        }
+        if (isLowStock(item)) {
+          return (
+            <Badge
+              variant="warning-light"
+              className="shrink-0 whitespace-nowrap"
+            >
+              Low stock
+            </Badge>
+          );
+        }
+        return (
+          <Badge variant="success-light" className="shrink-0 whitespace-nowrap">
+            In stock
+          </Badge>
+        );
+      },
+      size: 132,
+      minSize: 112,
+      maxSize: 156,
+      meta: {
+        headerTitle: "Stock status",
+        dataType: "status",
+        helperText:
+          "Stock validity check comparing on-hand balance against zero and reorder level",
+        skeleton: <Skeleton className="h-5 w-20 rounded-full" />,
       },
     },
     {
@@ -852,8 +894,7 @@ export function buildItemColumns({
         headerTitle: "Tax / HSN",
         dataType: "tax",
         editable: canWrite,
-        helperText:
-          "HSN/SAC code and default GST slab applied on invoices",
+        helperText: "HSN/SAC code and default GST slab applied on invoices",
         skeleton: <Skeleton className="h-4 w-16" />,
       },
     },
