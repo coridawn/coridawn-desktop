@@ -115,11 +115,15 @@ export function InvoiceQueue({
         maxSize: 56,
         enableSorting: false,
         meta: {
-          headerClassName: "w-11 text-left text-xs text-muted-foreground/75",
+          headerClassName: "w-11 text-center text-xs text-muted-foreground/75",
           cellClassName:
-            "w-11 text-left text-xs text-muted-foreground/80 tabular-nums",
+            "w-11 text-center text-xs text-muted-foreground/80 tabular-nums",
         },
-        cell: ({ row }) => <span>{row.index + 1}</span>,
+        cell: ({ row }) => (
+          <span className="block w-full text-center tabular-nums">
+            {row.index + 1}
+          </span>
+        ),
       },
       {
         id: "invoice",
