@@ -269,6 +269,9 @@ export function PurchasingTab() {
             <Table borderless>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead>Supplier</TableHead>
                   <TableHead>Part #</TableHead>
                   <TableHead>Lead time</TableHead>
@@ -281,7 +284,7 @@ export function PurchasingTab() {
                 {data.suppliers.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="py-8 text-center text-sm text-muted-foreground"
                     >
                       No alternate suppliers added yet.
@@ -290,6 +293,9 @@ export function PurchasingTab() {
                 ) : (
                   data.suppliers.map((s, idx) => (
                     <TableRow key={idx}>
+                      <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                        {idx + 1}
+                      </TableCell>
                       <TableCell className="font-medium">
                         {s.supplierName ||
                           bundle.suppliers.find(

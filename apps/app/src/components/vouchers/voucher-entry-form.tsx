@@ -711,6 +711,9 @@ export function VoucherEntryForm({
           <Table className="w-full min-w-max text-xs border-collapse">
             <TableHeader>
               <TableRow className="border-b text-muted-foreground bg-muted/20 text-left">
+                <TableHead className="py-2.5 px-3 font-medium w-10 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead className="py-2.5 px-3 font-medium w-20">
                   Dr / Cr
                 </TableHead>
@@ -738,6 +741,9 @@ export function VoucherEntryForm({
                     key={idx}
                     className="hover:bg-muted/30 transition-colors"
                   >
+                    <TableCell className="py-2 px-3 text-xs text-muted-foreground/80 tabular-nums">
+                      {idx + 1}
+                    </TableCell>
                     <TableCell className="py-2 px-3">
                       <Button
                         type="button"
@@ -850,7 +856,7 @@ export function VoucherEntryForm({
             </TableBody>
             <TableFooter className="bg-muted/40 border-t font-semibold">
               <TableRow>
-                <TableCell colSpan={2} className="py-2.5 px-3">
+                <TableCell colSpan={3} className="py-2.5 px-3">
                   <Button
                     type="button"
                     variant="secondary"

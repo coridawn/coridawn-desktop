@@ -818,6 +818,9 @@ export function RegisterMonthlyAndVouchersView({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Voucher #</TableHead>
                 <TableHead>Type</TableHead>
@@ -829,7 +832,7 @@ export function RegisterMonthlyAndVouchersView({
             <TableBody>
               {vouchers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center">
+                  <TableCell colSpan={7} className="py-10 text-center">
                     <div className="flex flex-col items-center gap-2">
                       <Illustration name="reports-registers-empty" size="sm" />
                       <span className="text-xs text-muted-foreground">
@@ -839,7 +842,7 @@ export function RegisterMonthlyAndVouchersView({
                   </TableCell>
                 </TableRow>
               ) : (
-                vouchers.map((v) => {
+                vouchers.map((v, rowIdx) => {
                   const vHref = hrefFor(
                     `/vouchers/${v.voucherId}?returnTo=${encodeURIComponent(hrefFor(currentMonthUrl))}`,
                   );
@@ -850,6 +853,9 @@ export function RegisterMonthlyAndVouchersView({
                       data-drill-href={vHref}
                       className="cursor-pointer hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
+                      <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                        {rowIdx + 1}
+                      </TableCell>
                       <TableCell className="tabular-nums">{v.date}</TableCell>
                       <TableCell>
                         <Link
@@ -884,6 +890,9 @@ export function RegisterMonthlyAndVouchersView({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Month</TableHead>
                 <TableHead className="text-right">Vouchers</TableHead>
                 <TableHead className="text-right">Debit</TableHead>
@@ -893,7 +902,7 @@ export function RegisterMonthlyAndVouchersView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {months.map((m) => {
+              {months.map((m, rowIdx) => {
                 const pct = Math.min(
                   100,
                   Math.round(
@@ -910,6 +919,9 @@ export function RegisterMonthlyAndVouchersView({
                     data-drill-href={mHref}
                     className="cursor-pointer hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell>
                       <Link
                         href={mHref}
@@ -1145,6 +1157,9 @@ export function CashFlowStatementView({ data }: { data: CashFlowReport }) {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                #
+              </TableHead>
               <TableHead>Month</TableHead>
               <TableHead className="text-right">Inflow</TableHead>
               <TableHead className="text-right">Outflow</TableHead>
@@ -1152,8 +1167,11 @@ export function CashFlowStatementView({ data }: { data: CashFlowReport }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.months.map((m) => (
+            {data.months.map((m, rowIdx) => (
               <TableRow key={m.monthKey}>
+                <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                  {rowIdx + 1}
+                </TableCell>
                 <TableCell className="font-medium">{m.label}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   <Money value={m.inflow} tabular />
@@ -1206,6 +1224,9 @@ export function ExceptionReportsView({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Ledger</TableHead>
                 <TableHead>Group</TableHead>
                 <TableHead>Expected</TableHead>
@@ -1216,15 +1237,18 @@ export function ExceptionReportsView({
               {data.negativeLedgers.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={4}
+                    colSpan={5}
                     className="py-6 text-center text-xs text-muted-foreground"
                   >
                     No negative ledger balances found.
                   </TableCell>
                 </TableRow>
               ) : (
-                data.negativeLedgers.map((l) => (
+                data.negativeLedgers.map((l, rowIdx) => (
                   <TableRow key={l.accountId}>
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell>
                       <Link
                         href={hrefFor(
@@ -1265,6 +1289,9 @@ export function ExceptionReportsView({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Item</TableHead>
                 <TableHead className="text-right">Quantity</TableHead>
                 <TableHead className="text-right">Value</TableHead>
@@ -1274,15 +1301,18 @@ export function ExceptionReportsView({
               {data.negativeStock.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={3}
+                    colSpan={4}
                     className="py-6 text-center text-xs text-muted-foreground"
                   >
                     No negative stock quantities found.
                   </TableCell>
                 </TableRow>
               ) : (
-                data.negativeStock.map((s) => (
+                data.negativeStock.map((s, rowIdx) => (
                   <TableRow key={s.stockItemId}>
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell>
                       <Link
                         href={hrefFor(`/items/${s.stockItemId}`)}
@@ -1314,6 +1344,9 @@ export function ExceptionReportsView({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Voucher #</TableHead>
                 <TableHead>Type</TableHead>
@@ -1325,15 +1358,18 @@ export function ExceptionReportsView({
               {data.draftVouchers.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="py-6 text-center text-xs text-muted-foreground"
                   >
                     No draft or optional vouchers pending.
                   </TableCell>
                 </TableRow>
               ) : (
-                data.draftVouchers.map((d) => (
+                data.draftVouchers.map((d, rowIdx) => (
                   <TableRow key={d.voucherId}>
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell className="tabular-nums">{d.date}</TableCell>
                     <TableCell>
                       <Link

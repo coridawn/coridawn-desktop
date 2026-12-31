@@ -90,6 +90,9 @@ export default async function DeliveryNotesPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Delivery Note #</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Date</TableHead>
@@ -100,7 +103,7 @@ export default async function DeliveryNotesPage() {
             <TableBody>
               {rows.length === 0 ? (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="p-4 whitespace-normal">
+                  <TableCell colSpan={6} className="p-4 whitespace-normal">
                     <EmptyState
                       illustration="sales-deliveries-empty"
                       icon={TruckIcon}
@@ -110,8 +113,11 @@ export default async function DeliveryNotesPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                rows.map((r) => (
+                rows.map((r, rowIdx) => (
                   <TableRow key={r.id}>
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell className="text-sm font-medium tabular-nums">
                       {r.dn_number}
                     </TableCell>

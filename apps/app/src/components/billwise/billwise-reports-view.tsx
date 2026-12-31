@@ -229,6 +229,9 @@ export function BillWiseReportsView({
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                      #
+                    </TableHead>
                     <TableHead>Party / Bill</TableHead>
                     <TableHead className="text-right">Not due</TableHead>
                     <TableHead className="text-right">1–30d</TableHead>
@@ -240,11 +243,14 @@ export function BillWiseReportsView({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {activeParties.map((p) => {
+                  {activeParties.map((p, rowIdx) => {
                     const isOpen = Boolean(expanded[p.ledgerId]);
                     return (
                       <React.Fragment key={p.ledgerId}>
                         <TableRow className="font-medium">
+                          <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                            {rowIdx + 1}
+                          </TableCell>
                           <TableCell>
                             <Button
                               type="button"
@@ -330,11 +336,14 @@ export function BillWiseReportsView({
                         </TableRow>
 
                         {isOpen &&
-                          p.bills.map((b) => (
+                          p.bills.map((b, bIdx) => (
                             <TableRow
                               key={b.billRefId}
                               className="bg-muted/20 text-xs"
                             >
+                              <TableCell className="w-11 text-left text-xs text-muted-foreground/70 tabular-nums">
+                                {rowIdx + 1}.{bIdx + 1}
+                              </TableCell>
                               <TableCell className="pl-10">
                                 <div className="flex items-center gap-2">
                                   <Button
@@ -422,6 +431,9 @@ export function BillWiseReportsView({
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead>Supplier</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead>Bill ref</TableHead>
@@ -432,8 +444,11 @@ export function BillWiseReportsView({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {msmeRows.map((r) => (
+                {msmeRows.map((r, rowIdx) => (
                   <TableRow key={r.billRefId}>
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell className="font-medium">
                       {r.supplierName}
                     </TableCell>

@@ -502,4 +502,61 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(tabsHtml).toContain("0 Pcs");
     expect(tabsHtml).toContain('aria-label="Auto-fit all columns"');
   });
+
+  it("renders DataTable serial numbers (#) by default, respects rowNumberOffset, and supports opt-out", () => {
+    const defaultHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[
+          {
+            id: "name",
+            header: "Ledger",
+            accessor: (r: { id: string; name: string }) => r.name,
+            footer: "Total",
+          },
+        ]}
+        data={[
+          { id: "a", name: "Cash A/c" },
+          { id: "b", name: "HDFC Bank" },
+        ]}
+        getRowId={(r) => r.id}
+      />,
+    );
+    expect(defaultHtml).toContain(">#<");
+    expect(defaultHtml).toContain(">1<");
+    expect(defaultHtml).toContain(">2<");
+    expect(defaultHtml).toContain("<tfoot");
+
+    const offsetHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[
+          {
+            id: "name",
+            header: "Ledger",
+            accessor: (r: { id: string; name: string }) => r.name,
+          },
+        ]}
+        data={[{ id: "c", name: "Petty Cash" }]}
+        getRowId={(r) => r.id}
+        rowNumberOffset={20}
+      />,
+    );
+    expect(offsetHtml).toContain(">21<");
+
+    const disabledHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[
+          {
+            id: "name",
+            header: "Ledger",
+            accessor: (r: { id: string; name: string }) => r.name,
+          },
+        ]}
+        data={[{ id: "d", name: "Suspense" }]}
+        getRowId={(r) => r.id}
+        rowNumbers={false}
+      />,
+    );
+    expect(disabledHtml).not.toContain(">#<");
+    expect(disabledHtml).not.toContain(">1<");
+  });
 });

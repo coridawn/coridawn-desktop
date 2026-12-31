@@ -398,7 +398,9 @@ export function ItemsSection({
         <Table className="w-full text-xs">
           <TableHeader>
             <TableRow className="border-b border-border/60 hover:bg-transparent">
-              <TableHead className="w-8 p-0 text-center print:hidden" />
+              <TableHead className="w-8 p-0 text-center text-xs text-muted-foreground/75 tabular-nums print:hidden">
+                #
+              </TableHead>
               <TableHead className="min-w-[200px] text-left font-normal text-muted-foreground">
                 Item
               </TableHead>
@@ -445,9 +447,12 @@ export function ItemsSection({
                   }}
                   className="group min-h-[44px] border-b border-border/40 hover:bg-muted/10 transition-colors"
                 >
-                  {/* Drag handle */}
-                  <TableCell className="w-8 p-0 text-center print:hidden">
-                    <span className="opacity-0 group-hover:opacity-60 cursor-grab transition-opacity inline-flex items-center justify-center">
+                  {/* Row index & drag handle */}
+                  <TableCell className="relative w-8 p-0 text-center print:hidden">
+                    <span className="inline-flex items-center justify-center text-xs text-muted-foreground/80 tabular-nums transition-opacity group-hover:opacity-0">
+                      {idx + 1}
+                    </span>
+                    <span className="absolute inset-0 inline-flex items-center justify-center opacity-0 group-hover:opacity-60 cursor-grab transition-opacity">
                       <GripVerticalIcon
                         aria-hidden="true"
                         className="size-3.5 text-muted-foreground"

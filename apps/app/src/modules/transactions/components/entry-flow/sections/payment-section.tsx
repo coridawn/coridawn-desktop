@@ -419,6 +419,9 @@ export function PaymentSection({
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted text-xs">
+                      <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                        #
+                      </TableHead>
                       <TableHead>Bill #</TableHead>
                       <TableHead>Bill Date</TableHead>
                       <TableHead>Due Date</TableHead>
@@ -432,13 +435,16 @@ export function PaymentSection({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {openBills.map((bill) => {
+                    {openBills.map((bill, rowIdx) => {
                       const currentAlloc = allocated[bill.billName] ?? "0.00";
                       return (
                         <TableRow
                           key={bill.billName}
                           className="text-xs tabular-nums"
                         >
+                          <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                            {rowIdx + 1}
+                          </TableCell>
                           <TableCell className="tabular-nums font-medium">
                             {bill.billName}
                           </TableCell>

@@ -1103,6 +1103,9 @@ export function VoucherDetailClient({
                 <Table borderless borderedCells>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                        #
+                      </TableHead>
                       <TableHead className="w-20">
                         <span className="inline-flex items-center gap-1.5">
                           <ColumnTypeIcon dataType="status" />
@@ -1130,7 +1133,7 @@ export function VoucherDetailClient({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {lines.map((line) => {
+                    {lines.map((line, lineIdx) => {
                       const lineBills = billAllocations.filter(
                         (b) => b.voucherLineId === line.id,
                       );
@@ -1165,6 +1168,9 @@ export function VoucherDetailClient({
                       return (
                         <React.Fragment key={line.id}>
                           <TableRow>
+                            <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                              {lineIdx + 1}
+                            </TableCell>
                             <TableCell className="tabular-nums font-semibold">
                               {isDebit ? (
                                 <Badge variant="success">Dr</Badge>
@@ -1355,7 +1361,7 @@ export function VoucherDetailClient({
                           {lineBills.length > 0 && (
                             <TableRow className="bg-surface-secondary/30">
                               <TableCell />
-                              <TableCell colSpan={3} className="py-2">
+                              <TableCell colSpan={4} className="py-2">
                                 <div className="mb-1 text-xs font-medium text-muted-foreground">
                                   Bill allocations
                                 </div>

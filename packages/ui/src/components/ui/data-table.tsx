@@ -81,6 +81,12 @@ export interface DataTableProps<TData> {
   headerSlot?: React.ReactNode;
   /** Optional row click handler. When omitted, reference columns act as direct primary links. */
   onRowClick?: (row: TData) => void;
+  /** Render a `#` serial-number / index column (default: true). */
+  rowNumbers?: boolean;
+  /** Base offset added to row numbers when displaying paginated slices (default: 0). */
+  rowNumberOffset?: number;
+  /** Custom header label for the serial-number column (default: "#"). */
+  rowNumberLabel?: React.ReactNode;
   /** Enable reference link rendering across columns (default: true). */
   enableReferenceLinks?: boolean;
   /** Optional summary row rendered inside TableFooter. */
@@ -173,6 +179,9 @@ export function DataTable<TData>({
   searchPredicate,
   headerSlot,
   onRowClick,
+  rowNumbers = true,
+  rowNumberOffset = 0,
+  rowNumberLabel = "#",
   enableReferenceLinks = true,
   footerRow,
   loading = false,
@@ -464,6 +473,11 @@ export function DataTable<TData>({
           >
             <TableHeader className={cn(stickyHeader && "sticky top-0 z-10")}>
               <TableRow className="hover:bg-transparent">
+                {rowNumbers && (
+                  <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    {rowNumberLabel}
+                  </TableHead>
+                )}
                 {columns.map((col) => {
                   const isNumeric =
                     col.align === "right" ||
@@ -546,6 +560,11 @@ export function DataTable<TData>({
                       key={`sk-${rowIdx}`}
                       className="hover:bg-transparent"
                     >
+                      {rowNumbers && (
+                        <TableCell className="w-11">
+                          <Skeleton className="h-4 w-5" />
+                        </TableCell>
+                      )}
                       {columns.map((col) => (
                         <TableCell key={col.id}>
                           <Skeleton className="h-4 w-3/4 max-w-40" />
@@ -565,6 +584,11 @@ export function DataTable<TData>({
                           rowClassName?.(row, rowIdx),
                         )}
                       >
+                        {rowNumbers && (
+                          <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                            {rowNumberOffset + rowIdx + 1}
+                          </TableCell>
+                        )}
                         {columns.map((col) => {
                           const isNumeric =
                             col.align === "right" ||
@@ -599,6 +623,7 @@ export function DataTable<TData>({
                 <TableFooter>
                   {footerRow ?? (
                     <TableRow className="hover:bg-transparent">
+                      {rowNumbers && <TableCell className="w-11" />}
                       {columns.map((col) => {
                         const isNumeric =
                           col.align === "right" ||

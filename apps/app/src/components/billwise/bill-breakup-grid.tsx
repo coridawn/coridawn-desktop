@@ -327,6 +327,9 @@ export function BillBreakupGrid({
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10" />
+                <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Reference</TableHead>
                 <TableHead>Bill date</TableHead>
                 <TableHead>Due date</TableHead>
@@ -339,7 +342,7 @@ export function BillBreakupGrid({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredBills.map((bill) => {
+              {filteredBills.map((bill, rowIdx) => {
                 const settling = selections[bill.billRefId] ?? 0;
                 const checked = settling > 0;
                 const after = Math.max(0, bill.outstandingPaise - settling);
@@ -376,6 +379,9 @@ export function BillBreakupGrid({
                         checked={checked}
                         onCheckedChange={(v) => toggleRow(bill, Boolean(v))}
                       />
+                    </TableCell>
+                    <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
                     </TableCell>
                     <TableCell className="font-medium">
                       {onInspectBill ? (

@@ -528,6 +528,9 @@ export function SalesOrdersView({
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead>Number</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead>Date</TableHead>
@@ -542,8 +545,11 @@ export function SalesOrdersView({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((r) => (
+                {filtered.map((r, rowIdx) => (
                   <TableRow key={r.id}>
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell className="font-medium">
                       {mode === "orders" ? (
                         <Link

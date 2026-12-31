@@ -158,6 +158,9 @@ export function LiveViewClient({
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead>Voucher</TableHead>
                   <TableHead>Party / Account</TableHead>
                   <TableHead>Type</TableHead>
@@ -165,8 +168,11 @@ export function LiveViewClient({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pulse.recentStream.map((entry) => (
+                {pulse.recentStream.map((entry, rowIdx) => (
                   <TableRow key={entry.id}>
+                    <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell className="text-xs font-medium">
                       <Link
                         href={hrefFor(`/vouchers/${entry.id}`)}

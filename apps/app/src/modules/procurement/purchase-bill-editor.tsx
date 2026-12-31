@@ -2006,6 +2006,9 @@ export function PurchaseBillEditor({
                     <Table borderless density="compact">
                       <TableHeader>
                         <TableRow>
+                          <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                            #
+                          </TableHead>
                           <TableHead>Ledger</TableHead>
                           <TableHead className="text-right">Debit</TableHead>
                           <TableHead className="text-right">Credit</TableHead>
@@ -2018,6 +2021,9 @@ export function PurchaseBillEditor({
                             jl.accountId;
                           return (
                             <TableRow key={`${jl.accountId}-${i}`}>
+                              <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                                {i + 1}
+                              </TableCell>
                               <TableCell className="text-xs">
                                 {accName}
                               </TableCell>

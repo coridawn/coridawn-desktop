@@ -178,6 +178,9 @@ function AllocationForm({
         <Table variant="card">
           <TableHeader>
             <TableRow>
+              <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                #
+              </TableHead>
               <TableHead className="w-40">Reference type</TableHead>
               <TableHead>Bill name or number</TableHead>
               <TableHead className="w-24">Credit days</TableHead>
@@ -188,6 +191,9 @@ function AllocationForm({
           <TableBody>
             {rows.map((row, index) => (
               <TableRow key={row.id ?? index}>
+                <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                  {index + 1}
+                </TableCell>
                 <TableCell>
                   <Select
                     items={BILL_TYPES.map((type) => ({

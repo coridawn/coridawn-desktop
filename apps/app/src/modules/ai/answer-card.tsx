@@ -212,6 +212,7 @@ export function InteractiveTableBlock({
   );
   const footerRow = hasMoneyCol ? (
     <TableRow className="hover:bg-transparent">
+      <TableCell key="ft-row-num" className="w-11" />
       {block.columns.map((_, index) => {
         if (block.rows[0]?.cells[index]?.kind !== "money") {
           return (

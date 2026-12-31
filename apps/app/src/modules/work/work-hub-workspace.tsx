@@ -992,6 +992,9 @@ export function WorkHubWorkspace({
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                        #
+                      </TableHead>
                       <TableHead>Teammate</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead className="text-right">Open</TableHead>
@@ -1000,8 +1003,11 @@ export function WorkHubWorkspace({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {teamSummary.map((mbr) => (
+                    {teamSummary.map((mbr, rowIdx) => (
                       <TableRow key={mbr.userId}>
+                        <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                          {rowIdx + 1}
+                        </TableCell>
                         <TableCell className="font-medium">
                           {mbr.name}
                         </TableCell>
@@ -1168,6 +1174,9 @@ export function WorkHubWorkspace({
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead>Task</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Priority</TableHead>
@@ -1177,10 +1186,13 @@ export function WorkHubWorkspace({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredTasks.map((task) => {
+                {filteredTasks.map((task, rowIdx) => {
                   const pBadge = PRIORITY_BADGE[task.priority];
                   return (
                     <TableRow key={task.id}>
+                      <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                        {rowIdx + 1}
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Button
