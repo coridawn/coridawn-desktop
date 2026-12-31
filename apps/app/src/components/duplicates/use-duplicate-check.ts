@@ -24,6 +24,9 @@ export interface DuplicateCheckState {
   acknowledged: boolean;
   setAcknowledged: (checked: boolean) => void;
   acknowledgedMatchIds: string[];
+  canOverrideDuplicates: boolean;
+  overrideReason: string;
+  setOverrideReason: (reason: string) => void;
   canSubmit: boolean;
   applyServerDuplicateError: (code: string, matches?: DuplicateMatch[]) => void;
   reset: () => void;
@@ -39,6 +42,10 @@ function hasSearchableInput(candidate: DuplicateCandidate): boolean {
     candidate.code,
     candidate.gstin,
     candidate.pan,
+    candidate.phone,
+    candidate.email,
+    candidate.voucherNumber,
+    candidate.supplierBillNo,
   ];
   return fields.some((v) => typeof v === "string" && v.trim().length >= 2);
 }
@@ -48,13 +55,15 @@ export function useDuplicateCheck({
   candidate,
   excludeId = null,
   enabled = true,
-  debounceMs = 200,
+  debounceMs = 250,
 }: UseDuplicateCheckOptions): DuplicateCheckState {
   const [hard, setHard] = React.useState<DuplicateMatch[]>([]);
   const [soft, setSoft] = React.useState<DuplicateMatch[]>([]);
   const [checking, setChecking] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [acknowledged, setAcknowledged] = React.useState(false);
+  const [canOverrideDuplicates, setCanOverrideDuplicates] = React.useState(true);
+  const [overrideReason, setOverrideReason] = React.useState("");
   const softSigRef = React.useRef("");
 
   const candidateKey = JSON.stringify({
@@ -66,6 +75,19 @@ export function useDuplicateCheck({
     code: candidate.code?.trim() || null,
     gstin: candidate.gstin?.trim() || null,
     pan: candidate.pan?.trim() || null,
+    phone: candidate.phone?.trim() || null,
+    email: candidate.email?.trim() || null,
+    city: candidate.city?.trim() || null,
+    stateCode: candidate.stateCode?.trim() || null,
+    hsnSac: candidate.hsnSac?.trim() || null,
+    category: candidate.category?.trim() || null,
+    partyId: candidate.partyId || null,
+    voucherType: candidate.voucherType || null,
+    voucherNumber: candidate.voucherNumber?.trim() || null,
+    supplierBillNo: candidate.supplierBillNo?.trim() || null,
+    financialYear: candidate.financialYear || null,
+    voucherDate: candidate.voucherDate || null,
+    totalAmount: candidate.totalAmount ?? null,
     parentId: candidate.parentId || null,
   });
 
@@ -75,6 +97,7 @@ export function useDuplicateCheck({
     setChecking(false);
     setError(null);
     setAcknowledged(false);
+    setOverrideReason("");
     softSigRef.current = "";
   }, []);
 
@@ -106,7 +129,9 @@ export function useDuplicateCheck({
           setChecking(false);
           return;
         }
-        const data = (await res.json()) as DuplicateCheckResult;
+        const data = (await res.json()) as DuplicateCheckResult & {
+          canOverrideDuplicates?: boolean;
+        };
         if (controller.signal.aborted) return;
         const nextHard = Array.isArray(data.hard) ? data.hard : [];
         const nextSoft = Array.isArray(data.soft) ? data.soft : [];
@@ -117,6 +142,10 @@ export function useDuplicateCheck({
         if (nextSoftSig !== softSigRef.current) {
           softSigRef.current = nextSoftSig;
           setAcknowledged(false);
+          setOverrideReason("");
+        }
+        if (typeof data.canOverrideDuplicates === "boolean") {
+          setCanOverrideDuplicates(data.canOverrideDuplicates);
         }
         setHard(nextHard);
         setSoft(nextSoft);
@@ -139,6 +168,10 @@ export function useDuplicateCheck({
 
   const applyServerDuplicateError = React.useCallback(
     (code: string, matches?: DuplicateMatch[]) => {
+      if (code === "ROLE_FORBIDDEN") {
+        setCanOverrideDuplicates(false);
+        return;
+      }
       if (!matches || matches.length === 0) return;
       if (code === "DUPLICATE_HARD_BLOCK") {
         setHard(matches);
@@ -159,7 +192,18 @@ export function useDuplicateCheck({
     [acknowledged, soft],
   );
 
-  const canSubmit = hard.length === 0 && (soft.length === 0 || acknowledged);
+  const requiresOverridePerm = React.useMemo(
+    () =>
+      soft.some(
+        (m) => m.tierClass === "LIKELY_DUPLICATE" || m.score >= 0.88,
+      ),
+    [soft],
+  );
+
+  const canSubmit =
+    hard.length === 0 &&
+    (soft.length === 0 ||
+      (acknowledged && (!requiresOverridePerm || canOverrideDuplicates)));
 
   return {
     hard,
@@ -169,6 +213,9 @@ export function useDuplicateCheck({
     acknowledged,
     setAcknowledged,
     acknowledgedMatchIds,
+    canOverrideDuplicates,
+    overrideReason,
+    setOverrideReason,
     canSubmit,
     applyServerDuplicateError,
     reset,

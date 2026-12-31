@@ -7,6 +7,7 @@ import {
   computeColumnAggregate,
   formatIndianDecimal,
 } from "./components/AggregateFooter";
+import { stripTrailingZeros } from "./cell-types";
 import {
   invalidateGridResource,
   prefetchGridQuery,
@@ -77,7 +78,24 @@ test("computeColumnAggregate uses Decimal precision without IEEE-754 drift", () 
     computeColumnAggregate("distinct", ["gst", "tds", "gst", ""]),
     "2",
   );
+  assert.equal(
+    computeColumnAggregate("unique", ["gst", "tds", "gst", ""]),
+    "2",
+  );
+  assert.equal(computeColumnAggregate("empty", ["a", "", null, "  "]), "3");
+  assert.equal(computeColumnAggregate("filled", ["a", "", null, "b"]), "50%");
   assert.equal(computeColumnAggregate("none", ["1", "2"]), "");
+});
+
+test("stripTrailingZeros removes raw Postgres numeric trailing zeros accurately", () => {
+  assert.equal(stripTrailingZeros("72000.000000"), "72000");
+  assert.equal(stripTrailingZeros("72000.500000"), "72000.50");
+  assert.equal(stripTrailingZeros("72000.125000"), "72000.125");
+  assert.equal(stripTrailingZeros("0.000000"), "0");
+  assert.equal(stripTrailingZeros("₹1,250.00"), "1250");
+  assert.equal(stripTrailingZeros(""), "");
+  assert.equal(stripTrailingZeros(null), "");
+  assert.equal(stripTrailingZeros(undefined), "");
 });
 
 test("getPinnedColumnStyles calculates multi-column sticky offsets and scroll-gated shadows", () => {

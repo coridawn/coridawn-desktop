@@ -205,7 +205,7 @@ export function WelcomeClient({
             <span className="text-xs text-muted-foreground">
               {persona === "founder"
                 ? "Plain-English billing & GST workflows"
-                : "Starts in CA Pro mode with full double-entry controls"}
+                : "Starts in Accountant view with full double-entry controls"}
             </span>
           )}
         </div>

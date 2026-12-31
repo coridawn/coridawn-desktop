@@ -361,26 +361,40 @@ export function FrameHeader({
         className="flex min-w-0 shrink items-center gap-1.5"
       >
         <div className="hidden lg:flex lg:w-nav-rail shrink-0 items-center justify-center">
-          <Link
-            href={hrefFor("/")}
-            aria-label="Coridawn Home"
-            data-rail-brand="true"
-            onClick={() => notifyNavigationStart(hrefFor("/"))}
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-transparent transition-colors hover:bg-shell-nav-hover-bg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
-          >
-            <CoridawnMark className="size-7 shrink-0" />
-          </Link>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Link
+                  href={hrefFor("/")}
+                  aria-label="Coridawn Home"
+                  data-rail-brand="true"
+                  onClick={() => notifyNavigationStart(hrefFor("/"))}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-transparent transition-colors hover:bg-shell-nav-hover-bg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+                >
+                  <CoridawnMark className="size-7 shrink-0" />
+                </Link>
+              }
+            />
+            <TooltipPopup side="bottom">Coridawn Home</TooltipPopup>
+          </Tooltip>
         </div>
 
-        <Button
-          aria-label="Open navigation menu"
-          size="icon"
-          variant="tertiary"
-          onClick={() => setMobileDrawerOpen(true)}
-          className="ml-2 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground lg:hidden"
-        >
-          <PanelLeftIcon aria-hidden="true" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                aria-label="Open navigation menu"
+                size="icon"
+                variant="tertiary"
+                onClick={() => setMobileDrawerOpen(true)}
+                className="ml-2 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground lg:hidden"
+              >
+                <PanelLeftIcon aria-hidden="true" />
+              </Button>
+            }
+          />
+          <TooltipPopup side="bottom">Open navigation</TooltipPopup>
+        </Tooltip>
 
         {!isSettingsMode &&
           !isFocusLayout &&
@@ -634,22 +648,33 @@ export function FrameHeader({
         />
 
         {billingChip && (
-          <Link
-            href={billingChip.href}
-            data-testid="topbar-billing-chip"
-            className={cn(
-              "hidden h-8 shrink-0 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-fast xl:inline-flex focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
-              billingChip.tone === "critical"
-                ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
-                : billingChip.tone === "warning"
-                  ? "bg-warning/15 text-warning-foreground hover:bg-warning/20"
-                  : billingChip.tone === "trial"
-                    ? "bg-sky-container text-sky-container-foreground hover:bg-sky-container-hover"
-                    : "bg-shell-pill-bg text-muted-foreground hover:bg-shell-pill-hover-bg hover:text-foreground",
-            )}
-          >
-            {billingChip.label}
-          </Link>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Link
+                  href={billingChip.href}
+                  data-testid="topbar-billing-chip"
+                  className={cn(
+                    "hidden h-8 shrink-0 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-fast xl:inline-flex focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1",
+                    billingChip.tone === "critical"
+                      ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
+                      : billingChip.tone === "warning"
+                        ? "bg-warning/15 text-warning-foreground hover:bg-warning/20"
+                        : billingChip.tone === "trial"
+                          ? "bg-sky-container text-sky-container-foreground hover:bg-sky-container-hover"
+                          : "bg-shell-pill-bg text-muted-foreground hover:bg-shell-pill-hover-bg hover:text-foreground",
+                  )}
+                >
+                  {billingChip.label}
+                </Link>
+              }
+            />
+            <TooltipPopup side="bottom" sideOffset={6}>
+              {billingChip.tone === "trial"
+                ? "View trial status & subscription plans"
+                : "View plan & billing settings"}
+            </TooltipPopup>
+          </Tooltip>
         )}
 
         <BookmarksPopover mode="topbar" />
@@ -678,7 +703,9 @@ export function FrameHeader({
               </Button>
             }
           />
-          <TooltipPopup>Settings</TooltipPopup>
+          <TooltipPopup side="bottom" sideOffset={6}>
+            Settings
+          </TooltipPopup>
         </Tooltip>
 
         {!isAssistantRoute && (
@@ -706,7 +733,11 @@ export function FrameHeader({
                 </Button>
               }
             />
-            <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
+            <TooltipPopup side="bottom" sideOffset={6}>
+              {open
+                ? "Close Scout assistant (Ctrl+J)"
+                : "Ask Scout assistant (Ctrl+J)"}
+            </TooltipPopup>
           </Tooltip>
         )}
 

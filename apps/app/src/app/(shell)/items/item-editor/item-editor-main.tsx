@@ -22,7 +22,8 @@ import {
   ChoiceCardGroup,
 } from "@coridawn/ui/components/ui/progressive-well";
 import { Illustration } from "@coridawn/ui/components/ui/illustration";
-import { PackageIcon } from "@coridawn/ui/components/ui/icons";
+import { Label } from "@coridawn/ui/components/ui/label";
+import { PackageIcon, SparklesIcon } from "@coridawn/ui/components/ui/icons";
 import { OverviewTab } from "./components/overview-tab";
 import { AccountingTab } from "./components/tabs/accounting-tab";
 import { AdditionalTab } from "./components/tabs/additional-tab";
@@ -74,8 +75,54 @@ export function ItemEditorMain() {
     barcodeLookupLoading,
     barcodeAutofillBanner,
     dismissBarcodeAutofillBanner,
+    missingMasters,
+    skippedMissingKeys,
+    toggleMissingMaster,
   } = useItemEditor();
-  const { activeTab, draftAvailable, saveError, data } = state;
+  const { activeTab, draftAvailable, saveError, data, errors } = state;
+
+  const suggestedGroupMaster = missingMasters.find(
+    (m) => m.kind === "stock_group",
+  );
+  const suggestedGroupKey = suggestedGroupMaster
+    ? `stock_group:${suggestedGroupMaster.name.toLowerCase()}`
+    : null;
+  const groupAutoCreateActive = Boolean(
+    isNew &&
+    data.itemType === "stock" &&
+    !data.stockGroupId &&
+    suggestedGroupMaster &&
+    suggestedGroupKey &&
+    !skippedMissingKeys.has(suggestedGroupKey),
+  );
+
+  const suggestedCategoryMaster = missingMasters.find(
+    (m) => m.kind === "stock_category",
+  );
+  const suggestedCategoryKey = suggestedCategoryMaster
+    ? `stock_category:${suggestedCategoryMaster.name.toLowerCase()}`
+    : null;
+  const categoryAutoCreateActive = Boolean(
+    isNew &&
+    data.itemType !== "service" &&
+    !data.stockCategoryId &&
+    suggestedCategoryMaster &&
+    suggestedCategoryKey &&
+    !skippedMissingKeys.has(suggestedCategoryKey),
+  );
+
+  const suggestedGodownMaster = missingMasters.find((m) => m.kind === "godown");
+  const suggestedGodownKey = suggestedGodownMaster
+    ? `godown:${suggestedGodownMaster.name.toLowerCase()}`
+    : null;
+  const godownAutoCreateActive = Boolean(
+    isNew &&
+    data.itemType === "stock" &&
+    !data.defaultGodownId &&
+    suggestedGodownMaster &&
+    suggestedGodownKey &&
+    !skippedMissingKeys.has(suggestedGodownKey),
+  );
 
   const [groups, setGroups] = React.useState(bundle.groups);
   const [categories, setCategories] = React.useState(bundle.categories);
@@ -224,7 +271,7 @@ export function ItemEditorMain() {
         <div className="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6">
           <Alert variant="info">
             <AlertDescription>
-              Auto-filled from barcode lookup — review before saving.
+              Auto-filled from barcode lookup. Review before saving.
               {barcodeAutofillBanner.gs1Country
                 ? ` (${barcodeAutofillBanner.gs1Country})`
                 : ""}
@@ -300,9 +347,9 @@ export function ItemEditorMain() {
           }
         />
 
-        <div className="@container w-full px-4 sm:px-6">
+        <div className="@container w-full pl-4 sm:pl-6">
           <div className="grid grid-cols-1 gap-8 @[60rem]:grid-cols-[minmax(0,1fr)_20.5rem]">
-            <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 pt-4 flex-col gap-6">
               <ChoiceCardGroup columns={3} aria-label="Item type">
                 <ChoiceCard
                   selected={data.itemType === "stock"}
@@ -407,21 +454,47 @@ export function ItemEditorMain() {
                     </Select>
                   }
                 />
-                <InspectorKeyValueRow
-                  label="Stock group"
-                  control={
+              </InspectorSection>
+
+              <InspectorSection title="Product organization">
+                <div className="flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-1.5">
+                    <Label
+                      htmlFor="inspector-stock-group"
+                      className="text-label font-medium text-foreground"
+                    >
+                      Stock group
+                      {data.itemType === "stock" ? (
+                        <span className="ml-0.5 text-destructive">*</span>
+                      ) : null}
+                    </Label>
                     <MasterPickerCombobox
                       id="inspector-stock-group"
                       label="Stock group"
                       size="sm"
-                      className="w-44"
+                      className="w-full"
                       value={data.stockGroupId ?? null}
                       options={groups.map((g) => ({
                         id: g.id,
                         name: g.name,
                       }))}
                       placeholder="Select group"
-                      searchPlaceholder="Search groups…"
+                      searchPlaceholder="Search or add stock group…"
+                      required={data.itemType === "stock"}
+                      error={errors.stockGroupId}
+                      pendingAutoCreate={
+                        suggestedGroupMaster &&
+                        suggestedGroupKey &&
+                        data.itemType === "stock" &&
+                        isNew
+                          ? {
+                              name: suggestedGroupMaster.name,
+                              active: groupAutoCreateActive,
+                              onDeactivate: () =>
+                                toggleMissingMaster(suggestedGroupKey),
+                            }
+                          : undefined
+                      }
                       onSelect={(id) =>
                         dispatch({
                           type: "SET_FIELD",
@@ -447,23 +520,91 @@ export function ItemEditorMain() {
                           : []
                       }
                     />
-                  }
-                />
-                <InspectorKeyValueRow
-                  label="Category"
-                  control={
+                    {errors.stockGroupId && !groupAutoCreateActive && (
+                      <p className="text-xs font-medium text-destructive">
+                        {errors.stockGroupId}
+                      </p>
+                    )}
+                    {isNew &&
+                      data.itemType === "stock" &&
+                      !data.stockGroupId &&
+                      suggestedGroupMaster &&
+                      suggestedGroupKey &&
+                      (groupAutoCreateActive ? (
+                        <div className="flex items-start gap-1.5 text-caption leading-snug text-muted-foreground">
+                          <SparklesIcon
+                            className="mt-0.5 size-3.5 shrink-0 text-ai"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            New group:{" "}
+                            <strong className="font-medium text-foreground">
+                              {suggestedGroupMaster.name}
+                            </strong>{" "}
+                            will be created automatically on save.{" "}
+                            <Button
+                              type="button"
+                              variant="tertiary"
+                              size="sm"
+                              onClick={() =>
+                                toggleMissingMaster(suggestedGroupKey)
+                              }
+                              className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                            >
+                              Skip
+                            </Button>
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="text-caption leading-snug text-muted-foreground">
+                          Auto-create skipped.{" "}
+                          <Button
+                            type="button"
+                            variant="tertiary"
+                            size="sm"
+                            onClick={() =>
+                              toggleMissingMaster(suggestedGroupKey)
+                            }
+                            className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                          >
+                            Use “{suggestedGroupMaster.name}”
+                          </Button>
+                        </p>
+                      ))}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <Label
+                      htmlFor="inspector-stock-category"
+                      className="text-label font-medium text-foreground"
+                    >
+                      Category
+                    </Label>
                     <MasterPickerCombobox
                       id="inspector-stock-category"
                       label="Category"
                       size="sm"
-                      className="w-44"
+                      className="w-full"
                       value={data.stockCategoryId ?? null}
                       options={categories.map((c) => ({
                         id: c.id,
                         name: c.name,
                       }))}
                       placeholder="None / General"
-                      searchPlaceholder="Search categories…"
+                      searchPlaceholder="Search or add category…"
+                      pendingAutoCreate={
+                        suggestedCategoryMaster &&
+                        suggestedCategoryKey &&
+                        data.itemType !== "service" &&
+                        isNew
+                          ? {
+                              name: suggestedCategoryMaster.name,
+                              active: categoryAutoCreateActive,
+                              onDeactivate: () =>
+                                toggleMissingMaster(suggestedCategoryKey),
+                            }
+                          : undefined
+                      }
                       onSelect={(id) =>
                         dispatch({
                           type: "SET_FIELD",
@@ -489,24 +630,84 @@ export function ItemEditorMain() {
                           : []
                       }
                     />
-                  }
-                />
-                {data.itemType === "stock" && (
-                  <InspectorKeyValueRow
-                    label="Default godown"
-                    control={
+                    {isNew &&
+                      data.itemType !== "service" &&
+                      !data.stockCategoryId &&
+                      suggestedCategoryMaster &&
+                      suggestedCategoryKey &&
+                      (categoryAutoCreateActive ? (
+                        <div className="flex items-start gap-1.5 text-caption leading-snug text-muted-foreground">
+                          <SparklesIcon
+                            className="mt-0.5 size-3.5 shrink-0 text-ai"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            New category:{" "}
+                            <strong className="font-medium text-foreground">
+                              {suggestedCategoryMaster.name}
+                            </strong>{" "}
+                            will be created automatically on save.{" "}
+                            <Button
+                              type="button"
+                              variant="tertiary"
+                              size="sm"
+                              onClick={() =>
+                                toggleMissingMaster(suggestedCategoryKey)
+                              }
+                              className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                            >
+                              Skip
+                            </Button>
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="text-caption leading-snug text-muted-foreground">
+                          Category auto-create skipped.{" "}
+                          <Button
+                            type="button"
+                            variant="tertiary"
+                            size="sm"
+                            onClick={() =>
+                              toggleMissingMaster(suggestedCategoryKey)
+                            }
+                            className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                          >
+                            Use “{suggestedCategoryMaster.name}”
+                          </Button>
+                        </p>
+                      ))}
+                  </div>
+
+                  {data.itemType === "stock" && (
+                    <div className="flex flex-col gap-1.5">
+                      <Label
+                        htmlFor="inspector-default-godown"
+                        className="text-label font-medium text-foreground"
+                      >
+                        Default godown
+                      </Label>
                       <MasterPickerCombobox
                         id="inspector-default-godown"
                         label="Godown"
                         size="sm"
-                        className="w-44"
+                        className="w-full"
                         value={data.defaultGodownId ?? null}
                         options={directGodowns.map((g) => ({
                           id: g.id,
                           name: g.name,
                         }))}
                         placeholder="Main location"
-                        searchPlaceholder="Search godowns…"
+                        searchPlaceholder="Search or add godown…"
+                        pendingAutoCreate={
+                          suggestedGodownMaster && suggestedGodownKey && isNew
+                            ? {
+                                name: suggestedGodownMaster.name,
+                                active: godownAutoCreateActive,
+                                onDeactivate: () =>
+                                  toggleMissingMaster(suggestedGodownKey),
+                              }
+                            : undefined
+                        }
                         onSelect={(id) =>
                           dispatch({
                             type: "SET_FIELD",
@@ -532,9 +733,25 @@ export function ItemEditorMain() {
                             : []
                         }
                       />
-                    }
-                  />
-                )}
+                      {isNew &&
+                        !data.defaultGodownId &&
+                        suggestedGodownMaster &&
+                        suggestedGodownKey &&
+                        godownAutoCreateActive && (
+                          <p className="text-caption leading-snug text-muted-foreground">
+                            New godown:{" "}
+                            <strong className="font-medium text-foreground">
+                              {suggestedGodownMaster.name}
+                            </strong>{" "}
+                            creates automatically on save.
+                          </p>
+                        )}
+                    </div>
+                  )}
+                </div>
+              </InspectorSection>
+
+              <InspectorSection title="Summary">
                 <InspectorKeyValueRow
                   label="Base unit"
                   control={

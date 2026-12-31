@@ -35,7 +35,9 @@ export type RbacPermission =
   | "approval:request_changes"
   | "approval:escalate"
   | "approval:override"
-  | "approval:policy_manage";
+  | "approval:policy_manage"
+  | "duplicates.override"
+  | "imports.override_duplicates";
 
 export const READ_ONLY_PERMISSIONS: ReadonlySet<RbacPermission> = new Set([
   "report:view",
@@ -65,6 +67,8 @@ export const MUTATION_PERMISSIONS: ReadonlySet<RbacPermission> = new Set([
   "approval:escalate",
   "approval:override",
   "approval:policy_manage",
+  "duplicates.override",
+  "imports.override_duplicates",
 ]);
 
 export interface CanonicalRoleDefinition {
@@ -110,6 +114,8 @@ export const CANONICAL_ROLE_MATRIX: Record<
       "approval:escalate",
       "approval:override",
       "approval:policy_manage",
+      "duplicates.override",
+      "imports.override_duplicates",
     ],
   },
   accountant: {
@@ -136,6 +142,8 @@ export const CANONICAL_ROLE_MATRIX: Record<
       "approval:reject",
       "approval:request_changes",
       "approval:escalate",
+      "duplicates.override",
+      "imports.override_duplicates",
     ],
   },
   staff: {

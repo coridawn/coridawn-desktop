@@ -1196,7 +1196,7 @@ export function CentresWorkspace({
                 onClick={() => setProMode(true)}
                 className="rounded-full whitespace-nowrap"
               >
-                CA Pro
+                Accountant
               </Button>
             </div>
 

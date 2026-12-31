@@ -645,7 +645,7 @@ function AccountingNodeBoardInner({
             variant={boardMode === "founder" ? "primary" : "tertiary"}
             onClick={() => setBoardMode("founder")}
           >
-            Founder Mode
+            Business View
           </Button>
           <Button
             type="button"
@@ -653,7 +653,7 @@ function AccountingNodeBoardInner({
             variant={boardMode === "ca_pro" ? "primary" : "tertiary"}
             onClick={() => setBoardMode("ca_pro")}
           >
-            CA Pro Board
+            Accountant Board
           </Button>
         </div>
 

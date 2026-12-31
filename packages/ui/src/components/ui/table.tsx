@@ -58,7 +58,7 @@ export function Table({
       stickyHeader ? "overflow-auto" : "overflow-x-auto",
       borderless
         ? "bg-transparent shadow-none"
-        : "rounded-xl border border-grid-border-strong bg-card",
+        : "rounded-frame bg-card shadow-container",
     ),
     "data-slot": "table-container",
     "data-variant": variant,
@@ -161,7 +161,7 @@ export function TableHead({
     <th
       scope={scope}
       className={cn(
-        "h-8 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-grid-header-bg border-b border-grid-border-strong px-3 text-left align-middle font-medium text-xs text-foreground/85 has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
+        "h-8 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-grid-header-bg border-b border-grid-border-strong px-3 text-left align-middle font-medium text-xs text-foreground/85 has-[[role=checkbox]]:w-px has-[[role=checkbox]]:overflow-visible has-[[role=checkbox]]:leading-none last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
         className,
       )}
       data-slot="table-head"
@@ -191,7 +191,7 @@ export function TableCell({
   return (
     <td
       className={cn(
-        "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-clip-padding px-3 py-1.5 text-label in-data-[slot=table-footer]:py-2 align-middle has-[[role=checkbox]]:w-px has-[[role=checkbox]]:overflow-visible last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0 print:overflow-visible print:whitespace-normal",
+        "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap bg-clip-padding px-3 py-1.5 text-label in-data-[slot=table-footer]:py-2 align-middle has-[[role=checkbox]]:w-px has-[[role=checkbox]]:overflow-visible has-[[role=checkbox]]:leading-none last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0 print:overflow-visible print:whitespace-normal",
         className,
       )}
       data-slot="table-cell"

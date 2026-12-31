@@ -6,10 +6,10 @@ import { Button } from "@coridawn/ui/components/ui/button";
 import {
   ArrowUpIcon,
   CheckIcon,
-  LoaderIcon,
   RefreshCwIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { cn } from "@coridawn/ui/lib/utils";
 import { ScoutInlineSparkle, ScoutSparkleBadge } from "./indi-sparkle-badge";
@@ -243,7 +243,7 @@ export function ScoutRefinerBar({
           className="rounded-full"
         >
           {loading ? (
-            <LoaderIcon className="size-3.5 animate-spin" aria-hidden="true" />
+            <Spinner className="size-3.5" aria-hidden="true" />
           ) : (
             <ArrowUpIcon className="size-3.5" aria-hidden="true" />
           )}

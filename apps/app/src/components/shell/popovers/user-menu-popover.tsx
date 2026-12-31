@@ -23,6 +23,11 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   HelpCircleIcon,
   LockIcon,
   LogOutIcon,
@@ -119,8 +124,8 @@ export function UserMenuPopover({
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          render={
+        {(() => {
+          const buttonNode =
             mode === "topbar" ? (
               <Button
                 type="button"
@@ -136,37 +141,56 @@ export function UserMenuPopover({
                 variant="tertiary"
                 className="h-auto w-full justify-start gap-2.5 rounded-nav px-2.5 py-2 text-left font-normal transition-colors duration-fast hover:bg-shell-nav-hover-bg"
               />
-            )
-          }
-        >
-          <Avatar
-            className={
-              mode === "topbar"
-                ? "size-7 rounded-full"
-                : "size-7 shrink-0 rounded-full"
-            }
-          >
-            {user?.image && <AvatarImage src={user.image} alt="" />}
-            <AvatarFallback
-              aria-hidden="true"
-              className="bg-user-avatar text-xs font-medium text-user-avatar-foreground"
-            >
-              {initials}
-            </AvatarFallback>
-          </Avatar>
-          {mode === "sidebar" && (
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate capitalize text-xs font-semibold leading-tight text-chrome-fg">
-                {displayName}
-              </span>
-              {user?.email && (
-                <span className="truncate text-2xs leading-tight text-shell-text-muted">
-                  {user.email}
-                </span>
+            );
+          const avatarChildren = (
+            <>
+              <Avatar
+                className={
+                  mode === "topbar"
+                    ? "size-7 rounded-full"
+                    : "size-7 shrink-0 rounded-full"
+                }
+              >
+                {user?.image && <AvatarImage src={user.image} alt="" />}
+                <AvatarFallback
+                  aria-hidden="true"
+                  className="bg-user-avatar text-xs font-medium text-user-avatar-foreground"
+                >
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+              {mode === "sidebar" && (
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate capitalize text-xs font-semibold leading-tight text-chrome-fg">
+                    {displayName}
+                  </span>
+                  {user?.email && (
+                    <span className="truncate text-2xs leading-tight text-shell-text-muted">
+                      {user.email}
+                    </span>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        </PopoverTrigger>
+            </>
+          );
+          if (mode !== "topbar") {
+            return (
+              <PopoverTrigger render={buttonNode}>
+                {avatarChildren}
+              </PopoverTrigger>
+            );
+          }
+          return (
+            <Tooltip disabled={open}>
+              <PopoverTrigger render={<TooltipTrigger render={buttonNode} />}>
+                {avatarChildren}
+              </PopoverTrigger>
+              <TooltipPopup side="bottom" sideOffset={6}>
+                Account &amp; preferences ({displayName})
+              </TooltipPopup>
+            </Tooltip>
+          );
+        })()}
 
         <PopoverContent
           align={mode === "topbar" ? "end" : "start"}

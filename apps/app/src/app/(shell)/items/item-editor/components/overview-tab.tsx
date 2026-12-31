@@ -4,17 +4,13 @@ import * as React from "react";
 import Decimal from "decimal.js";
 import { cn } from "@coridawn/ui/lib/utils";
 import { FormField } from "@coridawn/ui/components/ui/field";
-import {
-  FormWell,
-  ProgressiveChip,
-} from "@coridawn/ui/components/ui/progressive-well";
+import { ProgressiveChip } from "@coridawn/ui/components/ui/progressive-well";
 import { useOptionalShell } from "@/components/shell/shell-context";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { validateItemCandidate } from "@coridawn/validation";
 import { FormIssue } from "@/components/patterns/form-issue";
 import { RecommendedFieldsNudge } from "@/components/patterns/recommended-fields-nudge";
-import { Alert, AlertDescription } from "@coridawn/ui/components/ui/alert";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
 import { Button } from "@coridawn/ui/components/ui/button";
@@ -37,7 +33,6 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { DuplicateHint } from "@/components/duplicates/duplicate-hint";
 import { useItemEditor, missingMasterKey } from "../context/item-context";
-import { Checkbox } from "@coridawn/ui/components/ui/checkbox";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { CurrencyInput } from "@coridawn/ui/components/patterns/currency-input";
 import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
@@ -47,7 +42,39 @@ import { OpeningStockDistributionCard } from "./opening-stock-distribution-card"
 import { PackSizesSection } from "./pack-sizes-section";
 import { saveUnitAction } from "../../actions";
 
-const STANDARD_GST_RATES = ["0", "5", "12", "18", "28"];
+const STANDARD_GST_RATE_OPTIONS: ReadonlyArray<{
+  value: string;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "0",
+    label: "0% GST",
+    description: "Exempt or nil-rated supply",
+  },
+  {
+    value: "5",
+    label: "5% GST",
+    description: "Essential goods & household staples",
+  },
+  {
+    value: "12",
+    label: "12% GST",
+    description: "Processed food & standard apparel",
+  },
+  {
+    value: "18",
+    label: "18% GST",
+    description: "Standard rate for most goods & services",
+  },
+  {
+    value: "28",
+    label: "28% GST",
+    description: "Luxury goods, automobiles & appliances",
+  },
+];
+
+const CUSTOM_GST_RATE_VALUE = "__custom__";
 
 function isPositiveDecimal(value: string | null | undefined): boolean {
   if (!value) return false;
@@ -90,6 +117,20 @@ export function OverviewTab() {
   const shell = useOptionalShell();
   const isCaPro = shell?.workspaceMode === "ca_pro";
 
+  const isPresetGstRate = STANDARD_GST_RATE_OPTIONS.some(
+    (opt) => opt.value === (data.gstRate ?? ""),
+  );
+  const [isCustomGstOpen, setIsCustomGstOpen] = React.useState(
+    () =>
+      Boolean(data.gstRate?.trim()) &&
+      !STANDARD_GST_RATE_OPTIONS.some((opt) => opt.value === data.gstRate),
+  );
+  const customGstActive =
+    isCustomGstOpen || (Boolean(data.gstRate?.trim()) && !isPresetGstRate);
+  const selectGstValue = customGstActive
+    ? CUSTOM_GST_RATE_VALUE
+    : data.gstRate || "";
+
   // Pricing & GST progressive state
   const [showPurchasePrice, setShowPurchasePrice] = React.useState(() =>
     isPositiveDecimal(data.buyingPrice),
@@ -113,6 +154,9 @@ export function OverviewTab() {
   );
 
   // Units & Inventory progressive state
+  const [showPackSizes, setShowPackSizes] = React.useState(
+    () => (data.unitConversions?.length ?? 0) > 0,
+  );
   const [showSku, setShowSku] = React.useState(() => Boolean(data.sku?.trim()));
   const [showAlias, setShowAlias] = React.useState(() =>
     Boolean(data.alias?.trim()),
@@ -185,6 +229,9 @@ export function OverviewTab() {
     }
   }, [data.cessRate, data.reverseCharge, data.taxability]);
   React.useEffect(() => {
+    if ((data.unitConversions?.length ?? 0) > 0) setShowPackSizes(true);
+  }, [data.unitConversions?.length]);
+  React.useEffect(() => {
     if (data.sku?.trim()) setShowSku(true);
   }, [data.sku]);
   React.useEffect(() => {
@@ -250,6 +297,7 @@ export function OverviewTab() {
   const hsnVisible = isCaPro || showHsn;
   const cessVisible = isCaPro || showCessTaxability;
 
+  const packSizesVisible = isCaPro || showPackSizes;
   const skuVisible = isCaPro || showSku;
   const aliasVisible = isCaPro || showAlias;
   const barcodeVisible = isCaPro || showBarcode;
@@ -263,6 +311,18 @@ export function OverviewTab() {
   // Check if HSN or GST was auto-filled by AI
   const isHsnAi = provenance.hsnSac?.source === "ai_suggested";
   const isGstAi = provenance.gstRate?.source === "ai_suggested";
+
+  // Queued unit auto-create (when tenant lacks matched UQC unit)
+  const queuedUnitMaster = missingMasters.find((m) => m.kind === "unit");
+  const queuedUnitKey = queuedUnitMaster
+    ? missingMasterKey(queuedUnitMaster)
+    : null;
+  const unitAutoCreateActive = Boolean(
+    !data.unitId &&
+    queuedUnitMaster &&
+    queuedUnitKey &&
+    !skippedMissingKeys.has(queuedUnitKey),
+  );
 
   // Selected base unit
   const baseUnit = allUnits.find((u) => u.id === data.unitId);
@@ -311,14 +371,10 @@ export function OverviewTab() {
     }
   }, [data.gstRate]);
 
-  const showGstReviewAlert = Boolean(
-    data.name.trim().length > 0 && (!data.gstRate || !data.hsnSac),
-  );
-
   return (
     <div className="flex flex-col gap-5">
       {/* ------------------------------------------------------------------ */}
-      {/* 1. Flat Title + Description Surface (Shopify Add product calm)     */}
+      {/* 1. Calm Title + Description Card (Shopify Add product focus)       */}
       {/* ------------------------------------------------------------------ */}
       <section
         id="card-identity"
@@ -333,7 +389,7 @@ export function OverviewTab() {
             name="name"
             size="lg"
             data-assist-field="item.name"
-            placeholder="e.g. Chrome Steel Ball Bearing 6204ZZ"
+            placeholder="e.g. Macbook Pro 13'' Laptop"
             value={data.name}
             onChange={(e) =>
               dispatch({
@@ -373,70 +429,29 @@ export function OverviewTab() {
             className="min-h-20"
           />
         </div>
-
-        {missingMasters.filter(
-          (mm) =>
-            (mm.kind === "unit" && !data.unitId) ||
-            (mm.kind === "stock_group" && !data.stockGroupId) ||
-            mm.kind === "godown",
-        ).length > 0 && (
-          <Alert variant="info">
-            <AlertDescription>
-              <span className="text-xs font-medium text-foreground">
-                Missing masters queued to create atomically on save:
-              </span>
-              <div className="flex flex-wrap gap-3">
-                {missingMasters
-                  .filter(
-                    (mm) =>
-                      (mm.kind === "unit" && !data.unitId) ||
-                      (mm.kind === "stock_group" && !data.stockGroupId) ||
-                      mm.kind === "godown",
-                  )
-                  .map((mm) => {
-                    const k = missingMasterKey(mm);
-                    const checked = !skippedMissingKeys.has(k);
-                    const labelText =
-                      mm.kind === "unit"
-                        ? `Unit: ${mm.name} (${mm.symbol})`
-                        : mm.kind === "stock_group"
-                          ? `Stock group: ${mm.parentName ? `${mm.parentName} › ` : ""}${mm.name}`
-                          : `Godown: ${mm.name}`;
-                    return (
-                      <label
-                        key={k}
-                        className="flex cursor-pointer items-center gap-1.5 text-xs"
-                      >
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={() => toggleMissingMaster(k)}
-                        />
-                        <span>{labelText}</span>
-                      </label>
-                    );
-                  })}
-              </div>
-            </AlertDescription>
-          </Alert>
-        )}
       </section>
 
       {/* ------------------------------------------------------------------ */}
-      {/* 2. Pricing & GST FormWell (Single surface layer + progressive chips) */}
+      {/* 2. Shopify-Style Unified Commerce Stack                            */}
+      {/*    (Price & GST -> Units & Inventory -> Packaging & Shipping)       */}
       {/* ------------------------------------------------------------------ */}
-      <FormWell
-        id="card-pricing"
-        title="Pricing & GST"
-        action={
-          isHsnAi || isGstAi ? (
-            <Badge variant="ai-light">
-              <SparklesIcon className="size-3.5" />
-              <span>AI Auto-filled</span>
-            </Badge>
-          ) : undefined
-        }
-      >
-        <div className="@container/card flex flex-col gap-4">
+      <div className="flex flex-col divide-y divide-border-subdued rounded-2xl bg-card shadow-100">
+        {/* Pane A: Price & GST */}
+        <section
+          id="card-pricing"
+          className="@container/card flex flex-col gap-4 p-card-pad"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-heading-sm font-semibold text-foreground">
+              Pricing &amp; GST
+            </h2>
+            {isHsnAi || isGstAi ? (
+              <Badge variant="ai-light">
+                <SparklesIcon className="size-3.5" aria-hidden="true" />
+                <span>AI Matched</span>
+              </Badge>
+            ) : null}
+          </div>
           <div className="grid grid-cols-1 gap-3 @[22rem]/card:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="item-selling-price" className="text-foreground">
@@ -535,11 +550,14 @@ export function OverviewTab() {
 
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="flex items-center gap-1.5 text-foreground">
+              <Label
+                htmlFor="item-gst-rate"
+                className="flex items-center gap-1.5 text-foreground"
+              >
                 <span>GST rate</span>
                 {isGstAi && (
                   <Badge variant="ai-light">
-                    <SparklesIcon className="size-3.5" />
+                    <SparklesIcon className="size-3.5" aria-hidden="true" />
                     <span>AI</span>
                   </Badge>
                 )}
@@ -552,49 +570,90 @@ export function OverviewTab() {
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {STANDARD_GST_RATES.map((rate) => {
-                const isSelected = data.gstRate === rate;
-                return (
-                  <Button
-                    key={rate}
-                    type="button"
-                    size="sm"
-                    variant={isSelected ? "primary" : "secondary"}
-                    onClick={() =>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={selectGstValue || null}
+                items={[
+                  ...STANDARD_GST_RATE_OPTIONS.map((opt) => ({
+                    value: opt.value,
+                    label: opt.label,
+                  })),
+                  { value: CUSTOM_GST_RATE_VALUE, label: "Custom rate" },
+                ]}
+                onValueChange={(next) => {
+                  if (!next) return;
+                  if (next === CUSTOM_GST_RATE_VALUE) {
+                    setIsCustomGstOpen(true);
+                    if (isPresetGstRate) {
                       dispatch({
                         type: "SET_FIELD",
                         field: "gstRate",
-                        value: rate,
-                      })
+                        value: null,
+                      });
                     }
-                    className="font-medium tabular-nums"
+                    return;
+                  }
+                  setIsCustomGstOpen(false);
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "gstRate",
+                    value: String(next),
+                  });
+                }}
+              >
+                <SelectTrigger
+                  id="item-gst-rate"
+                  aria-label={
+                    customGstActive
+                      ? "Custom rate, GST rate"
+                      : data.gstRate
+                        ? `${data.gstRate}% GST, GST rate`
+                        : "Select GST rate"
+                  }
+                  ai={isGstAi}
+                  className={customGstActive ? "w-44" : "w-full sm:w-64"}
+                >
+                  <SelectValue placeholder="Select GST rate" />
+                </SelectTrigger>
+                <SelectPopup className="w-72">
+                  {STANDARD_GST_RATE_OPTIONS.map((opt) => (
+                    <SelectItem
+                      key={opt.value}
+                      value={opt.value}
+                      description={opt.description}
+                    >
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                  <SelectItem
+                    value={CUSTOM_GST_RATE_VALUE}
+                    description="Enter a custom % (e.g. 0.25%, 1.5%, 3%)"
                   >
-                    {rate}%
-                  </Button>
-                );
-              })}
-              <Input
-                type="text"
-                inputMode="decimal"
-                placeholder="Custom %"
-                value={
-                  STANDARD_GST_RATES.includes(data.gstRate || "")
-                    ? ""
-                    : data.gstRate || ""
-                }
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                    Custom rate
+                  </SelectItem>
+                </SelectPopup>
+              </Select>
+
+              {customGstActive && (
+                <NumericInput
+                  id="item-gst-custom"
+                  aria-label="Custom GST percentage"
+                  autoFocus
+                  suffix="%"
+                  maxDecimals={2}
+                  placeholder="e.g. 3"
+                  ai={isGstAi}
+                  value={data.gstRate ?? ""}
+                  onChange={(val) => {
                     dispatch({
                       type: "SET_FIELD",
                       field: "gstRate",
                       value: val || null,
                     });
-                  }
-                }}
-                className="w-24 font-sans tabular-nums"
-              />
+                  }}
+                  className="w-32 tabular-nums"
+                />
+              )}
             </div>
           </div>
 
@@ -667,6 +726,9 @@ export function OverviewTab() {
                     isHsnAi ||
                     provenance.hsnSac?.source === "verified_reference"
                   }
+                  suggestedCodes={state.suggestions
+                    .slice(0, 3)
+                    .map((s) => s.code)}
                   placeholder="Search HSN / SAC (e.g. 4802, copier paper)"
                   value={data.hsnSac || ""}
                   contextHint={{
@@ -734,56 +796,6 @@ export function OverviewTab() {
                   </Button>
                 )}
               </div>
-              {state.suggestions.length > 0 && (
-                <div
-                  className="flex flex-wrap items-center gap-1.5"
-                  aria-live="polite"
-                >
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <SparklesIcon
-                      aria-hidden="true"
-                      className="size-3.5 text-ai"
-                    />
-                    <span>Suggested:</span>
-                  </span>
-                  {state.suggestions.slice(0, 3).map((s) => {
-                    const rateStr = s.gstRate;
-                    const isActive = data.hsnSac?.trim() === s.code;
-                    return (
-                      <Button
-                        key={s.code}
-                        type="button"
-                        size="sm"
-                        variant={isActive ? "primary" : "secondary"}
-                        onClick={() =>
-                          dispatch({
-                            type: "APPLY_SUGGESTION",
-                            suggestion: s,
-                            appliedFields: {
-                              hsnSac: s.code,
-                              gstRate: rateStr,
-                              gstSupplyType: s.isService ? "services" : "goods",
-                            },
-                          })
-                        }
-                        title={`${s.description} — ${s.reason}`}
-                        className="tabular-nums"
-                      >
-                        <span>{s.code}</span>
-                        <span
-                          className={
-                            isActive
-                              ? "text-primary-foreground/80"
-                              : "text-muted-foreground"
-                          }
-                        >
-                          · {rateStr}% GST
-                        </span>
-                      </Button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           )}
 
@@ -912,29 +924,6 @@ export function OverviewTab() {
               </div>
             )}
 
-          {isHsnAi || isGstAi ? (
-            <Alert variant="info">
-              <AlertDescription className="text-xs text-foreground">
-                <span className="font-semibold text-foreground">
-                  AI Tariff Suggestion:
-                </span>{" "}
-                HSN <strong>{data.hsnSac}</strong> and{" "}
-                <strong>{data.gstRate}% GST</strong> were matched from your item
-                description. Click any rate or edit the code to override.
-              </AlertDescription>
-            </Alert>
-          ) : showGstReviewAlert ? (
-            <Alert variant="warning">
-              <AlertDescription className="text-foreground">
-                <div>
-                  <span className="font-semibold">Review needed:</span> GST rate
-                  or HSN code is not yet specified. Coridawn never defaults to
-                  18% automatically to ensure tax compliance.
-                </div>
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
           <FormIssue
             issues={
               validateItemCandidate({
@@ -966,14 +955,48 @@ export function OverviewTab() {
               }
             }}
           />
-        </div>
-      </FormWell>
+        </section>
 
-      {/* ------------------------------------------------------------------ */}
-      {/* 3. Units & Inventory FormWell (Single layer + progressive chips)   */}
-      {/* ------------------------------------------------------------------ */}
-      <FormWell id="card-units" title="Units & Inventory">
-        <div className="@container/card flex flex-col gap-4">
+        {/* Pane B: Units & Inventory */}
+        <section
+          id="card-units"
+          className="@container/card flex flex-col gap-4 p-card-pad"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-heading text-heading-sm font-semibold text-foreground">
+                Units &amp; Inventory
+              </h2>
+              {!isService ? (
+                <span className="text-xs text-muted-foreground">
+                  {data.itemType === "stock"
+                    ? "Track godown stock counts & valuation"
+                    : "Non-stock item (quantities not tracked)"}
+                </span>
+              ) : null}
+            </div>
+            {!isService && (
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="overview-track-inventory"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Track inventory
+                </Label>
+                <Switch
+                  id="overview-track-inventory"
+                  checked={data.itemType === "stock"}
+                  onCheckedChange={(checked) =>
+                    dispatch({
+                      type: "SET_ITEM_TYPE",
+                      itemType: checked ? "stock" : "non-stock",
+                    })
+                  }
+                />
+              </div>
+            )}
+          </div>
+
           <FormField
             id="item-unit"
             label="Base unit"
@@ -981,10 +1004,12 @@ export function OverviewTab() {
             hint={
               openingLocked
                 ? "Base unit is locked because stock movements already exist for this item."
-                : "Smallest single unit you count stock in (e.g., Pcs, Kg, Ltr)."
+                : !data.unitId && queuedUnitMaster && queuedUnitKey
+                  ? undefined
+                  : "Smallest single unit you count stock in (e.g., Pcs, Kg, Ltr)."
             }
             info="All stock counts, opening balances, and valuation use this unit."
-            error={errors.unitId}
+            error={unitAutoCreateActive ? undefined : errors.unitId}
           >
             <MasterPickerCombobox
               id="item-unit"
@@ -994,6 +1019,15 @@ export function OverviewTab() {
               ai={
                 provenance.unitId?.source === "ai_suggested" ||
                 provenance.unitId?.source === "verified_reference"
+              }
+              pendingAutoCreate={
+                queuedUnitMaster && queuedUnitKey
+                  ? {
+                      name: `${queuedUnitMaster.name} (${queuedUnitMaster.symbol})`,
+                      active: unitAutoCreateActive,
+                      onDeactivate: () => toggleMissingMaster(queuedUnitKey),
+                    }
+                  : undefined
               }
               options={allUnits.map((u) => ({
                 id: u.id,
@@ -1027,35 +1061,55 @@ export function OverviewTab() {
                 },
               ]}
               required
-              error={errors.unitId}
+              error={unitAutoCreateActive ? undefined : errors.unitId}
             />
           </FormField>
 
-          <div className="border-t border-border-subdued pt-4">
-            <PackSizesSection allUnits={allUnits} baseUnit={baseUnit} />
-          </div>
-
-          <div className="border-t border-border-subdued" aria-hidden="true" />
-          {!isService && (
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <div className="flex flex-col gap-0.5">
-                <Label htmlFor="overview-track-inventory" className="text-sm">
-                  Track inventory
-                </Label>
-                <span className="text-xs text-muted-foreground">
-                  Maintain godown stock quantities and valuation
+          {!data.unitId && queuedUnitMaster && queuedUnitKey && (
+            <div className="flex items-start gap-1.5 -mt-2 text-caption leading-snug text-muted-foreground">
+              {unitAutoCreateActive ? (
+                <>
+                  <SparklesIcon
+                    className="mt-0.5 size-3.5 shrink-0 text-ai"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    New unit:{" "}
+                    <strong className="font-medium text-foreground">
+                      {queuedUnitMaster.name} ({queuedUnitMaster.symbol})
+                    </strong>{" "}
+                    will be created automatically on save.{" "}
+                    <Button
+                      type="button"
+                      variant="tertiary"
+                      size="sm"
+                      onClick={() => toggleMissingMaster(queuedUnitKey)}
+                      className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                    >
+                      Skip
+                    </Button>
+                  </span>
+                </>
+              ) : (
+                <span>
+                  Suggested unit skipped.{" "}
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => toggleMissingMaster(queuedUnitKey)}
+                    className="h-auto px-1 py-0 text-caption font-medium text-primary hover:bg-transparent hover:underline"
+                  >
+                    Use “{queuedUnitMaster.name} ({queuedUnitMaster.symbol})”
+                  </Button>
                 </span>
-              </div>
-              <Switch
-                id="overview-track-inventory"
-                checked={data.itemType === "stock"}
-                onCheckedChange={(checked) =>
-                  dispatch({
-                    type: "SET_ITEM_TYPE",
-                    itemType: checked ? "stock" : "non-stock",
-                  })
-                }
-              />
+              )}
+            </div>
+          )}
+
+          {packSizesVisible && (
+            <div className="border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+              <PackSizesSection allUnits={allUnits} baseUnit={baseUnit} />
             </div>
           )}
 
@@ -1065,7 +1119,7 @@ export function OverviewTab() {
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="item-sku" className="text-foreground">
-                      SKU / Alias
+                      SKU
                     </Label>
                     {!isCaPro && !data.sku?.trim() && (
                       <Button
@@ -1214,26 +1268,6 @@ export function OverviewTab() {
             </div>
           )}
 
-          {dimensionsVisible && (
-            <div className="flex flex-col gap-2 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
-              <Label htmlFor="packed-dimensions" className="text-foreground">
-                Packed dimensions
-              </Label>
-              <DimensionInput
-                aria-label="Packed dimensions"
-                id="packed-dimensions"
-                onValueChange={(value) =>
-                  dispatch({
-                    type: "SET_FIELD",
-                    field: "packedDimensions",
-                    value,
-                  })
-                }
-                value={packedDimensions}
-              />
-            </div>
-          )}
-
           {batchExpiryVisible && (
             <div className="flex flex-col gap-3 border-t border-border-subdued pt-4 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1338,18 +1372,24 @@ export function OverviewTab() {
           {openingStockVisible && <OpeningStockDistributionCard embedded />}
 
           {!isCaPro &&
-            (!skuVisible ||
+            (!packSizesVisible ||
+              !skuVisible ||
               !aliasVisible ||
               !barcodeVisible ||
               (!isService &&
                 (!openingStockVisible ||
                   !reorderVisible ||
-                  !dimensionsVisible ||
                   !batchExpiryVisible))) && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
+                {!packSizesVisible && (
+                  <ProgressiveChip
+                    label="Pack / alternate units"
+                    onClick={() => setShowPackSizes(true)}
+                  />
+                )}
                 {!skuVisible && (
                   <ProgressiveChip
-                    label="SKU / Alias"
+                    label="SKU"
                     onClick={() => setShowSku(true)}
                   />
                 )}
@@ -1377,12 +1417,6 @@ export function OverviewTab() {
                     onClick={() => setShowReorder(true)}
                   />
                 )}
-                {!isService && !dimensionsVisible && (
-                  <ProgressiveChip
-                    label="Packed dimensions"
-                    onClick={() => setShowDimensions(true)}
-                  />
-                )}
                 {!isService && !batchExpiryVisible && (
                   <ProgressiveChip
                     label="Batch & expiry"
@@ -1391,11 +1425,56 @@ export function OverviewTab() {
                 )}
               </div>
             )}
-        </div>
-      </FormWell>
+        </section>
+
+        {/* Pane C: Packaging & Dimensions (Shopify Shipping pane ergonomics) */}
+        {!isService && (
+          <section
+            id="card-shipping"
+            className="@container/card flex flex-col gap-3 p-card-pad"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h2 className="font-heading text-heading-sm font-semibold text-foreground">
+                  Packaging &amp; dimensions
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  Carton dimensions for e-Way bills &amp; freight
+                </span>
+              </div>
+              <Switch
+                id="overview-shipping-toggle"
+                aria-label="Enable packaging dimensions"
+                checked={dimensionsVisible}
+                onCheckedChange={(checked) => setShowDimensions(checked)}
+              />
+            </div>
+
+            {dimensionsVisible && (
+              <div className="flex flex-col gap-2 pt-1 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+                <Label htmlFor="packed-dimensions" className="text-foreground">
+                  Packed dimensions
+                </Label>
+                <DimensionInput
+                  aria-label="Packed dimensions"
+                  id="packed-dimensions"
+                  onValueChange={(value) =>
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "packedDimensions",
+                      value,
+                    })
+                  }
+                  value={packedDimensions}
+                />
+              </div>
+            )}
+          </section>
+        )}
+      </div>
 
       {/* ------------------------------------------------------------------ */}
-      {/* 4. Accounting & Controlling (Collapsed to 1 chip in Founder Mode)  */}
+      {/* 3. Accounting & Controlling (Collapsed to 1 chip in Business View) */}
       {/* ------------------------------------------------------------------ */}
       {controllingVisible ? (
         <ItemControllingCard variant="overview" />

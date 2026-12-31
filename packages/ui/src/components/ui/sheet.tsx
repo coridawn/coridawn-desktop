@@ -8,6 +8,11 @@ import type React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ScrollArea } from "@coridawn/ui/components/ui/scroll-area";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 
 export const Sheet: typeof SheetPrimitive.Root = SheetPrimitive.Root;
 
@@ -123,15 +128,22 @@ export function SheetPopup({
         >
           {children}
           {showCloseButton && (
-            <SheetPrimitive.Close
-              aria-label="Close"
-              className="absolute top-5 end-5 z-10 size-8 rounded-full bg-surface-secondary text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-              data-slot="sheet-close"
-              render={<Button size="icon" variant="tertiary" />}
-              {...closeProps}
-            >
-              <XIcon className="size-4.5" aria-hidden="true" />
-            </SheetPrimitive.Close>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <SheetPrimitive.Close
+                    aria-label="Close"
+                    className="absolute top-5 end-5 z-10 size-8 rounded-full bg-surface-secondary text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    data-slot="sheet-close"
+                    render={<Button size="icon" variant="tertiary" />}
+                    {...closeProps}
+                  >
+                    <XIcon className="size-4.5" aria-hidden="true" />
+                  </SheetPrimitive.Close>
+                }
+              />
+              <TooltipPopup side="bottom">Close</TooltipPopup>
+            </Tooltip>
           )}
         </SheetPrimitive.Popup>
       </SheetViewport>

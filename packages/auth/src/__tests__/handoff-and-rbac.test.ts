@@ -163,6 +163,8 @@ describe("Canonical RBAC permission matrix & server guards", () => {
     expect(hasPermission("accountant", "voucher:reverse")).toBe(true);
     expect(hasPermission("accountant", "approval:approve")).toBe(true);
     expect(hasPermission("accountant", "fiscal_year:close")).toBe(true);
+    expect(hasPermission("accountant", "duplicates.override")).toBe(true);
+    expect(hasPermission("accountant", "imports.override_duplicates")).toBe(true);
     expect(hasPermission("accountant", "team:manage")).toBe(false);
     expect(hasPermission("accountant", "billing:manage")).toBe(false);
     expect(hasPermission("accountant", "approval:override")).toBe(false);
@@ -177,6 +179,8 @@ describe("Canonical RBAC permission matrix & server guards", () => {
     expect(hasPermission("staff", "approval:approve")).toBe(false);
     expect(hasPermission("staff", "billing:manage")).toBe(false);
     expect(hasPermission("staff", "team:manage")).toBe(false);
+    expect(hasPermission("staff", "duplicates.override")).toBe(false);
+    expect(hasPermission("staff", "imports.override_duplicates")).toBe(false);
   });
 
   it("enforces strictly read-only + audit/export access for External CA even with overrides", () => {

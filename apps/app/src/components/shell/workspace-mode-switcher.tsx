@@ -20,15 +20,16 @@ const MODE_OPTIONS: ReadonlyArray<{
 }> = [
   {
     value: "founder",
-    label: "Founder Simple",
-    shortLabel: "Founder",
-    tooltip: "Founder Simple: plain-English labels & calm spacing",
+    label: "Business",
+    shortLabel: "Business",
+    tooltip: "Business view: Plain-English billing, cashflow & guided GST",
   },
   {
     value: "ca_pro",
-    label: "CA Pro",
-    shortLabel: "CA Pro",
-    tooltip: "CA Pro: Dr/Cr terms, compact registers & F4–F9 shortcuts",
+    label: "Accountant",
+    shortLabel: "Accountant",
+    tooltip:
+      "Accountant view: Dr/Cr journals, F4 to F9 shortcuts & compact registers",
   },
 ];
 
@@ -38,7 +39,7 @@ export function WorkspaceModeSwitcher({ className }: { className?: string }) {
   return (
     <div
       role="group"
-      aria-label="Workspace mode"
+      aria-label="Workspace view"
       data-slot="workspace-mode-switcher"
       data-workspace-mode={workspaceMode}
       className={cn(
@@ -72,7 +73,9 @@ export function WorkspaceModeSwitcher({ className }: { className?: string }) {
                 </Button>
               }
             />
-            <TooltipPopup>{option.tooltip}</TooltipPopup>
+            <TooltipPopup side="bottom" sideOffset={6}>
+              {option.tooltip}
+            </TooltipPopup>
           </Tooltip>
         );
       })}

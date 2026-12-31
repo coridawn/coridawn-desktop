@@ -11,11 +11,11 @@ import {
 import {
   CheckIcon,
   ChevronsUpDownIcon,
-  Loader2Icon,
   PlusIcon,
   SearchIcon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import {
   renderSelectDot,
   selectIconVisibilityClassName,
@@ -218,9 +218,9 @@ export function ComboboxInput({
         {...props}
       />
       {loading && (
-        <Loader2Icon
+        <Spinner
           aria-hidden="true"
-          className={cn(adornmentClassName, "pointer-events-none animate-spin")}
+          className={cn(adornmentClassName, "pointer-events-none")}
         />
       )}
       {!loading && showTrigger && (
@@ -322,10 +322,7 @@ export function ComboboxButton({
         <span className="inline-flex shrink-0 items-center">{endAddon}</span>
       )}
       {loading ? (
-        <Loader2Icon
-          aria-hidden="true"
-          className={cn(selectTriggerIconClassName, "animate-spin")}
-        />
+        <Spinner aria-hidden="true" className={selectTriggerIconClassName} />
       ) : (
         iconMode !== "never" && (
           <ComboboxPrimitive.Icon

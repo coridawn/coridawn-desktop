@@ -197,6 +197,10 @@ export interface PartyInput {
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
   enforceSoftAck?: boolean;
+  overrideReason?: string | null;
+  userRole?: string | null;
+  importBatchId?: string | null;
+  bypassRbacCheck?: boolean;
 }
 
 export type ReminderDraft = {
@@ -924,6 +928,9 @@ export function createPartyService(): PartyService {
               name,
               gstin,
               pan: derivedPan,
+              phone: input.phone ?? null,
+              email: input.email ?? null,
+              city: input.city ?? null,
               code: input.code ?? null,
               alias: input.alias ?? null,
             },
@@ -931,6 +938,10 @@ export function createPartyService(): PartyService {
               acknowledgeSimilar: input.acknowledgeSimilar,
               acknowledgedMatchIds: input.acknowledgedMatchIds,
               enforceSoftAck: input.enforceSoftAck,
+              overrideReason: input.overrideReason,
+              userRole: input.userRole,
+              importBatchId: input.importBatchId,
+              bypassRbacCheck: input.bypassRbacCheck,
             },
           );
           const derivedStateCode =
@@ -1234,6 +1245,9 @@ export function createPartyService(): PartyService {
                   ? row.pan
                   : input.pan?.trim().toUpperCase() ||
                     resolvePartyPan({ gstin }),
+              phone: input.phone !== undefined ? input.phone : row.phone,
+              email: input.email !== undefined ? input.email : row.email,
+              city: input.city !== undefined ? input.city : row.city,
               code: input.code ?? null,
               alias: input.alias ?? null,
             },
@@ -1243,6 +1257,10 @@ export function createPartyService(): PartyService {
               acknowledgeSimilar: input.acknowledgeSimilar,
               acknowledgedMatchIds: input.acknowledgedMatchIds,
               enforceSoftAck: input.enforceSoftAck,
+              overrideReason: input.overrideReason,
+              userRole: input.userRole,
+              importBatchId: input.importBatchId,
+              bypassRbacCheck: input.bypassRbacCheck,
             },
           );
 

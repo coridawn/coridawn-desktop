@@ -1,21 +1,46 @@
 "use client";
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
-import type React from "react";
+import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
+
+export const DEFAULT_TOOLTIP_DELAY = 150;
+export const DEFAULT_TOOLTIP_TIMEOUT = 400;
+
+const TooltipDelayContext = React.createContext(false);
 
 export const TooltipCreateHandle: typeof TooltipPrimitive.createHandle =
   TooltipPrimitive.createHandle;
 
-export const TooltipProvider: typeof TooltipPrimitive.Provider =
-  TooltipPrimitive.Provider;
+export function TooltipProvider({
+  delay = DEFAULT_TOOLTIP_DELAY,
+  timeout = DEFAULT_TOOLTIP_TIMEOUT,
+  children,
+  ...props
+}: TooltipPrimitive.Provider.Props): React.ReactElement {
+  return (
+    <TooltipDelayContext.Provider value={true}>
+      <TooltipPrimitive.Provider delay={delay} timeout={timeout} {...props}>
+        {children}
+      </TooltipPrimitive.Provider>
+    </TooltipDelayContext.Provider>
+  );
+}
 
 export const Tooltip: typeof TooltipPrimitive.Root = TooltipPrimitive.Root;
 
-export function TooltipTrigger(
-  props: TooltipPrimitive.Trigger.Props,
-): React.ReactElement {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+export function TooltipTrigger({
+  delay,
+  ...props
+}: TooltipPrimitive.Trigger.Props): React.ReactElement {
+  const hasProvider = React.useContext(TooltipDelayContext);
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      delay={delay ?? (hasProvider ? undefined : DEFAULT_TOOLTIP_DELAY)}
+      {...props}
+    />
+  );
 }
 
 export function TooltipPopup({

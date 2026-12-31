@@ -123,10 +123,15 @@ export async function createLedgerAction(input: {
   defaultSplitTemplateId?: string | null;
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
+  overrideReason?: string | null;
 }): Promise<GateResult<{ id: string }>> {
   const gate = await writeGate("master:write");
-  const res = await attempt(gate, "create that account", (scope) =>
-    createLedger(scope, { ...input, enforceSoftAck: true }),
+  const res = await attempt(gate, "create that account", (scope, tenant) =>
+    createLedger(scope, {
+      ...input,
+      enforceSoftAck: true,
+      userRole: tenant.role,
+    }),
   );
   if (res.ok) revalidateAccountPaths();
   return res;
@@ -149,10 +154,15 @@ export async function updateLedgerAction(input: {
   defaultSplitTemplateId?: string | null;
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
+  overrideReason?: string | null;
 }): Promise<GateResult<void>> {
   const gate = await writeGate("master:write");
-  const res = await attempt(gate, "update that account", (scope) =>
-    updateLedger(scope, { ...input, enforceSoftAck: true }),
+  const res = await attempt(gate, "update that account", (scope, tenant) =>
+    updateLedger(scope, {
+      ...input,
+      enforceSoftAck: true,
+      userRole: tenant.role,
+    }),
   );
   if (res.ok) revalidateAccountPaths();
   return res;

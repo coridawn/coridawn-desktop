@@ -2,12 +2,12 @@
 
 import { Toast } from "@base-ui/react/toast";
 import {
-  LoaderIcon,
   WarningCircleIcon,
   AlertTriangleIcon,
   CheckCircle2Icon,
   XIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { buttonVariants } from "@coridawn/ui/components/ui/button";
@@ -23,7 +23,7 @@ import {
 const TOAST_ICONS = {
   error: AlertTriangleIcon,
   info: WarningCircleIcon,
-  loading: LoaderIcon,
+  loading: Spinner,
   success: CheckCircle2Icon,
   warning: AlertTriangleIcon,
 } as const;
@@ -197,7 +197,7 @@ function Toasts({
                       <Icon
                         aria-hidden="true"
                         weight="fill"
-                        className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80"
+                        className="in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-85"
                       />
                     </div>
                   )}
@@ -302,7 +302,7 @@ function AnchoredToasts({
                         >
                           <Icon
                             aria-hidden="true"
-                            className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80"
+                            className="in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-85"
                           />
                         </div>
                       )}

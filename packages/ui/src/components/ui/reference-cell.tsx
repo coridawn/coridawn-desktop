@@ -2,6 +2,11 @@
 
 import * as React from "react";
 import { ArrowUpRightIcon } from "@coridawn/ui/components/ui/icons";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
 import { cn } from "@coridawn/ui/lib/utils";
 
 export type ReferenceCellVariant = "chip" | "inline";
@@ -10,7 +15,7 @@ export interface ReferenceCellProps {
   children: React.ReactNode;
   href?: string | null;
   label?: string;
-  /** Visual style: tinted pill chip (FK columns) or clean inline link (primary titles). */
+  /** Visual style: preserved for backwards compatibility; both render as normal clean cell text with a hover jump button. */
   variant?: ReferenceCellVariant;
   /** Enable click-through redirect when `href` is present (default: true). */
   redirectEnabled?: boolean;
@@ -24,8 +29,9 @@ export interface ReferenceCellProps {
 }
 
 /**
- * Airtable-style linked-record reference cell shared by both `DataTable` and `DataGrid`.
- * Stops row-click propagation so foreign-key chips jump directly to the referenced record.
+ * Airtable/Monday-style linked-record reference cell shared by both `DataTable` and `DataGrid`.
+ * Renders the value as normal cell text (so clicking focuses/edits cleanly) and reveals a
+ * hover jump button to open the referenced record in its own table.
  */
 export function ReferenceCell({
   children,
@@ -43,19 +49,18 @@ export function ReferenceCell({
   const canRedirect = Boolean(redirectEnabled && href);
 
   if (!canRedirect || !href) {
-    if (variant === "chip") {
-      return (
-        <span
-          className={cn(
-            "inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border/80 bg-surface-secondary px-2 py-0.5 text-label text-foreground",
-            className,
-          )}
-        >
-          <span className="min-w-0 truncate">{children}</span>
-        </span>
-      );
-    }
-    return <div className={cn("min-w-0 truncate", className)}>{children}</div>;
+    return (
+      <div
+        data-slot="reference-cell"
+        data-variant={variant}
+        className={cn(
+          "min-w-0 truncate text-sm text-foreground",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    );
   }
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -72,64 +77,38 @@ export function ReferenceCell({
     }
   };
 
-  if (variant === "chip") {
-    return (
-      <a
-        href={href}
-        aria-label={label}
-        title={label}
-        data-slot="reference-cell"
-        data-variant="chip"
-        onMouseEnter={() => onPrefetch?.(href)}
-        onFocus={() => onPrefetch?.(href)}
-        onClick={handleClick}
-        className={cn(
-          "group/ref inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border/80 bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-badge-info-border hover:bg-badge-info/45 hover:text-badge-info-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          className,
-        )}
-      >
-        <span className="min-w-0 truncate">{children}</span>
-        <ArrowUpRightIcon
-          className={cn(
-            "size-3 shrink-0 transition-opacity motion-reduce:transition-none",
-            alwaysShowArrow
-              ? "opacity-80"
-              : "opacity-0 group-hover/ref:opacity-80 group-focus-visible/ref:opacity-80",
-          )}
-          aria-hidden="true"
-        />
-      </a>
-    );
-  }
-
   return (
     <div
       data-slot="reference-cell"
-      data-variant="inline"
+      data-variant={variant}
       className={cn(
-        "group/ref flex min-w-0 w-full items-center justify-between gap-1.5",
+        "group/ref flex w-full min-w-0 items-center justify-between gap-1.5 text-sm text-foreground",
         className,
       )}
     >
-      <a
-        href={href}
-        title={label}
-        onMouseEnter={() => onPrefetch?.(href)}
-        onFocus={() => onPrefetch?.(href)}
-        onClick={handleClick}
-        className="inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="min-w-0 truncate">{children}</span>
-        <ArrowUpRightIcon
-          className={cn(
-            "size-3 shrink-0 text-muted-foreground transition-opacity motion-reduce:transition-none",
-            alwaysShowArrow
-              ? "opacity-80"
-              : "opacity-0 group-hover/ref:opacity-80 group-focus-visible/ref:opacity-80",
-          )}
-          aria-hidden="true"
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <a
+              href={href}
+              aria-label={label}
+              onMouseEnter={() => onPrefetch?.(href)}
+              onFocus={() => onPrefetch?.(href)}
+              onClick={handleClick}
+              className={cn(
+                "inline-flex size-7 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-[opacity,color,background-color] duration-fast hover:bg-surface-hover hover:text-primary focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                alwaysShowArrow
+                  ? "opacity-80"
+                  : "opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 group-hover/ref:opacity-100",
+              )}
+            >
+              <ArrowUpRightIcon className="size-4" aria-hidden="true" />
+            </a>
+          }
         />
-      </a>
+        <TooltipPopup>{label}</TooltipPopup>
+      </Tooltip>
     </div>
   );
 }

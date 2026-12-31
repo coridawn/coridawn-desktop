@@ -10,6 +10,11 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   ArrowRightIcon,
   BookmarkIcon,
   PlusIcon,
@@ -186,23 +191,32 @@ export function BookmarksPopover({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {resolvedMode === "topbar" ? (
-        <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              aria-label="Bookmarks"
-              data-bookmarks-trigger="topbar"
-              className={cn(
-                "size-8 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground",
-                open && "bg-surface-hover text-foreground",
-              )}
-            />
-          }
-        >
-          <BookmarkIcon className="size-4 shrink-0" aria-hidden="true" />
-        </PopoverTrigger>
+        <Tooltip disabled={open}>
+          <PopoverTrigger
+            render={
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="tertiary"
+                    size="icon"
+                    aria-label="Bookmarks"
+                    data-bookmarks-trigger="topbar"
+                    className={cn(
+                      "size-8 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground",
+                      open && "bg-surface-hover text-foreground",
+                    )}
+                  />
+                }
+              />
+            }
+          >
+            <BookmarkIcon className="size-4 shrink-0" aria-hidden="true" />
+          </PopoverTrigger>
+          <TooltipPopup side="bottom" sideOffset={6}>
+            Bookmarks
+          </TooltipPopup>
+        </Tooltip>
       ) : resolvedMode === "rail" ? (
         <PopoverTrigger
           render={
@@ -322,21 +336,28 @@ export function BookmarksPopover({
                       />
                       <span className="truncate">{item.label}</span>
                     </Link>
-                    <Button
-                      type="button"
-                      variant="tertiary"
-                      size="icon"
-                      aria-label={`Remove ${item.label} bookmark`}
-                      onClick={() =>
-                        void handleRemoveItem({
-                          key: item.key,
-                          source: item.source,
-                        })
-                      }
-                      className="size-6 shrink-0 rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-surface hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
-                    >
-                      <XIcon className="size-3.5" aria-hidden="true" />
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="tertiary"
+                            size="icon"
+                            aria-label={`Remove ${item.label} bookmark`}
+                            onClick={() =>
+                              void handleRemoveItem({
+                                key: item.key,
+                                source: item.source,
+                              })
+                            }
+                            className="size-6 shrink-0 rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-surface hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+                          >
+                            <XIcon className="size-3.5" aria-hidden="true" />
+                          </Button>
+                        }
+                      />
+                      <TooltipPopup side="left">Remove bookmark</TooltipPopup>
+                    </Tooltip>
                   </div>
                 );
               })}

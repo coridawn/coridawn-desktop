@@ -4,6 +4,11 @@ import * as React from "react";
 import { cn } from "@coridawn/ui/lib/utils";
 import { Button } from "@coridawn/ui/components/ui/button";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   SparklesIcon,
   ActivityIcon,
   XIcon,
@@ -66,14 +71,21 @@ export function RightPanel({
           </Button>
         </div>
 
-        <Button
-          size="icon"
-          variant="tertiary"
-          onClick={() => onOpenChange(false)}
-          aria-label="Close assistant"
-        >
-          <XIcon />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="icon"
+                variant="tertiary"
+                onClick={() => onOpenChange(false)}
+                aria-label="Close assistant"
+              >
+                <XIcon />
+              </Button>
+            }
+          />
+          <TooltipPopup side="bottom">Close assistant</TooltipPopup>
+        </Tooltip>
       </div>
 
       {/* Main panel content */}

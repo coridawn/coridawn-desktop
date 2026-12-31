@@ -44,6 +44,7 @@ const ENTITY_LABELS: Record<DuplicateEntityType, string> = {
   ledger: "Ledgers",
   cost_centre: "Cost Centres",
   profit_centre: "Profit Centres",
+  voucher: "Vouchers",
 };
 
 export function ResolveDuplicatesClient({

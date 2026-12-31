@@ -398,6 +398,10 @@ export type ItemInput = {
   acknowledgeSimilar?: boolean;
   acknowledgedMatchIds?: string[];
   enforceSoftAck?: boolean;
+  overrideReason?: string | null;
+  userRole?: string | null;
+  importBatchId?: string | null;
+  bypassRbacCheck?: boolean;
 };
 
 export type MissingMasterCreateInput =
@@ -414,6 +418,11 @@ export type MissingMasterCreateInput =
       parentName?: string | null;
     }
   | {
+      kind: "stock_category";
+      name: string;
+      parentName?: string | null;
+    }
+  | {
       kind: "godown";
       name: string;
     };
@@ -422,6 +431,7 @@ export type CreateItemWithMissingMastersResult = {
   item: StockItemRow;
   createdUnits: UnitRow[];
   createdGroups: StockGroupRow[];
+  createdCategories?: StockCategoryRow[];
   createdGodowns: GodownRow[];
 };
 
@@ -1638,11 +1648,16 @@ export function createStockMasters(): StockMasters {
         sku: input.sku ?? null,
         alias: input.alias ?? null,
         barcode: input.barcode ?? null,
+        hsnSac: input.hsnSac ?? null,
       },
       {
         acknowledgeSimilar: input.acknowledgeSimilar,
         acknowledgedMatchIds: input.acknowledgedMatchIds,
         enforceSoftAck: input.enforceSoftAck,
+        overrideReason: input.overrideReason,
+        userRole: input.userRole,
+        importBatchId: input.importBatchId,
+        bypassRbacCheck: input.bypassRbacCheck,
       },
     );
     const effectiveMinOrder =
@@ -2134,6 +2149,7 @@ export function createStockMasters(): StockMasters {
         async (tx) => {
           const createdUnits: UnitRow[] = [];
           const createdGroups: StockGroupRow[] = [];
+          const createdCategories: StockCategoryRow[] = [];
           const createdGodowns: GodownRow[] = [];
           let resolvedItem: ItemInput = { ...rawItem };
 
@@ -2321,6 +2337,105 @@ export function createStockMasters(): StockMasters {
                 createdGroups.push(gRow);
                 resolvedItem = { ...resolvedItem, stockGroupId: gRow.id };
               }
+            } else if (
+              candidate.kind === "stock_category" &&
+              !resolvedItem.stockCategoryId
+            ) {
+              const cName = candidate.name.trim();
+              if (!cName) continue;
+              let parentId: string | null = null;
+              let parentName: string | null = null;
+              if (candidate.parentName?.trim()) {
+                const pName = candidate.parentName.trim();
+                const existingParent = await tx.execute<StockCategoryRow>(sql`
+                  SELECT id::text, name, parent_id::text AS "parentId",
+                         parent_name AS "parentName",
+                         hierarchy_path AS "hierarchyPath", depth,
+                         description, alias,
+                         COALESCE(is_active, true) AS "isActive",
+                         0 AS "itemCount"
+                  FROM stock_category
+                  WHERE company_id = ${scope.companyId}::uuid
+                    AND LOWER(btrim(name)) = LOWER(${pName})
+                  LIMIT 1
+                `);
+                if (existingParent[0]) {
+                  parentId = existingParent[0].id;
+                  parentName = existingParent[0].name;
+                } else {
+                  const insertedParent = await tx.execute<StockCategoryRow>(sql`
+                    INSERT INTO stock_category (company_id, name, parent_id, parent_name, depth, is_active)
+                    VALUES (${scope.companyId}::uuid, ${pName}, NULL, NULL, 1, true)
+                    RETURNING id::text, name, parent_id::text AS "parentId",
+                              parent_name AS "parentName",
+                              hierarchy_path AS "hierarchyPath", depth,
+                              description, alias,
+                              is_active AS "isActive", 0 AS "itemCount"
+                  `);
+                  const pRow = one(insertedParent, "Parent stock category");
+                  await tx.execute(
+                    sql`UPDATE stock_category SET hierarchy_path = ${pRow.id} WHERE id = ${pRow.id}::uuid`,
+                  );
+                  await writeAudit(tx, scope, {
+                    action: "create",
+                    entityType: "stock_category",
+                    entityId: pRow.id,
+                    changes: { after: { name: pName } },
+                  });
+                  createdCategories.push({ ...pRow, hierarchyPath: pRow.id });
+                  parentId = pRow.id;
+                  parentName = pRow.name;
+                }
+              }
+
+              const existingCat = await tx.execute<StockCategoryRow>(sql`
+                SELECT id::text, name, parent_id::text AS "parentId",
+                       parent_name AS "parentName",
+                       hierarchy_path AS "hierarchyPath", depth,
+                       description, alias,
+                       COALESCE(is_active, true) AS "isActive",
+                       0 AS "itemCount"
+                FROM stock_category
+                WHERE company_id = ${scope.companyId}::uuid
+                  AND LOWER(btrim(name)) = LOWER(${cName})
+                LIMIT 1
+              `);
+              if (existingCat[0]) {
+                resolvedItem = {
+                  ...resolvedItem,
+                  stockCategoryId: existingCat[0].id,
+                };
+              } else {
+                const cDepth = parentId ? 2 : 1;
+                const insertedCat = await tx.execute<StockCategoryRow>(sql`
+                  INSERT INTO stock_category (
+                    company_id, name, parent_id, parent_name, depth, is_active
+                  )
+                  VALUES (
+                    ${scope.companyId}::uuid, ${cName},
+                    ${parentId ? sql`${parentId}::uuid` : sql`NULL`},
+                    ${parentName}, ${cDepth}, true
+                  )
+                  RETURNING id::text, name, parent_id::text AS "parentId",
+                            parent_name AS "parentName",
+                            hierarchy_path AS "hierarchyPath", depth,
+                            description, alias,
+                            is_active AS "isActive", 0 AS "itemCount"
+                `);
+                const cRow = one(insertedCat, "Stock category");
+                const cPath = parentId ? `${parentId}/${cRow.id}` : cRow.id;
+                await tx.execute(
+                  sql`UPDATE stock_category SET hierarchy_path = ${cPath} WHERE id = ${cRow.id}::uuid`,
+                );
+                await writeAudit(tx, scope, {
+                  action: "create",
+                  entityType: "stock_category",
+                  entityId: cRow.id,
+                  changes: { after: { name: cName, parentId, parentName } },
+                });
+                createdCategories.push({ ...cRow, hierarchyPath: cPath });
+                resolvedItem = { ...resolvedItem, stockCategoryId: cRow.id };
+              }
             } else if (candidate.kind === "godown" && !resolvedItem.godownId) {
               const gdName = candidate.name.trim();
               if (!gdName) continue;
@@ -2389,6 +2504,7 @@ export function createStockMasters(): StockMasters {
             resolvedItem,
             createdUnits,
             createdGroups,
+            createdCategories,
             createdGodowns,
           };
         },
@@ -2400,6 +2516,7 @@ export function createStockMasters(): StockMasters {
         item: saved,
         createdUnits: txResult.createdUnits,
         createdGroups: txResult.createdGroups,
+        createdCategories: txResult.createdCategories,
         createdGodowns: txResult.createdGodowns,
       };
     },
@@ -2577,6 +2694,10 @@ export function createStockMasters(): StockMasters {
               acknowledgeSimilar: input.acknowledgeSimilar,
               acknowledgedMatchIds: input.acknowledgedMatchIds,
               enforceSoftAck: input.enforceSoftAck,
+              overrideReason: input.overrideReason,
+              userRole: input.userRole,
+              importBatchId: input.importBatchId,
+              bypassRbacCheck: input.bypassRbacCheck,
             },
           );
           const alias = await reserveItemAlias(

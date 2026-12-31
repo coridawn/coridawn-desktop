@@ -334,7 +334,7 @@ export function DataTable<TData>({
       data-embedded={embedded ? "true" : undefined}
       className={cn(
         "flex w-full min-w-0 flex-col overflow-hidden",
-        !embedded && "rounded-xl border border-grid-border-strong bg-card",
+        !embedded && "rounded-frame bg-card shadow-container",
         className,
       )}
     >

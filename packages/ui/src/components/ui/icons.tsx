@@ -78,6 +78,7 @@ import {
   Heart,
   HelpCircleIcon as HelpCircleData,
   Home12Icon as HomeData,
+  HorizontalResizeIcon as HorizontalResizeData,
   Image01Icon as ImageData,
   InboxDownloadIcon as InboxDownloadData,
   Info,
@@ -491,6 +492,13 @@ export const ArrowExpandIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ArrowExpandIconData} {...props} />
 );
 export const ExpandCellIcon = ArrowExpandIcon;
+export const AutoFitColumnsIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon
+    icon={HorizontalResizeData}
+    data-icon-name="HorizontalResizeIcon"
+    {...props}
+  />
+);
 export const EyeOffIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon
     icon={ViewOffSlashData}

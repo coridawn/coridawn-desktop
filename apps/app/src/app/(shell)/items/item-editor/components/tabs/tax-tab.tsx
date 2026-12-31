@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@coridawn/ui/components/patterns";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { Badge } from "@coridawn/ui/components/reui/badge";
+import { FormField } from "@coridawn/ui/components/ui/field";
+import {
+  FormCard,
+  FormCardBody,
+  FormCardHeader,
+} from "@coridawn/ui/components/ui/form-card";
 import { Label } from "@coridawn/ui/components/ui/label";
 import {
   Select,
@@ -18,7 +19,6 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import { Switch } from "@coridawn/ui/components/ui/switch";
 import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
-import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import { useItemEditor } from "../../context/item-context";
 import type { ExtendedItemItcEligibility } from "../../state/types";
 import { ITEM_ITC_OPTIONS } from "../item-controlling-card";
@@ -54,27 +54,23 @@ export function TaxTab() {
     undefined;
 
   return (
-    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-      {/* Statutory GST Classification */}
-      <Card className="shadow-(--p-shadow-100)">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold text-muted-foreground">
-            GST Classification & Taxability
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 p-4 pt-0">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="tax-tab-hsn" className="text-sm font-medium">
-                HSN / SAC code
-              </Label>
-              <Badge variant="info-light">
-                {data.gstRate ? `${data.gstRate}% GST` : "Rate unset"}
-              </Badge>
-            </div>
+    <div className="grid grid-cols-1 gap-5 @3xl/main:grid-cols-2">
+      <FormCard id="card-gst-classification">
+        <FormCardHeader
+          title="GST Classification & Taxability"
+          description="HSN/SAC classification, supply type, and compensation cess."
+          badge={
+            <Badge variant="info-light">
+              {data.gstRate ? `${data.gstRate}% GST` : "Rate unset"}
+            </Badge>
+          }
+        />
+        <FormCardBody className="flex flex-col gap-4">
+          <FormField id="tax-tab-hsn" label="HSN / SAC code">
             <HsnSacCombobox
               id="tax-tab-hsn"
               value={data.hsnSac || ""}
+              suggestedCodes={state.suggestions.slice(0, 3).map((s) => s.code)}
               contextHint={{
                 title: data.name,
                 description: data.description,
@@ -107,17 +103,13 @@ export function TaxTab() {
                 });
               }}
             />
-          </div>
+          </FormField>
 
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="item-taxability" className="text-sm font-medium">
-                Taxability status
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Synced with Overview
-              </span>
-            </div>
+          <FormField
+            id="item-taxability"
+            label="Taxability status"
+            hint="Synced with Basic Details"
+          >
             <Select
               value={data.taxability}
               items={TAXABILITY_OPTIONS}
@@ -152,17 +144,13 @@ export function TaxTab() {
                 ))}
               </SelectPopup>
             </Select>
-          </div>
+          </FormField>
 
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="item-supply-type" className="text-sm font-medium">
-                GST supply type
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Determines HSN vs SAC
-              </span>
-            </div>
+          <FormField
+            id="item-supply-type"
+            label="GST supply type"
+            hint="Determines whether HSN or SAC applies"
+          >
             <Select
               value={data.gstSupplyType}
               items={SUPPLY_TYPE_OPTIONS}
@@ -190,17 +178,13 @@ export function TaxTab() {
                 ))}
               </SelectPopup>
             </Select>
-          </div>
+          </FormField>
 
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="item-cess-rate" className="text-sm font-medium">
-                Compensation Cess rate (%)
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Optional statutory levy
-              </span>
-            </div>
+          <FormField
+            id="item-cess-rate"
+            label="Compensation Cess rate (%)"
+            hint="Applied on notified items like aerated beverages, automobiles, or coal."
+          >
             <NumericInput
               id="item-cess-rate"
               placeholder="0.00"
@@ -214,31 +198,30 @@ export function TaxTab() {
                 })
               }
             />
-            <span className="text-xs text-muted-foreground">
-              Applied on aerated beverages, tobacco, automobiles, coal
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+          </FormField>
+        </FormCardBody>
+      </FormCard>
 
-      {/* Rules & Eligibility */}
-      <Card className="shadow-(--p-shadow-100)">
-        <CardHeader className="p-3.5 pb-2">
-          <CardTitle className="text-xs font-semibold text-muted-foreground">
-            ITC & Special Provisions
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 p-4 pt-0">
+      <FormCard id="card-itc-rules">
+        <FormCardHeader
+          title="ITC & Special Provisions"
+          description="Reverse charge liability and Input Tax Credit eligibility."
+        />
+        <FormCardBody className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col">
-              <Label className="text-sm font-medium">
-                Tax inclusive pricing
+            <div className="flex flex-col gap-0.5">
+              <Label
+                htmlFor="tax-tab-inclusive"
+                className="text-sm font-medium text-foreground"
+              >
+                Tax-inclusive pricing
               </Label>
               <span className="text-xs text-muted-foreground">
-                Item standard selling price already includes GST amount
+                Selling price already includes GST
               </span>
             </div>
             <Switch
+              id="tax-tab-inclusive"
               checked={data.taxInclusive}
               onCheckedChange={(checked) =>
                 dispatch({
@@ -251,16 +234,19 @@ export function TaxTab() {
           </div>
 
           <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col">
-              <Label className="text-sm font-medium">
+            <div className="flex flex-col gap-0.5">
+              <Label
+                htmlFor="tax-tab-rcm"
+                className="text-sm font-medium text-foreground"
+              >
                 Reverse charge applicable
               </Label>
               <span className="text-xs text-muted-foreground">
-                Purchaser is liable to pay GST under Section 9(3) or 9(4) (e.g.
-                GTA, legal)
+                Buyer pays GST under Section 9(3) or 9(4)
               </span>
             </div>
             <Switch
+              id="tax-tab-rcm"
               checked={data.reverseCharge}
               onCheckedChange={(checked) =>
                 dispatch({
@@ -272,56 +258,50 @@ export function TaxTab() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5 border-t border-border/40 pt-3">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="item-itc" className="text-sm font-medium">
-                Input Tax Credit (ITC) eligibility
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Sec 16 &amp; Sec 17(5)
-              </span>
-            </div>
-            <Select
-              value={extendedControlling.itcEligibility}
-              items={ITC_OPTIONS}
-              onValueChange={(next) => {
-                if (next) {
-                  dispatch({
-                    type: "SET_EXTENDED_CONTROLLING",
-                    patch: {
-                      itcEligibility: next as ExtendedItemItcEligibility,
-                    },
-                  });
-                }
-              }}
+          <div className="border-t border-border-subdued pt-4">
+            <FormField
+              id="item-itc"
+              label="Input Tax Credit (ITC) eligibility"
+              hint="Sec 16 & Sec 17(5) rules for blocked credits like vehicles or food."
             >
-              <SelectTrigger
-                id="item-itc"
-                dot={
-                  extendedControlling.itcEligibility === "eligible" ||
-                  extendedControlling.itcEligibility === "capital_goods" ||
-                  extendedControlling.itcEligibility === "input_services"
-                    ? "success"
-                    : "danger"
-                }
+              <Select
+                value={extendedControlling.itcEligibility}
+                items={ITC_OPTIONS}
+                onValueChange={(next) => {
+                  if (next) {
+                    dispatch({
+                      type: "SET_EXTENDED_CONTROLLING",
+                      patch: {
+                        itcEligibility: next as ExtendedItemItcEligibility,
+                      },
+                    });
+                  }
+                }}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {ITC_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-            <span className="text-xs text-muted-foreground">
-              Blocked items (e.g. motor vehicles, food & beverages, personal
-              consumption)
-            </span>
+                <SelectTrigger
+                  id="item-itc"
+                  dot={
+                    extendedControlling.itcEligibility === "eligible" ||
+                    extendedControlling.itcEligibility === "capital_goods" ||
+                    extendedControlling.itcEligibility === "input_services"
+                      ? "success"
+                      : "danger"
+                  }
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {ITC_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </FormField>
           </div>
-        </CardContent>
-      </Card>
+        </FormCardBody>
+      </FormCard>
     </div>
   );
 }

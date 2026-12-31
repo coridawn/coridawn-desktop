@@ -6,6 +6,11 @@ import { ModuleBadgeIcon, type ModuleBadgeId } from "@coridawn/ui";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { ChevronLeftIcon } from "@coridawn/ui/components/ui/icons";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   PageTopBarLeft,
   PageTopBarRight,
   TopBarPrevNextStepper,
@@ -103,7 +108,7 @@ export function SceneHeader({
     );
   const useTopBarActions =
     projectActionsToTopBar ??
-    (variant === "analytics" || variant === "form" || variant === "detail");
+    (variant === "analytics" || variant === "form");
 
   const star = hideStarToggle ? null : <StarToggle {...starProps} />;
   const visibleChips = chips ? chips.slice(0, 3) : null;
@@ -169,19 +174,30 @@ export function SceneHeader({
   const backTopLeft =
     (variant === "form" || variant === "detail") && parentHref ? (
       <div className="flex min-w-0 items-center gap-1.5">
-        <Button
-          size="icon"
-          variant="tertiary"
-          render={
-            <Link
-              href={parentHref}
-              aria-label={parentLabel ? `Back to ${parentLabel}` : "Go back"}
-            />
-          }
-          className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
-        >
-          <ChevronLeftIcon aria-hidden="true" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="icon"
+                variant="tertiary"
+                render={
+                  <Link
+                    href={parentHref}
+                    aria-label={
+                      parentLabel ? `Back to ${parentLabel}` : "Go back"
+                    }
+                  />
+                }
+                className="size-7 shrink-0 rounded-full text-muted-foreground hover:bg-fill-secondary hover:text-foreground"
+              >
+                <ChevronLeftIcon aria-hidden="true" />
+              </Button>
+            }
+          />
+          <TooltipPopup side="bottom">
+            {parentLabel ? `Back to ${parentLabel}` : "Go back"}
+          </TooltipPopup>
+        </Tooltip>
         {resolvedIcon ? <span className="shrink-0">{resolvedIcon}</span> : null}
         {parentLabel ? (
           <Link
@@ -205,7 +221,7 @@ export function SceneHeader({
         <PageTopBarRight renderFallback>{rightCluster}</PageTopBarRight>
       ) : null}
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-60 flex-1 flex-col gap-0.5 sm:min-w-72">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             {variant === "index" && resolvedIcon ? (

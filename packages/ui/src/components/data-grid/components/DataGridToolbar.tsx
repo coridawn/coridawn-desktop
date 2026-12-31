@@ -12,6 +12,11 @@ import {
   PopoverTrigger,
 } from "@coridawn/ui/components/ui/popover";
 import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@coridawn/ui/components/ui/tooltip";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -20,15 +25,18 @@ import {
 } from "@coridawn/ui/components/ui/select";
 import {
   ArrowUpDownIcon,
+  AutoFitColumnsIcon,
   CheckIcon,
   ChevronsUpDownIcon,
   ColumnsIcon,
   CopyIcon,
   CornerDownLeftIcon,
   CsvIcon,
+  ExpandCellIcon,
   EyeIcon,
   EyeOffIcon,
   GripVerticalIcon,
+  KeyboardIcon,
   ListTreeIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -86,12 +94,16 @@ export interface UnifiedDataGridToolbarProps {
   onPinColumn: (columnId: string, pin: "left" | "right" | false) => void;
   onMoveColumn: (columnId: string, direction: -1 | 1) => void;
   onResetView: () => void;
+  onAutoFitAll?: () => void;
   showGridlines: boolean;
   onGridlinesChange: (show: boolean) => void;
   showZebra: boolean;
   onZebraChange: (show: boolean) => void;
+  wrapText?: boolean;
+  onWrapTextChange?: (wrap: boolean) => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  onOpenShortcuts?: () => void;
   onExportCsv: () => void;
   onExportXlsx: () => void;
   onCopyTsv: () => void;
@@ -130,10 +142,16 @@ export function UnifiedDataGridToolbar({
   onToggleColumnVisibility,
   onMoveColumn,
   onResetView,
+  onAutoFitAll,
   showGridlines,
   onGridlinesChange,
   showZebra,
   onZebraChange,
+  wrapText = false,
+  onWrapTextChange,
+  isFullscreen,
+  onToggleFullscreen,
+  onOpenShortcuts,
   onExportCsv,
   onExportXlsx,
   onCopyTsv,
@@ -260,7 +278,12 @@ export function UnifiedDataGridToolbar({
     hiddenColumnsCount > 0 ||
     sorting.length > 0 ||
     groupBy.length > 0 ||
-    density === "compact";
+    density === "compact" ||
+    wrapText;
+  const activeGroupLabel =
+    groupBy.length > 0
+      ? (groupableColumns.find((g) => g.id === groupBy[0])?.label ?? groupBy[0])
+      : null;
 
   const beginFilterColumn = (col: ManagedGridColumnItem) => {
     setSelectedFilterColId(col.id);
@@ -318,7 +341,7 @@ export function UnifiedDataGridToolbar({
 
   return (
     <div className="flex flex-col border-b border-grid-border bg-card">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+      <div className="flex min-h-11 flex-wrap items-center gap-2 px-3 py-1.5">
         {/* Saved Views selector (when enabled) */}
         {hasSavedViews && savedViews && onSelectView && (
           <Select
@@ -352,7 +375,7 @@ export function UnifiedDataGridToolbar({
           <div ref={searchBarRef} className="relative min-w-48 flex-1">
             <div
               className={cn(
-                "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-control border border-grid-border bg-card px-3 py-1 transition-colors",
+                "flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-control border border-grid-border bg-card px-2.5 py-0.5 transition-colors",
                 filterMenuOpen
                   ? "border-ring ring-2 ring-ring/20"
                   : "hover:border-grid-border-strong",
@@ -696,27 +719,96 @@ export function UnifiedDataGridToolbar({
           </div>
         )}
 
-        {/* Right-side compact control cluster (Shopify style) */}
-        <div className="ms-auto flex items-center gap-1">
-          {customActions.map((action, index) => (
-            <Button
-              key={`${action.label}-${index}`}
+        {/* Right-side compact control cluster (uniform h-8, gap-1.5) */}
+        <div className="ms-auto flex items-center gap-1.5">
+          {customActions.map((action, index) => {
+            const btn = (
+              <Button
+                key={`${action.label}-${index}`}
+                type="button"
+                shape="control"
+                variant="tertiary"
+                size="sm"
+                onClick={action.onClick}
+                className="h-8 gap-1.5 px-3 text-label"
+              >
+                {action.icon}
+                <span>{action.label}</span>
+              </Button>
+            );
+            if (!action.shortcut) return btn;
+            return (
+              <Tooltip key={`${action.label}-${index}`}>
+                <TooltipTrigger render={btn} />
+                <TooltipPopup>
+                  {action.label} ({action.shortcut})
+                </TooltipPopup>
+              </Tooltip>
+            );
+          })}
+
+          {/* Active state pills for Group / Sort / Hidden Fields */}
+          {activeGroupLabel && (
+            <button
               type="button"
-              shape="control"
-              variant="tertiary"
-              size="sm"
-              onClick={action.onClick}
-              title={
-                action.shortcut
-                  ? `${action.label} (${action.shortcut})`
-                  : action.label
-              }
-              className="h-8 gap-1.5 px-3 text-label"
+              onClick={() => onGroupByChange([])}
+              className="inline-flex h-7 items-center gap-1 rounded-full bg-primary/10 px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+              title="Clear grouping"
             >
-              {action.icon}
-              <span>{action.label}</span>
-            </Button>
-          ))}
+              <ListTreeIcon className="size-3" aria-hidden="true" />
+              <span>Group · {activeGroupLabel}</span>
+              <XIcon className="size-3" aria-hidden="true" />
+            </button>
+          )}
+          {primarySortCol && onClearSorting && (
+            <button
+              type="button"
+              onClick={onClearSorting}
+              className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-secondary px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-hover"
+              title="Clear sort"
+            >
+              <ArrowUpDownIcon className="size-3" aria-hidden="true" />
+              <span>
+                Sort · {primarySortCol.label}
+                {primarySort?.desc ? " ↓" : " ↑"}
+              </span>
+              <XIcon className="size-3" aria-hidden="true" />
+            </button>
+          )}
+          {hiddenColumnsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setDisplayOpen(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface-secondary px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+            >
+              <EyeOffIcon className="size-3.5" aria-hidden="true" />
+              <span>{hiddenColumnsCount} hidden</span>
+            </button>
+          )}
+
+          {onAutoFitAll && features.columnResizing && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    shape="control"
+                    variant="tertiary"
+                    aria-label="Auto-fit all columns"
+                    onClick={onAutoFitAll}
+                    className="size-8 rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <AutoFitColumnsIcon
+                      className="size-4"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                }
+              />
+              <TooltipPopup>Auto-fit all columns (Alt+Shift+F)</TooltipPopup>
+            </Tooltip>
+          )}
 
           {/* Single Compact Columns / Sort / Display Popover Button */}
           {hasDisplayControls && (
@@ -727,31 +819,38 @@ export function UnifiedDataGridToolbar({
                 if (!next) setSortPickerOpen(false);
               }}
             >
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    shape="control"
-                    variant="tertiary"
-                    aria-label="Display, sort, and columns"
-                    className={cn(
-                      "relative size-8 rounded-control transition-colors",
-                      displayOpen || hasActiveControls
-                        ? "bg-surface-secondary text-foreground"
-                        : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                    )}
-                  >
-                    <ColumnsIcon className="size-4" aria-hidden="true" />
-                    {hasActiveControls && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary"
-                      />
-                    )}
-                  </Button>
-                }
-              />
+              <Tooltip disabled={displayOpen}>
+                <PopoverTrigger
+                  render={
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          shape="control"
+                          variant="tertiary"
+                          aria-label="Display, sort, and columns"
+                          className={cn(
+                            "relative size-8 rounded-control transition-colors",
+                            displayOpen || hasActiveControls
+                              ? "bg-surface-secondary text-foreground"
+                              : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                          )}
+                        >
+                          <ColumnsIcon className="size-4" aria-hidden="true" />
+                          {hasActiveControls && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary"
+                            />
+                          )}
+                        </Button>
+                      }
+                    />
+                  }
+                />
+                <TooltipPopup>Display, sort &amp; columns</TooltipPopup>
+              </Tooltip>
               <PopoverPopup
                 align="end"
                 sideOffset={6}
@@ -941,6 +1040,19 @@ export function UnifiedDataGridToolbar({
                     </label>
                   )}
 
+                  {onWrapTextChange && (
+                    <label className="flex cursor-pointer items-center justify-between gap-2 py-0.5">
+                      <span className="text-sm text-foreground">Wrap text</span>
+                      <Switch
+                        checked={wrapText}
+                        onCheckedChange={(checked) =>
+                          onWrapTextChange(Boolean(checked))
+                        }
+                        aria-label="Wrap text"
+                      />
+                    </label>
+                  )}
+
                   {showGridlinesToggle && (
                     <label className="flex cursor-pointer items-center justify-between gap-2 py-0.5">
                       <span className="text-sm text-foreground">Gridlines</span>
@@ -973,17 +1085,31 @@ export function UnifiedDataGridToolbar({
                 {/* Columns reorder + eye visibility list (Shopify style) */}
                 {showColumns && (
                   <div className="border-t border-grid-border p-2.5">
-                    <div className="mb-1.5 flex items-center justify-between">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-muted-foreground">
                         Columns
                       </span>
-                      <button
-                        type="button"
-                        onClick={onResetView}
-                        className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        Reset
-                      </button>
+                      <div className="flex items-center gap-2.5">
+                        {onAutoFitAll && features.columnResizing && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onAutoFitAll();
+                              setDisplayOpen(false);
+                            }}
+                            className="text-xs font-medium text-primary transition-colors hover:underline"
+                          >
+                            Auto-fit all
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={onResetView}
+                          className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          Reset defaults
+                        </button>
+                      </div>
                     </div>
                     <div className="flex max-h-60 flex-col gap-0.5 overflow-y-auto">
                       {columns.map((col) => (
@@ -1109,20 +1235,76 @@ export function UnifiedDataGridToolbar({
 
           {/* Compact Refresh icon */}
           {canRefresh && (
-            <Button
-              type="button"
-              size="icon"
-              variant="tertiary"
-              aria-label="Refresh data"
-              onClick={onRefresh}
-              disabled={isRevalidating}
-              className="size-8 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-            >
-              <RefreshCwIcon
-                className={cn("size-4", isRevalidating && "animate-spin")}
-                aria-hidden="true"
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="tertiary"
+                    aria-label="Refresh data"
+                    onClick={onRefresh}
+                    disabled={isRevalidating}
+                    className="size-8 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <RefreshCwIcon
+                      className={cn("size-4", isRevalidating && "animate-spin")}
+                      aria-hidden="true"
+                    />
+                  </Button>
+                }
               />
-            </Button>
+              <TooltipPopup>Refresh data</TooltipPopup>
+            </Tooltip>
+          )}
+
+          {features.shortcutsOverlay && onOpenShortcuts && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    shape="control"
+                    variant="tertiary"
+                    aria-label="Keyboard shortcuts"
+                    onClick={onOpenShortcuts}
+                    className="size-8 rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <KeyboardIcon className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>Keyboard shortcuts (?)</TooltipPopup>
+            </Tooltip>
+          )}
+
+          {features.fullscreen && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    shape="control"
+                    variant="tertiary"
+                    aria-label={
+                      isFullscreen ? "Exit fullscreen" : "Fullscreen grid"
+                    }
+                    onClick={onToggleFullscreen}
+                    className={cn(
+                      "size-8 rounded-control text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                      isFullscreen && "bg-surface-secondary text-foreground",
+                    )}
+                  >
+                    <ExpandCellIcon className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipPopup>
+                {isFullscreen ? "Exit fullscreen (Esc)" : "Fullscreen grid"}
+              </TooltipPopup>
+            </Tooltip>
           )}
 
           {/* Compact Save View button when filters are active */}
