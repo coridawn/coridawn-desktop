@@ -8,6 +8,7 @@ import { DataGrid } from "@coridawn/ui/components/ui/data-grid";
 import {
   computeColumnAggregate,
   computeSmartColumnWidths,
+  isCellTypeEditable,
   stripTrailingZeros,
 } from "@coridawn/ui/components/data-grid";
 import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
@@ -592,5 +593,14 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(packHtml.indexOf("68 Box")).toBeLessThan(
       packHtml.indexOf("680 Pcs"),
     );
+  });
+
+  it("marks computed cell types non-editable so double-clicking never blanks out a cell", () => {
+    expect(isCellTypeEditable("stockLevel")).toBe(false);
+    expect(isCellTypeEditable("gstRate")).toBe(false);
+    expect(isCellTypeEditable("drCrBalance")).toBe(false);
+    expect(isCellTypeEditable("text")).toBe(true);
+    expect(isCellTypeEditable("money")).toBe(true);
+    expect(isCellTypeEditable("status")).toBe(true);
   });
 });

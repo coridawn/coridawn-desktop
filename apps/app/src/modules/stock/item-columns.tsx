@@ -338,7 +338,8 @@ export function buildItemColumns({
       },
       size: 168,
       minSize: 132,
-      meta: { headerTitle: "Units", dataType: "enum" },
+      editable: false,
+      meta: { headerTitle: "Units", dataType: "enum", editable: false },
     },
     {
       id: "costCentre",
@@ -506,6 +507,7 @@ export function buildItemColumns({
       size: 168,
       minSize: 136,
       maxSize: 236,
+      editable: false,
       aggregate: "sum",
       formatSummary: (rawValue, fn, rows) => {
         if (!(rawValue instanceof Decimal)) return String(rawValue ?? "0");
@@ -602,9 +604,11 @@ export function buildItemColumns({
       size: 132,
       minSize: 112,
       maxSize: 156,
+      editable: false,
       meta: {
         headerTitle: "Stock status",
         dataType: "status",
+        editable: false,
         helperText:
           "Stock validity check comparing on-hand balance against zero and reorder level",
         skeleton: <Skeleton className="h-5 w-20 rounded-full" />,
@@ -854,11 +858,13 @@ export function buildItemColumns({
       size: 136,
       minSize: 112,
       maxSize: 165,
+      editable: false,
       meta: {
         headerTitle: "Stock value",
         dataType: "currency",
         rightAlign: true,
         tabularNums: true,
+        editable: false,
         aggregate: "sum",
         headerClassName: "justify-end text-right tabular-nums",
         cellClassName: "text-right tabular-nums",

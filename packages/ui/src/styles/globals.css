@@ -1956,27 +1956,47 @@
   --shell-card-radius: 1rem; /* 16px */
   --shell-gutter: 0.25rem; /* 4px */
 
-  --shell-bg: var(--color-cobalt-50);
-  --shell-rail-well: var(--color-cobalt-100);
-  --shell-text: var(--color-cobalt-800);
-  --shell-hover-text: var(--color-cobalt-900);
-  --shell-text-muted: var(--color-steel-600);
+  --shell-bg: color-mix(
+    in oklch,
+    var(--color-ash-50) 76%,
+    var(--color-steel-100) 24%
+  );
+  --shell-rail-well: color-mix(
+    in oklch,
+    var(--color-cobalt-50) 45%,
+    var(--color-cobalt-100) 55%
+  );
+  --shell-text: var(--color-ash-800);
+  --shell-hover-text: var(--color-ash-950);
+  --shell-text-muted: var(--color-ash-600);
   --sky-container: var(--color-sky-200);
   --sky-container-hover: var(--color-sky-300);
   --sky-container-foreground: var(--color-cobalt-900);
-  --primary-subtle: var(--color-cobalt-200);
+  --primary-subtle: var(--color-cobalt-100);
   --primary-subtle-foreground: var(--color-cobalt-900);
   --shell-active-bg: var(--primary-subtle);
   --shell-active-highlight: transparent;
-  --shell-hover-bg: var(--color-cobalt-100);
+  --shell-hover-bg: var(--color-ash-100);
   --shell-search-bg: var(--color-white-alpha-950);
   --shell-search-hover-bg: var(--color-white);
-  --shell-nav-hover-bg: var(--color-cobalt-100);
+  --shell-nav-hover-bg: color-mix(
+    in oklch,
+    var(--color-ash-100) 82%,
+    var(--color-steel-200) 18%
+  );
   --shell-sub-active-bg: var(--primary-subtle);
-  --shell-pill-bg: var(--color-cobalt-100);
-  --shell-pill-hover-bg: var(--color-cobalt-200);
-  --shell-border: var(--color-cobalt-200);
-  --shell-border-subtle: var(--color-steel-100);
+  --shell-pill-bg: color-mix(
+    in oklch,
+    var(--color-ash-100) 78%,
+    var(--color-steel-200) 22%
+  );
+  --shell-pill-hover-bg: color-mix(
+    in oklch,
+    var(--color-ash-200) 82%,
+    var(--color-steel-200) 18%
+  );
+  --shell-border: var(--color-ash-200);
+  --shell-border-subtle: var(--color-ash-100);
   --shell-ring: var(--ring);
   --shell-glow-olive: var(--color-sky-alpha-200);
   --shell-glow-lime: var(--color-sky-alpha-400);
@@ -1995,12 +2015,8 @@
   --frame-bg: var(--color-white);
   --frame-text: var(--color-stone-800);
   --page-bg: var(--color-white);
-  --chrome-fg: var(--color-cobalt-900);
-  --chrome-fg-muted: color-mix(
-    in oklch,
-    var(--color-steel-600) 60%,
-    var(--color-steel-700)
-  );
+  --chrome-fg: var(--color-ash-950);
+  --chrome-fg-muted: var(--color-ash-600);
   --chrome-hover: var(--color-black-alpha-300);
   --chrome-active: var(--color-black-alpha-400);
   --chrome-ring: var(--ring);
@@ -6368,10 +6384,20 @@ html[data-reduced-motion="reduce"] *::after {
   --sky-container-foreground: var(--color-sky-100);
   --primary-subtle: var(--color-cobalt-800);
   --primary-subtle-foreground: var(--color-sky-100);
-  --shell-rail-well: var(--color-cobalt-900);
+  --shell-bg: var(--color-ash-950);
+  --shell-rail-well: color-mix(
+    in oklch,
+    var(--color-cobalt-900) 72%,
+    var(--color-sky-900) 28%
+  );
   --shell-active-bg: var(--primary-subtle);
-  --shell-search-bg: var(--color-cobalt-900);
-  --shell-pill-bg: var(--color-cobalt-900);
+  --shell-hover-bg: var(--color-ash-800);
+  --shell-nav-hover-bg: var(--color-ash-800);
+  --shell-search-bg: var(--color-ash-900);
+  --shell-search-hover-bg: var(--color-ash-800);
+  --shell-pill-bg: var(--color-ash-800);
+  --shell-pill-hover-bg: var(--color-ash-700);
+  --shell-border: var(--color-ash-800);
 
   --score-pillar-collections: var(--color-azure-400);
   --score-pillar-bookkeeping: var(--color-iris-400);

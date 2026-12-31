@@ -154,6 +154,7 @@ import {
   getCellEditor,
   getCellRenderer,
   getCellTypeFromDataType,
+  isCellTypeEditable,
 } from "../data-grid/cell-types";
 import { useVirtualization } from "../data-grid/hooks/useVirtualization";
 import {
@@ -2328,6 +2329,16 @@ const DataGridImpl = forwardRef<
       const editableSpec = col.meta?.editable ?? col.editable;
       if (typeof editableSpec === "function") return editableSpec(row);
       if (editableSpec === false) return false;
+      const hasCustomEditor = Boolean(col.meta?.cellEditor ?? col.cellEditor);
+      if (!hasCustomEditor) {
+        const resolvedCellType: CellType =
+          col.meta?.cellType ??
+          col.cellType ??
+          (col.meta?.dataType
+            ? getCellTypeFromDataType(col.meta.dataType)
+            : "text");
+        if (!isCellTypeEditable(resolvedCellType)) return false;
+      }
       const status = row.status ?? row.docStatus ?? row.state;
       if (status === "posted" || status === "submitted") return false;
       return true;
@@ -3028,12 +3039,11 @@ const DataGridImpl = forwardRef<
         : "text");
 
     if (isCellEditing) {
-      const EditorComponent = (def.meta?.cellEditor ??
-        def.cellEditor ??
-        getCellEditor(cellType)) as
+      const customEditor = def.meta?.cellEditor ?? def.cellEditor;
+      const EditorComponent = (customEditor ?? getCellEditor(cellType)) as
         | React.ComponentType<CellEditorProps<Record<string, unknown>, unknown>>
         | undefined;
-      if (EditorComponent) {
+      if (EditorComponent && (customEditor || isCellTypeEditable(cellType))) {
         return (
           <div
             className="flex w-full min-w-0 items-center"

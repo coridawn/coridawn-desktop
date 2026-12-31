@@ -1481,9 +1481,24 @@ export function getCellRenderer(
   return renderers[type] ?? renderers.text;
 }
 
+const NON_EDITABLE_CELL_TYPES = new Set<CellType>([
+  "attachment",
+  "sparkline",
+  "drCrBalance",
+  "ageingBucket",
+  "stockLevel",
+  "gstRate",
+]);
+
+/** Returns false for computed/read-only cell types whose default editor returns null. */
+export function isCellTypeEditable(type: CellType): boolean {
+  return !NON_EDITABLE_CELL_TYPES.has(type);
+}
+
 export function getCellEditor(
   type: CellType,
-): (props: CellEditorProps) => React.ReactNode | null {
+): ((props: CellEditorProps) => React.ReactNode | null) | undefined {
+  if (NON_EDITABLE_CELL_TYPES.has(type)) return undefined;
   return editors[type] ?? editors.text;
 }
 
