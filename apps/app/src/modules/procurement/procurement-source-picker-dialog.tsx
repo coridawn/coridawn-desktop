@@ -470,6 +470,9 @@ export function ProcurementSourcePickerDialog({
               <Table className="w-full text-xs">
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                      #
+                    </TableHead>
                     <TableHead>Item</TableHead>
                     <TableHead>Godown</TableHead>
                     <TableHead>Batch / Expiry</TableHead>
@@ -485,6 +488,9 @@ export function ProcurementSourcePickerDialog({
                 <TableBody>
                   {src.lines.map((line: BillableProcurementLine, i: number) => (
                     <TableRow key={`${src.id}-line-${i}`}>
+                      <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                        {i + 1}
+                      </TableCell>
                       <TableCell className="font-medium text-foreground">
                         <div className="flex flex-col">
                           <span>{line.itemName}</span>

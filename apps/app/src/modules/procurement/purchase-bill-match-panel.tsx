@@ -307,6 +307,9 @@ export function PurchaseBillMatchPanel({
             <Table className="w-full text-xs">
               <TableHeader>
                 <TableRow className="text-muted-foreground">
+                  <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead className="text-left">Item</TableHead>
                   <TableHead className="text-right">Ordered (PO)</TableHead>
                   <TableHead className="text-right">Received (GRN)</TableHead>
@@ -318,6 +321,9 @@ export function PurchaseBillMatchPanel({
               <TableBody>
                 {evaluation.lines.map((l, i) => (
                   <TableRow key={`${l.itemName}-${i}`}>
+                    <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {i + 1}
+                    </TableCell>
                     <TableCell className="font-medium text-foreground">
                       {l.itemName}
                     </TableCell>

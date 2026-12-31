@@ -338,7 +338,7 @@ export function FrameHeader({
       data-slot="unified-top-bar"
       data-workspace-mode={workspaceMode}
       className={cn(
-        "shell-top-bar-grid relative z-0 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 bg-transparent pr-3 pl-0 text-shell-text transition-colors duration-fast md:grid md:gap-3 print:hidden",
+        "shell-top-bar-grid relative z-0 flex h-top-bar w-full shrink-0 items-center justify-between gap-2 bg-transparent pr-3 pl-0 text-shell-text transition-colors duration-fast md:gap-3 print:hidden",
         scrolled && "bg-shell-bg/95 backdrop-blur-sm",
       )}
     >
@@ -358,7 +358,7 @@ export function FrameHeader({
       {/* Left: Butterfly over rail + Mobile drawer + Secondary expand + Company Switcher + FY chip + Breadcrumb trail */}
       <div
         data-slot="topbar-left-group"
-        className="flex min-w-0 shrink items-center gap-1.5"
+        className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden"
       >
         <div className="hidden lg:flex lg:w-nav-rail shrink-0 items-center justify-center">
           <Tooltip>
@@ -592,7 +592,14 @@ export function FrameHeader({
       </div>
 
       {/* Center: Global Search pill yielding cleanly to ContextualSaveBar when active */}
-      <div className="flex h-full min-w-0 items-center justify-center px-1">
+      <div
+        className={cn(
+          "flex h-full min-w-0 items-center justify-center px-1",
+          topBar?.isSaveBarActive
+            ? "flex-1"
+            : "w-full min-w-36 max-w-88 shrink",
+        )}
+      >
         <div
           ref={topBar?.setCenterEl}
           data-slot="top-bar-center"
@@ -610,7 +617,7 @@ export function FrameHeader({
             data-global-search-pill="true"
             aria-label="Search vouchers, ledgers, GSTIN (Ctrl K)"
             onClick={() => setCommandOpen(true)}
-            className="h-9 w-full max-w-sm justify-between gap-3 bg-shell-search-bg px-3.5 text-left text-xs font-normal text-muted-foreground shadow-100 hover:bg-shell-search-hover-bg hover:text-foreground md:w-72 lg:w-80 xl:w-96 [&>span]:w-full [&>span]:justify-between"
+            className="h-9 w-full justify-between gap-3 bg-shell-search-bg px-3.5 text-left text-xs font-normal text-muted-foreground shadow-100 hover:bg-shell-search-hover-bg hover:text-foreground [&>span]:w-full [&>span]:justify-between"
           >
             <span className="flex min-w-0 items-center gap-2 truncate">
               <SearchIcon

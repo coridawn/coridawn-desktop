@@ -2238,6 +2238,9 @@ export function PurchaseOrderEditor({
                   <Table borderless density="compact">
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
+                        <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                          #
+                        </TableHead>
                         <TableHead dataType="reference">GRN #</TableHead>
                         <TableHead dataType="dateTime">Date</TableHead>
                         <TableHead dataType="number" className="text-right">
@@ -2247,8 +2250,11 @@ export function PurchaseOrderEditor({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {initialPo.linkedGrns.map((g) => (
+                      {initialPo.linkedGrns.map((g, rowIdx) => (
                         <TableRow key={g.id}>
+                          <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                            {rowIdx + 1}
+                          </TableCell>
                           <TableCell>
                             <Link
                               href={hrefFor(`/purchases/grn/${g.id}`)}
@@ -2315,6 +2321,9 @@ export function PurchaseOrderEditor({
                   <Table borderless density="compact">
                     <TableHeader>
                       <TableRow className="hover:bg-transparent">
+                        <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                          #
+                        </TableHead>
                         <TableHead dataType="reference">Voucher #</TableHead>
                         <TableHead dataType="currency" className="text-right">
                           Amount (₹)
@@ -2322,8 +2331,11 @@ export function PurchaseOrderEditor({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {initialPo.linkedBills.map((b) => (
+                      {initialPo.linkedBills.map((b, rowIdx) => (
                         <TableRow key={b.voucherId}>
+                          <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                            {rowIdx + 1}
+                          </TableCell>
                           <TableCell>
                             <Link
                               href={hrefFor(`/vouchers/${b.voucherId}`)}

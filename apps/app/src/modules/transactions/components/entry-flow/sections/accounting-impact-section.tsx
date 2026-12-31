@@ -130,6 +130,9 @@ export function AccountingImpactSection({
           <Table className="text-xs">
             <TableHeader>
               <TableRow className="border-b border-border/60 bg-muted/30 text-left text-muted-foreground">
+                <TableHead className="w-10 px-3 py-2 font-medium tabular-nums">
+                  #
+                </TableHead>
                 <TableHead className="px-3 py-2 font-medium">
                   Ledger Account
                 </TableHead>
@@ -160,6 +163,9 @@ export function AccountingImpactSection({
                 const isDebit = drDec.greaterThan(0);
                 return (
                   <TableRow key={`${line.accountId}-${index}`}>
+                    <TableCell className="w-10 px-3 py-2 text-muted-foreground/80 tabular-nums">
+                      {index + 1}
+                    </TableCell>
                     <TableCell className="px-3 py-2 font-medium text-foreground">
                       <span
                         className={isDebit ? "" : "pl-4 text-muted-foreground"}
@@ -185,7 +191,7 @@ export function AccountingImpactSection({
             </TableBody>
             <TableFooter>
               <TableRow className="border-t border-border/80 bg-muted/25 font-semibold text-foreground">
-                <TableCell colSpan={2} className="px-3 py-2">
+                <TableCell colSpan={3} className="px-3 py-2">
                   Total Journal Impact
                 </TableCell>
                 <TableCell className="px-3 py-2 text-right tabular-nums lining-nums">

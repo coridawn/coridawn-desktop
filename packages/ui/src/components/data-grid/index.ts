@@ -71,6 +71,7 @@ export {
   getCellRenderer,
   getCellEditor,
   getCellTypeFromDataType,
+  isCellTypeEditable,
   registerCellType,
   cellTypeRegistry,
   stripTrailingZeros,

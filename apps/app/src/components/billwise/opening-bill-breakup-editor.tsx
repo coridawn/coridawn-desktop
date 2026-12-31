@@ -225,6 +225,9 @@ export function OpeningBillBreakupEditor({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Bill reference</TableHead>
                 <TableHead>Due date or credit days</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
@@ -233,8 +236,11 @@ export function OpeningBillBreakupEditor({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((r) => (
+              {rows.map((r, rowIdx) => (
                 <TableRow key={r.id}>
+                  <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                    {rowIdx + 1}
+                  </TableCell>
                   <TableCell>
                     <Input
                       size="sm"

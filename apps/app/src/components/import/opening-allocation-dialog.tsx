@@ -390,6 +390,9 @@ export function OpeningAllocationDialog({
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                      #
+                    </TableHead>
                     <TableHead>Godown</TableHead>
                     <TableHead>Batch</TableHead>
                     <TableHead>Mfg date</TableHead>
@@ -421,6 +424,9 @@ export function OpeningAllocationDialog({
                     }
                     return (
                       <TableRow key={r.id ?? idx}>
+                        <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                          {idx + 1}
+                        </TableCell>
                         <TableCell>
                           <Label className="sr-only">
                             Godown row {idx + 1}

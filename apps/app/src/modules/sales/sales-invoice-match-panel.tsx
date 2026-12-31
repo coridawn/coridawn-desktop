@@ -232,6 +232,9 @@ export function SalesInvoiceMatchPanel({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8" />
+                    <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                      #
+                    </TableHead>
                     <TableHead>Document</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Date</TableHead>
@@ -240,7 +243,7 @@ export function SalesInvoiceMatchPanel({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sources.map((src) => {
+                  {sources.map((src, rowIdx) => {
                     const checked = selectedIds.includes(src.id);
                     const totalQty = src.lines
                       .reduce(
@@ -263,6 +266,9 @@ export function SalesInvoiceMatchPanel({
                               );
                             }}
                           />
+                        </TableCell>
+                        <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                          {rowIdx + 1}
                         </TableCell>
                         <TableCell className="font-medium text-foreground">
                           <div className="flex items-center gap-2">

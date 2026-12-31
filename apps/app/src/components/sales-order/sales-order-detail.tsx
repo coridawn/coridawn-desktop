@@ -456,6 +456,9 @@ export function SalesOrderDetail({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-11 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Description</TableHead>
                 <TableHead className="text-right">Ordered</TableHead>
                 <TableHead className="text-right">Reserved</TableHead>
@@ -466,7 +469,7 @@ export function SalesOrderDetail({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {lines.map((line) => {
+              {lines.map((line, rowIdx) => {
                 let ordDec = new Decimal(0);
                 let factorDec = new Decimal(1);
                 let resDec = new Decimal(0);
@@ -492,6 +495,9 @@ export function SalesOrderDetail({
                   : ordDec.times(factorDec).toDecimalPlaces(4).toString();
                 return (
                   <TableRow key={line.id}>
+                    <TableCell className="w-11 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell className="text-sm font-medium">
                       {line.description}
                     </TableCell>

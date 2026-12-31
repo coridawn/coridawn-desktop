@@ -563,6 +563,9 @@ export function TaxTotalsSection({
             <Table className="w-full text-caption">
               <TableHeader>
                 <TableRow className="bg-muted/20">
+                  <TableHead className="w-10 font-medium text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead className="font-medium text-foreground">
                     HSN/SAC
                   </TableHead>
@@ -592,8 +595,11 @@ export function TaxTotalsSection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {hsnBuckets.map((b) => (
+                {hsnBuckets.map((b, rowIdx) => (
                   <TableRow key={`${b.hsn}-${b.ratePercent}`}>
+                    <TableCell className="w-10 text-muted-foreground/80 tabular-nums">
+                      {rowIdx + 1}
+                    </TableCell>
                     <TableCell className="tabular-nums">{b.hsn}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatInr(b.taxable.toString())}

@@ -8,9 +8,11 @@ import { DataGrid } from "@coridawn/ui/components/ui/data-grid";
 import {
   computeColumnAggregate,
   computeSmartColumnWidths,
+  isCellTypeEditable,
   stripTrailingZeros,
 } from "@coridawn/ui/components/data-grid";
 import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
+import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
 import { DataTable } from "@coridawn/ui/components/ui/data-table";
 import { Illustration } from "@coridawn/ui/components/ui/illustration";
 import { ModuleBadgeIcon } from "@coridawn/ui/components/ui/module-badge-icon";
@@ -308,9 +310,9 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(gridHtml).not.toContain('class="cd-grid-bulk-bar"');
     expect(gridHtml).toContain('aria-label="Selected rows actions"');
     expect(gridHtml).toContain('aria-label="Clear selection"');
-    // Both header and body checkbox slots align start-flush at px-3
-    const startFlexMatches = gridHtml.match(/justify-start/g)?.length ?? 0;
-    expect(startFlexMatches).toBeGreaterThanOrEqual(2);
+    // Both header and body checkbox/index slots are centered in the gutter column
+    const centerFlexMatches = gridHtml.match(/justify-center/g)?.length ?? 0;
+    expect(centerFlexMatches).toBeGreaterThanOrEqual(2);
 
     const tableHtml = renderToStaticMarkup(
       <Table>
@@ -501,5 +503,137 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(tabsHtml).toContain("px-0");
     expect(tabsHtml).toContain("0 Pcs");
     expect(tabsHtml).toContain('aria-label="Auto-fit all columns"');
+  });
+
+  it("renders DataTable serial numbers (#) by default, respects rowNumberOffset, and supports opt-out", () => {
+    const defaultHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[
+          {
+            id: "name",
+            header: "Ledger",
+            accessor: (r: { id: string; name: string }) => r.name,
+            footer: "Total",
+          },
+        ]}
+        data={[
+          { id: "a", name: "Cash A/c" },
+          { id: "b", name: "HDFC Bank" },
+        ]}
+        getRowId={(r) => r.id}
+      />,
+    );
+    expect(defaultHtml).toContain(">#<");
+    expect(defaultHtml).toContain(">1<");
+    expect(defaultHtml).toContain(">2<");
+    expect(defaultHtml).toContain("<tfoot");
+
+    const offsetHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[
+          {
+            id: "name",
+            header: "Ledger",
+            accessor: (r: { id: string; name: string }) => r.name,
+          },
+        ]}
+        data={[{ id: "c", name: "Petty Cash" }]}
+        getRowId={(r) => r.id}
+        rowNumberOffset={20}
+      />,
+    );
+    expect(offsetHtml).toContain(">21<");
+
+    const disabledHtml = renderToStaticMarkup(
+      <DataTable
+        columns={[
+          {
+            id: "name",
+            header: "Ledger",
+            accessor: (r: { id: string; name: string }) => r.name,
+          },
+        ]}
+        data={[{ id: "d", name: "Suspense" }]}
+        getRowId={(r) => r.id}
+        rowNumbers={false}
+      />,
+    );
+    expect(disabledHtml).not.toContain(">#<");
+    expect(disabledHtml).not.toContain(">1<");
+  });
+
+  it("renders ItemUnitDisplay multi-unit values in divided rows with precedence sizing", () => {
+    const baseHtml = renderToStaticMarkup(
+      <ItemUnitDisplay
+        align="right"
+        baseQuantity="680"
+        baseUnitSymbol="Pcs"
+        conversions={[{ altUnitSymbol: "Box", factor: "10" }]}
+        displayMode="base"
+      />,
+    );
+    expect(baseHtml).toContain("680 Pcs");
+    expect(baseHtml).toContain("68 Box");
+    expect(baseHtml).toContain("border-t");
+    expect(baseHtml).toContain("text-sm font-semibold");
+    expect(baseHtml).toContain("text-xs");
+    expect(baseHtml.indexOf("680 Pcs")).toBeLessThan(
+      baseHtml.indexOf("68 Box"),
+    );
+
+    const packHtml = renderToStaticMarkup(
+      <ItemUnitDisplay
+        align="right"
+        baseQuantity="680"
+        baseUnitSymbol="Pcs"
+        conversions={[{ altUnitSymbol: "Box", factor: "10" }]}
+        displayMode="pack"
+      />,
+    );
+    expect(packHtml.indexOf("68 Box")).toBeLessThan(
+      packHtml.indexOf("680 Pcs"),
+    );
+  });
+
+  it("marks computed cell types non-editable so double-clicking never blanks out a cell", () => {
+    expect(isCellTypeEditable("stockLevel")).toBe(false);
+    expect(isCellTypeEditable("gstRate")).toBe(false);
+    expect(isCellTypeEditable("drCrBalance")).toBe(false);
+    expect(isCellTypeEditable("text")).toBe(true);
+    expect(isCellTypeEditable("money")).toBe(true);
+    expect(isCellTypeEditable("status")).toBe(true);
+  });
+
+  it("supports amber warning countTone badges on SavedViewTabs without decimal pack regressions", () => {
+    const html = renderToStaticMarkup(
+      <SavedViewTabs
+        tabs={[
+          { id: "overview", label: "Overview", count: 8 },
+          {
+            id: "low_stock",
+            label: "Low stock",
+            count: 2,
+            countTone: "warning",
+          },
+        ]}
+        value="overview"
+        onValueChange={() => {}}
+      />,
+    );
+    expect(html).toContain("bg-badge-warning text-badge-warning-foreground");
+    expect(html).toContain("Low stock");
+
+    const dualHtml = renderToStaticMarkup(
+      <ItemUnitDisplay
+        align="right"
+        baseQuantity="50"
+        baseUnitSymbol="BTL"
+        conversions={[{ altUnitSymbol: "CASE", factor: "12" }]}
+        displayMode="base"
+      />,
+    );
+    expect(dualHtml).toContain("50 BTL");
+    expect(dualHtml).toContain("4 CASE · 2 BTL");
+    expect(dualHtml).not.toContain("4.17 CASE");
   });
 });

@@ -645,13 +645,19 @@ export function AnalyticsClient({
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                        #
+                      </TableHead>
                       <TableHead>Component</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {waterfallRows.map((row) => (
+                    {waterfallRows.map((row, rowIdx) => (
                       <TableRow key={row.label}>
+                        <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                          {rowIdx + 1}
+                        </TableCell>
                         <TableCell className="text-sm font-medium text-foreground">
                           {row.label}
                         </TableCell>

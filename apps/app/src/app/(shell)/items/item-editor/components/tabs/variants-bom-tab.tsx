@@ -200,6 +200,9 @@ export function VariantsBomTab() {
             <Table borderless>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead>Variant</TableHead>
                   <TableHead>SKU</TableHead>
                   <TableHead>Selling price (₹)</TableHead>
@@ -213,7 +216,7 @@ export function VariantsBomTab() {
                 {data.variants.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={7}
+                      colSpan={8}
                       className="py-8 text-center text-sm text-muted-foreground"
                     >
                       No variants created yet. Single-SKU item.
@@ -222,6 +225,9 @@ export function VariantsBomTab() {
                 ) : (
                   data.variants.map((v, idx) => (
                     <TableRow key={idx}>
+                      <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                        {idx + 1}
+                      </TableCell>
                       <TableCell className="font-medium">{v.title}</TableCell>
                       <TableCell>
                         <Input
@@ -327,6 +333,9 @@ export function VariantsBomTab() {
             <Table borderless>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                    #
+                  </TableHead>
                   <TableHead>Component</TableHead>
                   <TableHead>Quantity</TableHead>
                   <TableHead>Scrap %</TableHead>
@@ -339,7 +348,7 @@ export function VariantsBomTab() {
                 {data.bomComponents.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="py-8 text-center text-sm text-muted-foreground"
                     >
                       No BOM components added yet.
@@ -348,6 +357,9 @@ export function VariantsBomTab() {
                 ) : (
                   data.bomComponents.map((b, idx) => (
                     <TableRow key={idx}>
+                      <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                        {idx + 1}
+                      </TableCell>
                       <TableCell className="font-medium">
                         {b.componentItemName ||
                           bundle.items.find((i) => i.id === b.componentItemId)

@@ -1956,27 +1956,65 @@
   --shell-card-radius: 1rem; /* 16px */
   --shell-gutter: 0.25rem; /* 4px */
 
-  --shell-bg: var(--color-cobalt-50);
-  --shell-rail-well: var(--color-cobalt-100);
+  --shell-bg: color-mix(
+    in oklch,
+    var(--color-white) 18%,
+    color-mix(in oklch, var(--color-cobalt-50) 58%, var(--color-ash-50) 42%) 82%
+  );
+  --shell-rail-well: color-mix(
+    in oklch,
+    var(--color-cobalt-100) 62%,
+    var(--color-cobalt-50) 38%
+  );
   --shell-text: var(--color-cobalt-800);
   --shell-hover-text: var(--color-cobalt-900);
   --shell-text-muted: var(--color-steel-600);
   --sky-container: var(--color-sky-200);
   --sky-container-hover: var(--color-sky-300);
   --sky-container-foreground: var(--color-cobalt-900);
-  --primary-subtle: var(--color-cobalt-200);
+  --primary-subtle: color-mix(
+    in oklch,
+    var(--color-cobalt-100) 80%,
+    var(--color-sky-100) 20%
+  );
   --primary-subtle-foreground: var(--color-cobalt-900);
   --shell-active-bg: var(--primary-subtle);
   --shell-active-highlight: transparent;
-  --shell-hover-bg: var(--color-cobalt-100);
+  --shell-hover-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-100) 55%,
+    var(--color-white) 45%
+  );
   --shell-search-bg: var(--color-white-alpha-950);
   --shell-search-hover-bg: var(--color-white);
-  --shell-nav-hover-bg: var(--color-cobalt-100);
+  --shell-nav-hover-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-100) 45%,
+    var(--color-ash-100) 30%,
+    var(--color-white) 25%
+  );
   --shell-sub-active-bg: var(--primary-subtle);
-  --shell-pill-bg: var(--color-cobalt-100);
-  --shell-pill-hover-bg: var(--color-cobalt-200);
-  --shell-border: var(--color-cobalt-200);
-  --shell-border-subtle: var(--color-steel-100);
+  --shell-pill-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-100) 42%,
+    var(--color-ash-100) 24%,
+    var(--color-white) 34%
+  );
+  --shell-pill-hover-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-100) 80%,
+    var(--color-ash-100) 20%
+  );
+  --shell-border: color-mix(
+    in oklch,
+    var(--color-cobalt-200) 58%,
+    var(--color-ash-200) 42%
+  );
+  --shell-border-subtle: color-mix(
+    in oklch,
+    var(--color-cobalt-100) 55%,
+    var(--color-ash-100) 45%
+  );
   --shell-ring: var(--ring);
   --shell-glow-olive: var(--color-sky-alpha-200);
   --shell-glow-lime: var(--color-sky-alpha-400);
@@ -3785,6 +3823,551 @@
   /* True-centered top bar grid above md: left | centered search | right */
   @media (min-width: 768px) {
     .shell-top-bar-grid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+  }
+
+  /* Tactile search & quick-create pill micro-motion */
+  .shell-search-pill {
+    transition:
+      background-color 160ms var(--ease-standard),
+      box-shadow 180ms var(--ease-spring-snappy),
+      transform 140ms var(--ease-spring-snappy),
+      color 150ms var(--ease-standard);
+  }
+
+  .shell-search-pill:hover:not(:focus-within) {
+    background-color: var(--shell-search-hover-bg);
+    box-shadow: var(--p-shadow-100);
+  }
+
+  .shell-search-pill:active {
+    transform: scale(0.98);
+  }
+
+  /* Scroll region edge masks when overflowing */
+  .shell-nav-scroll-mask {
+    transition: mask-image 180ms var(--ease-standard);
+  }
+
+  .shell-nav-scroll-mask[data-fade-top="true"][data-fade-bottom="false"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black 100%
+    );
+  }
+
+  .shell-nav-scroll-mask[data-fade-top="false"][data-fade-bottom="true"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      black 0%,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+  }
+
+  .shell-nav-scroll-mask[data-fade-top="true"][data-fade-bottom="true"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 24px,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+  }
+
+  /* ── Living Chalkhill Blue Fluid Aurora Trial Dock ── */
+  @keyframes shell-trial-drift-a {
+    0%,
+    100% {
+      transform: translate3d(-16%, 10%, 0) scale(1.08, 0.96) rotate(-6deg);
+    }
+    33% {
+      transform: translate3d(18%, -4%, 0) scale(0.96, 1.14) rotate(8deg);
+    }
+    66% {
+      transform: translate3d(4%, 14%, 0) scale(1.16, 0.9) rotate(-10deg);
+    }
+  }
+
+  @keyframes shell-trial-drift-b {
+    0%,
+    100% {
+      transform: translate3d(18%, 6%, 0) scale(1.12, 0.92) rotate(10deg);
+    }
+    35% {
+      transform: translate3d(-14%, -6%, 0) scale(0.92, 1.16) rotate(-8deg);
+    }
+    70% {
+      transform: translate3d(6%, 12%, 0) scale(1.08, 0.96) rotate(12deg);
+    }
+  }
+
+  @keyframes shell-trial-drift-c {
+    0%,
+    100% {
+      transform: translate3d(-8%, 8%, 0) scale(1.02, 1.06) rotate(-4deg);
+    }
+    50% {
+      transform: translate3d(14%, -6%, 0) scale(1.2, 0.88) rotate(9deg);
+    }
+  }
+
+  @keyframes shell-trial-drift-d {
+    0%,
+    100% {
+      transform: translate3d(-22%, 18%, 0) scale(1.1, 0.84) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(24%, 14%, 0) scale(0.96, 1.08) rotate(6deg);
+    }
+  }
+
+  .shell-trial-dock {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .shell-trial-fluid-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      to top,
+      black 0%,
+      black 62%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(to top, black 0%, black 62%, transparent 100%);
+    opacity: 0.52;
+    transition:
+      opacity 260ms var(--ease-standard),
+      filter 260ms var(--ease-standard);
+  }
+
+  .shell-trial-dock:hover .shell-trial-fluid-wrap,
+  .shell-trial-dock:focus-within .shell-trial-fluid-wrap,
+  [data-layer="L0"]:has(.shell-trial-dock:hover) .shell-trial-fluid-backdrop,
+  [data-layer="L0"]:has(.shell-trial-dock:focus-within)
+    .shell-trial-fluid-backdrop {
+    opacity: 0.72;
+    filter: saturate(1.06);
+  }
+
+  /* L0 shell backdrop variant: extends seamlessly past the sidebar boundary
+     behind the rounded bottom-left corner and bottom gutter of the L1 frame. */
+  .shell-trial-fluid-backdrop {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    width: min(36rem, 62vw);
+    height: 18rem;
+    -webkit-mask-image:
+      linear-gradient(to top, black 0%, black 52%, transparent 100%),
+      linear-gradient(to right, black 0%, black 55%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to top, black 0%, black 52%, transparent 100%),
+      linear-gradient(to right, black 0%, black 55%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .shell-trial-fluid {
+    position: absolute;
+    inset: -30%;
+    filter: blur(24px) saturate(1.08);
+    contain: strict;
+    pointer-events: none;
+  }
+
+  .shell-trial-blob {
+    position: absolute;
+    border-radius: 46% 54% 58% 42% / 50% 44% 56% 50%;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .shell-trial-blob-a {
+    bottom: -14%;
+    left: -10%;
+    width: 78%;
+    height: 82%;
+    background-image: radial-gradient(
+      ellipse 68% 60% at 50% 54%,
+      color-mix(in oklch, var(--color-sky-300) 64%, transparent) 0%,
+      color-mix(in oklch, var(--color-cerulean-300) 38%, transparent) 44%,
+      transparent 76%
+    );
+    animation: shell-trial-drift-a 11s ease-in-out infinite;
+  }
+
+  .shell-trial-blob-b {
+    bottom: -12%;
+    right: -10%;
+    width: 76%;
+    height: 80%;
+    background-image: radial-gradient(
+      ellipse 64% 58% at 50% 54%,
+      color-mix(in oklch, var(--color-cobalt-300) 58%, transparent) 0%,
+      color-mix(in oklch, var(--color-azure-300) 34%, transparent) 46%,
+      transparent 76%
+    );
+    animation: shell-trial-drift-b 14s ease-in-out -3s infinite;
+  }
+
+  .shell-trial-blob-c {
+    bottom: -8%;
+    left: 14%;
+    width: 66%;
+    height: 72%;
+    opacity: 0.68;
+    background-image: radial-gradient(
+      ellipse 62% 54% at 50% 56%,
+      color-mix(in oklch, var(--color-lagoon-200) 42%, transparent) 0%,
+      color-mix(in oklch, var(--color-lime-200) 26%, transparent) 50%,
+      transparent 78%
+    );
+    animation: shell-trial-drift-c 17s ease-in-out -6s infinite;
+  }
+
+  .shell-trial-blob-d {
+    bottom: -14%;
+    left: 8%;
+    width: 84%;
+    height: 64%;
+    opacity: 0.72;
+    background-image: radial-gradient(
+      ellipse 66% 52% at 50% 58%,
+      color-mix(in oklch, var(--color-lime-300) 38%, transparent) 0%,
+      color-mix(in oklch, var(--color-lime-200) 24%, transparent) 48%,
+      transparent 80%
+    );
+    animation: shell-trial-drift-d 19s ease-in-out -9s infinite;
+  }
+
+  /* High-grasp white elevated "Subscribe for ₹20" CTA with flowing chromatic rim & hover sheen */
+  .shell-trial-cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--color-white);
+    color: var(--color-stone-900);
+    font-weight: 600;
+    box-shadow:
+      inset 0 0 0 1px
+        color-mix(in oklch, var(--color-cobalt-400) 34%, var(--color-stone-200)),
+      inset 0 1px 0 0 color-mix(in oklch, var(--color-white) 90%, transparent),
+      0 2px 10px -2px
+        color-mix(in oklch, var(--color-cobalt-500) 28%, transparent),
+      0 1px 2px 0 color-mix(in oklch, var(--color-black) 7%, transparent);
+    transition:
+      transform 200ms var(--ease-spring-snappy),
+      box-shadow 220ms var(--ease-spring-snappy),
+      background-color 180ms var(--ease-standard);
+  }
+
+  .shell-trial-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      color-mix(in oklch, var(--color-sky-200) 55%, var(--color-white)) 48%,
+      transparent 76%
+    );
+    transform: translate3d(-120%, 0, 0);
+    transition: transform 620ms var(--ease-spring-snappy);
+  }
+
+  .shell-trial-cta:hover,
+  .shell-trial-dock:hover .shell-trial-cta {
+    transform: translate3d(0, -1px, 0);
+    box-shadow:
+      inset 0 0 0 1px
+        color-mix(
+          in oklch,
+          var(--color-azure-500) 48%,
+          var(--color-iris-400) 26%
+        ),
+      inset 0 1px 0 0 var(--color-white),
+      0 6px 18px -4px
+        color-mix(in oklch, var(--color-cobalt-500) 38%, transparent),
+      0 2px 6px -1px color-mix(in oklch, var(--color-iris-400) 22%, transparent);
+  }
+
+  .shell-trial-cta:hover::after {
+    transform: translate3d(120%, 0, 0);
+  }
+
+  .shell-trial-cta:active {
+    transform: translate3d(0, 0, 0) scale(0.975);
+  }
+
+  /* Collapsed rail ambient Chalkhill fluid halo around Subscribe icon button */
+  .shell-trial-rail-wrap {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border-radius: 9999px;
+  }
+
+  .shell-trial-rail-halo {
+    position: absolute;
+    inset: -5px;
+    z-index: 0;
+    border-radius: 9999px;
+    pointer-events: none;
+    background-image: conic-gradient(
+      from 0deg,
+      color-mix(in oklch, var(--color-sky-300) 58%, transparent),
+      color-mix(in oklch, var(--color-cobalt-300) 52%, transparent),
+      color-mix(in oklch, var(--color-iris-300) 54%, transparent),
+      color-mix(in oklch, var(--color-lagoon-200) 48%, transparent),
+      color-mix(in oklch, var(--color-sky-300) 58%, transparent)
+    );
+    filter: blur(8px) saturate(1.08);
+    opacity: 0.4;
+    animation: shell-trial-drift-c 10s ease-in-out infinite;
+    transition: opacity 200ms var(--ease-standard);
+  }
+
+  .shell-trial-rail-wrap:hover .shell-trial-rail-halo,
+  .shell-trial-rail-wrap:focus-within .shell-trial-rail-halo {
+    opacity: 0.62;
+  }
+
+  @keyframes scout-shimmer-sweep {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .scout-shimmer-text {
+    background-image: linear-gradient(
+      90deg,
+      var(--muted-foreground) 0%,
+      var(--muted-foreground) 35%,
+      var(--foreground) 50%,
+      var(--muted-foreground) 65%,
+      var(--muted-foreground) 100%
+    );
+    background-size: 200% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: scout-shimmer-sweep 2.2s linear infinite;
+  }
+
+  .shell-secondary-slot[data-open="true"] {
+    width: var(--nav-secondary-width);
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    transition:
+      width 260ms var(--ease-spring-snappy),
+      opacity 220ms var(--ease-enter) 40ms,
+      transform 260ms var(--ease-spring-snappy),
+      visibility 0s linear 0s;
+  }
+
+  /* When JS-measured sliding indicator is active, delegate pill fill/shadow to it
+     while keeping `.shell-nav-active` class on the canonical DOM node for semantics & tests. */
+  [data-indicator-active="true"] .shell-nav-active,
+  [data-indicator-active="true"] .shell-nav-active:hover {
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .shell-nav-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 9999px;
+    background-color: var(--shell-active-bg);
+    box-shadow: none;
+    pointer-events: none;
+    z-index: 0;
+    transform: translate3d(var(--active-x, 0px), var(--active-y, 0px), 0);
+    width: var(--active-w, 100%);
+    height: var(--active-h, 0px);
+    opacity: 0;
+    will-change: transform, width, height, opacity;
+  }
+
+  .shell-nav-indicator[data-visible="true"] {
+    opacity: 1;
+  }
+
+  .shell-nav-indicator[data-ready="true"] {
+    transition:
+      transform 240ms var(--ease-spring-snappy),
+      width 240ms var(--ease-spring-snappy),
+      height 240ms var(--ease-spring-snappy),
+      opacity 180ms var(--ease-standard);
+  }
+
+  /* Smooth accordion reveal + staggered sub-items */
+  .shell-accordion {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 260ms var(--ease-spring-snappy);
+  }
+
+  .shell-accordion[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  .shell-sub-item {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+    transition:
+      opacity 180ms var(--ease-standard),
+      transform 220ms var(--ease-spring-snappy),
+      color var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .shell-accordion[data-open="true"] .shell-sub-item {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay:
+      calc(var(--sub-index, 0) * 22ms), calc(var(--sub-index, 0) * 22ms), 0ms,
+      0ms;
+  }
+
+  /* Continuous hierarchical branch connecting parent icon down to the active sub-tab */
+  .shell-tree-branch {
+    position: absolute;
+    top: 0;
+    left: 1.0625rem; /* 17px — 2px stroke centerline hits 18px (px-2.5 + 8px half of 16px parent icon) */
+    width: 0.75rem;
+    height: calc(
+      3px + var(--active-branch-idx, 0) *
+        (var(--nav-sub-row-h) + var(--nav-gap)) + var(--nav-sub-row-h) / 2
+    );
+    border-inline-start: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-bottom: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-end-start-radius: 0.5rem;
+    opacity: 0.65;
+    pointer-events: none;
+    z-index: 20;
+    transition:
+      height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms var(--ease-standard);
+  }
+
+  .shell-tree-branch::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -2px;
+    width: 2px;
+    height: 2px;
+    border-radius: 9999px;
+    background-color: color-mix(
+      in oklch,
+      var(--color-steel-400) 55%,
+      var(--color-ash-300) 45%
+    );
+  }
+
+  .shell-tree-branch::after {
+    content: "";
+    position: absolute;
+    right: -0.5px;
+    bottom: -4.5px; /* exact centerline match for 7px box on 2px border-bottom */
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-right: 2px solid
+      color-mix(in oklch, var(--color-steel-400) 55%, var(--color-ash-300) 45%);
+    border-top-right-radius: 1.5px;
+    transform: rotate(45deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shell-tree-branch {
+      transition: opacity 120ms linear;
+    }
+  }
+
+  .shell-sub-arrow {
+    transition:
+      transform 180ms var(--ease-spring-snappy),
+      color 150ms var(--ease-standard);
+  }
+
+  .group\/row:hover .shell-sub-arrow,
+  .group\/row:focus-within .shell-sub-arrow {
+    transform: translate3d(1.5px, 0, 0);
+    color: var(--shell-text);
+  }
+
+  /* Tactile nav icon micro-motion */
+  .shell-nav-icon {
+    transition:
+      transform 180ms var(--ease-spring-snappy),
+      color 150ms var(--ease-standard);
+  }
+
+  [data-nav-row]:hover .shell-nav-icon,
+  [data-nav-row]:focus-visible .shell-nav-icon,
+  .group\/row:hover .shell-nav-icon,
+  .group\/parent:hover .shell-nav-icon {
+    transform: none;
+  }
+
+  [data-nav-row]:active .shell-nav-icon,
+  .group\/row:active .shell-nav-icon,
+  .group\/parent:active .shell-nav-icon {
+    transform: scale(0.94);
+  }
+
+  /* True-centered top bar grid above md: left | centered search | right */
+  @media (min-width: 768px) {
+    .shell-top-bar-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     }
@@ -5091,11 +5674,8 @@
     width: 100%;
     overflow: auto;
     max-height: 70vh;
+    padding-bottom: 0;
     scrollbar-gutter: stable;
-  }
-
-  .cd-grid-scroll[data-hscroll="true"] {
-    padding-bottom: 0.5rem;
   }
 
   .cd-grid-scroll[data-fullscreen="true"] {
@@ -5139,45 +5719,61 @@
     background-color: var(--primary);
   }
 
-  /* Density row heights & cell padding (spacious Monday CRM × Airtable rhythm) */
+  /* Density row heights & cell padding (crisp Monday CRM × Airtable rhythm) */
   .cd-grid-table[data-density="compact"] th,
   [data-slot="table"][data-density="compact"] th {
-    height: 2.125rem;
-    padding-block: 0.25rem;
-    padding-inline: 0.75rem;
+    height: 1.875rem;
+    padding-block: 0.1875rem;
+    padding-inline: 0.5rem;
   }
   .cd-grid-table[data-density="compact"] td,
   [data-slot="table"][data-density="compact"] td {
-    height: 2.125rem;
-    padding-block: 0.25rem;
-    padding-inline: 0.75rem;
+    height: 1.875rem;
+    padding-block: 0.1875rem;
+    padding-inline: 0.5rem;
     font-size: var(--text-label);
   }
   .cd-grid-table[data-density="comfortable"] th,
   [data-slot="table"][data-density="comfortable"] th {
-    height: 2.5rem;
-    padding-block: 0.375rem;
-    padding-inline: 0.875rem;
+    height: 2.125rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.625rem;
   }
   .cd-grid-table[data-density="comfortable"] td,
   [data-slot="table"][data-density="comfortable"] td {
-    height: 2.75rem;
-    padding-block: 0.375rem;
-    padding-inline: 0.875rem;
+    height: 2.25rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.625rem;
     font-size: var(--text-sm);
   }
   .cd-grid-table[data-density="spacious"] th,
   [data-slot="table"][data-density="spacious"] th {
-    height: 2.75rem;
-    padding-block: 0.5rem;
-    padding-inline: 1rem;
+    height: 2.375rem;
+    padding-block: 0.375rem;
+    padding-inline: 0.75rem;
   }
   .cd-grid-table[data-density="spacious"] td,
   [data-slot="table"][data-density="spacious"] td {
-    height: 3.25rem;
-    padding-block: 0.625rem;
-    padding-inline: 1rem;
+    height: 2.75rem;
+    padding-block: 0.4375rem;
+    padding-inline: 0.75rem;
     font-size: var(--text-sm);
+  }
+
+  /* Crisp horizontal separation lines between rows (required under border-collapse: separate) */
+  .cd-grid-table tbody tr:not(:last-child) > td {
+    border-bottom: 1px solid var(--grid-border);
+  }
+
+  /* Flush bottom aggregate footer inside DataGrid */
+  .cd-grid-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    height: 2.125rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.625rem;
+    background-color: var(--grid-header-bg);
   }
 
   /* Sticky column pinning shadows (shown only when scrolled) */
@@ -5374,8 +5970,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    padding-inline-start: 1.75rem;
-    padding-inline-end: 0.5rem;
+    padding-inline-start: 1.45rem;
+    padding-inline-end: 0rem;
     transition: opacity var(--motion-fast) var(--ease-standard);
     background: linear-gradient(
       to left,
@@ -5392,32 +5988,96 @@
     );
   }
 
-  /* Delicate hierarchical tree connector for expanded nested sub-rows */
-  .cd-grid-tree-connector {
+  /* Monday CRM-style curved L-branch tree connector for expanded nested sub-rows */
+  .cd-grid-table tbody tr.cd-grid-subrow > td.cd-grid-tree-connector {
     position: relative;
-    padding-inline-start: 2.75rem;
+    height: auto;
+    padding: 0.625rem 1rem 0.75rem 3rem;
+    background-color: color-mix(
+      in oklch,
+      var(--surface-secondary) 50%,
+      var(--card)
+    );
+    white-space: normal;
+    overflow: visible;
   }
 
-  .cd-grid-tree-connector::before {
+  .cd-grid-table tbody tr.cd-grid-subrow > td.cd-grid-tree-connector::before {
     content: "";
     position: absolute;
     top: 0;
-    bottom: 0;
     inset-inline-start: 1.5rem;
-    width: 1px;
-    background-color: var(--grid-border-strong);
+    width: 1.5rem;
+    height: 2.05rem;
+    border-inline-start: 1px solid var(--grid-border-strong);
+    border-bottom: 1px solid var(--grid-border-strong);
+    border-end-start-radius: 0.5rem;
     pointer-events: none;
   }
 
-  .cd-grid-tree-connector::after {
-    content: "";
-    position: absolute;
-    top: 1.25rem;
-    inset-inline-start: 1.5rem;
-    width: 0.875rem;
-    height: 1px;
-    background-color: var(--grid-border-strong);
-    pointer-events: none;
+  /* Unified Monday CRM-inspired nested sub-record table inside expanded DataGrid rows */
+  .cd-grid-subtable {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--grid-border-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--card);
+    box-shadow: var(--p-shadow-100);
+  }
+
+  .cd-grid-subtable table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+  }
+
+  .cd-grid-subtable thead th {
+    height: 1.875rem;
+    padding: 0.1875rem 0.625rem;
+    background-color: var(--grid-header-bg);
+    border-bottom: 1px solid var(--grid-border);
+    border-inline-end: 1px solid var(--grid-cell-divider);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+
+  .cd-grid-subtable thead th:last-child,
+  .cd-grid-subtable tbody td:last-child {
+    border-inline-end: 0;
+  }
+
+  .cd-grid-subtable tbody tr {
+    border-bottom: 1px solid var(--grid-border);
+    background-color: var(--card);
+    transition: background-color 120ms var(--ease-standard);
+  }
+
+  .cd-grid-subtable tbody tr:hover {
+    background-color: var(--grid-row-hover);
+  }
+
+  .cd-grid-subtable tbody td {
+    height: 2.0625rem;
+    padding: 0.25rem 0.625rem;
+    border-bottom: 1px solid var(--grid-border);
+    border-inline-end: 1px solid var(--grid-cell-divider);
+    font-size: var(--text-sm);
+    vertical-align: middle;
+  }
+
+  .cd-grid-subtable-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.625rem;
+    background-color: var(--card);
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
   }
 
   /* Subtle 8px status dot for collapsible group headers */
@@ -6364,10 +7024,52 @@ html[data-reduced-motion="reduce"] *::after {
   --sky-container-foreground: var(--color-sky-100);
   --primary-subtle: var(--color-cobalt-800);
   --primary-subtle-foreground: var(--color-sky-100);
-  --shell-rail-well: var(--color-cobalt-900);
+  --shell-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-950) 52%,
+    var(--color-ash-950) 48%
+  );
+  --shell-rail-well: color-mix(
+    in oklch,
+    var(--color-cobalt-900) 75%,
+    var(--color-sky-900) 25%
+  );
   --shell-active-bg: var(--primary-subtle);
-  --shell-search-bg: var(--color-cobalt-900);
-  --shell-pill-bg: var(--color-cobalt-900);
+  --shell-hover-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-900) 48%,
+    var(--color-ash-900) 52%
+  );
+  --shell-nav-hover-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-900) 48%,
+    var(--color-ash-900) 52%
+  );
+  --shell-search-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-900) 45%,
+    var(--color-ash-900) 55%
+  );
+  --shell-search-hover-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-800) 45%,
+    var(--color-ash-800) 55%
+  );
+  --shell-pill-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-900) 48%,
+    var(--color-ash-900) 52%
+  );
+  --shell-pill-hover-bg: color-mix(
+    in oklch,
+    var(--color-cobalt-800) 52%,
+    var(--color-ash-800) 48%
+  );
+  --shell-border: color-mix(
+    in oklch,
+    var(--color-cobalt-800) 45%,
+    var(--color-ash-800) 55%
+  );
 
   --score-pillar-collections: var(--color-azure-400);
   --score-pillar-bookkeeping: var(--color-iris-400);

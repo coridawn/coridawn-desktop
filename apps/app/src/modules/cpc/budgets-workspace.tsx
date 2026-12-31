@@ -778,6 +778,9 @@ export function BudgetsWorkspace({
                     <Table>
                       <TableHeader>
                         <TableRow>
+                          <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                            #
+                          </TableHead>
                           <TableHead className="min-w-48">Centre</TableHead>
                           <TableHead className="min-w-44">
                             Ledger / Group (Optional)
@@ -801,7 +804,7 @@ export function BudgetsWorkspace({
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {editableLines.map((line) => {
+                        {editableLines.map((line, lineIdx) => {
                           const lineTotalPaise = line.monthsRupees.reduce(
                             (s, v) => s + rupeeStringToPaise(v),
                             0,
@@ -814,6 +817,9 @@ export function BudgetsWorkspace({
 
                           return (
                             <TableRow key={line.clientKey}>
+                              <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                                {lineIdx + 1}
+                              </TableCell>
                               <TableCell>
                                 <Select
                                   value={line.dimensionId}

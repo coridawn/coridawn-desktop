@@ -1610,13 +1610,16 @@ export function GuidedImportWizard({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+                  #
+                </TableHead>
                 <TableHead>Coridawn Field</TableHead>
                 <TableHead>Source Column</TableHead>
                 <TableHead>Confidence &amp; Sample</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {preview.mapping.targetFields.map((field) => {
+              {preview.mapping.targetFields.map((field, fieldIdx) => {
                 const mappedIdx = columnMap[field.key];
                 const suggestion = preview.mapping.suggestions.find(
                   (s) => s.sourceColumnIndex === mappedIdx,
@@ -1636,6 +1639,9 @@ export function GuidedImportWizard({
 
                 return (
                   <TableRow key={field.key}>
+                    <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                      {fieldIdx + 1}
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
                         <span className="font-medium text-sm text-foreground">

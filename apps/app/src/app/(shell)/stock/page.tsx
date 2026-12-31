@@ -58,7 +58,6 @@ export default async function StockPage({
 
   return (
     <main className="flex flex-col gap-6 px-6 py-4">
-      {header}
       <StockScreen
         canWrite={resolution.tenant.role !== "viewer"}
         splitByGodown={splitByGodown}

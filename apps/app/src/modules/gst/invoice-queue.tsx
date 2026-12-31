@@ -107,6 +107,21 @@ export function InvoiceQueue({
   const columns = useMemo<ColumnDef<DataGridFeatures, InvoiceRow, unknown>[]>(
     () => [
       {
+        id: "__row_number",
+        accessorFn: (_invoice, idx) => idx + 1,
+        header: "#",
+        size: 48,
+        minSize: 44,
+        maxSize: 56,
+        enableSorting: false,
+        meta: {
+          headerClassName: "w-11 text-left text-xs text-muted-foreground/75",
+          cellClassName:
+            "w-11 text-left text-xs text-muted-foreground/80 tabular-nums",
+        },
+        cell: ({ row }) => <span>{row.index + 1}</span>,
+      },
+      {
         id: "invoice",
         accessorFn: (invoice) => invoice.voucherNumber,
         header: "Invoice",

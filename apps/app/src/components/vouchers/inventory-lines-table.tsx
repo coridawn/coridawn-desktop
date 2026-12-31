@@ -152,6 +152,9 @@ export function InventoryLinesTable({
       <Table variant="card">
         <TableHeader>
           <TableRow>
+            <TableHead className="w-10 text-left text-xs text-muted-foreground/75 tabular-nums">
+              #
+            </TableHead>
             <TableHead className="w-44">Item</TableHead>
             <TableHead className="w-36">Godown</TableHead>
             <TableHead className="w-32">Batch or serial</TableHead>
@@ -165,7 +168,7 @@ export function InventoryLinesTable({
         <TableBody>
           {lines.length === 0 && (
             <TableRow>
-              <TableCell className="text-muted-foreground" colSpan={8}>
+              <TableCell className="text-muted-foreground" colSpan={9}>
                 No items yet. Add a line to track stock for this entry.
               </TableCell>
             </TableRow>
@@ -176,6 +179,9 @@ export function InventoryLinesTable({
             );
             return (
               <TableRow key={line.id ?? index}>
+                <TableCell className="w-10 text-left text-xs text-muted-foreground/80 tabular-nums">
+                  {index + 1}
+                </TableCell>
                 <TableCell>
                   <Select
                     items={stockItems.map((item) => ({
