@@ -20,6 +20,7 @@ export interface SavedViewTabItem {
   id: string;
   label: string;
   count?: number;
+  countTone?: "default" | "warning" | "destructive" | "success";
   isCustom?: boolean;
 }
 
@@ -145,7 +146,7 @@ export function SavedViewTabs({
     <div
       data-slot="saved-view-tabs"
       className={cn(
-        "flex w-full items-center justify-start gap-0 overflow-x-auto scrollbar-none border-b border-grid-border px-0",
+        "flex w-full items-center justify-start gap-0 overflow-x-auto overflow-y-hidden scrollbar-none border-b border-grid-border px-0",
         className,
       )}
     >
@@ -205,9 +206,15 @@ export function SavedViewTabs({
                     data-qty=""
                     className={cn(
                       "inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-badge font-medium leading-none tabular-nums",
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "bg-surface-secondary text-muted-foreground",
+                      tab.countTone === "warning"
+                        ? "bg-badge-warning text-badge-warning-foreground"
+                        : tab.countTone === "destructive"
+                          ? "bg-destructive/15 text-destructive"
+                          : tab.countTone === "success"
+                            ? "bg-badge-success text-badge-success-foreground"
+                            : isActive
+                              ? "bg-primary/10 text-primary"
+                              : "bg-surface-secondary text-muted-foreground",
                     )}
                   >
                     {tab.count}

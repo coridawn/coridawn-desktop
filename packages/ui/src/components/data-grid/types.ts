@@ -659,6 +659,8 @@ export interface DataGridProps<
   loadingRows?: number;
   error?: string | null;
   onRetry?: () => void;
+  /** Optional refresh handler surfaced in toolbar when SWR cache/serverSide isn't used */
+  onRefresh?: () => void;
   forbidden?: boolean;
   offline?: boolean;
   enableRowSelection?: boolean;

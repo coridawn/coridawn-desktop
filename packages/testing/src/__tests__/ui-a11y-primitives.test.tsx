@@ -310,9 +310,9 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(gridHtml).not.toContain('class="cd-grid-bulk-bar"');
     expect(gridHtml).toContain('aria-label="Selected rows actions"');
     expect(gridHtml).toContain('aria-label="Clear selection"');
-    // Both header and body checkbox slots align start-flush at px-3
-    const startFlexMatches = gridHtml.match(/justify-start/g)?.length ?? 0;
-    expect(startFlexMatches).toBeGreaterThanOrEqual(2);
+    // Both header and body checkbox/index slots are centered in the gutter column
+    const centerFlexMatches = gridHtml.match(/justify-center/g)?.length ?? 0;
+    expect(centerFlexMatches).toBeGreaterThanOrEqual(2);
 
     const tableHtml = renderToStaticMarkup(
       <Table>
@@ -602,5 +602,38 @@ describe("WCAG 2.2 AA @coridawn/ui primitive contracts", () => {
     expect(isCellTypeEditable("text")).toBe(true);
     expect(isCellTypeEditable("money")).toBe(true);
     expect(isCellTypeEditable("status")).toBe(true);
+  });
+
+  it("supports amber warning countTone badges on SavedViewTabs without decimal pack regressions", () => {
+    const html = renderToStaticMarkup(
+      <SavedViewTabs
+        tabs={[
+          { id: "overview", label: "Overview", count: 8 },
+          {
+            id: "low_stock",
+            label: "Low stock",
+            count: 2,
+            countTone: "warning",
+          },
+        ]}
+        value="overview"
+        onValueChange={() => {}}
+      />,
+    );
+    expect(html).toContain("bg-badge-warning text-badge-warning-foreground");
+    expect(html).toContain("Low stock");
+
+    const dualHtml = renderToStaticMarkup(
+      <ItemUnitDisplay
+        align="right"
+        baseQuantity="50"
+        baseUnitSymbol="BTL"
+        conversions={[{ altUnitSymbol: "CASE", factor: "12" }]}
+        displayMode="base"
+      />,
+    );
+    expect(dualHtml).toContain("50 BTL");
+    expect(dualHtml).toContain("4 CASE · 2 BTL");
+    expect(dualHtml).not.toContain("4.17 CASE");
   });
 });

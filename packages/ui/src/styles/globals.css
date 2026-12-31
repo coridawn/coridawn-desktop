@@ -3823,8 +3823,10 @@
   /* True-centered top bar grid above md: left | centered search | right */
   @media (min-width: 768px) {
     .shell-top-bar-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
     }
   }
 
@@ -5174,51 +5176,60 @@
     background-color: var(--primary);
   }
 
-  /* Density row heights & cell padding (spacious Monday CRM × Airtable rhythm) */
+  /* Density row heights & cell padding (crisp Monday CRM × Airtable rhythm) */
   .cd-grid-table[data-density="compact"] th,
   [data-slot="table"][data-density="compact"] th {
-    height: 2.125rem;
-    padding-block: 0.25rem;
-    padding-inline: 0.75rem;
+    height: 1.875rem;
+    padding-block: 0.1875rem;
+    padding-inline: 0.5rem;
   }
   .cd-grid-table[data-density="compact"] td,
   [data-slot="table"][data-density="compact"] td {
-    height: 2.125rem;
-    padding-block: 0.25rem;
-    padding-inline: 0.75rem;
+    height: 1.875rem;
+    padding-block: 0.1875rem;
+    padding-inline: 0.5rem;
     font-size: var(--text-label);
   }
   .cd-grid-table[data-density="comfortable"] th,
   [data-slot="table"][data-density="comfortable"] th {
-    height: 2.5rem;
-    padding-block: 0.375rem;
-    padding-inline: 0.875rem;
+    height: 2.125rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.625rem;
   }
   .cd-grid-table[data-density="comfortable"] td,
   [data-slot="table"][data-density="comfortable"] td {
-    height: 2.75rem;
-    padding-block: 0.375rem;
-    padding-inline: 0.875rem;
+    height: 2.25rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.625rem;
     font-size: var(--text-sm);
   }
   .cd-grid-table[data-density="spacious"] th,
   [data-slot="table"][data-density="spacious"] th {
-    height: 2.75rem;
-    padding-block: 0.5rem;
-    padding-inline: 1rem;
+    height: 2.375rem;
+    padding-block: 0.375rem;
+    padding-inline: 0.75rem;
   }
   .cd-grid-table[data-density="spacious"] td,
   [data-slot="table"][data-density="spacious"] td {
-    height: 3.25rem;
-    padding-block: 0.625rem;
-    padding-inline: 1rem;
+    height: 2.75rem;
+    padding-block: 0.4375rem;
+    padding-inline: 0.75rem;
     font-size: var(--text-sm);
+  }
+
+  /* Crisp horizontal separation lines between rows (required under border-collapse: separate) */
+  .cd-grid-table tbody tr:not(:last-child) > td {
+    border-bottom: 1px solid var(--grid-border);
   }
 
   /* Flush bottom aggregate footer inside DataGrid */
   .cd-grid-table tfoot td {
-    height: 2.5rem;
-    padding-block: 0.375rem;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    height: 2.125rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.625rem;
     background-color: var(--grid-header-bg);
   }
 
@@ -5416,8 +5427,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    padding-inline-start: 1.75rem;
-    padding-inline-end: 0.5rem;
+    padding-inline-start: 1.45rem;
+    padding-inline-end: 0rem;
     transition: opacity var(--motion-fast) var(--ease-standard);
     background: linear-gradient(
       to left,
@@ -5434,32 +5445,96 @@
     );
   }
 
-  /* Delicate hierarchical tree connector for expanded nested sub-rows */
-  .cd-grid-tree-connector {
+  /* Monday CRM-style curved L-branch tree connector for expanded nested sub-rows */
+  .cd-grid-table tbody tr.cd-grid-subrow > td.cd-grid-tree-connector {
     position: relative;
-    padding-inline-start: 2.75rem;
+    height: auto;
+    padding: 0.625rem 1rem 0.75rem 3rem;
+    background-color: color-mix(
+      in oklch,
+      var(--surface-secondary) 50%,
+      var(--card)
+    );
+    white-space: normal;
+    overflow: visible;
   }
 
-  .cd-grid-tree-connector::before {
+  .cd-grid-table tbody tr.cd-grid-subrow > td.cd-grid-tree-connector::before {
     content: "";
     position: absolute;
     top: 0;
-    bottom: 0;
     inset-inline-start: 1.5rem;
-    width: 1px;
-    background-color: var(--grid-border-strong);
+    width: 1.5rem;
+    height: 2.05rem;
+    border-inline-start: 1px solid var(--grid-border-strong);
+    border-bottom: 1px solid var(--grid-border-strong);
+    border-end-start-radius: 0.5rem;
     pointer-events: none;
   }
 
-  .cd-grid-tree-connector::after {
-    content: "";
-    position: absolute;
-    top: 1.25rem;
-    inset-inline-start: 1.5rem;
-    width: 0.875rem;
-    height: 1px;
-    background-color: var(--grid-border-strong);
-    pointer-events: none;
+  /* Unified Monday CRM-inspired nested sub-record table inside expanded DataGrid rows */
+  .cd-grid-subtable {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--grid-border-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--card);
+    box-shadow: var(--p-shadow-100);
+  }
+
+  .cd-grid-subtable table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+  }
+
+  .cd-grid-subtable thead th {
+    height: 1.875rem;
+    padding: 0.1875rem 0.625rem;
+    background-color: var(--grid-header-bg);
+    border-bottom: 1px solid var(--grid-border);
+    border-inline-end: 1px solid var(--grid-cell-divider);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+
+  .cd-grid-subtable thead th:last-child,
+  .cd-grid-subtable tbody td:last-child {
+    border-inline-end: 0;
+  }
+
+  .cd-grid-subtable tbody tr {
+    border-bottom: 1px solid var(--grid-border);
+    background-color: var(--card);
+    transition: background-color 120ms var(--ease-standard);
+  }
+
+  .cd-grid-subtable tbody tr:hover {
+    background-color: var(--grid-row-hover);
+  }
+
+  .cd-grid-subtable tbody td {
+    height: 2.0625rem;
+    padding: 0.25rem 0.625rem;
+    border-bottom: 1px solid var(--grid-border);
+    border-inline-end: 1px solid var(--grid-cell-divider);
+    font-size: var(--text-sm);
+    vertical-align: middle;
+  }
+
+  .cd-grid-subtable-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.625rem;
+    background-color: var(--card);
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
   }
 
   /* Subtle 8px status dot for collapsible group headers */

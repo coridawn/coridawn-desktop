@@ -524,7 +524,7 @@ function GridContextMenu({
               }}
             >
               <ExpandCellIcon
-                className="size-3.5 text-muted-foreground"
+                className="size-4 text-muted-foreground"
                 aria-hidden="true"
               />
               <span>Open {entityLabel}</span>
@@ -543,7 +543,7 @@ function GridContextMenu({
               }}
             >
               <ArrowUpRightIcon
-                className="size-3.5 text-muted-foreground"
+                className="size-4 text-muted-foreground"
                 aria-hidden="true"
               />
               <span>Open in new tab</span>
@@ -562,7 +562,7 @@ function GridContextMenu({
               }}
             >
               <CopyIcon
-                className="size-3.5 text-muted-foreground"
+                className="size-4 text-muted-foreground"
                 aria-hidden="true"
               />
               <span>Copy cell value</span>
@@ -581,7 +581,7 @@ function GridContextMenu({
               }}
             >
               <LinkIcon
-                className="size-3.5 text-muted-foreground"
+                className="size-4 text-muted-foreground"
                 aria-hidden="true"
               />
               <span>Copy {entityLabel} link</span>
@@ -603,7 +603,7 @@ function GridContextMenu({
                   }}
                 >
                   <EditIcon
-                    className="size-3.5 text-muted-foreground"
+                    className="size-4 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <span>Edit cell</span>
@@ -622,7 +622,7 @@ function GridContextMenu({
                   }}
                 >
                   <CopyIcon
-                    className="size-3.5 text-muted-foreground"
+                    className="size-4 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <span>Duplicate {entityLabel}</span>
@@ -646,7 +646,7 @@ function GridContextMenu({
                   }}
                 >
                   <EyeIcon
-                    className="size-3.5 text-muted-foreground"
+                    className="size-4 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <span>Toggle active status</span>
@@ -664,7 +664,7 @@ function GridContextMenu({
                     onClose();
                   }}
                 >
-                  <TrashIcon className="size-3.5" aria-hidden="true" />
+                  <TrashIcon className="size-4" aria-hidden="true" />
                   <span>Delete {entityLabel}</span>
                 </Button>
               )}
@@ -1076,7 +1076,7 @@ function GhostAddRow({
       >
         <td
           colSpan={Math.max(visibleLeaves.length, 1)}
-          className="h-11 px-3.5 py-2 text-left align-middle"
+          className="h-9 px-2 py-1.5 text-left align-middle"
         >
           <button
             type="button"
@@ -1107,9 +1107,9 @@ function GhostAddRow({
           showGridlines && "border-e-0",
         )}
       >
-        <div className="flex h-11 items-center gap-2 px-3.5">
+        <div className="flex h-9 items-center gap-2 px-2">
           <PlusIcon
-            className="size-3.5 shrink-0 text-primary"
+            className="size-4 shrink-0 text-primary"
             aria-hidden="true"
           />
           <input
@@ -1137,7 +1137,7 @@ function GhostAddRow({
             className="h-full min-w-0 flex-1 border-0 bg-transparent text-label text-foreground outline-none placeholder:text-muted-foreground"
           />
           {isSubmitting ? (
-            <Spinner className="size-3.5 text-primary" aria-hidden="true" />
+            <Spinner className="size-4 text-primary" aria-hidden="true" />
           ) : (
             <div className="flex shrink-0 items-center gap-1">
               <Button
@@ -1215,6 +1215,7 @@ const DataGridImpl = forwardRef<
     loadingRows = DEFAULT_LOADING_ROWS,
     error = null,
     onRetry,
+    onRefresh,
     forbidden = false,
     offline = false,
     enableRowSelection,
@@ -1728,6 +1729,12 @@ const DataGridImpl = forwardRef<
   const [isScrolledLeft, setIsScrolledLeft] = useState(false);
   const [isScrolledRight, setIsScrolledRight] = useState(false);
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
+  const [viewportMaxHeight, setViewportMaxHeight] = useState<number | null>(
+    null,
+  );
+  const [scrollViewportWidth, setScrollViewportWidth] = useState<number | null>(
+    null,
+  );
 
   const updateScrollIndicators = useCallback(() => {
     const el = scrollRef.current;
@@ -1735,7 +1742,44 @@ const DataGridImpl = forwardRef<
     setIsScrolledLeft(el.scrollLeft > 1);
     setIsScrolledRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
     setHasHorizontalOverflow(el.scrollWidth > el.clientWidth + 1);
-  }, []);
+    if (el.clientWidth > 0) {
+      setScrollViewportWidth(el.clientWidth);
+    }
+    if (
+      !isEmbedded &&
+      !isFullscreen &&
+      (features.stickyHeader || features.footerAggregates) &&
+      typeof window !== "undefined"
+    ) {
+      const rect = el.getBoundingClientRect();
+      if (rect.top > 0 && window.innerHeight > 0) {
+        const estimatedPages = Math.ceil(
+          effectiveTotal / Math.max(1, pagination.pageSize),
+        );
+        const hasPaginationBar =
+          showPagination &&
+          features.pagination &&
+          effectiveTotal > 0 &&
+          (effectiveTotal > pagination.pageSize || estimatedPages > 1);
+        const bottomReserve = hasPaginationBar ? 56 : 20;
+        const available = Math.floor(
+          window.innerHeight - rect.top - bottomReserve,
+        );
+        setViewportMaxHeight(Math.max(260, available));
+      }
+    } else {
+      setViewportMaxHeight(null);
+    }
+  }, [
+    isEmbedded,
+    isFullscreen,
+    features.stickyHeader,
+    features.footerAggregates,
+    features.pagination,
+    showPagination,
+    effectiveTotal,
+    pagination.pageSize,
+  ]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -1743,6 +1787,9 @@ const DataGridImpl = forwardRef<
     updateScrollIndicators();
     const onScroll = () => updateScrollIndicators();
     el.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateScrollIndicators, {
+      passive: true,
+    });
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(updateScrollIndicators);
@@ -1750,6 +1797,7 @@ const DataGridImpl = forwardRef<
     }
     return () => {
       el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", updateScrollIndicators);
       ro?.disconnect();
     };
   }, [updateScrollIndicators, filteredInputRows.length, columnSizing]);
@@ -1764,7 +1812,7 @@ const DataGridImpl = forwardRef<
         id: "__row_number",
         header: ({ table: tbl }) =>
           features.rowSelection ? (
-            <div className="flex w-full items-center justify-start">
+            <div className="flex w-full items-center justify-center">
               <Checkbox
                 checked={tbl.getIsAllPageRowsSelected()}
                 indeterminate={
@@ -1785,7 +1833,7 @@ const DataGridImpl = forwardRef<
               />
             </div>
           ) : (
-            <span className="block w-full text-left text-xs text-muted-foreground/70">
+            <span className="block w-full text-center text-xs text-muted-foreground/70">
               #
             </span>
           ),
@@ -1796,7 +1844,7 @@ const DataGridImpl = forwardRef<
 
           if (!features.rowSelection) {
             return (
-              <span className="block w-full text-left text-xs text-muted-foreground/80 tabular-nums">
+              <span className="block w-full text-center text-xs text-muted-foreground/80 tabular-nums">
                 {rowNum}
               </span>
             );
@@ -1804,7 +1852,7 @@ const DataGridImpl = forwardRef<
 
           return (
             <div
-              className="relative flex h-full w-full items-center justify-start"
+              className="relative flex h-full w-full items-center justify-center"
               onClick={(e) => e.stopPropagation()}
             >
               <span
@@ -1817,7 +1865,7 @@ const DataGridImpl = forwardRef<
               </span>
               <div
                 className={cn(
-                  "absolute inset-y-0 start-0 flex items-center transition-opacity",
+                  "absolute inset-0 flex items-center justify-center transition-opacity",
                   isSelected
                     ? "opacity-100"
                     : "opacity-0 group-hover/row:opacity-100 focus-within:opacity-100",
@@ -1963,6 +2011,10 @@ const DataGridImpl = forwardRef<
     enableMultiSort: features.multiSort,
     maxMultiSortColCount,
     enableGrouping: features.grouping,
+    getRowCanExpand:
+      features.rowExpansion && renderRowExpansion
+        ? (row) => (getSubRowCount ? getSubRowCount(row.original) > 0 : true)
+        : undefined,
     manualPagination,
     rowCount: manualPagination ? rowCount : undefined,
     state: {
@@ -3292,7 +3344,7 @@ const DataGridImpl = forwardRef<
                     </span>
                     <span className="whitespace-nowrap">selected</span>
                     <ChevronDownIcon
-                      className="size-3.5 text-muted-foreground"
+                      className="size-4 text-muted-foreground"
                       aria-hidden="true"
                     />
                   </button>
@@ -3366,7 +3418,7 @@ const DataGridImpl = forwardRef<
                     action.onAction(selectedRowsData, () => setRowSelection({}))
                   }
                   className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-control px-2.5 text-label font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex h-7 items-center gap-1.5 rounded-control px-2 text-label font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     action.tone === "critical"
                       ? "text-destructive hover:bg-destructive/10"
                       : "text-foreground hover:bg-primary/10",
@@ -3400,7 +3452,7 @@ const DataGridImpl = forwardRef<
                     variant="tertiary"
                     aria-label="Clear selection"
                     onClick={() => setRowSelection({})}
-                    className="size-7 rounded-control text-muted-foreground hover:bg-primary/10 hover:text-foreground"
+                    className="size-5 rounded-control text-muted-foreground hover:bg-primary/10 hover:text-foreground"
                   >
                     <XIcon className="size-4" aria-hidden="true" />
                   </Button>
@@ -3470,12 +3522,15 @@ const DataGridImpl = forwardRef<
               exportToXlsx(headers, outRows, { fileName: exportFileName });
             }}
             onCopyTsv={() => void handleCopyTsv()}
-            canRefresh={Boolean(cache || (serverSide && fetchData))}
+            canRefresh={Boolean(
+              cache || (serverSide && fetchData) || onRefresh,
+            )}
             isRevalidating={isRevalidating}
             lastUpdatedAt={cache ? swr.lastUpdatedAt : null}
             onRefresh={() => {
               if (cache) void swr.refresh();
               else if (serverSide && fetchData) void ssr.refresh();
+              else onRefresh?.();
             }}
             savedViews={localSavedViews}
             activeViewId={activeViewId}
@@ -3671,6 +3726,11 @@ const DataGridImpl = forwardRef<
               data-slot="data-grid-scroll"
               data-fullscreen={isFullscreen ? "true" : undefined}
               data-hscroll={hasHorizontalOverflow ? "true" : undefined}
+              style={
+                viewportMaxHeight !== null && !isFullscreen && !isEmbedded
+                  ? { maxHeight: `${viewportMaxHeight}px` }
+                  : undefined
+              }
               tabIndex={
                 features.spreadsheetNav || features.inlineEdit ? 0 : undefined
               }
@@ -3853,7 +3913,7 @@ const DataGridImpl = forwardRef<
                               });
                             }}
                             className={cn(
-                              "group/th relative select-none whitespace-nowrap border-b border-grid-border-strong bg-grid-header-bg px-3 text-left align-middle font-medium text-xs text-foreground/85 has-[[role=checkbox]]:overflow-visible",
+                              "group/th relative select-none whitespace-nowrap border-b border-grid-border-strong bg-grid-header-bg px-2 text-left align-middle font-medium text-xs text-foreground/85 has-[[role=checkbox]]:overflow-visible",
                               col.id === primaryDataColId
                                 ? "border-e border-grid-border-strong"
                                 : col.id !== "actions" &&
@@ -3896,12 +3956,12 @@ const DataGridImpl = forwardRef<
                                   </span>
                                   {isSorted === "asc" ? (
                                     <ChevronUpIcon
-                                      className="size-3.5 shrink-0 text-primary"
+                                      className="size-4 shrink-0 text-primary"
                                       aria-hidden="true"
                                     />
                                   ) : isSorted === "desc" ? (
                                     <ChevronDownIcon
-                                      className="size-3.5 shrink-0 text-primary"
+                                      className="size-4 shrink-0 text-primary"
                                       aria-hidden="true"
                                     />
                                   ) : null}
@@ -3957,7 +4017,7 @@ const DataGridImpl = forwardRef<
                                         className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                       >
                                         <InfoIcon
-                                          className="size-3.5"
+                                          className="size-4"
                                           aria-hidden="true"
                                         />
                                       </button>
@@ -4167,7 +4227,7 @@ const DataGridImpl = forwardRef<
                               style={{
                                 width: `calc(var(--col-${col.id}-size) * 1px)`,
                               }}
-                              className="px-3 py-2.5"
+                              className="px-2 py-1.5"
                             >
                               {def.meta?.skeleton ?? (
                                 <Skeleton className="h-4 w-full" />
@@ -4262,7 +4322,7 @@ const DataGridImpl = forwardRef<
                           >
                             <td
                               colSpan={visibleColSpan}
-                              className="px-3 py-2 text-sm font-medium text-foreground"
+                              className="px-2 py-1.5 text-sm font-medium text-foreground"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <button
@@ -4474,7 +4534,7 @@ const DataGridImpl = forwardRef<
                                     });
                                   }}
                                   className={cn(
-                                    "relative min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-3 align-middle text-label",
+                                    "relative min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-2 align-middle text-label",
                                     (isUtilityCell || col.id === "select") &&
                                       "overflow-visible",
                                     pinned.pinnedSide &&
@@ -4504,7 +4564,7 @@ const DataGridImpl = forwardRef<
                                 >
                                   {col.id === "select" ||
                                   col.id === "__select" ? (
-                                    <div className="flex w-full items-center justify-start">
+                                    <div className="flex w-full items-center justify-center">
                                       {renderCellContent(row, col)}
                                     </div>
                                   ) : col.id === primaryDataColId &&
@@ -4525,23 +4585,18 @@ const DataGridImpl = forwardRef<
                                               e.stopPropagation();
                                               row.toggleExpanded();
                                             }}
-                                            className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-sm px-0.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-sm text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                           >
                                             {isRowExpanded ? (
                                               <ChevronDownIcon
-                                                className="size-3.5"
+                                                className="size-4"
                                                 aria-hidden="true"
                                               />
                                             ) : (
                                               <ChevronRightIcon
-                                                className="size-3.5"
+                                                className="size-4"
                                                 aria-hidden="true"
                                               />
-                                            )}
-                                            {getSubRowCount && (
-                                              <span className="rounded-sm bg-surface-secondary px-1 text-xs tabular-nums text-muted-foreground">
-                                                {getSubRowCount(row.original)}
-                                              </span>
                                             )}
                                           </button>
                                         )}
@@ -4564,7 +4619,7 @@ const DataGridImpl = forwardRef<
                                                       row.original,
                                                     )}
                                                     aria-label={`Open ${entityLabel} page`}
-                                                    className="inline-flex size-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="inline-flex size-5 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                   >
                                                     <ExpandCellIcon
                                                       className="size-4"
@@ -4585,7 +4640,7 @@ const DataGridImpl = forwardRef<
                                                           row.original,
                                                         );
                                                     }}
-                                                    className="inline-flex size-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="inline-flex size-5 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                   >
                                                     <ExpandCellIcon
                                                       className="size-4"
@@ -4616,7 +4671,7 @@ const DataGridImpl = forwardRef<
                                   {editState?.isSaving && (
                                     <span className="absolute inset-0 flex items-center justify-center bg-card/80">
                                       <Spinner
-                                        className="size-3.5 text-primary"
+                                        className="size-4 text-primary"
                                         aria-hidden="true"
                                       />
                                     </span>
@@ -4627,12 +4682,23 @@ const DataGridImpl = forwardRef<
                           </tr>
 
                           {isRowExpanded && renderRowExpansion && (
-                            <tr className="border-b border-grid-border bg-surface-secondary/35">
+                            <tr className="cd-grid-subrow border-b border-grid-border">
                               <td
                                 colSpan={visibleColSpan}
-                                className="cd-grid-tree-connector py-3 pe-4"
+                                className="cd-grid-tree-connector"
                               >
-                                {renderRowExpansion(row.original)}
+                                <div
+                                  className="sticky left-12"
+                                  style={
+                                    scrollViewportWidth
+                                      ? {
+                                          maxWidth: `${Math.max(320, scrollViewportWidth - 64)}px`,
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  {renderRowExpansion(row.original)}
+                                </div>
                               </td>
                             </tr>
                           )}
@@ -4729,7 +4795,7 @@ const DataGridImpl = forwardRef<
             className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
             onClick={() => void onAddRow({})}
           >
-            <PlusIcon className="size-3.5" aria-hidden="true" />
+            <PlusIcon className="size-4" aria-hidden="true" />
             <span>Add</span>
           </Button>
         </div>
@@ -4798,7 +4864,7 @@ const DataGridImpl = forwardRef<
                     disabled={!table.getCanPreviousPage()}
                     onClick={() => table.previousPage()}
                   >
-                    <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+                    <ChevronLeftIcon className="size-4" aria-hidden="true" />
                   </Button>
                   <span className="px-1 tabular-nums text-foreground">
                     {pagination.pageIndex + 1} / {pageCount}
@@ -4813,7 +4879,7 @@ const DataGridImpl = forwardRef<
                     disabled={!table.getCanNextPage()}
                     onClick={() => table.nextPage()}
                   >
-                    <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+                    <ChevronRightIcon className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
               )}
