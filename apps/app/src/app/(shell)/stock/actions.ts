@@ -35,6 +35,8 @@ function revalidateStockPaths() {
 export type StockView = {
   /** Levels at the view date, either folded per item or split per godown. */
   levels: StockLevel[];
+  /** Always includes per-godown breakdown rows for expandable sub-rows & instant By-Godown tab. */
+  godownLevels?: StockLevel[];
   lowStock: StockValueRow[];
   reconcile: StockReconcile;
   config: StockConfig;
@@ -52,23 +54,40 @@ export async function getStockViewAction(
   const gate = await readGate();
   return attempt(gate, "read your stock", async (scope) => {
     const asOf = scope.period.to;
-    const [levels, lowStock, reconcile, config, godowns, items, pos, grns] =
-      await Promise.all([
-        valuation.getLevels(scope, {
-          asOf,
-          splitByGodown,
-          includeExcludedGodowns,
-        }),
-        valuation.getLowStock(scope, { asOf }),
-        valuation.reconcile(scope, { asOf }),
-        valuation.getConfig(scope),
-        masters.listGodowns(scope),
-        masters.listItems(scope),
-        listPurchaseOrders(scope, { limit: 100 }),
-        listGrns(scope, { limit: 100 }),
-      ]);
+    const [
+      levels,
+      splitLevels,
+      lowStock,
+      reconcile,
+      config,
+      godowns,
+      items,
+      pos,
+      grns,
+    ] = await Promise.all([
+      valuation.getLevels(scope, {
+        asOf,
+        splitByGodown,
+        includeExcludedGodowns,
+      }),
+      splitByGodown
+        ? Promise.resolve<StockLevel[] | null>(null)
+        : valuation.getLevels(scope, {
+            asOf,
+            splitByGodown: true,
+            includeExcludedGodowns,
+          }),
+      valuation.getLowStock(scope, { asOf }),
+      valuation.reconcile(scope, { asOf }),
+      valuation.getConfig(scope),
+      masters.listGodowns(scope),
+      masters.listItems(scope),
+      listPurchaseOrders(scope, { limit: 100 }),
+      listGrns(scope, { limit: 100 }),
+    ]);
     return {
       levels,
+      godownLevels: splitLevels ?? levels,
       lowStock,
       reconcile,
       config,

@@ -193,6 +193,12 @@ export interface StockLevel {
   valuationRate: Money;
   value: Money;
   reorderLevel: Quantity | null;
+  openingQuantity?: Quantity;
+  openingValue?: Money;
+  inwardQuantity?: Quantity;
+  inwardValue?: Money;
+  outwardQuantity?: Quantity;
+  outwardValue?: Money;
 }
 
 export interface StockLevelQuery {

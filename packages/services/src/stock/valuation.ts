@@ -263,6 +263,12 @@ type RawLevel = {
   alt_factor: string | null;
   qty: string;
   val: string;
+  opening_qty?: string;
+  opening_val?: string;
+  inward_qty?: string;
+  inward_val?: string;
+  outward_qty?: string;
+  outward_val?: string;
 };
 
 function levelsAt(
@@ -275,6 +281,7 @@ function levelsAt(
     availableOnly?: boolean;
   },
 ): Promise<RawLevel[]> {
+  const from = scope.period.from;
   const itemFilter = options?.stockItemIds?.length
     ? sql`AND m.stock_item_id IN (${sql.join(
         options.stockItemIds.map((id) => sql`${id}::uuid`),
@@ -312,7 +319,33 @@ function levelsAt(
              COALESCE(SUM(CASE WHEN m.direction = 'in'
                                THEN m.quantity ELSE -m.quantity END), 0)::text AS qty,
              COALESCE(SUM(CASE WHEN m.direction = 'in'
-                               THEN m.value ELSE -m.value END), 0)::text AS val
+                               THEN m.value ELSE -m.value END), 0)::text AS val,
+             COALESCE(SUM(CASE
+               WHEN m.occurred_on < ${from} OR (m.kind = 'opening' AND m.occurred_on <= ${asOf})
+               THEN (CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)
+               ELSE 0
+             END), 0)::text AS opening_qty,
+             COALESCE(SUM(CASE
+               WHEN m.occurred_on < ${from} OR (m.kind = 'opening' AND m.occurred_on <= ${asOf})
+               THEN (CASE WHEN m.direction = 'in' THEN m.value ELSE -m.value END)
+               ELSE 0
+             END), 0)::text AS opening_val,
+             COALESCE(SUM(CASE
+               WHEN m.occurred_on >= ${from} AND m.occurred_on <= ${asOf} AND m.kind <> 'opening' AND m.direction = 'in'
+               THEN m.quantity ELSE 0
+             END), 0)::text AS inward_qty,
+             COALESCE(SUM(CASE
+               WHEN m.occurred_on >= ${from} AND m.occurred_on <= ${asOf} AND m.kind <> 'opening' AND m.direction = 'in'
+               THEN m.value ELSE 0
+             END), 0)::text AS inward_val,
+             COALESCE(SUM(CASE
+               WHEN m.occurred_on >= ${from} AND m.occurred_on <= ${asOf} AND m.kind <> 'opening' AND m.direction = 'out'
+               THEN m.quantity ELSE 0
+             END), 0)::text AS outward_qty,
+             COALESCE(SUM(CASE
+               WHEN m.occurred_on >= ${from} AND m.occurred_on <= ${asOf} AND m.kind <> 'opening' AND m.direction = 'out'
+               THEN m.value ELSE 0
+             END), 0)::text AS outward_val
       FROM stock_movement m
         JOIN stock_item i ON i.id = m.stock_item_id
         LEFT JOIN godown g ON g.id = m.godown_id
@@ -360,6 +393,24 @@ function foldByItem(rows: RawLevel[]): RawLevel[] {
     }
     seen.qty = asQuantity(D(seen.qty).plus(row.qty));
     seen.val = asMoney(D(seen.val).plus(row.val));
+    seen.opening_qty = asQuantity(
+      D(seen.opening_qty ?? "0").plus(row.opening_qty ?? "0"),
+    );
+    seen.opening_val = asMoney(
+      D(seen.opening_val ?? "0").plus(row.opening_val ?? "0"),
+    );
+    seen.inward_qty = asQuantity(
+      D(seen.inward_qty ?? "0").plus(row.inward_qty ?? "0"),
+    );
+    seen.inward_val = asMoney(
+      D(seen.inward_val ?? "0").plus(row.inward_val ?? "0"),
+    );
+    seen.outward_qty = asQuantity(
+      D(seen.outward_qty ?? "0").plus(row.outward_qty ?? "0"),
+    );
+    seen.outward_val = asMoney(
+      D(seen.outward_val ?? "0").plus(row.outward_val ?? "0"),
+    );
   }
   return [...byItem.values()];
 }
@@ -487,6 +538,12 @@ export function createStockValuation(): StockValuation {
           reorderLevel: row.reorder_level
             ? asQuantity(new Decimal(row.reorder_level))
             : null,
+          openingQuantity: asQuantity(new Decimal(row.opening_qty ?? "0")),
+          openingValue: asMoney(new Decimal(row.opening_val ?? "0")),
+          inwardQuantity: asQuantity(new Decimal(row.inward_qty ?? "0")),
+          inwardValue: asMoney(new Decimal(row.inward_val ?? "0")),
+          outwardQuantity: asQuantity(new Decimal(row.outward_qty ?? "0")),
+          outwardValue: asMoney(new Decimal(row.outward_val ?? "0")),
         } satisfies StockLevel;
       });
     },

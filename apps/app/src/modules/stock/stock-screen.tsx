@@ -1,17 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@coridawn/contracts";
 import type { NegativeStockPolicy } from "@coridawn/services/stock";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@coridawn/ui/components/reui/badge";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@coridawn/ui/components/ui/alert";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { EmptyState } from "@coridawn/ui/components/patterns/states";
+import {
+  ButtonGroup,
+  ButtonGroupSeparator,
+} from "@coridawn/ui/components/ui/group";
+import {
+  DataGrid,
+  exportToCsv,
+  exportToXlsx,
+  formatIndianDecimal,
+} from "@coridawn/ui/components/data-grid";
 import { DateField } from "@coridawn/ui/components/patterns/date-field";
-import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
 import {
   Dialog,
   DialogDescription,
@@ -20,12 +37,34 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@coridawn/ui/components/ui/dialog";
-import { updateItemReorderPolicyAction } from "@/app/(shell)/items/actions";
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  CsvIcon,
+  DownloadIcon,
+  PlusIcon,
+  PrinterIcon,
+  QrCodeIcon,
+  ShieldCheckIcon,
+  SpreadsheetIcon,
+  UploadIcon,
+  WarehouseIcon,
+} from "@coridawn/ui/components/ui/icons";
 import { Input } from "@coridawn/ui/components/ui/input";
 import { Label } from "@coridawn/ui/components/ui/label";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuPortal,
+  MenuTrigger,
+} from "@coridawn/ui/components/ui/menu";
 import { Money } from "@coridawn/ui/components/ui/money";
-import { Quantity } from "@coridawn/ui/components/ui/quantity";
-import { Switch } from "@coridawn/ui/components/ui/switch";
+import { NumericInput } from "@coridawn/ui/components/patterns/numeric-input";
+import {
+  SavedViewTabs,
+  type SavedViewTabItem,
+} from "@coridawn/ui/components/patterns/saved-view-tabs";
 import {
   Select,
   SelectItem,
@@ -34,56 +73,62 @@ import {
   SelectValue,
 } from "@coridawn/ui/components/ui/select";
 import {
-  CheckCircle2Icon,
-  AlertTriangleIcon,
-  PrinterIcon,
-} from "@coridawn/ui/components/ui/icons";
-import {
   StatStrip,
   type StatItem,
 } from "@coridawn/ui/components/patterns/stat-strip";
-import { SavedViewTabs } from "@coridawn/ui/components/patterns/saved-view-tabs";
-import { DataToolbar } from "@coridawn/ui/components/patterns/data-toolbar";
+import { EmptyState } from "@coridawn/ui/components/patterns/states";
 import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@coridawn/ui/components/reui/data-grid/data-grid";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@coridawn/ui/components/reui/data-grid/data-grid-table";
-import { DataGridScrollArea } from "@coridawn/ui/components/reui/data-grid/data-grid-scroll-area";
-import { DataGridColumnHeader } from "@coridawn/ui/components/reui/data-grid/data-grid-column-header";
-import {
-  filterRowsByQuery,
-  serializeFormulaSafeCsv,
-  type ActiveFilter,
-  type FilterFieldDef,
-  type SortSpec,
-} from "@coridawn/ui/lib/table-query";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@coridawn/ui/components/ui/table";
+import { toastManager } from "@coridawn/ui/components/ui/toast";
+import { cn } from "@coridawn/ui/lib/utils";
+import { updateItemReorderPolicyAction } from "@/app/(shell)/items/actions";
 import {
   countStockAction,
   transferStockAction,
   type StockView,
 } from "@/app/(shell)/stock/actions";
-import {
-  compareDecimalValues,
-  fromSortingState,
-  resolveTableUpdater,
-  toSortingState,
-} from "@/lib/data-grid-state";
-import { RECORD_TABLE_LAYOUT } from "@/lib/record-table-layout";
 import { UniversalImportDialog } from "@/components/import/universal-import-dialog";
+import { useAssistantPageContext } from "@/components/shell/ai-panel-context";
+import { SceneHeader } from "@/components/shell/scene-header";
+import { ItemUnitDisplay } from "@/components/stock/item-unit-display";
+import { useCompanyHref } from "@/lib/company-urls";
 import { ScanStockCountSheet } from "@/modules/capture/scan-stock-count-sheet";
+import {
+  buildStockExportPayload,
+  buildStockSummaryColumns,
+  buildStockSummaryRows,
+  type StockSummaryRow,
+} from "./stock-columns";
 
 const POLICIES: { value: NegativeStockPolicy; label: string }[] = [
   { value: "warn", label: "Warn me" },
   { value: "block", label: "Never allow" },
   { value: "allow", label: "Always allow" },
 ];
+
+type StockViewTabId =
+  | "overview"
+  | "in_stock"
+  | "godowns"
+  | "low_stock"
+  | "out_of_stock"
+  | "movements"
+  | "high_value";
+
+interface CustomStockView {
+  id: string;
+  label: string;
+  baseTab: StockViewTabId;
+  displayMode: "base" | "pack";
+}
+
+const CUSTOM_STOCK_VIEWS_KEY = "hisab.savedViews.stock.meta.v1";
 
 export function StockScreen({
   view,
@@ -97,684 +142,551 @@ export function StockScreen({
   includeExcludedGodowns?: boolean;
 }) {
   const router = useRouter();
+  const hrefFor = useCompanyHref();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [reconcileDismissed, setReconcileDismissed] = useState(false);
+
   const [countOpen, setCountOpen] = useState(false);
   const [scanCountOpen, setScanCountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
-  const [reorderEditing, setReorderEditing] = useState<
-    StockView["lowStock"][number] | null
-  >(null);
+  const [dialogItemId, setDialogItemId] = useState<string | null>(null);
+  const [dialogGodownId, setDialogGodownId] = useState<string | null>(null);
+
+  const [importItemsOpen, setImportItemsOpen] = useState(false);
+  const [importOpeningOpen, setImportOpeningOpen] = useState(false);
+
+  const [reorderEditing, setReorderEditing] = useState<StockSummaryRow | null>(
+    null,
+  );
   const [reorderLvlDraft, setReorderLvlDraft] = useState("");
   const [reorderMinDraft, setReorderMinDraft] = useState("");
   const [reorderMaxDraft, setReorderMaxDraft] = useState("");
   const [reorderErr, setReorderErr] = useState<string | null>(null);
+
   const [activeTab, setActiveTab] = useState<string>(
     splitByGodown ? "godowns" : "overview",
   );
-  const [search, setSearch] = useState("");
-  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
-  const [sorts, setSorts] = useState<SortSpec[]>([]);
-  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
+  const [stockDisplayMode, setStockDisplayMode] = useState<"base" | "pack">(
+    "base",
+  );
+  const [customViews, setCustomViews] = useState<CustomStockView[]>([]);
 
-  const filterFields = useMemo<FilterFieldDef[]>(() => {
-    const uniqueGodowns = Array.from(
-      new Set(view.levels.map((l) => l.godownName ?? "Primary")),
-    ).sort();
-    return [
-      {
-        id: "godown",
-        label: "Godown",
-        type: "enum",
-        options: uniqueGodowns.map((g) => ({ value: g, label: g })),
-      },
-      {
-        id: "qty",
-        label: "Quantity",
-        type: "number",
-      },
-      {
-        id: "amount",
-        label: "Stock value",
-        type: "money",
-      },
-      { id: "item", label: "Item", type: "text" },
-      { id: "unit", label: "Unit", type: "text" },
-      { id: "valuationRate", label: "Average rate", type: "money" },
-    ];
-  }, [view.levels]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(CUSTOM_STOCK_VIEWS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setCustomViews(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
-  const filteredLevels = useMemo(() => {
-    return filterRowsByQuery(
-      view.levels,
-      search,
-      filterFields,
-      activeFilters,
-      (row, fieldId) => {
-        switch (fieldId) {
-          case "godown":
-            return row.godownName ?? "Primary";
-          case "qty":
-            return row.quantity;
-          case "amount":
-          case "total":
-            return row.value;
-          case "item":
-            return row.stockItemName;
-          case "unit":
-            return row.unitSymbol ?? "";
-          case "valuationRate":
-            return row.valuationRate;
-          default:
-            return "";
-        }
-      },
-    );
-  }, [view.levels, search, activeFilters, filterFields]);
+  const persistCustomViews = useCallback((next: CustomStockView[]) => {
+    setCustomViews(next);
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(CUSTOM_STOCK_VIEWS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
-  const exportStockCsv = () => {
-    const headers = splitByGodown
-      ? ["Item", "Godown", "Quantity", "Unit", "Average rate", "Value"]
-      : ["Item", "Quantity", "Unit", "Average rate", "Value"];
-    const dataMatrix = filteredLevels.map((l) =>
-      splitByGodown
-        ? [
-            l.stockItemName,
-            l.godownName ?? "Primary",
-            l.quantity,
-            l.unitSymbol ?? "",
-            l.valuationRate,
-            l.value,
-          ]
-        : [
-            l.stockItemName,
-            l.quantity,
-            l.unitSymbol ?? "",
-            l.valuationRate,
-            l.value,
-          ],
-    );
-    const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `stock-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
+  const godownLevels = view.godownLevels ?? view.levels;
+  const {
+    overviewRows,
+    inStockRows,
+    godownRows,
+    lowStockRows,
+    outOfStockRows,
+    movementRows,
+    highValueRows,
+    totalValue,
+    inStockCount,
+    outOfStockCount,
+  } = useMemo(
+    () =>
+      buildStockSummaryRows({
+        levels: view.levels,
+        godownLevels,
+        items: view.items,
+        lowStock: view.lowStock,
+        splitByGodown,
+      }),
+    [view.levels, godownLevels, view.items, view.lowStock, splitByGodown],
+  );
 
-  const itemById = useMemo(
-    () => new Map(view.items.map((item) => [item.id, item])),
+  useAssistantPageContext({
+    pathname: "/stock",
+    pageTitle: "Stock summary",
+    module: "inventory",
+    visibleSummary: {
+      totalItems: overviewRows.length,
+      lowStockItems: lowStockRows.length,
+      outOfStockItems: outOfStockCount,
+      stockValue: totalValue.toString(),
+    },
+  });
+
+  const stockItems = useMemo(
+    () =>
+      view.items.filter((item) => item.isActive && item.itemType !== "service"),
     [view.items],
   );
 
-  const levelColumns = useMemo<
-    ColumnDef<DataGridFeatures, StockView["levels"][number], unknown>[]
-  >(() => {
-    const cols: ColumnDef<
-      DataGridFeatures,
-      StockView["levels"][number],
-      unknown
-    >[] = [
-      {
-        id: "item",
-        accessorFn: (level) => level.stockItemName,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Item" visibility />
-        ),
-        cell: ({ row }) => (
-          <Link
-            className="block min-w-0 truncate font-medium text-foreground hover:underline"
-            href={`/items/${row.original.stockItemId}`}
-            title={row.original.stockItemName}
-          >
-            {row.original.stockItemName}
-          </Link>
-        ),
-        sortFn: "alphanumeric",
-        enablePinning: true,
-        size: 260,
-        minSize: 180,
-        meta: { headerTitle: "Item" },
-      },
-    ];
-    if (splitByGodown) {
-      cols.push({
-        id: "godown",
-        accessorFn: (level) => level.godownName ?? "Primary",
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Godown" visibility />
-        ),
-        cell: ({ row }) => (
-          <span
-            className="block min-w-0 truncate text-muted-foreground"
-            title={row.original.godownName ?? "Primary"}
-          >
-            {row.original.godownName ?? "Primary"}
-          </span>
-        ),
-        sortFn: "alphanumeric",
-        size: 160,
-        minSize: 120,
-        meta: { headerTitle: "Godown" },
-      });
+  const itemById = useMemo(
+    () => new Map(view.items.map((it) => [it.id, it])),
+    [view.items],
+  );
+
+  const resolvedTab: StockViewTabId = useMemo(() => {
+    const custom = customViews.find((v) => v.id === activeTab);
+    if (custom) return custom.baseTab;
+    return activeTab as StockViewTabId;
+  }, [activeTab, customViews]);
+
+  const activeData = useMemo(() => {
+    switch (resolvedTab) {
+      case "in_stock":
+        return inStockRows;
+      case "godowns":
+        return godownRows;
+      case "low_stock":
+        return lowStockRows;
+      case "out_of_stock":
+        return outOfStockRows;
+      case "movements":
+        return movementRows;
+      case "high_value":
+        return highValueRows;
+      case "overview":
+      default:
+        return overviewRows;
     }
-    cols.push(
-      {
-        id: "quantity",
-        accessorFn: (level) => level.quantity,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Quantity" visibility />
-        ),
-        cell: ({ row }) => {
-          const item = itemById.get(row.original.stockItemId);
-          const factor = Number(item?.altConversion ?? 0);
-          const altQtyStr =
-            item?.altUnit && factor > 0
-              ? new Decimal(row.original.quantity || "0")
-                  .div(factor)
-                  .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
-                  .toFixed(2)
-              : null;
-          return (
-            <div className="inline-flex items-baseline justify-end gap-1.5 tabular-nums">
-              <Quantity
-                decimals={4}
-                showUnit
-                unit={row.original.unitSymbol ?? undefined}
-                value={row.original.quantity}
-              />
-              {altQtyStr && item?.altUnit && (
-                <span className="text-xs text-muted-foreground">
-                  ({altQtyStr} {item.altUnit})
-                </span>
-              )}
-            </div>
-          );
-        },
-        sortFn: compareDecimalValues,
-        meta: {
-          headerTitle: "Quantity",
-          headerClassName: "text-right tabular-nums",
-          cellClassName: "text-right tabular-nums",
-        },
-      },
-      {
-        id: "valuationRate",
-        accessorFn: (level) => level.valuationRate,
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Average rate"
-            visibility
-          />
-        ),
-        cell: ({ row }) => {
-          const qtyDec = new Decimal(row.original.quantity || "0");
-          const shownRateDec = new Decimal(
-            row.original.valuationRate || "0",
-          ).toDecimalPlaces(4, Decimal.ROUND_HALF_UP);
-          const valDec = new Decimal(row.original.value || "0");
-          const rateDiffers =
-            qtyDec.gt(0) &&
-            qtyDec.times(shownRateDec).minus(valDec).abs().gt("0.005");
-          return (
-            <span
-              title={rateDiffers ? "value = quantity × exact cost" : undefined}
-              className="inline-flex items-center justify-end"
-            >
-              <Money value={row.original.valuationRate} decimals={4} tabular />
-            </span>
-          );
-        },
-        sortFn: compareDecimalValues,
-        meta: {
-          headerTitle: "Average rate",
-          headerClassName: "text-right tabular-nums",
-          cellClassName: "text-right tabular-nums",
-        },
-      },
-      {
-        id: "value",
-        accessorFn: (level) => level.value,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Value" visibility />
-        ),
-        cell: ({ row }) => {
-          const level = row.original;
-          const v = new Decimal(level.value || "0");
-          if (v.isNegative()) {
-            return (
-              <Badge
-                variant="destructive-light"
-                data-testid="negative-stock-value-chip"
-                className="shrink-0 whitespace-nowrap text-xs font-semibold"
-              >
-                Negative ({level.value})
-              </Badge>
-            );
-          }
-          return (
-            <span className="font-medium">
-              <Money value={level.value} tabular />
-            </span>
-          );
-        },
-        sortFn: compareDecimalValues,
-        size: 140,
-        minSize: 124,
-        meta: {
-          headerTitle: "Value",
-          headerClassName: "text-right tabular-nums",
-          cellClassName: "text-right tabular-nums",
-        },
-      },
-    );
-    return cols;
-  }, [itemById, splitByGodown]);
+  }, [
+    resolvedTab,
+    inStockRows,
+    godownRows,
+    lowStockRows,
+    outOfStockRows,
+    movementRows,
+    highValueRows,
+    overviewRows,
+  ]);
 
-  const stockSorting = toSortingState(sorts);
-  const levelsTable = useTable({
-    features: dataGridFeatures,
-    data: filteredLevels,
-    columns: levelColumns,
-    getRowId: (level) => `${level.stockItemId}:${level.godownId ?? "primary"}`,
-    enableMultiSort: true,
-    maxMultiSortColCount: 3,
-    state: {
-      sorting: stockSorting,
-      columnPinning: { start: ["item"], end: [] },
+  const openCountForRow = useCallback((row?: StockSummaryRow) => {
+    setDialogItemId(row?.stockItemId ?? null);
+    setDialogGodownId(row?.godownId ?? null);
+    setCountOpen(true);
+  }, []);
+
+  const openTransferForRow = useCallback((row?: StockSummaryRow) => {
+    setDialogItemId(row?.stockItemId ?? null);
+    setDialogGodownId(row?.godownId ?? null);
+    setTransferOpen(true);
+  }, []);
+
+  const openReorderEditor = useCallback((row: StockSummaryRow) => {
+    setReorderEditing(row);
+    setReorderLvlDraft(row.reorderLevel ?? "");
+    setReorderMinDraft(row.reorderMinOrderQty ?? "");
+    setReorderMaxDraft(row.reorderMaxOrderQty ?? "");
+    setReorderErr(null);
+  }, []);
+
+  const openPoForRows = useCallback(
+    (rows: StockSummaryRow[]) => {
+      const target = rows[0];
+      if (!target) return;
+      const qty = new Decimal(target.suggestedOrderQty || "0").gt(0)
+        ? target.suggestedOrderQty
+        : "1";
+      router.push(
+        hrefFor(
+          `/vouchers/new?type=purchases&item=${target.stockItemId}&qty=${qty}`,
+        ),
+      );
     },
-    onSortingChange: (updater) =>
-      setSorts(fromSortingState(resolveTableUpdater(updater, stockSorting))),
-  });
-  const visibleLevels = levelsTable
-    .getRowModel()
-    .rows.map((row) => row.original);
-  const visibleStockValue = visibleLevels.reduce((sum, level) => {
-    const value = new Decimal(level.value || "0");
-    return value.isNegative() ? sum : sum.plus(value);
-  }, new Decimal(0));
+    [hrefFor, router],
+  );
 
-  const lowStockColumns = useMemo<
-    ColumnDef<DataGridFeatures, StockView["lowStock"][number], unknown>[]
-  >(
-    () => [
-      {
-        id: "item",
-        accessorFn: (row) => row.stockItemName,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="Item" visibility />
-        ),
-        cell: ({ row }) => (
-          <Link
-            className="font-medium text-foreground hover:underline"
-            href={`/items/${row.original.stockItemId}`}
-          >
-            {row.original.stockItemName}
-          </Link>
-        ),
-        sortFn: "alphanumeric",
-        meta: { headerTitle: "Item" },
-      },
-      {
-        id: "quantity",
-        accessorFn: (row) => row.quantity,
-        header: ({ column }) => (
-          <DataGridColumnHeader column={column} title="In stock" visibility />
-        ),
-        cell: ({ row }) => (
-          <Quantity
-            decimals={4}
-            showUnit
-            unit={row.original.unitSymbol ?? undefined}
-            value={row.original.quantity}
-          />
-        ),
-        sortFn: compareDecimalValues,
-        meta: {
-          headerTitle: "In stock",
-          headerClassName: "text-right tabular-nums",
-          cellClassName: "text-right tabular-nums",
-        },
-      },
-      {
-        id: "reorderLevel",
-        accessorFn: (row) => row.reorderLevel ?? "0",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Reorder level"
-            visibility
-          />
-        ),
-        cell: ({ row }) =>
-          row.original.reorderLevel ? (
-            <Quantity
-              decimals={4}
-              showUnit
-              unit={row.original.unitSymbol ?? undefined}
-              value={row.original.reorderLevel}
-            />
-          ) : (
-            "—"
-          ),
-        sortFn: compareDecimalValues,
-        meta: {
-          headerTitle: "Reorder level",
-          headerClassName: "text-right tabular-nums",
-          cellClassName: "text-right tabular-nums",
-        },
-      },
-      {
-        id: "orderBounds",
-        accessorFn: (row) =>
-          row.reorderMinOrderQty ?? row.reorderMaxOrderQty ?? "",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Min / Max order"
-            visibility
-          />
-        ),
-        cell: ({ row }) => {
-          const min = row.original.reorderMinOrderQty;
-          const max = row.original.reorderMaxOrderQty;
-          if (!min && !max) return "—";
-          return (
-            <span className="tabular-nums text-xs text-muted-foreground">
-              {min ?? "—"} / {max ?? "—"}
-            </span>
-          );
-        },
-        meta: {
-          headerTitle: "Min / Max order",
-          headerClassName: "text-right tabular-nums",
-          cellClassName: "text-right tabular-nums",
-        },
-      },
-      {
-        id: "suggested",
-        accessorFn: (row) => row.suggestedOrderQty ?? "0",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            column={column}
-            title="Suggested order"
-            visibility
-          />
-        ),
-        cell: ({ row }) => {
-          const suggested = new Decimal(row.original.suggestedOrderQty || "0");
-          if (!suggested.greaterThan(0)) return "—";
-          return (
-            <div className="flex flex-col items-end gap-0.5">
-              <div className="flex items-center justify-end gap-1.5">
-                {row.original.capExceeded && (
-                  <Badge
-                    variant="warning-light"
-                    className="shrink-0 whitespace-nowrap"
-                  >
-                    Cap exceeded
-                  </Badge>
-                )}
-                <Quantity
-                  decimals={4}
-                  showUnit
-                  unit={row.original.unitSymbol ?? undefined}
-                  value={row.original.suggestedOrderQty}
-                />
-              </div>
-              {row.original.altUnitHint && (
-                <span className="text-xs text-muted-foreground">
-                  {row.original.altUnitHint}
-                </span>
-              )}
-            </div>
-          );
-        },
-        sortFn: compareDecimalValues,
-        size: 180,
-        minSize: 156,
-        meta: {
-          headerTitle: "Suggested order",
-          headerClassName: "text-right tabular-nums",
-          cellClassName: "text-right tabular-nums",
-        },
-      },
-      {
-        id: "actions",
-        header: () => null,
-        enableSorting: false,
-        enableHiding: false,
-        size: 250,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-2">
-            {canWrite && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setReorderEditing(row.original);
-                  setReorderLvlDraft(row.original.reorderLevel ?? "");
-                  setReorderMinDraft(row.original.reorderMinOrderQty ?? "");
-                  setReorderMaxDraft(row.original.reorderMaxOrderQty ?? "");
-                  setReorderErr(null);
-                }}
-              >
-                Adjust reorder
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="secondary"
-              render={
-                <Link
-                  href={`/vouchers/new?type=purchases&item=${row.original.stockItemId}&qty=${row.original.suggestedOrderQty}`}
-                />
-              }
-            >
-              Create PO
-            </Button>
-          </div>
-        ),
-        meta: { headerTitle: "Action" },
-      },
+  const handleCellEdit = useCallback(
+    async (
+      rowId: string,
+      columnId: string,
+      value: unknown,
+    ): Promise<{ success: boolean; error?: string }> => {
+      if (columnId !== "reorderLevel") {
+        return { success: false, error: "Field is read-only inline" };
+      }
+      const row = activeData.find((r) => r.id === rowId);
+      if (!row) return { success: false, error: "Item not found" };
+      const raw = String(value ?? "").trim();
+      const res = await updateItemReorderPolicyAction(row.stockItemId, {
+        reorderLevel: raw || null,
+        reorderMinOrderQty: row.reorderMinOrderQty ?? null,
+        reorderMaxOrderQty: row.reorderMaxOrderQty ?? null,
+      });
+      if (!res.ok) {
+        return { success: false, error: res.error };
+      }
+      router.refresh();
+      return { success: true };
+    },
+    [activeData, router],
+  );
+
+  const columns = useMemo(
+    () =>
+      buildStockSummaryColumns({
+        canWrite,
+        stockDisplayMode,
+        isByGodownView: resolvedTab === "godowns",
+        hrefFor,
+        onCountItem: openCountForRow,
+        onTransferItem: openTransferForRow,
+        onAdjustReorder: openReorderEditor,
+        onCreatePo: (row) => openPoForRows([row]),
+      }),
+    [
+      canWrite,
+      stockDisplayMode,
+      resolvedTab,
+      hrefFor,
+      openCountForRow,
+      openTransferForRow,
+      openReorderEditor,
+      openPoForRows,
     ],
-    [canWrite],
   );
-  const lowStockTable = useTable({
-    features: dataGridFeatures,
-    data: view.lowStock,
-    columns: lowStockColumns,
-    getRowId: (row) => row.stockItemId,
-  });
-
-  const totalValue = view.levels.reduce(
-    (sum, level) => sum.plus(level.value),
-    new Decimal(0),
-  );
-
-  const stockItems = view.items.filter(
-    (item) => item.isActive && item.itemType !== "service",
-  );
-  const qtyByItem = new Map<string, Decimal>();
-  for (const level of view.levels) {
-    qtyByItem.set(
-      level.stockItemId,
-      (qtyByItem.get(level.stockItemId) ?? new Decimal(0)).plus(
-        level.quantity || "0",
-      ),
-    );
-  }
-  const inStockCount = stockItems.filter((item) =>
-    (qtyByItem.get(item.id) ?? new Decimal(0)).greaterThan(0),
-  ).length;
-  const lowStockCount = view.lowStock.length;
-  const outOfStockCount = stockItems.filter((item) =>
-    (qtyByItem.get(item.id) ?? new Decimal(0)).lessThanOrEqualTo(0),
-  ).length;
 
   const stats: StatItem[] = [
     {
       id: "total_value",
       label: "Total stock value",
-      value: <Money value={totalValue.toFixed(2)} tabular />,
-      sub: `${view.levels.length} item lines`,
+      dotClassName: "bg-primary",
+      value: (
+        <Money
+          value={totalValue
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+            .toString()}
+          tabular
+        />
+      ),
+      sub: `${overviewRows.length} tracked item lines`,
+      onClick: () => setActiveTab("overview"),
+      active: resolvedTab === "overview",
     },
     {
       id: "in_stock",
       label: "Items in stock",
+      dotClassName: "bg-success",
       value: inStockCount.toString(),
       sub: "Available to sell",
+      onClick: () => setActiveTab("in_stock"),
+      active: resolvedTab === "in_stock",
     },
     {
       id: "low_stock",
       label: "Low stock",
-      value: lowStockCount.toString(),
-      sub: lowStockCount > 0 ? "Needs reorder" : "Adequate",
+      dotClassName: "bg-warning",
+      value: lowStockRows.length.toString(),
+      sub: lowStockRows.length > 0 ? "Needs reorder" : "Adequate",
+      onClick: () => setActiveTab("low_stock"),
+      active: resolvedTab === "low_stock",
     },
     {
       id: "out_of_stock",
       label: "Out of stock",
+      dotClassName: "bg-destructive",
       value: outOfStockCount.toString(),
       sub: "Zero inventory",
+      onClick: () => setActiveTab("out_of_stock"),
+      active: resolvedTab === "out_of_stock",
     },
   ];
 
-  const tabs = [
-    { id: "overview", label: "Overview", count: view.levels.length },
-    { id: "godowns", label: "By godown" },
-    { id: "low_stock", label: "Low stock", count: view.lowStock.length },
+  const builtInTabs: SavedViewTabItem[] = [
+    { id: "overview", label: "Overview", count: overviewRows.length },
+    {
+      id: "in_stock",
+      label: "In stock",
+      count: inStockRows.length,
+      countTone: inStockRows.length > 0 ? "success" : "default",
+    },
+    {
+      id: "low_stock",
+      label: "Low stock",
+      count: lowStockRows.length,
+      countTone: lowStockRows.length > 0 ? "warning" : "default",
+    },
+    { id: "out_of_stock", label: "Out of stock", count: outOfStockRows.length },
+    { id: "godowns", label: "By godown", count: godownRows.length },
+    { id: "movements", label: "Movements", count: movementRows.length },
+    { id: "high_value", label: "High value", count: highValueRows.length },
   ];
 
-  function handleTabChange(id: string) {
-    setActiveTab(id);
-    const suffix = includeExcludedGodowns ? "&excluded=1" : "";
-    if (id === "godowns") {
-      router.push(`/stock?split=1${suffix}`);
-    } else if (id === "overview") {
-      router.push(`/stock?split=0${suffix}`);
+  const tabs: SavedViewTabItem[] = [
+    ...builtInTabs,
+    ...customViews.map((cv) => ({
+      id: cv.id,
+      label: cv.label,
+      isCustom: true,
+    })),
+  ];
+
+  function handleTabChange(nextId: string) {
+    setActiveTab(nextId);
+    const custom = customViews.find((v) => v.id === nextId);
+    if (custom) {
+      setStockDisplayMode(custom.displayMode);
     }
   }
 
-  function handleExcludedToggle(checked: boolean) {
-    const params = new URLSearchParams();
-    params.set("split", splitByGodown || activeTab === "godowns" ? "1" : "0");
-    if (checked) params.set("excluded", "1");
-    router.push(`/stock?${params.toString()}`);
+  function handleSaveView(name: string) {
+    const id = `custom-stock-${Date.now()}`;
+    const created: CustomStockView = {
+      id,
+      label: name,
+      baseTab: resolvedTab,
+      displayMode: stockDisplayMode,
+    };
+    persistCustomViews([...customViews, created]);
+    setActiveTab(id);
   }
+
+  function handleRenameView(id: string, newName: string) {
+    persistCustomViews(
+      customViews.map((v) => (v.id === id ? { ...v, label: newName } : v)),
+    );
+  }
+
+  function handleDeleteView(id: string) {
+    persistCustomViews(customViews.filter((v) => v.id !== id));
+    if (activeTab === id) setActiveTab("overview");
+  }
+
+  function handleExcludedToggle() {
+    const next = !includeExcludedGodowns;
+    const params = new URLSearchParams();
+    params.set("split", activeTab === "godowns" ? "1" : "0");
+    if (next) params.set("excluded", "1");
+    router.push(hrefFor(`/stock?${params.toString()}`));
+  }
+
+  const handleExportCsv = () => {
+    const { headers, records } = buildStockExportPayload(activeData);
+    exportToCsv(headers, records, {
+      fileName: `stock-summary-${new Date().toISOString().slice(0, 10)}`,
+    });
+  };
+
+  const handleExportXlsx = () => {
+    const { headers, records } = buildStockExportPayload(activeData);
+    exportToXlsx(headers, records, {
+      fileName: `stock-summary-${new Date().toISOString().slice(0, 10)}`,
+      sheetName: "Stock Summary",
+    });
+  };
 
   return (
     <div
       data-print-root
       data-print-paper="a4-landscape"
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-4 cd-scroll-pb"
     >
-      {/* 4-metric StatStrip */}
-      <StatStrip items={stats} />
-
-      {/* Reconciliation strip + action buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
-        <div className="flex items-center gap-3">
-          {view.reconcile.isBalanced ? (
-            <div className="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border border-success/30 bg-success/10 text-success">
-              <CheckCircle2Icon className="size-3.5" aria-hidden="true" />
-              <span>Stock matches books</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border border-warning/30 bg-warning/10 text-warning-foreground">
-              <AlertTriangleIcon className="size-3.5" aria-hidden="true" />
-              <span>Stock differs from books</span>
-            </div>
-          )}
-          <span className="text-xs text-muted-foreground">
-            As of {view.asOf} · Stock valued at{" "}
-            <Money value={view.reconcile.stockValue} tabular /> across{" "}
-            {view.levels.length} {view.levels.length === 1 ? "line" : "lines"}.
-            Books balance <Money value={view.reconcile.ledgerBalance} tabular />
-            {view.reconcile.isBalanced ? (
-              "."
-            ) : (
-              <>
-                {" "}
-                (difference: <Money value={view.reconcile.difference} tabular />
-                {view.reconcile.perLedger && view.reconcile.perLedger.length > 1
-                  ? ` across ${view.reconcile.perLedger
-                      .filter((l) => !l.isBalanced)
-                      .map((l) => l.accountName)
-                      .join(", ")}`
-                  : ""}
-                ).
-              </>
-            )}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <label className="flex cursor-pointer items-center gap-2 px-2 text-xs text-muted-foreground">
-            <Switch
-              aria-label="Include excluded or quarantine godowns"
-              checked={includeExcludedGodowns}
-              onCheckedChange={handleExcludedToggle}
-            />
-            <span>Include quarantine / third-party</span>
-          </label>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            className="h-9"
-            onClick={() => window.print()}
-          >
-            <PrinterIcon className="size-4" aria-hidden="true" />
-            Print
-          </Button>
-          {canWrite && (
-            <>
-              <UniversalImportDialog
-                entityType="items"
-                triggerLabel="Import items"
-                onSuccess={() => router.refresh()}
-              />
-              <UniversalImportDialog
-                entityType="opening_stock"
-                triggerLabel="Import opening stock"
-                onSuccess={() => router.refresh()}
-              />
+      {/* Part 1: Clean Items-parity Page Header with 4 consolidated controls */}
+      <SceneHeader
+        module="inventory"
+        title="Stock summary"
+        description="Live stock quantities, godown balances, valuation, and book reconciliation."
+        actions={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {canWrite && (
               <Button
-                size="sm"
-                data-primary-cta=""
-                className="h-9"
-                disabled={stockItems.length === 0}
-                onClick={() => setCountOpen(true)}
-              >
-                Count stock
-              </Button>
-              <Button
-                size="sm"
+                type="button"
                 variant="secondary"
-                className="h-9"
+                size="md"
                 disabled={stockItems.length === 0}
-                onClick={() => setScanCountOpen(true)}
-              >
-                Scan count
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="h-9"
-                disabled={stockItems.length === 0}
-                onClick={() => setTransferOpen(true)}
+                onClick={() => openTransferForRow()}
               >
                 Transfer
               </Button>
-            </>
-          )}
-        </div>
-      </div>
+            )}
+
+            {canWrite && (
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <Button type="button" variant="secondary" size="md" />
+                  }
+                >
+                  <UploadIcon className="size-4" aria-hidden="true" />
+                  <span>Import</span>
+                  <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                </MenuTrigger>
+                <MenuPortal>
+                  <MenuPopup align="end" className="min-w-48">
+                    <MenuItem onClick={() => setImportItemsOpen(true)}>
+                      <UploadIcon className="size-4" aria-hidden="true" />
+                      <span>Import items</span>
+                    </MenuItem>
+                    <MenuItem onClick={() => setImportOpeningOpen(true)}>
+                      <WarehouseIcon className="size-4" aria-hidden="true" />
+                      <span>Import opening stock</span>
+                    </MenuItem>
+                  </MenuPopup>
+                </MenuPortal>
+              </Menu>
+            )}
+
+            <Menu>
+              <MenuTrigger
+                render={<Button type="button" variant="secondary" size="md" />}
+              >
+                <DownloadIcon className="size-4" aria-hidden="true" />
+                <span>Export / Print</span>
+                <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+              </MenuTrigger>
+              <MenuPortal>
+                <MenuPopup align="end" className="min-w-48">
+                  <MenuItem onClick={() => window.print()}>
+                    <PrinterIcon className="size-4" aria-hidden="true" />
+                    <span>Print stock summary</span>
+                  </MenuItem>
+                  <MenuItem onClick={handleExportCsv}>
+                    <CsvIcon className="size-4" aria-hidden="true" />
+                    <span>Export CSV</span>
+                  </MenuItem>
+                  <MenuItem onClick={handleExportXlsx}>
+                    <SpreadsheetIcon className="size-4" aria-hidden="true" />
+                    <span>Export Excel (.xlsx)</span>
+                  </MenuItem>
+                </MenuPopup>
+              </MenuPortal>
+            </Menu>
+
+            {canWrite && (
+              <Menu>
+                <ButtonGroup>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    primaryCta
+                    disabled={stockItems.length === 0}
+                    onClick={() => openCountForRow()}
+                  >
+                    Count stock
+                  </Button>
+                  <ButtonGroupSeparator className="bg-primary-foreground/25" />
+                  <MenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="md"
+                        aria-label="More stock count options"
+                        disabled={stockItems.length === 0}
+                        className="px-2"
+                      />
+                    }
+                  >
+                    <ChevronDownIcon className="size-4" aria-hidden="true" />
+                  </MenuTrigger>
+                </ButtonGroup>
+                <MenuPortal>
+                  <MenuPopup align="end" className="min-w-44">
+                    <MenuItem onClick={() => openCountForRow()}>
+                      <PlusIcon className="size-4" aria-hidden="true" />
+                      <span>Count stock</span>
+                    </MenuItem>
+                    <MenuItem onClick={() => setScanCountOpen(true)}>
+                      <QrCodeIcon className="size-4" aria-hidden="true" />
+                      <span>Scan count</span>
+                    </MenuItem>
+                  </MenuPopup>
+                </MenuPortal>
+              </Menu>
+            )}
+          </div>
+        }
+      />
+
+      {/* Part 2: Compact 4-Column Interactive Financial KPI Strip */}
+      <StatStrip
+        density="sm"
+        items={stats}
+        aria-label="Stock summary metrics"
+      />
+
+      {/* Part 2: Calm Single-Row Books Reconciliation Alert (when mismatched) */}
+      {!view.reconcile.isBalanced && !reconcileDismissed && (
+        <Alert
+          variant="warning"
+          dismissible
+          onDismiss={() => setReconcileDismissed(true)}
+          className="rounded-xl px-3 py-2 print:hidden"
+        >
+          <AlertDescription>
+            <strong>Stock differs from books:</strong> Stock{" "}
+            <Money value={view.reconcile.stockValue} tabular /> vs Books{" "}
+            <Money value={view.reconcile.ledgerBalance} tabular /> (Diff{" "}
+            <Money value={view.reconcile.difference} tabular /> as of{" "}
+            {view.asOf})
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              size="sm"
+              variant="tertiary"
+              render={<Link href={hrefFor("/reports/ledger")} />}
+            >
+              <span>View stock ledger</span>
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+            </Button>
+            {canWrite && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setImportOpeningOpen(true)}
+              >
+                Post opening
+              </Button>
+            )}
+          </AlertAction>
+        </Alert>
+      )}
+
+      {/* Low-stock bulk PO action strip shown only when Low stock tab is active */}
+      {resolvedTab === "low_stock" && lowStockRows.length > 0 && canWrite && (
+        <Alert variant="warning" className="rounded-xl px-3 py-2 print:hidden">
+          <AlertDescription>
+            <strong>
+              {lowStockRows.length}{" "}
+              {lowStockRows.length === 1 ? "item is" : "items are"} below
+              reorder level.
+            </strong>{" "}
+            Review suggested replenishment quantities or create a purchase
+            order.
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => openPoForRows(lowStockRows)}
+            >
+              <span>
+                Create Purchase Order for {lowStockRows.length} low-stock{" "}
+                {lowStockRows.length === 1 ? "item" : "items"}
+              </span>
+              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -782,196 +694,364 @@ export function StockScreen({
         </p>
       )}
 
-      {view.lowStock.length > 0 && (
-        <section className="flex flex-col gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3">
-          <h2 className="text-xs font-semibold text-warning-foreground">
-            Below reorder level ({view.lowStock.length})
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {view.lowStock.map((row) => (
-              <Badge
-                key={row.stockItemId}
-                className="shrink-0 whitespace-nowrap font-normal"
-                variant="warning"
-              >
-                <Link
-                  className="hover:underline"
-                  href={`/items/${row.stockItemId}`}
-                >
-                  {row.stockItemName}
-                </Link>
-                <span className="ms-1.5 text-xs text-muted-foreground">
-                  (
-                  <Quantity
-                    decimals={4}
-                    unit={row.unitSymbol ?? undefined}
-                    value={row.quantity}
-                  />{" "}
-                  /{" "}
-                  <Quantity
-                    decimals={4}
-                    unit={row.unitSymbol ?? undefined}
-                    value={row.reorderLevel ?? "0"}
-                  />{" "}
-                  · Order:{" "}
-                  <Quantity
-                    decimals={4}
-                    unit={row.unitSymbol ?? undefined}
-                    value={row.suggestedOrderQty}
-                  />
-                  )
-                </span>
-              </Badge>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="overflow-hidden rounded-2xl bg-card shadow-container">
-        <div className="border-b border-border-subdued px-4 py-2">
+      {/* Part 3: Unified DataGrid with 100% Items Parity */}
+      <DataGrid
+        headerTabs={
           <SavedViewTabs
-            value={activeTab}
             tabs={tabs}
+            value={activeTab}
             onValueChange={handleTabChange}
-            storageKey="stock"
+            onSaveView={handleSaveView}
+            onRenameView={handleRenameView}
+            onDeleteView={handleDeleteView}
           />
-        </div>
+        }
+        toolbarExtra={
+          <div className="inline-flex h-8 shrink-0 flex-wrap items-center gap-2">
+            <div className="inline-flex h-8 shrink-0 items-center gap-1.5">
+              <span className="hidden text-xs text-muted-foreground sm:inline">
+                Stock:
+              </span>
+              <div
+                role="group"
+                aria-label="Stock display unit"
+                className="inline-flex h-8 items-center rounded-control border border-grid-border bg-surface-secondary p-0.5"
+              >
+                <Button
+                  type="button"
+                  size="sm"
+                  shape="control"
+                  variant="tertiary"
+                  aria-pressed={stockDisplayMode === "base"}
+                  onClick={() => setStockDisplayMode("base")}
+                  className={cn(
+                    "h-7 rounded-sm px-2.5 text-xs font-medium",
+                    stockDisplayMode === "base"
+                      ? "bg-card text-foreground shadow-100 hover:bg-card"
+                      : "text-muted-foreground hover:bg-transparent hover:text-foreground",
+                  )}
+                >
+                  Base unit
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  shape="control"
+                  variant="tertiary"
+                  aria-pressed={stockDisplayMode === "pack"}
+                  onClick={() => setStockDisplayMode("pack")}
+                  className={cn(
+                    "h-7 rounded-sm px-2.5 text-xs font-medium",
+                    stockDisplayMode === "pack"
+                      ? "bg-card text-foreground shadow-100 hover:bg-card"
+                      : "text-muted-foreground hover:bg-transparent hover:text-foreground",
+                  )}
+                >
+                  Pack view
+                </Button>
+              </div>
+            </div>
 
-        <div className="border-b border-border-subdued px-4 py-2.5">
-          <DataToolbar
-            search={search}
-            onSearchChange={setSearch}
-            recordCount={
-              activeTab === "low_stock"
-                ? view.lowStock.length
-                : filteredLevels.length
-            }
-            searchPlaceholder="Search items or godowns, or type qty:<5, amount:>10000..."
-            filterFields={filterFields}
-            activeFilters={activeFilters}
-            onFiltersChange={setActiveFilters}
-            sortableColumns={[
-              { id: "item", label: "Item" },
-              ...(splitByGodown ? [{ id: "godown", label: "Godown" }] : []),
-              { id: "quantity", label: "Quantity" },
-              { id: "valuationRate", label: "Average rate" },
-              { id: "value", label: "Value" },
-            ]}
-            sorts={sorts}
-            onSortsChange={setSorts}
-            density={density}
-            onDensityChange={setDensity}
-            onExportCsv={exportStockCsv}
-            onExportExcel={exportStockCsv}
-          />
-        </div>
-
-        {/* Tab contents */}
-        {activeTab === "low_stock" ? (
-          <DataGridContainer className="border-0 bg-transparent shadow-none">
-            <DataGrid
-              table={lowStockTable}
-              recordCount={view.lowStock.length}
-              emptyMessage={
-                <EmptyState
-                  illustration="inventory-stock-adequate"
-                  title="All stock levels are adequate"
-                  description="No items below reorder level."
-                />
-              }
-              tableLayout={{
-                ...RECORD_TABLE_LAYOUT,
-                dense: true,
-                columnsVisibility: true,
-                columnsResizable: true,
-              }}
+            <Button
+              type="button"
+              size="sm"
+              shape="control"
+              variant="tertiary"
+              aria-pressed={includeExcludedGodowns}
+              onClick={handleExcludedToggle}
+              className={cn(
+                "h-8 gap-1.5 border px-2.5 text-xs font-medium",
+                includeExcludedGodowns
+                  ? "border-primary/35 bg-primary/10 text-primary hover:bg-primary/15"
+                  : "border-grid-border bg-card text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+              )}
             >
-              <DataGridScrollArea>
-                <DataGridTable />
-              </DataGridScrollArea>
-            </DataGrid>
-          </DataGridContainer>
-        ) : (
-          <DataGridContainer className="border-0 bg-transparent shadow-none">
-            <DataGrid
-              table={levelsTable}
-              recordCount={filteredLevels.length}
-              emptyMessage={
-                Boolean(search.trim()) || activeFilters.length > 0 ? (
-                  <EmptyState
-                    illustration="system-search-empty"
-                    illustrationSize="sm"
-                    title="No matching stock levels"
-                    description="No stock levels match your active filters or search."
-                    primaryAction={
+              <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
+              <span>Quarantine</span>
+            </Button>
+          </div>
+        }
+        data={activeData}
+        columns={columns}
+        getRowId={(row) => row.id}
+        viewStorageKey={`stock-summary-${activeTab}`}
+        exportFileName={`stock-summary-${new Date().toISOString().slice(0, 10)}`}
+        density="comfortable"
+        ariaLabel="Stock summary table"
+        entityLabel="item"
+        entityPluralLabel="items"
+        getRowHref={(row) => hrefFor(`/items/${row.stockItemId}`)}
+        onCellEdit={canWrite ? handleCellEdit : undefined}
+        onRefresh={() => router.refresh()}
+        getSubRowCount={(row) => Math.max(1, row.godownBreakdown.length)}
+        renderRowExpansion={(row) => {
+          const formatSubQty = (
+            raw: string | undefined | null,
+            unit: string,
+            prefix = "",
+          ) => {
+            const d = new Decimal(raw || "0");
+            if (d.isZero()) return "—";
+            const num = d.isInteger()
+              ? formatIndianDecimal(d.abs(), 0)
+              : formatIndianDecimal(d.abs(), 2);
+            const sign = d.isNegative() ? "-" : prefix;
+            return `${sign}${num} ${unit}`;
+          };
+
+          const breakdownRows =
+            row.godownBreakdown.length > 0
+              ? row.godownBreakdown
+              : [
+                  {
+                    stockItemId: row.stockItemId,
+                    stockItemName: row.stockItemName,
+                    godownId: row.godownId,
+                    godownName: row.godownName ?? "Primary",
+                    unitSymbol: row.unitSymbol,
+                    quantity: row.quantity,
+                    valuationRate: row.valuationRate,
+                    value: row.value,
+                    reorderLevel: row.reorderLevel,
+                    openingQuantity: row.openingQuantity,
+                    openingValue: row.openingValue,
+                    inwardQuantity: row.inwardQuantity,
+                    inwardValue: row.inwardValue,
+                    outwardQuantity: row.outwardQuantity,
+                    outwardValue: row.outwardValue,
+                  },
+                ];
+
+          return (
+            <div className="cd-grid-subtable">
+              <Table borderless density="compact" borderedCells>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="text-left">
+                      Godown / Warehouse
+                    </TableHead>
+                    <TableHead className="text-right">Opening</TableHead>
+                    <TableHead className="text-right">Inward</TableHead>
+                    <TableHead className="text-right">Outward</TableHead>
+                    <TableHead className="text-right">Closing qty</TableHead>
+                    <TableHead className="text-right">Avg. rate</TableHead>
+                    <TableHead className="text-right">Closing value</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {breakdownRows.map((g, gIdx) => {
+                    const item = itemById.get(g.stockItemId);
+                    const unit =
+                      g.unitSymbol ?? item?.unitSymbol ?? row.unitSymbol;
+                    const inwardDec = new Decimal(g.inwardQuantity || "0");
+                    return (
+                      <TableRow key={`${g.stockItemId}-${g.godownId ?? gIdx}`}>
+                        <TableCell className="font-medium text-foreground">
+                          {g.godownName ?? "Primary"}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums text-muted-foreground">
+                          {formatSubQty(g.openingQuantity, unit)}
+                        </TableCell>
+                        <TableCell
+                          className={cn(
+                            "text-right tabular-nums",
+                            inwardDec.gt(0)
+                              ? "font-medium text-success"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {formatSubQty(g.inwardQuantity, unit, "+")}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums text-muted-foreground">
+                          {formatSubQty(g.outwardQuantity, unit)}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          <ItemUnitDisplay
+                            align="right"
+                            baseQuantity={g.quantity}
+                            baseUnitSymbol={unit}
+                            baseDecimalPlaces={row.decimalPlaces}
+                            conversions={row.conversions}
+                            displayMode={stockDisplayMode}
+                            interactiveBreakdown={false}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums whitespace-nowrap">
+                          <Money value={g.valuationRate} decimals={2} tabular />{" "}
+                          <span className="text-xs text-muted-foreground">
+                            / {unit}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums whitespace-nowrap text-foreground">
+                          <Money value={g.value} tabular />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+
+              <div className="cd-grid-subtable-footer">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={hrefFor(`/items/${row.stockItemId}#movements`)}
+                    className="inline-flex h-6 items-center gap-1 px-1.5 font-medium text-muted-foreground transition-colors hover:text-primary"
+                  >
+                    <span>View stock ledger</span>
+                    <ArrowRightIcon className="size-3" aria-hidden="true" />
+                  </Link>
+                  {canWrite && (
+                    <>
+                      <span aria-hidden="true" className="h-3 w-px bg-border" />
                       <Button
                         type="button"
                         size="sm"
-                        variant="secondary"
-                        onClick={() => {
-                          setSearch("");
-                          setActiveFilters([]);
-                        }}
+                        variant="tertiary"
+                        onClick={() => openCountForRow(row)}
+                        className="h-6 px-1.5 text-xs font-medium text-muted-foreground hover:text-primary"
                       >
-                        Clear filters
+                        <PlusIcon className="size-3" aria-hidden="true" />
+                        <span>Count stock</span>
                       </Button>
-                    }
-                  />
-                ) : (
-                  <EmptyState
-                    illustration="inventory-items-empty"
-                    title="Nothing in stock"
-                    description="Record a purchase or set opening stock on an item to see levels here."
-                  />
-                )
-              }
-              tableLayout={{
-                ...RECORD_TABLE_LAYOUT,
-                dense: density === "compact",
-                columnsVisibility: true,
-                columnsResizable: true,
-                columnsPinnable: true,
-                columnsMovable: true,
-                cellSelection: true,
-              }}
-            >
-              <DataGridScrollArea>
-                <DataGridTable
-                  footerContent={
-                    visibleLevels.length > 0 ? (
-                      <DataGridTableFootRow>
-                        {levelsTable
-                          .getVisibleLeafColumns()
-                          .map((column, index) => (
-                            <DataGridTableFootRowCell
-                              key={column.id}
-                              className={
-                                column.id === "value"
-                                  ? "text-right tabular-nums"
-                                  : undefined
-                              }
-                            >
-                              {column.id === "value" ? (
-                                <Money value={visibleStockValue.toFixed(2)} />
-                              ) : index === 0 ? (
-                                `Total (${visibleLevels.length} ${
-                                  visibleLevels.length === 1 ? "row" : "rows"
-                                })`
-                              ) : null}
-                            </DataGridTableFootRowCell>
-                          ))}
-                      </DataGridTableFootRow>
-                    ) : undefined
-                  }
-                />
-              </DataGridScrollArea>
-            </DataGrid>
-          </DataGridContainer>
-        )}
-      </div>
+                      <span aria-hidden="true" className="h-3 w-px bg-border" />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="tertiary"
+                        onClick={() => openTransferForRow(row)}
+                        className="h-6 px-1.5 text-xs font-medium text-muted-foreground hover:text-primary"
+                      >
+                        <span>Transfer godown</span>
+                      </Button>
+                    </>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 tabular-nums">
+                  <span>
+                    Closing:{" "}
+                    <strong className="font-semibold text-foreground">
+                      {formatSubQty(row.quantity, row.unitSymbol)}
+                    </strong>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <strong className="font-semibold text-foreground">
+                    <Money value={row.value} tabular />
+                  </strong>
+                </div>
+              </div>
+            </div>
+          );
+        }}
+        emptyContent={
+          resolvedTab === "low_stock" ? (
+            <EmptyState
+              illustration="inventory-stock-adequate"
+              title="All stock levels are adequate"
+              description="No items are currently below their reorder level."
+            />
+          ) : resolvedTab === "out_of_stock" ? (
+            <EmptyState
+              illustration="inventory-stock-adequate"
+              title="No out-of-stock items"
+              description="All active stock items have positive on-hand quantities."
+            />
+          ) : resolvedTab === "movements" ? (
+            <EmptyState
+              illustration="inventory-items-empty"
+              title="No stock movements in this period"
+              description="Items with purchases, sales, or adjustments in the current financial year appear here."
+            />
+          ) : resolvedTab === "high_value" ? (
+            <EmptyState
+              illustration="inventory-items-empty"
+              title="No high-value items"
+              description="Items with closing stock value of ₹10,000 or more appear here."
+            />
+          ) : (
+            <EmptyState
+              illustration="inventory-items-empty"
+              title="Nothing in stock"
+              description="Record a purchase or set opening stock on an item to see levels here."
+            />
+          )
+        }
+        features={{
+          sorting: true,
+          multiSort: true,
+          columnResizing: true,
+          columnPinning: true,
+          columnReordering: true,
+          columnVisibility: true,
+          stickyHeader: true,
+          densityControl: true,
+          fullscreen: false,
+          shortcutsOverlay: false,
+          savedViews: false,
+          filterBuilder: true,
+          grouping: true,
+          rowSelection: true,
+          rowNumbers: true,
+          rowExpansion: true,
+          bulkActions: true,
+          inlineEdit: canWrite,
+          spreadsheetNav: true,
+          footerAggregates: true,
+          export: true,
+          pagination: true,
+          virtualize: "auto",
+          contextMenu: true,
+          mobileCardView: true,
+        }}
+        bulkActions={[
+          ...(canWrite
+            ? [
+                {
+                  id: "create-po",
+                  label: "Create PO",
+                  onAction: (rowsSelected: StockSummaryRow[]) => {
+                    openPoForRows(rowsSelected);
+                  },
+                },
+                {
+                  id: "transfer-stock",
+                  label: "Transfer stock",
+                  onAction: (rowsSelected: StockSummaryRow[]) => {
+                    openTransferForRow(rowsSelected[0]);
+                  },
+                },
+                {
+                  id: "count-stock",
+                  label: "Adjust / Count",
+                  onAction: (rowsSelected: StockSummaryRow[]) => {
+                    openCountForRow(rowsSelected[0]);
+                  },
+                },
+              ]
+            : []),
+          {
+            id: "export-selected",
+            label: "Export",
+            onAction: (
+              rowsSelected: StockSummaryRow[],
+              clearSelection: () => void,
+            ) => {
+              const { headers, records } =
+                buildStockExportPayload(rowsSelected);
+              exportToCsv(headers, records, {
+                fileName: `stock-selected-${new Date().toISOString().slice(0, 10)}`,
+              });
+              toastManager.add({
+                title: `Exported ${rowsSelected.length} ${rowsSelected.length === 1 ? "item" : "items"}`,
+                type: "success",
+              });
+              clearSelection();
+            },
+          },
+        ]}
+      />
 
-      {/* Negative stock policy notice (managed centrally in Settings -> Books & periods, D-07) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface-secondary/40 px-3 py-2 text-xs text-muted-foreground">
+      {/* Compact bottom rule strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-surface-secondary/40 px-3 py-2 text-xs text-muted-foreground print:hidden">
         <span>
           Negative stock rule:{" "}
           <strong className="font-medium text-foreground">
@@ -980,18 +1060,36 @@ export function StockScreen({
           </strong>
         </span>
         <Link
-          href="/settings/books"
+          href={hrefFor("/settings/books")}
           className="font-medium text-primary hover:underline"
         >
           Manage inventory rules in Settings
         </Link>
       </div>
 
+      {/* Hidden controlled import dialogs wired cleanly from header Import ▾ menu */}
+      <UniversalImportDialog
+        entityType="items"
+        open={importItemsOpen}
+        onOpenChange={setImportItemsOpen}
+        hideTrigger
+        onSuccess={() => router.refresh()}
+      />
+      <UniversalImportDialog
+        entityType="opening_stock"
+        open={importOpeningOpen}
+        onOpenChange={setImportOpeningOpen}
+        hideTrigger
+        onSuccess={() => router.refresh()}
+      />
+
       {/* Movement Dialogs */}
       <MovementDialog
         godowns={view.godowns}
         purchaseOrders={view.purchaseOrders ?? []}
         grns={view.grns ?? []}
+        initialItemId={dialogItemId}
+        initialGodownId={dialogGodownId}
         isPending={isPending}
         items={stockItems}
         open={countOpen}
@@ -1012,6 +1110,8 @@ export function StockScreen({
         godowns={view.godowns}
         purchaseOrders={view.purchaseOrders ?? []}
         grns={view.grns ?? []}
+        initialItemId={dialogItemId}
+        initialGodownId={dialogGodownId}
         isPending={isPending}
         items={stockItems}
         open={transferOpen}
@@ -1140,6 +1240,8 @@ function MovementDialog({
   godowns,
   purchaseOrders = [],
   grns = [],
+  initialItemId,
+  initialGodownId,
   isPending,
   items,
   onOpenChange,
@@ -1153,6 +1255,8 @@ function MovementDialog({
   godowns: { id: string; name: string }[];
   purchaseOrders?: { id: string; label: string }[];
   grns?: { id: string; label: string }[];
+  initialItemId?: string | null;
+  initialGodownId?: string | null;
   isPending: boolean;
   items: { id: string; name: string }[];
   onOpenChange: (open: boolean) => void;
@@ -1162,14 +1266,23 @@ function MovementDialog({
   title: string;
 }) {
   const router = useRouter();
-  const [itemId, setItemId] = useState(items[0]?.id ?? "");
-  const [fromGodown, setFromGodown] = useState("");
+  const [itemId, setItemId] = useState(initialItemId ?? items[0]?.id ?? "");
+  const [fromGodown, setFromGodown] = useState(initialGodownId ?? "");
   const [toGodown, setToGodown] = useState("");
   const [quantity, setQuantity] = useState("");
   const [date, setDate] = useState("");
   const [poId, setPoId] = useState("");
   const [grnId, setGrnId] = useState("");
   const [referenceNote, setReferenceNote] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    setItemId(initialItemId ?? items[0]?.id ?? "");
+    setFromGodown(initialGodownId ?? "");
+    setToGodown("");
+    setQuantity("");
+    setReferenceNote("");
+  }, [open, initialItemId, initialGodownId, items]);
 
   const ready =
     Boolean(itemId) && /^\d+(\.\d+)?$/.test(quantity) && Boolean(date);
