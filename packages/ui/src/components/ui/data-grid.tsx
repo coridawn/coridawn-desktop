@@ -3293,6 +3293,72 @@ const DataGridImpl = forwardRef<
         {announcement}
       </div>
 
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "f" &&
+        features.globalSearch &&
+        container &&
+        container.contains(document.activeElement)
+      ) {
+        e.preventDefault();
+        setSearchOpen(true);
+        window.setTimeout(() => toolbarSearchRef.current?.focus(), 0);
+        return;
+      }
+
+      if (
+        e.altKey &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "f" &&
+        features.columnResizing &&
+        !inInput &&
+        container &&
+        container.contains(document.activeElement)
+      ) {
+        e.preventDefault();
+        autoFitAllColumns({ notify: true, unlockManual: true });
+        return;
+      }
+
+      if (
+        e.key === "Escape" &&
+        selectedCount > 0 &&
+        !inlineEditingCellId &&
+        !contextMenu &&
+        !inInput
+      ) {
+        setRowSelection({});
+      }
+    };
+    window.addEventListener("keydown", handleGridHotkeys);
+    return () => window.removeEventListener("keydown", handleGridHotkeys);
+  }, [
+    features.globalSearch,
+    features.columnResizing,
+    autoFitAllColumns,
+    selectedCount,
+    inlineEditingCellId,
+    contextMenu,
+    setRowSelection,
+  ]);
+
+  return (
+    <div
+      className={cn("cd-grid-shell", className)}
+      data-embedded={isEmbedded ? "true" : undefined}
+      data-fullscreen={isFullscreen ? "true" : undefined}
+      role="region"
+      aria-label={ariaLabel}
+    >
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {announcement}
+      </div>
+
       {/* Non-blocking hairline SWR revalidation indicator */}
       {isRevalidating && (
         <div
