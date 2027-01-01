@@ -16,7 +16,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@coridawn/ui/components/ui/card";
-import { UsersIcon, WalletIcon } from "@coridawn/ui/components/ui/icons";
+import { UsersIcon } from "@coridawn/ui/components/ui/icons";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import type { InvitationLookupResult } from "@coridawn/services";
 
 export function InviteAcceptClient({
@@ -64,12 +65,7 @@ export function InviteAcceptClient({
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-muted/30 px-4 py-12 text-foreground">
       <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-          <WalletIcon
-            className="size-4 text-brand-foreground"
-            aria-hidden="true"
-          />
-        </div>
+        <CoridawnMark className="size-8 shrink-0" width={32} height={32} />
         <span className="text-xl font-semibold tracking-tight">Coridawn</span>
       </div>
 
