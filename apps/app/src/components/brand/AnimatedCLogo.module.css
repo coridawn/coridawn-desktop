@@ -1,0 +1,40 @@
+.raysOrbit {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+  animation: orbitClockwise var(--orbit-duration, 16s) linear infinite;
+  will-change: transform;
+}
+
+.rayPulse {
+  transform-box: view-box;
+  /* Anchored to the inner edge of each canonical 0° ray (200 + 116) */
+  transform-origin: 316px 200px;
+  animation: rayScalePulse var(--scale-duration, 3.2s) ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes orbitClockwise {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rayScalePulse {
+  0%,
+  100% {
+    transform: scale(0.82, 0.94);
+  }
+  50% {
+    transform: scale(1.08, 1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raysOrbit,
+  .rayPulse {
+    animation: none;
+  }
+}
