@@ -5,6 +5,7 @@ import { SceneHeader } from "@/components/shell/scene-header";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { Button } from "@coridawn/ui/components/ui/button";
 import { PackageIcon } from "@coridawn/ui/components/ui/icons";
+import { AnimatedLogoStudio } from "./animated-logo-studio";
 import { HierarchicalComboboxStudio } from "./hierarchical-combobox-studio";
 import { WorkbenchFeedbackSection } from "./sections/workbench-feedback";
 import { WorkbenchFormsSection } from "./sections/workbench-forms";
@@ -27,10 +28,12 @@ type WorkbenchSectionId =
   | "alerts-feedback"
   | "badges-status"
   | "buttons-actions"
-  | "progress-misc";
+  | "progress-misc"
+  | "animated-logo";
 
 const SECTION_NAV: Array<{ id: WorkbenchSectionId; label: string }> = [
   { id: "all", label: "All" },
+  { id: "animated-logo", label: "Animated Logo" },
   { id: "headers-topbars", label: "Headers & Top Bars" },
   { id: "data-grids", label: "Data Grids" },
   { id: "modals-sheets", label: "Modals & Sheets" },
@@ -75,6 +78,12 @@ export function Gallery() {
           ))}
         </div>
       </nav>
+
+      {show("animated-logo") ? (
+        <section id="animated-logo" className="scroll-mt-16">
+          <AnimatedLogoStudio />
+        </section>
+      ) : null}
 
       {show("headers-topbars") ? (
         <section id="headers-topbars" className="scroll-mt-16">
