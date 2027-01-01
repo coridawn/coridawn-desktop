@@ -7,7 +7,7 @@ import {
   resolveCrossSubdomainHandoff,
 } from "@coridawn/auth";
 import { ACCOUNTS_URL, APP_URL, wwwUrl } from "@coridawn/config/urls";
-import { WalletIcon } from "@coridawn/ui/components/ui/icons";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { SignInForm } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";
@@ -57,12 +57,7 @@ export default async function SignInPage({
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-invert-foreground">
       <header className="absolute top-6 left-6 flex items-center gap-2.5 sm:top-8 sm:left-8">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-100">
-          <WalletIcon
-            aria-hidden="true"
-            className="size-4 text-brand-foreground"
-          />
-        </div>
+        <CoridawnMark className="size-8 shrink-0" width={32} height={32} />
         <span className="font-semibold text-xl text-invert-foreground tracking-tight">
           Coridawn
         </span>

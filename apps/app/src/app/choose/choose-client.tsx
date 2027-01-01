@@ -25,8 +25,8 @@ import {
   LogOutIcon,
   PlusCircleIcon,
   SearchIcon,
-  WalletIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { cn } from "@coridawn/ui/lib/utils";
 import { formatCompanySubtitle } from "@/components/shell/popovers/company-switcher-popover";
 import { unregisterCaptureServiceWorkersAndCaches } from "@/components/pwa-register";
@@ -150,12 +150,7 @@ export function ChooseCompanyClient({
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-              <WalletIcon
-                className="size-4 text-brand-foreground"
-                aria-hidden="true"
-              />
-            </div>
+            <CoridawnMark className="size-7 shrink-0" width={28} height={28} />
             <span className="text-base font-semibold tracking-tight">
               Coridawn
             </span>

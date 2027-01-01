@@ -10,7 +10,7 @@ export interface CoridawnMarkProps extends Omit<
 }
 
 /**
- * Primary brand mark rendered from the canonical Complexly WebP asset.
+ * Primary brand mark rendered from the official Coridawn PNG logo asset.
  */
 export function CoridawnMark({
   className,
@@ -21,7 +21,7 @@ export function CoridawnMark({
 }: CoridawnMarkProps) {
   return (
     <img
-      src="/complexly-logo.webp"
+      src="/coridawn-logo.png"
       alt=""
       aria-hidden="true"
       width={width}

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { ACCOUNTS_URL } from "@coridawn/config/urls";
 import { SignInForm } from "../sign-in-form";
 import { auth } from "@coridawn/auth";
-import { WalletIcon } from "@coridawn/ui/components/ui/icons";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { OnboardingWizard } from "./onboarding-wizard";
 
 export const dynamic = "force-dynamic";
@@ -24,12 +24,7 @@ export default async function OnboardingPage() {
       <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-invert-foreground">
         <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-(--p-shadow-100)">
-              <WalletIcon
-                aria-hidden="true"
-                className="size-4 text-brand-foreground"
-              />
-            </div>
+            <CoridawnMark className="size-8 shrink-0" width={32} height={32} />
             <span className="font-semibold text-xl text-invert-foreground tracking-tight">
               Coridawn
             </span>

@@ -67,8 +67,8 @@ import {
   QrCodeIcon,
   TrashIcon,
   UsersIcon,
-  WalletIcon,
 } from "@coridawn/ui/components/ui/icons";
+import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
 import { AuthSessionSyncGuard } from "@/components/auth-session-sync-guard";
 
 export interface AccountSecuritySnapshot {
@@ -429,12 +429,11 @@ export function AccountSecurityClient({
               href={appUrl}
               className="flex items-center gap-2 text-sm font-semibold text-foreground"
             >
-              <div className="flex size-7 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-                <WalletIcon
-                  className="size-4 text-brand-foreground"
-                  aria-hidden="true"
-                />
-              </div>
+              <CoridawnMark
+                className="size-7 shrink-0"
+                width={28}
+                height={28}
+              />
               <span>Coridawn</span>
             </a>
             <Button
