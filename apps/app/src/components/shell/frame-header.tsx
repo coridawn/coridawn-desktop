@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCompanyHref, useCompanyPathname } from "@/lib/company-urls";
 import { ModuleBadgeIcon } from "@coridawn/ui";
 import { Button } from "@coridawn/ui/components/ui/button";
-import { AnimatedCLogo } from "@/components/brand/AnimatedCLogo";
+import { CoridawnMotionLogo } from "@/components/brand/CoridawnMotionLogo";
 import { Kbd } from "@coridawn/ui/components/ui/kbd";
 import {
   Menu,
@@ -371,13 +371,10 @@ export function FrameHeader({
                   onClick={() => notifyNavigationStart(hrefFor("/"))}
                   className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-transparent transition-colors hover:bg-shell-nav-hover-bg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
                 >
-                  <AnimatedCLogo
+                  <CoridawnMotionLogo
                     size={38}
-                    rotationDuration={14}
-                    scaleDuration={3}
-                    arcStartDeg={114}
-                    arcEndDeg={246}
-                    maskBlur={16}
+                    mode="continuous"
+                    ariaLabel="Coridawn"
                     className="shrink-0"
                   />
                 </Link>

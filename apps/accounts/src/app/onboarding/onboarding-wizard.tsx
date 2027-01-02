@@ -40,7 +40,7 @@ import {
   UploadIcon,
   WarehouseIcon,
 } from "@coridawn/ui/components/ui/icons";
-import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
+import { CoridawnLogo } from "@coridawn/ui/components/ui/coridawn-mark";
 import { Spinner } from "@coridawn/ui/components/ui/spinner";
 import { Badge } from "@coridawn/ui/components/reui/badge";
 import { FileUpload } from "@coridawn/ui/components/ui/file-upload";
@@ -1101,11 +1101,8 @@ export function OnboardingWizard({ userEmail = "" }: { userEmail?: string }) {
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-invert-foreground sm:py-20">
       {/* Top Bar: Left brand logo */}
       <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
-        <div className="flex items-center gap-2.5">
-          <CoridawnMark className="size-8 shrink-0" width={32} height={32} />
-          <span className="font-semibold text-xl text-invert-foreground tracking-tight">
-            Coridawn
-          </span>
+        <div className="inline-flex items-center rounded-xl bg-paper px-3 py-1.5 shadow-100">
+          <CoridawnLogo className="h-8 w-auto shrink-0" />
         </div>
       </header>
 
