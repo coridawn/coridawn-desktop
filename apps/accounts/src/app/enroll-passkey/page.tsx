@@ -7,7 +7,7 @@ import {
   getAllowedOrigins,
   validateReturnTo,
 } from "@coridawn/config/urls";
-import { CoridawnMark } from "@coridawn/ui/components/ui/coridawn-mark";
+import { CoridawnLogo } from "@coridawn/ui/components/ui/coridawn-mark";
 import { EnrollPasskeyClient } from "./enroll-passkey-client";
 
 export const dynamic = "force-dynamic";
@@ -39,11 +39,10 @@ export default async function EnrollPasskeyPage({
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-invert-foreground">
-      <header className="absolute top-6 left-6 flex items-center gap-2.5 sm:top-8 sm:left-8">
-        <CoridawnMark className="size-8 shrink-0" width={32} height={32} />
-        <span className="font-semibold text-xl text-invert-foreground tracking-tight">
-          Coridawn
-        </span>
+      <header className="absolute top-6 left-6 flex items-center sm:top-8 sm:left-8">
+        <div className="inline-flex items-center rounded-xl bg-paper px-3 py-1.5 shadow-100">
+          <CoridawnLogo className="h-8 w-auto shrink-0" />
+        </div>
       </header>
 
       <div className="w-full max-w-105">

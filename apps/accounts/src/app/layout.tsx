@@ -39,6 +39,9 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <meta name="apple-mobile-web-app-title" content="Coridawn" />
+      </head>
       <body
         className="min-h-dvh bg-background font-sans text-foreground antialiased"
         suppressHydrationWarning
